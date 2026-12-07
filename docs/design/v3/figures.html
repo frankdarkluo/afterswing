@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Open Tennis 小人画风</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #d9d8d2; font-family: "Noto Sans SC", sans-serif; color: #1d1f1c; }
+  #board { display: inline-flex; flex-direction: column; gap: 24px; padding: 40px; background: #d9d8d2; }
+  #board > h1 { font-size: 28px; font-weight: 700; }
+  #board > p { font-size: 15px; color: #3d423e; }
+  .row { display: flex; gap: 40px; align-items: flex-start; }
+
+  .screen { width: 390px; height: 844px; overflow: hidden; position: relative; padding: 64px 16px 34px; }
+  .screen h2 { font-size: 26px; line-height: 34px; font-weight: 700; }
+  .screen h2, .screen .sub { padding: 0 4px; }
+  .screen .sub { margin-top: 4px; font-size: 14px; line-height: 20px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 28px; }
+  .card { position: relative; height: 262px; border-radius: 16px; }
+  /* every pose shares one crop whose bottom edge is the ground, so the feet stand on the floor line */
+  .card img { position: absolute; left: 6px; top: 40px; width: calc(100% - 12px); height: 176px; object-fit: contain; object-position: 50% 100%; }
+  .card::after { content: ""; position: absolute; left: 14px; right: 14px; top: 216px; height: 1px; }
+  .card .n { position: absolute; left: 14px; top: 12px; font-size: 13px; line-height: 20px; font-weight: 600; }
+  .card b { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 16px; line-height: 22px; font-weight: 600; }
+  .notes { margin-top: 24px; padding: 0 4px; display: grid; row-gap: 8px; font-size: 14px; line-height: 20px; }
+  .notes span { display: inline-block; width: 52px; font-weight: 600; }
+
+  .line { background: #fbfaf4; color: #1e3228; }
+  .line .sub, .line .notes span { color: #475a4d; }
+  .line .card { background: #f3f2ea; box-shadow: inset 0 0 0 1px #e3e1d6; }
+  .line .card::after { background: #c9cbbd; }
+  .line .card .n { color: #5f6e63; }
+
+  .flat { background: #0d1210; color: #f2f5ef; }
+  .flat .sub, .flat .notes span { color: #a9b3ab; }
+  .flat .card { background: #151c19; }
+  .flat .card::after { background: #3a4540; }
+  .flat .card .n { color: #a9b3ab; }
+</style>
+</head>
+<body>
+<div id="board">
+  <h1>小人画风（2 选 1）</h1>
+  <p>同一套关键帧、同一套骨架，只换配色和线形。正手上旋的四个环节，引拍时手腕和球拍高亮。</p>
+  <div class="row">
+
+<section class="screen line" data-id="line">
+  <h2>线条风</h2>
+  <p class="sub">单色描线，白色填充 · 方向 A、B</p>
+  <div class="grid">
+    <figure class="card"><span class="n">01</span><img src="../../../content/figure/line/pose-fh-ready.svg" alt=""><b>准备</b></figure>
+    <figure class="card"><span class="n">02</span><img src="../../../content/figure/line/pose-fh-backswing-b.svg" alt=""><b>引拍</b></figure>
+    <figure class="card"><span class="n">03</span><img src="../../../content/figure/line/pose-fh-contact.svg" alt=""><b>击球</b></figure>
+    <figure class="card"><span class="n">04</span><img src="../../../content/figure/line/pose-fh-follow.svg" alt=""><b>随挥</b></figure>
+  </div>
+  <div class="notes">
+    <p><span>线条</span>一种墨色，粗细一致，关节圆头</p>
+    <p><span>远侧</span>左臂、左腿浅灰填充，分清前后</p>
+    <p><span>高亮</span>描边加光晕，颜色跟随方向主色</p>
+  </div>
+</section>
+
+<section class="screen flat" data-id="flat">
+  <h2>扁平卡通</h2>
+  <p class="sub">色块无描边，头身比约 1:4.5 · 方向 C</p>
+  <div class="grid">
+    <figure class="card"><span class="n">01</span><img src="../../../content/figure/flat/pose-fh-ready.svg" alt=""><b>准备</b></figure>
+    <figure class="card"><span class="n">02</span><img src="../../../content/figure/flat/pose-fh-backswing-c.svg" alt=""><b>引拍</b></figure>
+    <figure class="card"><span class="n">03</span><img src="../../../content/figure/flat/pose-fh-contact.svg" alt=""><b>击球</b></figure>
+    <figure class="card"><span class="n">04</span><img src="../../../content/figure/flat/pose-fh-follow.svg" alt=""><b>随挥</b></figure>
+  </div>
+  <div class="notes">
+    <p><span>色块</span>帽子、球衣同色系，短裤、球鞋各一种颜色</p>
+    <p><span>远侧</span>左臂、左腿深一号，分清前后</p>
+    <p><span>底色</span>只配深色背景，浅色底上鞋底和拍线看不清</p>
+  </div>
+</section>
+
+  </div>
+</div>
+</body>
+</html>

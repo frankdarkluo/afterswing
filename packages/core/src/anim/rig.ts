@@ -1,0 +1,214 @@
+// Cartoon figure renderer for the pose contract in anim.ts: pose + ball + style in, SVG markup out.
+// Pure and dependency-free; styles (content/figure/<style>/style.json) only change sizes and colours.
+// Output is in figure units with y flipped (SVG y down); every coordinate is written explicitly, so a
+// mirrored (left-handed) figure is the same drawing with x reflected about o.mirror.
+import type { Pose, Vec } from "./anim.ts";
+
+type Pair = [string, string]; // [near, far]: the far limb is drawn a shade darker
+export type Style = {
+  line: number; // outline width; 0 draws flat shapes without outlines
+  ink: string;
+  accent: string; // default highlight colour
+  head: { r: number; neck: number }; // head radius; neck base to head centre
+  width: { arm: number; leg: number; neck: number; hand: number; sleeve: number; shorts: number; frame: number; grip: number };
+  trunk: { shoulder: number; chest: number; hip: number; hip_depth: number };
+  color: {
+    skin: Pair; shirt: Pair; shorts: Pair; shoe: Pair; sole: string; hair: string; cap: string; brim: string;
+    face: string; trim: string; frame: string; strings: string; grip: string; ball: string; seam: string;
+  };
+};
+export type DrawOptions = {
+  highlight?: string[]; // part ids, see content/figure/README.md
+  accent?: string | Pair; // ring colour, or [ring, glow]
+  mirror?: number; // x of the vertical mirror axis (left-handed player)
+};
+
+// Bone lengths in cm. The keyframes were tuned to them (the racket meets the ball at contact): styles cannot change them.
+export const BONES = { thigh: 44, shin: 44, ankle: 7, torso: 50, shoulder: 18, hip: 10, upper: 29, fore: 26, hand: 8, racket: 43, face: [15, 11.5] };
+
+const RAD = Math.PI / 180;
+const dir = (deg: number): Vec => [Math.cos(deg * RAD), Math.sin(deg * RAD)];
+const add = (p: Vec, d: Vec, s = 1): Vec => [p[0] + d[0] * s, p[1] + d[1] * s];
+const at = (p: Vec, deg: number, len: number): Vec => add(p, dir(deg), len);
+const clamp = (x: number, a: number, b: number) => Math.min(Math.max(x, a), b);
+const smooth = (a: number, b: number, x: number) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+const angle = (a: Vec, b: Vec) => Math.atan2(b[1] - a[1], b[0] - a[0]) / RAD;
+
+// Two-bone leg with equal thigh and shin; the knee bends toward the net.
+function knee(hip: Vec, ankle: Vec): Vec {
+  const d = Math.min(Math.hypot(ankle[0] - hip[0], ankle[1] - hip[1]), 2 * BONES.thigh - 0.01);
+  return at(hip, angle(hip, ankle) + Math.acos(d / (2 * BONES.thigh)) / RAD, BONES.thigh);
+}
+
+// A shape is drawn twice in outlined styles: grown by the line width in ink, then in its own colour,
+// so a group of overlapping shapes reads as one outlined silhouette with clean joints.
+type Shape = { seg?: [Vec, Vec]; butt?: boolean; dot?: Vec; poly?: Vec[]; w: number; fill: string; part?: string };
+const seg = (a: Vec, b: Vec, w: number, fill: string, part?: string, butt?: boolean): Shape => ({ seg: [a, b], w, fill, part, butt });
+const dot = (c: Vec, d: number, fill: string, part?: string): Shape => ({ dot: c, w: d, fill, part });
+const poly = (pts: Vec[], round: number, fill: string, part?: string): Shape => ({ poly: pts, w: 2 * round, fill, part });
+
+export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptions = {}): string {
+  const A = pose.angles, C = st.color, W = st.width, lw = st.line;
+  const n = (x: number) => (Math.round(x * 10) / 10).toString();
+  const X = (p: Vec) => n(o.mirror === undefined ? p[0] : 2 * o.mirror - p[0]);
+  const Y = (p: Vec) => n(-p[1]);
+  const d = (pts: Vec[], close = false) => pts.map((p, i) => `${i ? "L" : "M"}${X(p)} ${Y(p)}`).join("") + (close ? "Z" : "");
+  const hl = new Set(o.highlight);
+  const [ring, glow] = typeof o.accent === "string" ? [o.accent, o.accent] : o.accent ?? [st.accent, st.accent];
+
+  const emit = (s: Shape, color: string, grow: number, extra = ""): string => {
+    if (s.dot) return `<circle cx="${X(s.dot)}" cy="${Y(s.dot)}" r="${n(s.w / 2 + grow)}" fill="${color}"${extra}/>`;
+    if (s.seg) {
+      let [a, b] = s.seg;
+      if (s.butt && grow) { // a butt end gets its outline too
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u: Vec = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+        [a, b] = [add(a, u, -grow), add(b, u, grow)];
+      }
+      return `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}" stroke="${color}" stroke-width="${n(s.w + 2 * grow)}" stroke-linecap="${s.butt ? "butt" : "round"}"${extra}/>`;
+    }
+    return `<path d="${d(s.poly!, true)}" fill="${color}" stroke="${color}" stroke-width="${n(s.w + 2 * grow)}" stroke-linejoin="round"${extra}/>`;
+  };
+  // Outlined group: all inks first, then all fills; highlighted parts get a glow underneath.
+  const group = (...shapes: Shape[]): string => {
+    const glows = shapes.filter((s) => s.part && hl.has(s.part)).map((s) => emit(s, glow, lw + 4.5, ` opacity="0.45"`));
+    return [...glows, ...(lw ? shapes.map((s) => emit(s, st.ink, lw)) : []), ...shapes.map((s) => emit(s, s.fill, 0))].join("");
+  };
+  const stroke = (pts: Vec[], color: string, w: number, extra = "") =>
+    `<path d="${d(pts)}" fill="none" stroke="${color}" stroke-width="${n(w)}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
+
+  // Skeleton (figure units, y up). u runs up the spine, v across it toward the net; T() places points in that frame.
+  const u = dir(A.torso), v = dir(A.torso - 90);
+  const T = (s: number, t: number): Vec => add(add(pose.root, v, s), u, t);
+  const pa = 90 + 0.4 * (A.torso - 90), pu = dir(pa), pv = dir(pa - 90); // the pelvis leans less than the spine
+  const Pv = (s: number, t: number): Vec => add(add(pose.root, pv, s), pu, t);
+  const neck = T(0, BONES.torso);
+  const tS = Math.sin(pose.turn.torso * RAD), tC = Math.cos(pose.turn.torso * RAD);
+  const pS = Math.sin(pose.turn.pelvis * RAD), pC = Math.cos(pose.turn.pelvis * RAD);
+  const shR = add(neck, v, -BONES.shoulder * tS), shL = add(neck, v, BONES.shoulder * tS);
+  const hipR = T(-BONES.hip * pS, 0), hipL = T(BONES.hip * pS, 0);
+  const elR = at(shR, A.upper_arm_r, BONES.upper), wrR = at(elR, A.forearm_r, BONES.fore), grip = at(wrR, A.hand_r, BONES.hand);
+  const elL = at(shL, A.upper_arm_l, BONES.upper), wrL = at(elL, A.forearm_l, BONES.fore), handL = at(wrL, A.forearm_l, 3);
+  const ankle = (side: "r" | "l"): Vec => [pose.feet[side][0], BONES.ankle + pose.feet[side][1] + (pose.feet[side][2] ?? 0)];
+  const kneeR = knee(hipR, ankle("r")), kneeL = knee(hipL, ankle("l"));
+  const head = at(neck, A.head, st.head.neck), R = st.head.r;
+
+  // Arms: limb, then a sleeve with a round shoulder and a slightly narrower straight hem (its outline marks the hem).
+  const sleeve = (side: "r" | "l", sh: Vec, el: Vec, i: 0 | 1) => {
+    const a = angle(sh, el), rs = W.sleeve / 2, hem = at(sh, a, 0.5 * BONES.upper);
+    const pts = [at(hem, a - 90, rs * 0.86), ...Array.from({ length: 9 }, (_, j) => at(sh, a - 90 - 22.5 * j, rs)), at(hem, a + 90, rs * 0.86)];
+    return group(poly(pts, 0.3, C.shirt[i], `upper_arm_${side}`));
+  };
+  const arm = (side: "r" | "l", sh: Vec, el: Vec, wr: Vec, hand: Vec, i: 0 | 1) =>
+    group(seg(sh, el, W.arm, C.skin[i], `upper_arm_${side}`), seg(el, wr, W.arm, C.skin[i], `forearm_${side}`),
+      // the racket hand's fist is drawn after the racket so it wraps the handle
+      side === "r" ? seg(wr, hand, W.arm, C.skin[i], "hand_r") : dot(hand, W.hand, C.skin[i], "hand_l"))
+    + sleeve(side, sh, el, i);
+
+  // Racket in its own frame: k shortens the shaft (negative once it has turned past the camera axis), f narrows the face.
+  const [k, f] = pose.racket_view, ru = dir(A.racket), rv = dir(A.racket + 90);
+  const P = (a: number, b: number): Vec => add(add(grip, ru, a * k), rv, b * f);
+  // The butt end lies in the heel of the hand, under the arm: its cap shows only where it sticks out past the hand.
+  const butt = () => stroke([P(-8, 0), P(-3, 0)], C.grip, W.grip) + `<circle cx="${X(P(-8, 0))}" cy="${Y(P(-8, 0))}" r="${n(W.grip / 2 + 0.6)}" fill="${C.grip}"/>`;
+  // Racket: handle under the fist, throat, frame with a light face and strings.
+  const racket = () => {
+    const [ha, hb] = BONES.face, c = BONES.racket;
+    const rim = Array.from({ length: 49 }, (_, j) => P(c + ha * Math.cos((j / 48) * 2 * Math.PI), hb * Math.sin((j / 48) * 2 * Math.PI)));
+    const th = (s: number) => P(c + ha * Math.cos(130 * RAD), s * hb * Math.sin(130 * RAD));
+    const out = hl.has("racket") ? [stroke(rim, glow, W.frame + 9, ` opacity="0.45"`), stroke([P(-8, 0), P(c - ha, 0)], glow, W.grip + 9, ` opacity="0.45"`)] : [];
+    out.push(stroke([P(-3, 0), P(14, 0)], C.grip, W.grip), stroke([th(1), P(15, 0.9), P(15, -0.9), th(-1)], C.frame, W.frame * 0.8),
+      `<path d="${d(rim, true)}" fill="${C.strings}" fill-opacity="0.16"/>`);
+    for (const q of [-0.5, 0, 0.5]) {
+      const ex = Math.sqrt(1 - q * q);
+      out.push(stroke([P(c - ha * ex, hb * q), P(c + ha * ex, hb * q)], C.strings, W.frame * 0.3),
+        stroke([P(c + ha * q, -hb * ex), P(c + ha * q, hb * ex)], C.strings, W.frame * 0.3));
+    }
+    out.push(stroke(rim, C.frame, W.frame));
+    return out.join("");
+  };
+  const armR = () => butt() + arm("r", shR, elR, wrR, grip, 0) + racket() + group(dot(grip, W.hand, C.skin[0], "hand_r"));
+  const armL = () => arm("l", shL, elL, wrL, handL, 1);
+
+  // Legs: thigh and shin in one stroke; the sneaker pivots on its toe as the heel lifts.
+  const leg = (side: "r" | "l", hip: Vec, kn: Vec, i: 0 | 1) => {
+    // Sole bottom below the ankle: its outline (rounding 0.5 + line) stands on the ground; a lifted heel tips the
+    // shoe about the sole's front corner (17.5, g).
+    const a = ankle(side), g = 0.5 + lw - BONES.ankle, rho = Math.hypot(17.5, g);
+    const beta = Math.asin(clamp((pose.feet[side][1] - g) / rho, -1, 1)) - Math.atan2(-g, 17.5);
+    const S = (x: number, y: number): Vec => add(add(a, dir(-beta / RAD), x), dir(90 - beta / RAD), y);
+    return group(seg(hip, kn, W.leg, C.skin[i], `thigh_${side}`), seg(kn, a, W.leg, C.skin[i], `shin_${side}`))
+      + group(poly([S(-5, g + 1.1), S(-5.6, 1.2), S(1.5, 2.4), S(7, -1.4), S(13, -2.6), S(16.4, g + 2.1), S(16, g + 1.1)], 1.6, C.shoe[i], `foot_${side}`))
+      + group(poly([S(-6.4, g), S(17.5, g), S(17.6, g + 1.2), S(-6.6, g + 1.4)], 0.5, C.sole));
+  };
+
+  // Shorts: pelvis block plus a leg down each thigh, one silhouette.
+  const wP = Math.hypot(st.trunk.hip * pS, st.trunk.hip_depth * pC);
+  const shorts = () => group(
+    seg(hipL, at(hipL, angle(hipL, kneeL), 23), W.shorts, C.shorts[1], undefined, true),
+    poly([Pv(3 - wP, 7), Pv(wP - 3, 7), Pv(wP - 4, -9), Pv(4 - wP, -9)], 3, C.shorts[0], "pelvis"),
+    seg(hipR, at(hipR, angle(hipR, kneeR), 23), W.shorts, C.shorts[0], undefined, true));
+
+  // Trunk: shoulder and hip widths follow their own turn (an ellipse seen from the camera), so a coil shows as
+  // broad shoulders over narrower hips. The collar sits on the chest centre and slides with the turn.
+  const trunk = () => {
+    const r = 2, top = BONES.torso + W.sleeve / 2 - 0.5 - r, hem = 3 + r;
+    const a = Math.hypot(st.trunk.shoulder * tS, st.trunk.chest * tC) - r, b = wP + 1.5 - r, rho = Math.min(9, a * 0.75);
+    const corner = (s: number) => Array.from({ length: 7 }, (_, j) => {
+      const q = (s < 0 ? 180 - 15 * j : 90 - 15 * j) * RAD;
+      return T(s * (a - rho) + rho * Math.cos(q), top - rho + rho * Math.sin(q));
+    });
+    const pit = (s: number) => T(s * (0.97 * a + 0.03 * b), top - 17); // the shirt narrows a little below the arms
+    let out = group(poly([Pv(-b, hem), pit(-1), ...corner(-1), ...corner(1), pit(1), Pv(b, hem)], r, C.shirt[0], "torso"));
+    const vis = smooth(0.4, 0.6, tS); // the chest clearly faces the camera
+    if (vis > 0) {
+      const cx = st.trunk.chest * 0.8 * tC, hw = 4.2 * tS, t0 = top + r - 1.5;
+      out += stroke([T(cx - hw, t0), T(cx, t0 - 7), T(cx + hw, t0)], C.trim, Math.max(lw, 1.6), ` opacity="${n(vis)}"`);
+    }
+    return out;
+  };
+
+  // Head: profile facing the net; cap brim, eye and nose show where the player looks.
+  const tilt = A.head - 90;
+  const hp = (x: number, y: number): Vec => add(add(head, dir(tilt), R * x), dir(tilt + 90), R * y);
+  const ha = (deg: number, s = 1) => hp(s * Math.cos(deg * RAD), s * Math.sin(deg * RAD));
+  const arc = (a0: number, a1: number, s = 1, m = 16) => Array.from({ length: m + 1 }, (_, j) => ha(a0 + ((a1 - a0) * j) / m, s));
+  const ear = hp(-0.2, -0.14), earArc = Array.from({ length: 9 }, (_, j) => add(ear, dir(tilt + 60 + 30 * j), 0.19 * R));
+  const drawHead = () =>
+    group(dot(head, 2 * R, C.skin[0], "head"), dot(hp(0.96, -0.18), 0.3 * R, C.skin[0]))
+    + group(poly([...arc(194, 242, 0.99, 8), hp(-0.5, -0.52), hp(-0.68, -0.14)], 0.5, C.hair))
+    + (lw ? stroke(earArc, st.ink, lw * 0.8) : `<circle cx="${X(ear)}" cy="${Y(ear)}" r="${n(0.17 * R)}" fill="${C.skin[1]}"/>`)
+    + group(poly([...arc(8, 196, 1.04), hp(0.1, 0.1)], 0.6, C.cap), poly([ha(14, 1.0), hp(1.6, 0.1), hp(1.58, -0.03), ha(3, 0.98)], 0.8, C.brim))
+    + `<circle cx="${X(hp(0.6, -0.1))}" cy="${Y(hp(0.6, -0.1))}" r="${n(0.11 * R)}" fill="${C.face}"/>`;
+
+  // Depth: the racket arm is in front of the body except when the follow-through wraps it over the left shoulder
+  // (shoulders turned past the net and the forearm pointing back). It switches while the forearm is upright or
+  // hanging in front, where it overlaps nothing, with a short crossfade. The near shoulder stays in front of the
+  // trunk throughout, so the sleeve never fades. The head goes over the racket arm: the face stays clear while the
+  // hands carry the racket through the unit turn, and the follow-through wraps behind the chin.
+  // shortcut: rule tuned on the forehand keyframes only; give poses an explicit arm layer when backhand or serve arrive.
+  const front = 1 - (1 - smooth(-25, -15, pose.turn.torso)) * (1 - smooth(-0.25, 0.1, Math.cos(A.forearm_r * RAD)));
+  const out = [armL()];
+  if (front < 1) out.push(armR());
+  out.push(leg("l", hipL, kneeL, 1), leg("r", hipR, kneeR, 0), shorts(), group(seg(neck, head, W.neck, C.skin[0])), trunk());
+  if (front < 1) out.push(sleeve("r", shR, elR, 0));
+  if (front > 0) out.push(front < 1 ? `<g opacity="${n(front)}">${armR()}</g>` : armR());
+  out.push(drawHead());
+
+  // Rings on top mark the highlighted hand and racket head even where they overlap other parts.
+  const ringAt = (c: Vec, rr: number) => `<circle cx="${X(c)}" cy="${Y(c)}" r="${n(rr)}" fill="none" stroke="${ring}" stroke-width="1.6"/>`;
+  if (hl.has("hand_r")) out.push(ringAt(grip, W.hand / 2 + 4.5));
+  if (hl.has("hand_l")) out.push(ringAt(handL, W.hand / 2 + 4.5));
+  if (hl.has("head")) out.push(ringAt(head, R + 4));
+  if (hl.has("racket")) {
+    const c = P(BONES.racket, 0);
+    const pts = Array.from({ length: 48 }, (_, j) => add(add(c, ru, (BONES.face[0] * Math.abs(k) + 5) * Math.cos((j / 48) * 2 * Math.PI)), rv, (BONES.face[1] * f + 5) * Math.sin((j / 48) * 2 * Math.PI)));
+    out.push(`<path d="${d(pts, true)}" fill="none" stroke="${ring}" stroke-width="1.6"/>`);
+  }
+
+  // The ball goes last with a thin ink outline, so a ring or glow in a ball-like accent colour never hides it.
+  if (ball) { // a tennis ball: felt with two curved seams
+    const [x, y] = ball, xy = (p: Vec) => `${X(p)} ${Y(p)}`;
+    out.push(`<circle cx="${X(ball)}" cy="${Y(ball)}" r="3.8" fill="${C.ball}" stroke="${st.ink}" stroke-width="0.8"/>`,
+      ...[-1, 1].map((q) => `<path d="M${xy([x + q * 2.2, y + 3.1])}Q${xy([x + q * 0.6, y])} ${xy([x + q * 2.2, y - 3.1])}" fill="none" stroke="${C.seam}" stroke-width="0.8"/>`));
+  }
+  return out.join("");
+}

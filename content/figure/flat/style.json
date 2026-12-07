@@ -1,0 +1,54 @@
+{
+  "line": 0,
+  "ink": "#000000",
+  "accent": "#c8f03c",
+  "head": {
+    "r": 19,
+    "neck": 21
+  },
+  "width": {
+    "arm": 10.5,
+    "leg": 13,
+    "neck": 9,
+    "hand": 10.5,
+    "sleeve": 14.5,
+    "shorts": 17,
+    "frame": 2.8,
+    "grip": 4
+  },
+  "trunk": {
+    "shoulder": 20,
+    "chest": 12.5,
+    "hip": 15.5,
+    "hip_depth": 11.5
+  },
+  "color": {
+    "skin": [
+      "#f2b896",
+      "#d69a78"
+    ],
+    "shirt": [
+      "#3d8bfd",
+      "#2f6fd0"
+    ],
+    "shorts": [
+      "#44607f",
+      "#364e69"
+    ],
+    "shoe": [
+      "#ff7a59",
+      "#d9603f"
+    ],
+    "sole": "#f2f5ef",
+    "hair": "#8a5a3c",
+    "cap": "#2f6fd0",
+    "brim": "#2459a8",
+    "face": "#2b1d16",
+    "trim": "#f2f5ef",
+    "frame": "#ff7a59",
+    "strings": "#f2f5ef",
+    "grip": "#d4532f",
+    "ball": "#d7f541",
+    "seam": "#ffffff"
+  }
+}
