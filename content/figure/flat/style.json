@@ -10,7 +10,7 @@
     "arm": 10.5,
     "leg": 13,
     "neck": 9,
-    "hand": 10.5,
+    "hand": 12.5,
     "sleeve": 14.5,
     "shorts": 17,
     "frame": 2.8,
@@ -29,8 +29,9 @@
     ],
     "shirt": [
       "#3d8bfd",
-      "#2f6fd0"
+      "#2a64c2"
     ],
+    "chest": "#74b5ff",
     "shorts": [
       "#44607f",
       "#364e69"
@@ -40,9 +41,15 @@
       "#d9603f"
     ],
     "sole": "#f2f5ef",
-    "hair": "#8a5a3c",
+    "hair": "#9e6743",
     "cap": "#2f6fd0",
     "brim": "#2459a8",
+    "disc": [
+      "#1c2521",
+      "#2a352f"
+    ],
+    "guide": "#5d6b63",
+    "error": "#ff5c7a",
     "face": "#2b1d16",
     "trim": "#f2f5ef",
     "frame": "#ff7a59",
@@ -50,5 +57,26 @@
     "grip": "#d4532f",
     "ball": "#d7f541",
     "seam": "#ffffff"
+  },
+  "themes": {
+    "dark": {},
+    "light": {
+      "ink": "#66720f",
+      "accent": [
+        "#8f6b1e",
+        "#e6cf8f"
+      ],
+      "color": {
+        "sole": "#5b6573",
+        "strings": "#9aa4ae",
+        "disc": [
+          "#fbfaf4",
+          "#d8dbcd"
+        ],
+        "guide": "#bec5b2",
+        "error": "#b3261e",
+        "ball": "#d4ef2f"
+      }
+    }
   }
 }

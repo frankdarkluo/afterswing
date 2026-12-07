@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <title>Open Tennis icon draft C: tennis ball inside a training progress ring</title>
-  <rect width="1024" height="1024" fill="#0d1210"/>
-  <circle cx="512" cy="512" r="370" fill="none" stroke="#c8f03c" stroke-opacity="0.22" stroke-width="64"/>
-  <path d="M512 142A370 370 0 1 1 142 512" fill="none" stroke="#c8f03c" stroke-width="64" stroke-linecap="round"/>
-  <circle cx="512" cy="512" r="226" fill="#c8f03c"/>
-  <path d="M352 352Q470 512 352 672M672 352Q554 512 672 672" fill="none" stroke="#0d1210" stroke-width="34"/>
-</svg>

@@ -13,7 +13,7 @@
 //                shaft factor means the shaft has turned past the camera axis (a swing can pass through it)
 //   feet         [ankle x on the ground, heel lift]; legs are solved from these, so planted feet never slide.
 //                poseAt adds a third value, the whole-foot lift of a step
-import { drawFigure, type Style } from "./rig.ts";
+import { drawFigure, drawTopView, type Style } from "./rig.ts";
 
 export type Vec = [number, number];
 type Foot = [x: number, heel: number, lift?: number];
@@ -29,8 +29,9 @@ export type Anim = {
   view: "side";
   duration_ms: number;
   phases: Phase[];
-  // highlight: parts to mark in the review GIFs, by phase name
-  variants?: Record<string, { label: string; highlight?: Record<string, string[]>; deltas: Record<string, unknown> }>;
+  // highlight: parts to mark in the review GIFs, by phase name; top_view: the comparison is about the turn, so it
+  // shows the top view of shoulders and hips (figureSvg's top option)
+  variants?: Record<string, { label: string; top_view?: boolean; highlight?: Record<string, string[]>; deltas: Record<string, unknown> }>;
 };
 type Num = number | Num[] | { [k: string]: Num };
 
@@ -100,10 +101,14 @@ export function poseAt(anim: Anim, t: number, variant?: string): { pose: Pose; b
 // about its middle so it stays in the same box.
 export const VIEW = [-130, -235, 300, 245];
 
-export function figureSvg(anim: Anim, t: number, o: { style: Style; variant?: string; highlight?: string[]; mirror?: boolean }): string {
+// top adds the top view of the turn (drawTopView) in the free top corner in front of the player.
+export function figureSvg(anim: Anim, t: number, o: { style: Style; variant?: string; highlight?: string[]; mirror?: boolean; top?: boolean }): string {
+  const mid = VIEW[0] + VIEW[2] / 2, x = VIEW[0] + VIEW[2] - 37, y = VIEW[1] + 37;
   const draw = (t: number) => {
     const { pose, ball } = poseAt(anim, t, o.variant);
-    return drawFigure(pose, ball, o.style, { highlight: o.highlight, mirror: o.mirror ? VIEW[0] + VIEW[2] / 2 : undefined });
+    const top = !o.top ? "" : `<g transform="translate(${o.mirror ? 2 * mid - x : x} ${y})${o.mirror ? " scale(-1 1)" : ""}">`
+      + `${drawTopView(pose, o.style, { target: o.variant ? poseAt(anim, t).pose.turn.torso : undefined })}</g>`; // a variant vs the correct turn
+    return drawFigure(pose, ball, o.style, { highlight: o.highlight, mirror: o.mirror ? mid : undefined }) + top;
   };
   const end = anim.phases[anim.phases.length - 1];
   const u = end.fade_ms ? Math.min(1, 1 - ((end.t - t) * anim.duration_ms) / end.fade_ms) : 0; // crossfade progress

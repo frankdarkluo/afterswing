@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>随挥笔记 · Open Tennis 设计稿 v3</title>
+<!-- Final Step 0 design. Layout, copy and sample data follow docs/design/v3/spec.md.
+     Only the 14 light screens are written here; the script at the end clones them into the dark row. -->
+<style>
+/* ---------- tokens: light = A 球场页边, dark = the former C palette; screens use only these names ---------- */
+:root {
+  --paper: #f3f2ea; --panel: #fbfaf4; --panel-2: #ecede3;
+  --line: #d8dbcd; --line-2: #bec5b2;
+  --ink: #1e3228; --ink-2: #475a4d; --ink-3: #5f6e63;      /* ink-3 never sits on acc-soft or lime */
+  --acc: #2e5c45; --on-acc: #ffffff; --acc-soft: #dce7d5; --acc-ink: #2e5c45;
+  --gold: #b8923a; --lime: #d4e89a;                         /* decoration only, never text */
+  --deco: var(--gold); --hl: var(--lime); --glow: var(--lime); --tab-fill: var(--lime);
+  --warn: #9e3b27;                                          /* tokens.css --ot-danger */
+  --mark: #8f6b1e;                                          /* highlight ring of the light figures */
+  --bone: var(--acc);                                       /* keyframe skeleton */
+  --sil: rgb(30 50 40 / .16);                               /* keyframe silhouette */
+  --scrim: rgb(24 38 31 / .46);
+  --seg-on: #fbfaf4; --seg-on-ink: #1e3228; --seg-shadow: 0 0 0 1px #d8dbcd, 0 1px 3px rgb(30 50 40 / .14);
+  --key: #fbfaf4; --pad: #ecede3;
+  --bubble: #dce7d5;
+  --shadow-sheet: 0 -18px 40px -18px rgb(20 36 28 / .45);
+  --shadow-plus: 0 10px 20px -8px rgb(30 50 40 / .6);
+  --board: #e8e7dd; --bezel: #fbfaf5; --rim: #c3c9b8; --phone-shadow: 0 32px 56px -34px rgb(30 50 40 / .55);
+  --sans: "Noto Sans SC", sans-serif;
+  --serif: "Noto Serif SC", serif;
+  --ui: "Inter", "Noto Sans SC", sans-serif;
+}
+[data-theme="dark"] {
+  --paper: #0d1210; --panel: #151c19; --panel-2: #1c2521;
+  --line: #2a352f; --line-2: #2a352f;
+  --ink: #f2f5ef; --ink-2: #a9b3ab; --ink-3: #a9b3ab;
+  --acc: #c8f03c; --on-acc: #0d1210; --acc-soft: #252f17; --acc-ink: #c8f03c;
+  --deco: #5d6b63; --hl: #3b4a1b; --glow: rgb(200 240 60 / .25); --tab-fill: rgb(200 240 60 / .22);
+  --warn: #ff5c7a;
+  --mark: #c8f03c;
+  --bone: #a9b3ab;                                          /* grey, so the lime wrist ring stays apart from the skeleton */
+  --sil: rgb(242 245 239 / .16);
+  --scrim: rgb(0 0 0 / .62);
+  --seg-on: #f2f5ef; --seg-on-ink: #0d1210; --seg-shadow: none;
+  --key: #2a352f; --pad: #151c19;
+  --bubble: #1c2521;
+  --shadow-sheet: 0 -18px 40px -18px rgb(0 0 0 / .9);
+  --shadow-plus: 0 10px 22px -8px rgb(0 0 0 / .9);
+  --board: #070a09; --bezel: #000000; --rim: #303b35; --phone-shadow: 0 40px 80px -24px #000;
+}
+
+/* type inside screens: 14 smallest · 15 secondary · 17 body (1.55) · 18 buttons · 20-28 serif titles · 24-40 serif numbers */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #e8e7dd; }
+body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+button, a, output { font: inherit; color: inherit; background: none; border: 0; text-decoration: none; text-align: inherit; }
+ol, ul { list-style: none; }
+svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.num { font-family: var(--serif); font-weight: 600; }
+.nw { white-space: nowrap; }
+
+/* ---------- board ---------- */
+#board { width: max-content; background: var(--board); }
+.bd-head { padding: 64px 72px 4px; }
+.bd-eyebrow { display: flex; align-items: center; gap: 14px; font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: .14em; color: var(--ink-2); }
+.bd-eyebrow::before { content: ""; width: 40px; height: 2px; background: var(--acc); }
+.bd-head h1 { margin-top: 18px; font: 700 60px/72px var(--serif); letter-spacing: .06em; }
+.bd-line { margin-top: 16px; max-width: 1640px; font-size: 21px; line-height: 36px; color: var(--ink-2); }
+.bd-type { margin-top: 6px; font-size: 17px; line-height: 28px; color: var(--ink-3); }
+.block { padding: 52px 72px 80px; background: var(--board); color: var(--ink); }
+.block-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 64px; margin-bottom: 40px; }
+.block-head h2 { font: 700 36px/48px var(--serif); letter-spacing: .04em; }
+.block-head h2 small { display: block; margin-top: 8px; font: 400 18px/28px var(--sans); letter-spacing: 0; color: var(--ink-2); }
+.pal { display: flex; gap: 14px; }
+.pal li { width: 108px; }
+.pal i { display: block; height: 54px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgb(128 128 128 / .3); }
+.pal b { display: block; margin-top: 10px; font-size: 15px; line-height: 21px; font-weight: 600; }
+.pal span { display: block; font: 500 14px/20px var(--ui); letter-spacing: .03em; color: var(--ink-2); }
+.phones { display: grid; grid-template-columns: repeat(7, max-content); gap: 60px 40px; }
+.dev > figcaption { display: flex; align-items: baseline; gap: 10px; height: 30px; margin: 0 0 16px 16px; font-size: 19px; line-height: 30px; color: var(--ink-2); }
+.dev > figcaption .num { font-size: 21px; color: var(--ink); }
+.dev > figcaption small { font-size: 15px; color: var(--ink-3); }
+.phone { padding: 9px; border-radius: 55px; background: var(--bezel); box-shadow: 0 0 0 1px var(--rim), var(--phone-shadow); }
+
+/* ---------- screen chrome ---------- */
+.screen { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 46px; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-size: 17px; line-height: 1.55; text-spacing-trim: trim-start; }
+.screen::after { content: ""; position: absolute; z-index: 40; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); }
+.screen p, .screen li, .screen dd { text-wrap: pretty; }
+.sb { flex: none; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 3px 26px 0 38px; font: 600 16px/1 var(--ui); letter-spacing: -.01em; }
+.sb-i { display: flex; align-items: center; gap: 6px; }
+/* long pages scroll; the mock shows the top of the page */
+.page { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 20px; overflow: hidden; }
+.page > * { flex: none; }
+.hd { flex: none; display: flex; align-items: center; justify-content: space-between; height: 66px; padding: 6px 20px 0; }
+.hd h1 { font: 600 30px/40px var(--serif); letter-spacing: .05em; }
+.hd.stack { display: block; height: auto; padding-top: 10px; }
+.hd-date { font-size: 17px; line-height: 26px; color: var(--ink-2); }
+.nav { flex: none; display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 20px 0 6px; }
+.nav h1 { font: 600 24px/32px var(--serif); letter-spacing: .04em; }
+.icon-btn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 12px; color: var(--ink); }
+/* 问教练 | 技术: two titles, the current one underlined */
+.toptabs { flex: none; display: flex; align-items: flex-end; gap: 30px; height: 62px; padding: 0 20px; }
+.toptabs a { position: relative; height: 52px; display: flex; align-items: flex-end; padding-bottom: 10px; font: 600 23px/30px var(--serif); letter-spacing: .05em; color: var(--ink-3); }
+.toptabs a.on { font-size: 30px; line-height: 38px; color: var(--ink); padding-bottom: 8px; }
+.toptabs a.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 2px; background: var(--acc); }
+
+/* bottom navigation: 今天 · 日历 · ＋ · 教练 · 我的, the ＋ is a raised round button */
+.tabs { flex: none; position: relative; z-index: 2; height: 90px; display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 6px 34px; background: var(--panel); border-top: 1px solid var(--line); }
+.tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 15px; line-height: 20px; color: var(--ink-2); }
+.tabs a.on { color: var(--acc-ink); font-weight: 600; --tf: var(--tab-fill); }
+.tabs svg.ic { width: 26px; height: 26px; }
+.tabs .plus { position: relative; }
+.tabs .plus span { position: absolute; left: 50%; top: -27px; width: 62px; height: 62px; margin-left: -31px; display: grid; place-items: center; border-radius: 50%; background: var(--acc); color: var(--on-acc); box-shadow: 0 0 0 6px var(--panel), var(--shadow-plus); }
+.tabs .plus svg.ic { width: 30px; height: 30px; stroke-width: 2.4; }
+
+/* ---------- shared parts ---------- */
+.kicker { display: flex; align-items: center; gap: 10px; margin-top: 28px; font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: .04em; color: var(--ink-2); }
+.kicker::before { content: ""; flex: none; width: 14px; height: 2px; border-radius: 1px; background: var(--deco); }
+.kicker .aside { margin-left: auto; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--ink-3); }
+.kicker .go { display: inline-flex; align-items: center; height: 44px; margin: -10px -6px -10px auto; padding: 0 2px 0 10px; font-size: 16px; letter-spacing: 0; color: var(--acc-ink); }
+.kicker .go svg.ic { width: 20px; height: 20px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; border-radius: 14px; background: var(--acc); color: var(--on-acc); font-size: 18px; line-height: 1; font-weight: 600; letter-spacing: .04em; white-space: nowrap; }
+.btn svg.ic { width: 22px; height: 22px; }
+.btn2 { display: flex; align-items: center; justify-content: center; gap: 6px; height: 52px; padding: 0 14px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--acc-ink); font-size: 17px; line-height: 1; font-weight: 600; white-space: nowrap; }
+.btn2 svg.ic { width: 20px; height: 20px; }
+.row { display: flex; align-items: center; gap: 14px; min-height: 60px; border-bottom: 1px solid var(--line); }
+.row .lab { flex: none; font-size: 16px; color: var(--ink-2); }
+.row .txt { flex: 1; min-width: 0; }
+.row > svg.ic, .chev { width: 20px; height: 20px; color: var(--ink-3); }
+.badge { display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 10px 0 7px; border-radius: 13px; background: var(--acc-soft); color: var(--acc-ink); font-size: 14px; line-height: 1; font-weight: 600; white-space: nowrap; vertical-align: 2px; }
+.badge svg.ic { width: 15px; height: 15px; stroke-width: 2.2; }
+.cue { font-weight: 600; box-shadow: inset 0 -.42em 0 var(--hl); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 52px; padding: 4px; border-radius: 14px; background: var(--panel-2); }
+.seg button { border-radius: 10px; text-align: center; font-size: 17px; line-height: 44px; color: var(--ink-2); }
+.seg .on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 600; box-shadow: var(--seg-shadow); }
+.dock { flex: none; padding: 10px 20px 42px; }
+/* bottom sheets over a dimmed copy of another screen */
+.under { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--paper); }
+.scrim { position: absolute; inset: 0; background: var(--scrim); }
+.sheet { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 10px 16px 42px; border-radius: 26px 26px 0 0; background: var(--panel); box-shadow: var(--shadow-sheet); }
+.grab { display: block; width: 40px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: var(--line-2); }
+
+/* ---------- 1 today ---------- */
+.cur-card { margin-top: 30px; padding: 18px 20px 20px; }
+.cur-top { display: flex; align-items: center; justify-content: space-between; font-size: 16px; line-height: 24px; }
+.live { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; color: var(--acc-ink); }
+.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 4px var(--glow); }
+.since { color: var(--ink-2); }
+.cur-card h2 { margin-top: 10px; font: 600 26px/36px var(--serif); letter-spacing: .03em; }
+.tally { margin-top: 4px; font-size: 17px; line-height: 36px; color: var(--ink-2); }
+.tally .num { margin: 0 3px; font-size: 27px; color: var(--ink); }
+.cur-card .btn { margin-top: 18px; }
+.last { margin-top: 40px; border-top: 1px solid var(--line); }
+.week { margin-top: 44px; }
+.week-t { font-size: 17px; line-height: 32px; }
+.week-t .num { margin: 0 3px; font-size: 25px; }
+.days7 { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 16px; }
+.days7 li { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 15px; line-height: 20px; color: var(--ink-2); }
+.days7 i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-2); }
+.days7 .on i { background: var(--acc); box-shadow: none; }
+.days7 .td i { box-shadow: 0 0 0 4px var(--glow); }
+.days7 .td { color: var(--acc-ink); font-weight: 700; }
+
+/* ---------- 2 plus ---------- */
+.acts li + li { border-top: 1px solid var(--line); }
+.acts a { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 0 6px; }
+.ai { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--acc-soft); color: var(--acc-ink); }
+.acts b { display: block; font-size: 19px; line-height: 28px; font-weight: 600; }
+.acts small { display: block; font-size: 15px; line-height: 22px; color: var(--ink-3); }
+
+/* ---------- 3 log ---------- */
+.info { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 11px 12px 11px 16px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.info-t { flex: 1; min-width: 0; font-size: 17px; line-height: 26px; }
+.info-t > span { display: block; }
+.info-t .l2 { color: var(--ink-2); }
+/* a status tag, not a button: the whole row is the control, its chevron sits at the row end */
+.reuse { flex: none; display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); font-size: 15px; font-weight: 500; }
+.memo { margin-top: 12px; min-height: 86px; padding: 12px 16px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 17px; line-height: 26px; }
+.sets-h, .set { display: grid; grid-template-columns: 66px 82px 82px 1fr 46px; column-gap: 8px; align-items: center; }
+.sets-h { margin-top: 10px; font-size: 14px; line-height: 20px; color: var(--ink-3); text-align: center; }
+.sets-h span:nth-child(4) { text-align: right; }
+.set { margin-top: 8px; }
+.cat { height: 52px; border-radius: 12px; background: var(--acc-soft); color: var(--acc-ink); font-size: 18px; font-weight: 600; text-align: center; }
+.val { height: 52px; border-radius: 12px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); text-align: center; font: 600 24px/52px var(--serif); color: var(--ink); }
+.rate { text-align: right; font-size: 17px; color: var(--ink-2); }
+.more { height: 52px; display: flex; align-items: center; justify-content: flex-end; font-size: 15px; font-weight: 600; color: var(--acc-ink); }
+[data-theme="dark"] .more { color: var(--ink-2); }      /* keep lime for the category keys and 保存 */
+.set-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.set-acts .btn2 { height: 50px; }
+
+/* ---------- 4 keypad ---------- */
+/* sized so the sheet edge falls between the 练习组 heading and the column labels of the page below */
+.pad { padding: 14px 12px 42px; background: var(--pad); }
+.pad .grab { margin-bottom: 12px; }
+.pad-now { display: flex; align-items: baseline; justify-content: space-between; padding: 0 8px 14px; }
+.pad-now p { font-size: 17px; color: var(--ink-2); }
+.pad-now output { font: 600 40px/50px var(--serif); color: var(--ink); }
+.caret { display: inline-block; width: 2px; height: 34px; margin-left: 4px; border-radius: 1px; background: var(--acc); vertical-align: -3px; }
+.quick, .keys { display: grid; gap: 8px; }
+.quick { grid-template-columns: repeat(4, 1fr); }
+.keys { grid-template-columns: repeat(3, 1fr); margin-top: 11px; }
+.quick button, .keys button { display: grid; place-items: center; border-radius: 12px; background: var(--key); }
+.quick button { height: 52px; font: 600 20px/1 var(--serif); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+.quick .on { background: var(--acc-soft); color: var(--acc-ink); box-shadow: inset 0 0 0 1.5px var(--acc); }
+.keys button { height: 56px; font: 500 26px/1 var(--serif); color: var(--ink); box-shadow: 0 1px 0 var(--line-2); }
+.keys .ok { background: var(--acc); color: var(--on-acc); font: 600 19px/1 var(--sans); letter-spacing: .06em; box-shadow: none; }
+
+/* ---------- 5 voice ---------- */
+.said { margin-top: 10px; font-size: 18px; line-height: 30px; }
+.parsed { margin-top: 22px; padding: 14px 18px 2px; }
+.parsed .kicker { margin-top: 0; }
+.parsed .big { margin-top: 6px; padding-bottom: 12px; font: 600 22px/34px var(--serif); }
+.parsed .big .num { font-size: 27px; }
+.pr { display: flex; align-items: center; gap: 12px; min-height: 54px; border-top: 1px solid var(--line); }
+.pr .lab { flex: none; font-size: 15px; color: var(--ink-2); }
+.miss { width: 100%; justify-content: space-between; color: var(--acc-ink); font-weight: 600; }
+.two { display: grid; grid-template-columns: 1.7fr 1fr; gap: 10px; margin-top: 18px; }
+.two .btn2 { height: 56px; }
+.talk-dock { flex: none; padding: 0 20px 42px; }
+.hint { margin-bottom: 12px; text-align: center; font-size: 15px; line-height: 22px; color: var(--ink-3); }
+.talk { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 76px; border-radius: 20px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 21px; font-weight: 600; letter-spacing: .12em; }
+.talk svg.ic { width: 26px; height: 26px; color: var(--acc-ink); }
+
+/* ---------- 6 calendar ---------- */
+.mnav { display: flex; align-items: center; margin-right: -12px; font-size: 17px; color: var(--ink-2); }
+.mnav .num { color: var(--ink); }
+.wk, .month { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.wk { margin-top: 4px; font-size: 15px; line-height: 24px; color: var(--ink-3); }
+.month { grid-auto-rows: 46px; margin-top: 4px; }
+.month + .kicker { margin-top: 22px; }
+.d { display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
+.d b { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; font: 600 18px/1 var(--serif); }
+.d.t::after { content: ""; width: 6px; height: 6px; margin-top: 2px; border-radius: 50%; background: var(--acc); }
+.d.today b { background: var(--acc); color: var(--on-acc); }
+.kpis { display: grid; grid-template-columns: 1fr 1.15fr 1fr; margin-top: 12px; }
+.kpis > div + div { padding-left: 18px; box-shadow: inset 1px 0 0 var(--line); }
+.kpis > div > span { display: block; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.kpis p { font-size: 16px; line-height: 42px; color: var(--ink-2); white-space: nowrap; }
+.kpis .num { margin-right: 4px; font-size: 32px; color: var(--ink); }
+.chart { margin-top: 20px; padding: 14px 16px 10px; }
+.card-h { display: flex; align-items: baseline; justify-content: space-between; }
+.card-h h3 { font-size: 17px; line-height: 26px; font-weight: 600; }
+.card-h span { font-size: 15px; color: var(--ink-3); }
+.trend { display: block; margin-top: 4px; overflow: visible; }
+.trend .ax { stroke: var(--line-2); }
+.trend .ln { fill: none; stroke: var(--acc); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.trend circle { fill: var(--panel); stroke: var(--acc); stroke-width: 2; }
+.trend circle.end { fill: var(--acc); }
+.trend text { font: 600 15px var(--serif); fill: currentColor; color: var(--ink-2); }
+.trend text.end { font-size: 18px; color: var(--ink); }
+.trend text.x { font: 400 14px var(--sans); color: var(--ink-3); }
+
+/* ---------- 7 tech ---------- */
+.search { display: flex; align-items: center; gap: 10px; height: 52px; margin-top: 6px; padding: 0 16px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 17px; color: var(--ink-3); }
+.search svg.ic { width: 22px; height: 22px; color: var(--ink-2); }
+.list { margin-top: 4px; }
+.list a { display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--line); font-size: 17px; }
+.list a span { flex: 1; }
+.list em { font-style: normal; color: var(--ink-2); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.tiles + .tiles { grid-template-columns: repeat(4, 1fr); margin-top: 18px; }   /* the four non-stroke categories form their own group */
+.tiles a { height: 64px; display: grid; place-items: center; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); font-size: 18px; font-weight: 600; }
+
+/* ---------- 8 wiki ---------- */
+.crumb { font-size: 16px; line-height: 24px; color: var(--ink-2); }
+.title { font: 600 28px/40px var(--serif); letter-spacing: .04em; }
+.stage { position: relative; height: 220px; margin-top: 12px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
+.stage .seg { position: absolute; z-index: 1; left: 10px; top: 10px; width: 184px; height: 50px; padding: 3px; border-radius: 13px; }
+.stage .seg button { line-height: 44px; font-size: 16px; }
+.stage img { position: absolute; left: 50%; bottom: 14px; width: 160px; height: 141.7px; margin-left: -80px; }
+.stage::after { content: ""; position: absolute; left: 26%; right: 26%; bottom: 14px; height: 1px; background: var(--line-2); }
+.sec { margin-top: 20px; }
+.sec h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; line-height: 26px; font-weight: 700; }
+.sec h2::before { content: ""; width: 14px; height: 2px; border-radius: 1px; background: var(--deco); }
+.sec p { margin-top: 4px; }
+.fold { display: block; width: 100%; margin-top: 18px; padding: 10px 0 4px; border-top: 1px solid var(--line); }
+.fold b { display: flex; align-items: center; gap: 4px; font-size: 17px; line-height: 26px; color: var(--acc-ink); }
+.fold b svg.ic { width: 20px; height: 20px; }
+.fold small { display: block; margin-top: 2px; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+
+/* ---------- 9 coach ---------- */
+.chat { padding-top: 12px; }
+.ask { align-self: flex-end; max-width: 300px; padding: 10px 16px; border-radius: 18px 18px 6px 18px; background: var(--bubble); line-height: 1.5; }
+.ans { margin-top: 12px; }
+.who { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 26px; font-weight: 600; color: var(--ink-2); }
+.av { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--acc); color: var(--on-acc); font-size: 15px; line-height: 1; }
+.ans .reply { margin-top: 2px; line-height: 1.5; }
+.plan { margin-top: 12px; padding: 10px 16px 12px; }
+.plan h3 { font: 600 20px/28px var(--serif); letter-spacing: .02em; }
+.plan h3 span { font: 400 15px var(--sans); letter-spacing: 0; color: var(--ink-2); }
+.plan ol { margin-top: 4px; }
+.plan li { display: grid; grid-template-columns: 86px 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.plan .dt b { display: block; font-size: 17px; line-height: 24px; }
+.plan .dt > span { display: block; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.plan .w { align-self: center; line-height: 1.5; }
+.all { display: flex; align-items: center; justify-content: space-between; min-height: 44px; border-top: 1px solid var(--line); font-size: 16px; font-weight: 600; color: var(--acc-ink); }
+.all svg.ic { width: 20px; height: 20px; }
+.plan .btn { margin-top: 2px; }
+/* the composer sits clear of the raised ＋ (circle top 728, ring 722) */
+.composer { flex: none; padding: 8px 20px 44px; }
+.input { height: 54px; display: flex; align-items: center; gap: 8px; padding: 0 5px; border-radius: 27px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); }
+.model { height: 44px; display: inline-flex; align-items: center; gap: 3px; padding: 0 10px 0 14px; border-radius: 22px; background: var(--panel-2); font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.model svg.ic { width: 16px; height: 16px; }
+.ph { flex: 1; font-size: 17px; color: var(--ink-3); }
+.mic-btn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--acc-soft); color: var(--acc-ink); }
+
+/* ---------- 10 memory ---------- */
+.prof { display: flex; gap: 12px; margin-top: 4px; }
+.avatar { width: 48px; height: 48px; flex: none; display: grid; place-items: center; margin-top: 6px; border-radius: 50%; background: var(--acc-soft); color: var(--acc-ink); font: 600 24px/1 var(--serif); box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--line-2); }
+.prof b { display: block; font: 600 22px/32px var(--serif); letter-spacing: .04em; }
+.prof p { line-height: 26px; color: var(--ink-2); }
+.ntrp { margin-top: 12px; padding: 9px 14px; border-radius: 12px; background: var(--panel-2); font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.sc { margin-top: 12px; padding: 12px 16px 12px; }
+.sc h3 { font: 600 20px/28px var(--serif); letter-spacing: .04em; }
+.sc dl { display: grid; grid-template-columns: 80px 1fr; column-gap: 10px; row-gap: 6px; margin-top: 6px; }
+.sc dt, .facts dt { font-size: 15px; line-height: 26px; font-weight: 600; color: var(--ink-2); }
+.sc dd, .facts dd { line-height: 26px; }
+.src { display: flex; flex-wrap: wrap; column-gap: 14px; }
+.src a { display: inline-flex; align-items: center; gap: .25em; height: 44px; margin: -9px 0; color: var(--acc-ink); font-weight: 600; }
+.facts { margin-top: 16px; }
+.facts .r { display: grid; grid-template-columns: 80px 1fr; column-gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.changes li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.changes p { flex: 1; line-height: 26px; }
+.changes time { display: block; font: 600 15px/22px var(--serif); color: var(--ink-2); }
+.changes button { flex: none; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--acc-soft); color: var(--acc-ink); font-size: 16px; font-weight: 600; }
+
+/* ---------- 11 camera: the viewfinder is dark in both themes ---------- */
+.screen.cam { --ink: #f2f5ef; --ink-2: #a9b3ab; background: #0d1210; color: #f2f5ef; }
+.vf { position: absolute; inset: 0; background: radial-gradient(130% 75% at 50% 52%, #1f2b26 0%, #131a17 62%, #0b100e 100%); }
+.vf::before { content: ""; position: absolute; left: 34px; right: 34px; top: 578px; height: 1px; background: rgb(242 245 239 / .2); }
+.vf svg { position: absolute; left: 50%; top: 281px; width: 300px; height: 330px; margin-left: -150px; overflow: visible; }
+.vf image { filter: brightness(0) invert(1); opacity: .13; }
+.vf .guide { fill: none; stroke: #f2f5ef; stroke-width: 1.15; stroke-dasharray: 4.5 3.5; stroke-linecap: round; }
+.cam .sb { position: relative; z-index: 1; }
+.cam-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 16px; }
+.cam-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: rgb(242 245 239 / .14); color: #f2f5ef; }
+.fps { height: 34px; padding: 0 14px; border-radius: 17px; background: rgb(242 245 239 / .14); font-size: 15px; line-height: 34px; font-weight: 600; }
+.tips { position: relative; z-index: 1; display: flex; justify-content: center; gap: 10px; margin-top: 22px; }
+.tips li { height: 42px; padding: 0 18px; border-radius: 21px; background: rgb(13 18 16 / .7); box-shadow: inset 0 0 0 1px rgb(242 245 239 / .22); font-size: 17px; line-height: 42px; }
+.rec-bar { position: absolute; left: 0; right: 0; bottom: 50px; display: grid; place-items: center; }
+.rec { width: 82px; height: 82px; display: grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 4px #f2f5ef; }
+.rec i { width: 62px; height: 62px; border-radius: 50%; background: #ff5c7a; }
+.screen.cam::after { background: #f2f5ef; }
+
+/* ---------- 12 confirm: the first frame stays the same in both themes, the panel follows the theme ---------- */
+.screen.confirm { background: #1d3229; }
+.shot { position: absolute; left: 0; right: 0; top: 0; height: 640px; }
+.shot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shot img { position: absolute; left: 44px; top: 276px; width: 300px; height: 265.7px; filter: brightness(0); opacity: .82; }
+.confirm .sb { position: relative; z-index: 1; color: #f2f5ef; }
+.shot-top { position: relative; z-index: 1; height: 56px; padding: 6px 16px 0; }
+.cfm { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 22px 20px 42px; border-radius: 26px 26px 0 0; background: var(--panel); box-shadow: var(--shadow-sheet); }
+.cfm-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cfm-r p { font-size: 17px; line-height: 34px; color: var(--ink-2); }
+.cfm-r p b { font: 600 24px/34px var(--serif); letter-spacing: .03em; color: var(--ink); }
+.cfm-r .btn2 { height: 46px; }
+.fine { display: flex; gap: 8px; margin-top: 12px; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.fine svg.ic { width: 18px; height: 18px; margin-top: 2px; color: var(--acc-ink); }
+.cfm .btn { margin-top: 18px; }
+
+/* ---------- 13 video ---------- */
+.clip-meta { font-size: 16px; line-height: 24px; color: var(--ink-2); }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+/* both panes share the background, the ground line and the figure scale, so the two poses line up */
+.pane { position: relative; height: 176px; border-radius: 16px; background: var(--panel-2); overflow: hidden; }
+.pane::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 16px; height: 1px; background: var(--line-2); }
+.pane figcaption { position: absolute; left: 12px; top: 8px; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ink-2); }
+.pane .fig { position: absolute; left: 50%; bottom: 16px; width: 146px; height: 129.3px; margin-left: -73px; overflow: visible; }
+.kf-body { fill: var(--sil); }
+.kf-rk { fill: none; stroke: var(--sil); stroke-linecap: round; }
+.kf-bone { fill: none; stroke: var(--bone); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.kf-joint { fill: var(--panel-2); stroke: var(--bone); stroke-width: 1.9; }
+.kf-line { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.kf-ring { fill: none; stroke: var(--mark); stroke-width: 2; }
+.kf-warn { fill: none; stroke: var(--warn); stroke-width: 2.2; stroke-dasharray: 5 3.5; }
+.phases { display: grid; grid-template-columns: repeat(6, 1fr); margin-top: 6px; }
+.phases li { position: relative; height: 46px; padding-top: 21px; text-align: center; font-size: 15px; line-height: 20px; color: var(--ink-3); }
+.phases li::before { content: ""; position: absolute; left: 2px; right: 2px; top: 9px; height: 4px; border-radius: 2px; background: var(--line); }
+.phases .done::before { background: var(--acc); }
+.phases .cur::before { background: linear-gradient(90deg, var(--acc) 50%, var(--line) 50%); }
+.phases .cur::after { content: ""; position: absolute; left: 50%; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 4px var(--glow); }
+.phases .cur { color: var(--acc-ink); font-weight: 700; }
+.issues li { padding: 12px 0; }
+.issues li + li { border-top: 1px solid var(--line); }
+.issues h3 { display: flex; align-items: center; gap: 10px; font-size: 18px; line-height: 26px; font-weight: 700; }
+.no { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--acc-soft); color: var(--acc-ink); font: 600 15px/1 var(--serif); }
+.issues p { margin: 4px 0 0 34px; line-height: 1.5; }
+.issues .k { margin-right: 8px; font-size: 15px; color: var(--ink-2); }
+.save { flex: none; padding: 10px 20px 40px; border-top: 1px solid var(--line); }
+.save .two { margin-top: 0; }
+.save p { text-align: center; font-size: 14px; line-height: 20px; color: var(--ink-3); }
+.save .two + p { margin-top: 8px; }
+
+/* ---------- 14 settings ---------- */
+.group { margin-top: 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
+.g-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px 0 16px; }
+.g-row + .g-row { border-top: 1px solid var(--line); }
+.g-row .v { margin-left: auto; font-size: 16px; color: var(--ink-2); }
+.g-row > svg.ic { width: 20px; height: 20px; color: var(--ink-3); }
+.g-row .sp { flex: 1; }
+.g-row.warn { color: var(--warn); }
+.seg3 { margin: 4px -8px 4px auto; display: flex; height: 50px; padding: 3px; border-radius: 13px; background: var(--panel-2); }
+.seg3 button { padding: 0 12px; border-radius: 10px; font-size: 16px; line-height: 44px; color: var(--ink-2); }
+.seg3 .on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 600; box-shadow: var(--seg-shadow); }
+/* nine providers and the custom endpoint side by side, in the order of spec.md */
+.models { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
+.models a { display: flex; align-items: center; flex-wrap: wrap; column-gap: 8px; min-height: 46px; padding: 0 14px; border-top: 1px solid var(--line); }
+.models a:first-child { border-top: 0; }
+.models .w { grid-column: 1 / -1; }
+.models .l { box-shadow: inset -1px 0 0 var(--line); }
+.models b { font-size: 17px; font-weight: 600; }
+.models span { margin-left: auto; font-size: 15px; color: var(--ink-3); }
+.models .cur span { color: var(--acc-ink); font-weight: 600; }
+.models .w:first-child { padding-top: 7px; padding-bottom: 7px; }
+.models b { line-height: 26px; }
+.models small { flex-basis: 100%; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- tab icons; shapes styled with var(--tf) fill when the tab is current (paths from a.html) -->
+  <symbol id="t-today" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" style="fill:var(--tf,none)"/><path d="M5.7 6.4c2.5 1.5 3.8 3.4 3.8 5.6s-1.3 4.1-3.8 5.6M18.3 6.4c-2.5 1.5-3.8 3.4-3.8 5.6s1.3 4.1 3.8 5.6"/></symbol>
+  <symbol id="t-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 9.8h17"/><rect x="12.6" y="13" width="4.2" height="4.2" rx="1" style="fill:var(--tf,none)"/></symbol>
+  <symbol id="t-coach" viewBox="0 0 24 24"><path d="M4.5 4.5h15A1.5 1.5 0 0 1 21 6v9.5a1.5 1.5 0 0 1-1.5 1.5h-8.2L7 20.5V17H4.5A1.5 1.5 0 0 1 3 15.5V6a1.5 1.5 0 0 1 1.5-1.5Z" style="fill:var(--tf,none)"/><path d="M7.5 9h9M7.5 12.6h5.5"/></symbol>
+  <symbol id="t-me" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.9" style="fill:var(--tf,none)"/><path d="M4.5 20.5c.9-4 3.8-6.2 7.5-6.2s6.6 2.2 7.5 6.2"/></symbol>
+  <!-- ui icons (some paths from a.html and b.html) -->
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m5.5 9 6.5 6.5L18.5 9"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16ZM13.5 6.5l4 4"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3.75" y="4.75" width="16.5" height="14.5" rx="2.75"/><path d="m3.75 16.5 4.6-4.6a1.6 1.6 0 0 1 2.3 0l4.1 4.1M13.25 14.5l1.4-1.4a1.6 1.6 0 0 1 2.3 0l3.3 3.3"/><circle cx="15.5" cy="8.75" r="1.4"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.75" y="6.25" width="13" height="11.5" rx="2.25"/><path d="m15.75 10.25 5.5-3.25v10l-5.5-3.25"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12.5" height="12.5" rx="2"/><path d="M16 8V5.5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2H8"/></symbol>
+  <symbol id="i-calplus" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 9.8h17M12 12.5v5M9.5 15h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.75" cy="10.75" r="6.25"/><path d="m15.5 15.5 4.75 4.75"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10.22 5.13 10.61 2.7 13.39 2.7 13.78 5.13 15.6 5.88 17.59 4.44 19.56 6.41 18.12 8.4 18.87 10.22 21.3 10.61 21.3 13.39 18.87 13.78 18.12 15.6 19.56 17.59 17.59 19.56 15.6 18.12 13.78 18.87 13.39 21.3 10.61 21.3 10.22 18.87 8.4 18.12 6.41 19.56 4.44 17.59 5.88 15.6 5.13 13.78 2.7 13.39 2.7 10.61 5.13 10.22 5.88 8.4 4.44 6.41 6.41 4.44 8.4 5.88Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5.5h10.5A1.5 1.5 0 0 1 21 7v10a1.5 1.5 0 0 1-1.5 1.5H9L3.5 12Z"/><path d="m11.5 9.5 5 5M16.5 9.5l-5 5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.75" rx="2.25"/><path d="M8.25 10.5V7.75a3.75 3.75 0 0 1 7.5 0v2.75"/></symbol>
+  <!-- status bar (a.html) -->
+  <symbol id="sb-sig" viewBox="0 0 18 12"><g fill="currentColor"><rect x="0" y="7.5" width="3" height="4.5" rx=".9"/><rect x="5" y="5" width="3" height="7" rx=".9"/><rect x="10" y="2.5" width="3" height="9.5" rx=".9"/><rect x="15" y="0" width="3" height="12" rx=".9"/></g></symbol>
+  <symbol id="sb-wifi" viewBox="0 0 16 12"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M1.4 4.4a9.4 9.4 0 0 1 13.2 0"/><path d="M4 7.1a5.7 5.7 0 0 1 8 0"/></g><circle cx="8" cy="10.2" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="sb-bat" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.6" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.4v4.2c.8-.3 1.4-1.1 1.4-2.1s-.6-1.8-1.4-2.1Z" fill="currentColor" opacity=".45"/></symbol>
+</svg>
+
+<div id="board">
+  <header class="bd-head">
+    <p class="bd-eyebrow">设计稿 v3 · 第 0 步定稿</p>
+    <h1>随挥笔记 · Open Tennis</h1>
+    <p class="bd-line">所有人用同一套简化界面：每页只放一个主按钮，最要紧的几项先露出来，其余收进“更多”，常填的内容沿用上次。浅色用 A 球场页边，深色用原 C 方向的配色，两套同一份结构，只换颜色；App 默认跟随手机系统，也可以在设置里固定。</p>
+    <p class="bd-type">正文 Noto Sans SC 17px，行高 1.55 · 数字和大标题 Noto Serif SC · 最小字号 14px · 点击区域至少 44×44，主按钮高 56 · 字号跟随手机系统设置</p>
+  </header>
+
+  <section class="block">
+    <div class="block-head">
+      <h2>浅色（A 球场页边）<small>纸色底、球场绿操作色、衬线数字、细线、留白多</small></h2>
+      <ul class="pal">
+        <li><i style="background:#f3f2ea"></i><b>纸色 · 页面底色</b><span>#F3F2EA</span></li>
+        <li><i style="background:#fbfaf4"></i><b>面板</b><span>#FBFAF4</span></li>
+        <li><i style="background:#ecede3"></i><b>浅一档的面板</b><span>#ECEDE3</span></li>
+        <li><i style="background:#d8dbcd"></i><b>分隔线</b><span>#D8DBCD</span></li>
+        <li><i style="background:#bec5b2"></i><b>控件边线</b><span>#BEC5B2</span></li>
+        <li><i style="background:#1e3228"></i><b>墨色 · 主文字</b><span>#1E3228</span></li>
+        <li><i style="background:#475a4d"></i><b>次要文字</b><span>#475A4D</span></li>
+        <li><i style="background:#5f6e63"></i><b>最浅一级文字</b><span>#5F6E63</span></li>
+        <li><i style="background:#2e5c45"></i><b>球场绿 · 操作</b><span>#2E5C45</span></li>
+        <li><i style="background:#dce7d5"></i><b>浅绿底</b><span>#DCE7D5</span></li>
+        <li><i style="background:#b8923a"></i><b>金色 · 装饰</b><span>#B8923A</span></li>
+        <li><i style="background:#d4e89a"></i><b>荧光绿 · 装饰</b><span>#D4E89A</span></li>
+        <li><i style="background:#9e3b27"></i><b>警示</b><span>#9E3B27</span></li>
+      </ul>
+    </div>
+    <div class="phones" id="light-phones">
+
+<!-- ===================== 1 today ===================== -->
+<figure class="dev"><figcaption><span class="num">01</span>今天<small>today</small></figcaption><div class="phone">
+<section class="screen" data-id="today">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="hd stack"><h1>今天</h1><p class="hd-date"><span class="num">12</span> 月 <span class="num">6</span> 日</p></header>
+  <div class="page">
+    <article class="card cur-card">
+      <div class="cur-top"><span class="live">训练中</span><span class="since"><span class="num">15:00</span> 开始</span></div>
+      <h2>对拉 + 发球练习</h2>
+      <p class="tally">已记<span class="num">3</span>组 ·<span class="num">340</span>球</p>
+      <button class="btn">继续记录</button>
+    </article>
+    <a class="row last"><span class="lab">上次</span><span class="txt"><span class="num">12-05</span> 比赛，<span class="num">2:1</span> 胜老陈</span><svg class="ic"><use href="#i-chev-r"/></svg></a>
+    <section class="week">
+      <p class="week-t">本周练了<span class="num">4</span>次</p>
+      <ol class="days7" aria-label="本周七天，练过的是周二、周四、周六、周日">
+        <li><i></i>一</li><li class="on"><i></i>二</li><li><i></i>三</li><li class="on"><i></i>四</li><li><i></i>五</li><li class="on"><i></i>六</li><li class="on td"><i></i>日</li>
+      </ol>
+    </section>
+  </div>
+  <nav class="tabs">
+    <a class="on"><svg class="ic"><use href="#t-today"/></svg>今天</a>
+    <a><svg class="ic"><use href="#t-cal"/></svg>日历</a>
+    <a class="plus" aria-label="记录"><span><svg class="ic"><use href="#i-plus"/></svg></span></a>
+    <a><svg class="ic"><use href="#t-coach"/></svg>教练</a>
+    <a><svg class="ic"><use href="#t-me"/></svg>我的</a>
+  </nav>
+</section>
+</div></figure>
+
+<!-- ===================== 2 plus ===================== -->
+<figure class="dev"><figcaption><span class="num">02</span>点“＋”后的面板<small>plus</small></figcaption><div class="phone">
+<section class="screen" data-id="plus">
+  <div class="under" data-copy="today" aria-hidden="true"></div>
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-label="记录">
+    <i class="grab" aria-hidden="true"></i>
+    <ul class="acts">
+      <li><a><span class="ai"><svg class="ic"><use href="#i-mic"/></svg></span><b>说一句</b></a></li>
+      <li><a><span class="ai"><svg class="ic"><use href="#i-pen"/></svg></span><b>随手记</b></a></li>
+      <li><a><span class="ai"><svg class="ic"><use href="#i-photo"/></svg></span><b>从相册选择</b></a></li>
+      <li><a><span class="ai"><svg class="ic"><use href="#i-video"/></svg></span><span><b>相机</b><small>拍一段动作视频</small></span></a></li>
+    </ul>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 3 log ===================== -->
+<figure class="dev"><figcaption><span class="num">03</span>随手记<small>log</small></figcaption><div class="phone">
+<section class="screen" data-id="log">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><h1>记一次训练</h1></header>
+  <div class="page">
+    <div class="seg" role="tablist"><button class="on" role="tab" aria-selected="true">训练</button><button role="tab">比赛</button></div>
+    <button class="info">
+      <span class="info-t"><span><span class="num">12</span> 月 <span class="num">6</span> 日 <span class="num">15:00</span></span><span class="l2">朝阳公园 <span class="num">3</span> 号场 · 老王</span></span>
+      <span class="reuse">沿用上次</span><svg class="ic chev"><use href="#i-chev-r"/></svg>
+    </button>
+    <p class="memo">今天对拉手感一般，正手下网多。</p>
+    <p class="kicker">练习组<span class="aside"><span class="num">3</span> 组 · <span class="num">340</span> 球</span></p>
+    <div class="sets-h" aria-hidden="true"><span></span><span>球数</span><span>进球数</span><span>成功率</span><span></span></div>
+    <div class="set"><button class="cat">正手</button><button class="val" aria-label="正手球数">200</button><button class="val" aria-label="正手进球数">148</button><span class="rate num">74%</span><button class="more">更多</button></div>
+    <div class="set"><button class="cat">反手</button><button class="val" aria-label="反手球数">80</button><button class="val" aria-label="反手进球数">55</button><span class="rate num">69%</span><button class="more">更多</button></div>
+    <div class="set"><button class="cat">发球</button><button class="val" aria-label="发球球数">60</button><button class="val" aria-label="发球进球数">41</button><span class="rate num">68%</span><button class="more">更多</button></div>
+    <div class="set-acts"><button class="btn2"><svg class="ic"><use href="#i-plus"/></svg>记一组</button><button class="btn2"><svg class="ic"><use href="#i-copy"/></svg>复制上一组</button></div>
+  </div>
+  <div class="dock"><button class="btn">保存</button></div>
+</section>
+</div></figure>
+
+<!-- ===================== 4 keypad ===================== -->
+<figure class="dev"><figcaption><span class="num">04</span>输入球数<small>keypad</small></figcaption><div class="phone">
+<section class="screen" data-id="keypad">
+  <div class="under" data-copy="log" aria-hidden="true"></div>
+  <div class="scrim"></div>
+  <div class="sheet pad" role="dialog" aria-label="输入球数">
+    <i class="grab" aria-hidden="true"></i>
+    <div class="pad-now"><p>正手 · 球数</p><output>200<i class="caret"></i></output></div>
+    <div class="quick"><button>50</button><button>100</button><button>150</button><button class="on">200</button></div>
+    <div class="keys">
+      <button>1</button><button>2</button><button>3</button>
+      <button>4</button><button>5</button><button>6</button>
+      <button>7</button><button>8</button><button>9</button>
+      <button aria-label="退格"><svg class="ic" style="width:28px;height:28px"><use href="#i-back"/></svg></button><button>0</button><button class="ok">确定</button>
+    </div>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 5 voice ===================== -->
+<figure class="dev"><figcaption><span class="num">05</span>说一句<small>voice</small></figcaption><div class="phone">
+<section class="screen" data-id="voice">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav"><button class="icon-btn" aria-label="关闭"><svg class="ic"><use href="#i-close"/></svg></button><h1>说一句</h1></header>
+  <div class="page">
+    <p class="kicker" style="margin-top:8px">你说的</p>
+    <p class="said">“今天正手对拉四十分钟，大概两百个，<span class="nw">下网多</span>，拍头掉得早”</p>
+    <article class="card parsed">
+      <p class="kicker">整理结果</p>
+      <p class="big">正手 · 对拉 ·<span class="num"> 200 </span>球</p>
+      <button class="pr miss">进球数没说，可以补<svg class="ic chev" style="color:inherit"><use href="#i-chev-r"/></svg></button>
+      <p class="pr"><span class="lab">备注</span>拍头掉得早，下网多</p>
+    </article>
+    <div class="two"><button class="btn">确认保存</button><button class="btn2">改一改</button></div>
+  </div>
+  <div class="talk-dock">
+    <p class="hint">没接 AI 时，会先存成一条随手记</p>
+    <button class="talk"><svg class="ic"><use href="#i-mic"/></svg>按住 说话</button>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 6 calendar ===================== -->
+<figure class="dev"><figcaption><span class="num">06</span>日历<small>calendar</small></figcaption><div class="phone">
+<section class="screen" data-id="calendar">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="hd">
+    <h1>日历</h1>
+    <div class="mnav">
+      <button class="icon-btn" aria-label="上个月"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+      <span><span class="num">2026</span> 年 <span class="num">12</span> 月</span>
+      <button class="icon-btn" aria-label="下个月"><svg class="ic"><use href="#i-chev-r"/></svg></button>
+    </div>
+  </header>
+  <div class="page">
+    <div class="wk"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+    <div class="month">
+      <span></span><a class="d t"><b>1</b></a><a class="d"><b>2</b></a><a class="d t"><b>3</b></a><a class="d"><b>4</b></a><a class="d t"><b>5</b></a><a class="d t today" aria-label="今天 12 月 6 日"><b>6</b></a>
+      <a class="d"><b>7</b></a><a class="d"><b>8</b></a><a class="d"><b>9</b></a><a class="d"><b>10</b></a><a class="d"><b>11</b></a><a class="d"><b>12</b></a><a class="d"><b>13</b></a>
+      <a class="d"><b>14</b></a><a class="d"><b>15</b></a><a class="d"><b>16</b></a><a class="d"><b>17</b></a><a class="d"><b>18</b></a><a class="d"><b>19</b></a><a class="d"><b>20</b></a>
+      <a class="d"><b>21</b></a><a class="d"><b>22</b></a><a class="d"><b>23</b></a><a class="d"><b>24</b></a><a class="d"><b>25</b></a><a class="d"><b>26</b></a><a class="d"><b>27</b></a>
+      <a class="d"><b>28</b></a><a class="d"><b>29</b></a><a class="d"><b>30</b></a><a class="d"><b>31</b></a>
+    </div>
+    <p class="kicker"><span><span class="num">12</span> 月至今</span><a class="go">更多统计<svg class="ic"><use href="#i-chev-r"/></svg></a></p>
+    <div class="kpis">
+      <div><span>训练</span><p><span class="num">4</span>次</p></div>
+      <div><span>时长</span><p><span class="num">7.5</span>小时</p></div>
+      <div><span>球数</span><p><span class="num">910</span>球</p></div>
+    </div>
+    <article class="card chart">
+      <div class="card-h"><h3>正手成功率</h3><span>近 <span class="num">5</span> 周</span></div>
+      <svg class="trend" width="316" height="128" viewBox="0 0 316 128" role="img" aria-label="正手成功率近 5 周：61%、64%、66%、70%、74%">
+        <line class="ax" x1="0" y1="104.5" x2="316" y2="104.5"/>
+        <path class="ln" d="M18 85.8L88 75.6L158 68.8L228 55.2L298 41.6"/>
+        <circle cx="18" cy="85.8" r="4"/><circle cx="88" cy="75.6" r="4"/><circle cx="158" cy="68.8" r="4"/><circle cx="228" cy="55.2" r="4"/><circle class="end" cx="298" cy="41.6" r="5"/>
+        <g text-anchor="middle"><text x="18" y="72">61%</text><text x="88" y="62">64%</text><text x="158" y="55">66%</text><text x="228" y="41.5">70%</text><text class="end" x="298" y="26">74%</text></g>
+        <text class="x" x="0" y="125">4 周前</text><text class="x" x="316" y="125" text-anchor="end">本周</text>
+      </svg>
+    </article>
+  </div>
+  <nav class="tabs">
+    <a><svg class="ic"><use href="#t-today"/></svg>今天</a>
+    <a class="on"><svg class="ic"><use href="#t-cal"/></svg>日历</a>
+    <a class="plus" aria-label="记录"><span><svg class="ic"><use href="#i-plus"/></svg></span></a>
+    <a><svg class="ic"><use href="#t-coach"/></svg>教练</a>
+    <a><svg class="ic"><use href="#t-me"/></svg>我的</a>
+  </nav>
+</section>
+</div></figure>
+
+<!-- ===================== 7 tech ===================== -->
+<figure class="dev"><figcaption><span class="num">07</span>技术<small>tech</small></figcaption><div class="phone">
+<section class="screen" data-id="tech">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="toptabs" role="tablist"><a role="tab">问教练</a><a class="on" role="tab" aria-selected="true">技术</a></header>
+  <div class="page">
+    <label class="search"><svg class="ic"><use href="#i-search"/></svg>搜动作，比如 高吊球</label>
+    <p class="kicker">和你相关<span class="aside">来自档案</span></p>
+    <ul class="list">
+      <li><a><span>拍头过早下落<em> · 正手</em></span><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+      <li><a><span>抛球偏左<em> · 发球</em></span><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+    </ul>
+    <p class="kicker">全部技术</p>
+    <ul class="tiles">
+      <li><a>正手</a></li><li><a>反手</a></li><li><a>切削</a></li>
+      <li><a>截击</a></li><li><a>发球</a></li><li><a>高压</a></li>
+      <li><a>接发球</a></li><li><a>挑高球</a></li><li><a>放小球</a></li>
+    </ul>
+    <ul class="tiles">
+      <li><a>步法</a></li><li><a>战术</a></li><li><a>体能</a></li><li><a>心理</a></li>
+    </ul>
+  </div>
+  <nav class="tabs">
+    <a><svg class="ic"><use href="#t-today"/></svg>今天</a>
+    <a><svg class="ic"><use href="#t-cal"/></svg>日历</a>
+    <a class="plus" aria-label="记录"><span><svg class="ic"><use href="#i-plus"/></svg></span></a>
+    <a class="on"><svg class="ic"><use href="#t-coach"/></svg>教练</a>
+    <a><svg class="ic"><use href="#t-me"/></svg>我的</a>
+  </nav>
+</section>
+</div></figure>
+
+<!-- ===================== 8 wiki ===================== -->
+<figure class="dev"><figcaption><span class="num">08</span>技术难点卡<small>wiki</small></figcaption><div class="phone">
+<section class="screen" data-id="wiki">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav"><button class="icon-btn" aria-label="返回技术"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">正手 › 上旋</p></header>
+  <div class="page">
+    <h1 class="title">拍头过早下落</h1>
+    <figure class="stage">
+      <div class="seg" role="tablist"><button class="on" role="tab" aria-selected="true">动画</button><button role="tab">分解图</button></div>
+      <img src="../../../content/figure/flat/pose-fh-backswing-light.svg" alt="正手引拍，慢速循环">
+    </figure>
+    <section class="sec"><h2>怎么回事</h2><p>引拍后拍头先掉到手腕以下，前挥时拍面打开，球就容易下网或出界。多半是手臂主动压拍，拍头没有跟着转体自然下落。</p></section>
+    <section class="sec"><h2>怎么改</h2><p>口令<span class="cue">“先转肩，拍头最后掉”</span>；练习：影子挥拍 <span class="num">3</span> 组 × <span class="num">10</span> 次，停在引拍最高点看拍头位置。</p></section>
+    <section class="sec"><h2>自己怎么查</h2><p>从侧面拍，看引拍最高点到击球前，拍头和手腕谁高。</p></section>
+    <button class="fold"><b>更多<svg class="ic"><use href="#i-chev-d"/></svg></b><small>常见误区、更多练习、相关难点、参考资料（3）</small></button>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 9 coach ===================== -->
+<figure class="dev"><figcaption><span class="num">09</span>问教练<small>coach</small></figcaption><div class="phone">
+<section class="screen" data-id="coach">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="toptabs" role="tablist"><a class="on" role="tab" aria-selected="true">问教练</a><a role="tab">技术</a></header>
+  <div class="page chat">
+    <p class="ask">这周只有周三晚上和周六下午能打，正手老是下网，怎么安排？</p>
+    <div class="ans">
+      <p class="who"><span class="av">教</span>教练</p>
+      <p class="reply">你最近下网，主要是拍头掉得早。周三先做影子挥拍和喂球，专门练<span class="cue"><span class="nw">“先转肩，</span><span class="nw">拍头最后掉”</span></span>；周六对拉时，把目标定在过网一个拍面高，先求稳再加力。左膝有旧伤，这两次都不安排后退高压。</p>
+    </div>
+    <article class="card plan">
+      <h3>两周正手计划<span> · <span class="num">4</span> 次训练</span></h3>
+      <ol>
+        <li><div class="dt"><b class="num">12-09</b><span>周三 <span class="num">19:00</span></span></div><p class="w">影子挥拍 + 喂球 <span class="num">60</span> 球</p></li>
+        <li><div class="dt"><b class="num">12-12</b><span>周六 <span class="num">15:00</span></span></div><p class="w">对拉 <span class="num">200</span> 球（过网一拍高）</p></li>
+      </ol>
+      <a class="all"><span>查看全部 <span class="num">4</span> 次</span><svg class="ic"><use href="#i-chev-r"/></svg></a>
+      <button class="btn"><svg class="ic"><use href="#i-calplus"/></svg>排进日历</button>
+    </article>
+  </div>
+  <div class="composer">
+    <div class="input">
+      <button class="model">DeepSeek<svg class="ic"><use href="#i-chev-d"/></svg></button>
+      <span class="ph">问教练……</span>
+      <button class="mic-btn" aria-label="说话提问"><svg class="ic"><use href="#i-mic"/></svg></button>
+    </div>
+  </div>
+  <nav class="tabs">
+    <a><svg class="ic"><use href="#t-today"/></svg>今天</a>
+    <a><svg class="ic"><use href="#t-cal"/></svg>日历</a>
+    <a class="plus" aria-label="记录"><span><svg class="ic"><use href="#i-plus"/></svg></span></a>
+    <a class="on"><svg class="ic"><use href="#t-coach"/></svg>教练</a>
+    <a><svg class="ic"><use href="#t-me"/></svg>我的</a>
+  </nav>
+</section>
+</div></figure>
+
+<!-- ===================== 10 memory ===================== -->
+<!-- the profile is shown fully expanded (spec), so this is the one screen drawn taller than 844 -->
+<figure class="dev"><figcaption><span class="num">10</span>我的档案<small>memory</small></figcaption><div class="phone">
+<section class="screen" data-id="memory" style="height:1360px">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="hd"><h1>我的档案</h1><button class="icon-btn" aria-label="设置" style="margin-right:-10px"><svg class="ic" style="width:26px;height:26px"><use href="#i-gear"/></svg></button></header>
+  <div class="page">
+    <div class="prof">
+      <span class="avatar">林</span>
+      <div><b>小林</b><p>右手持拍 · 双手反拍 · 半西方式握拍<br>球龄 <span class="num">4</span> 年 · NTRP <span class="num">3.5</span>（自评）</p></div>
+    </div>
+    <p class="ntrp">NTRP：美国网球协会的水平分级，<span class="num">3.5</span> 大致是能稳定对拉的业余水平</p>
+    <p class="kicker">技术现状</p>
+    <article class="card sc">
+      <h3>正手</h3>
+      <dl>
+        <dt>当前问题</dt><dd>拍头掉得早，下网多。</dd>
+        <dt>依据</dt><dd class="src"><a><span class="num">12-06</span> 训练</a><a><span class="num">12-03</span> 视频分析</a></dd>
+        <dt>管用的提示</dt><dd><span class="nw">“先转肩，拍头最后掉”</span> <span class="badge"><svg class="ic"><use href="#i-check"/></svg>已确认</span></dd>
+        <dt>最近进展</dt><dd>对拉成功率 <span class="num">4</span> 周内<br><span class="nw">从 <span class="num">61%</span> 升到 <span class="num">74%</span></span></dd>
+      </dl>
+    </article>
+    <article class="card sc">
+      <h3>发球</h3>
+      <dl><dt>当前问题</dt><dd>二发抛球偏左。</dd></dl>
+    </article>
+    <dl class="facts">
+      <div class="r"><dt>目标</dt><dd><span class="num">4</span> 周内正手对拉成功率到 <span class="num">80%</span><br><span class="num">2027</span> 年 <span class="num">4</span> 月参加业余双打赛</dd></div>
+      <div class="r"><dt>身体状况</dt><dd>左膝半月板旧伤 <span class="badge"><svg class="ic"><use href="#i-check"/></svg>已确认</span><br>限制：后退高压每组最多 <span class="num">10</span> 球<br>当前无不适</dd></div>
+      <div class="r"><dt>训练条件<br>和偏好</dt><dd>每周 <span class="num">2–3</span> 次，周三晚、周六下午有空；陪练老王；喜欢对拉多于喂球</dd></div>
+      <div class="r"><dt>比赛与对手</dt><dd>近 <span class="num">5</span> 场 <span class="num">3</span> 胜 <span class="num">2</span> 负，常输在二发被抢攻</dd></div>
+    </dl>
+    <p class="kicker">最近更新</p>
+    <ul class="changes">
+      <li><p><time>12-06 16:52</time>根据今天的训练更新了「正手现状」</p><button>撤销</button></li>
+      <li><p><time>12-05 21:10</time>根据比赛记录新增了「比赛与对手」</p></li>
+    </ul>
+  </div>
+  <nav class="tabs">
+    <a><svg class="ic"><use href="#t-today"/></svg>今天</a>
+    <a><svg class="ic"><use href="#t-cal"/></svg>日历</a>
+    <a class="plus" aria-label="记录"><span><svg class="ic"><use href="#i-plus"/></svg></span></a>
+    <a><svg class="ic"><use href="#t-coach"/></svg>教练</a>
+    <a class="on"><svg class="ic"><use href="#t-me"/></svg>我的</a>
+  </nav>
+</section>
+</div></figure>
+
+<!-- ===================== 11 camera ===================== -->
+<figure class="dev"><figcaption><span class="num">11</span>相机<small>camera</small></figcaption><div class="phone">
+<section class="screen cam" data-id="camera">
+  <div class="vf" aria-hidden="true">
+    <!-- faint ready stance from the flat figure, with a dashed outline traced around it (8 units out) -->
+    <svg viewBox="-58.55 -198.3 200 220">
+      <image href="../../../content/figure/flat/pose-fh-ready-dark.svg" x="-106.1" y="-182.6" width="206.2" height="182.6"/>
+      <path class="guide" d="M16.3 -184.6L20.3 -184.3L21.9 -184.0L23.6 -183.5L26.3 -182.4L28.6 -181.3L30.6 -180.2L32.2 -179.1L33.8 -177.8L35.4 -176.3L37.0 -174.5L38.0 -173.3L38.9 -172.0L40.2 -170.0L41.4 -167.6L42.0 -165.9L42.6 -165.2L43.0 -164.8L44.2 -164.1L48.4 -162.3L50.5 -161.1L51.6 -160.2L52.4 -159.4L53.4 -158.2L53.9 -157.2L54.2 -156.3L54.4 -154.7L54.4 -153.3L54.2 -151.8L53.9 -150.3L53.2 -148.2L52.7 -147.2L52.0 -146.3L50.9 -145.1L49.9 -144.3L49.1 -143.8L48.2 -143.4L46.8 -143.1L45.5 -142.9L42.1 -143.2L41.3 -143.1L40.7 -142.8L39.2 -141.4L37.3 -140.2L36.1 -139.0L35.9 -138.5L36.1 -138.0L36.5 -137.5L37.3 -137.0L37.9 -136.8L39.8 -137.0L41.1 -137.2L44.3 -138.1L51.8 -140.8L54.4 -141.7L56.5 -142.7L57.0 -143.1L57.9 -144.2L59.8 -147.5L60.9 -149.8L62.0 -153.0L63.2 -155.3L65.4 -158.4L66.7 -160.0L68.2 -161.5L69.6 -162.9L71.1 -164.1L73.0 -165.4L75.0 -166.6L76.3 -167.2L78.7 -168.0L80.8 -168.6L83.0 -169.0L85.0 -169.2L87.9 -169.3L89.7 -169.2L91.6 -168.7L94.5 -167.8L96.6 -166.8L98.4 -165.8L99.9 -164.5L101.5 -162.9L102.8 -161.1L104.1 -159.0L105.0 -156.9L105.6 -154.9L106.0 -152.2L106.1 -149.8L105.9 -147.8L105.4 -144.9L104.6 -142.2L103.5 -139.6L102.1 -137.0L100.5 -134.9L98.2 -132.4L95.8 -130.2L94.1 -129.0L90.9 -127.3L88.5 -126.2L87.0 -125.7L84.8 -125.0L80.4 -124.2L78.2 -123.5L77.2 -123.0L76.3 -122.5L73.8 -120.1L72.8 -119.3L71.6 -118.6L70.4 -118.1L69.2 -117.7L67.5 -117.3L65.4 -117.1L64.7 -116.8L64.4 -116.6L64.0 -116.0L63.3 -113.8L62.8 -112.6L62.0 -111.3L61.2 -110.2L60.3 -109.2L59.0 -108.0L57.5 -107.0L56.3 -106.3L55.1 -105.8L52.4 -105.0L51.1 -104.4L48.8 -103.1L46.8 -102.3L27.1 -96.0L22.5 -94.6L20.8 -94.2L20.5 -94.1L20.0 -93.6L19.3 -92.2L18.2 -89.0L17.4 -87.0L17.4 -86.5L17.6 -85.3L18.9 -82.4L21.5 -77.5L23.0 -74.2L23.4 -72.6L23.5 -71.6L23.4 -70.8L23.4 -70.4L23.9 -69.1L25.5 -66.0L30.9 -56.1L31.8 -53.8L32.3 -51.8L32.4 -49.0L32.3 -47.9L31.5 -44.4L29.3 -36.0L22.9 -13.4L23.0 -13.2L23.4 -12.9L27.3 -10.7L28.8 -9.7L29.8 -8.7L30.9 -7.2L31.3 -6.3L31.6 -5.3L32.1 -2.9L32.1 -0.6L31.7 1.6L31.3 2.7L30.8 3.7L30.2 4.6L29.4 5.6L28.5 6.3L27.5 6.9L26.7 7.2L25.8 7.4L20.6 7.8L11.3 8.0L0.7 8.0L-4.3 7.9L-7.5 7.7L-8.4 7.6L-9.4 7.2L-10.3 6.9L-11.5 6.2L-13.2 4.7L-13.7 4.0L-14.1 3.3L-14.7 0.9L-15.0 -1.9L-15.1 -7.2L-14.9 -10.4L-14.7 -11.4L-14.4 -12.1L-13.9 -13.0L-13.2 -14.1L-12.8 -14.8L-9.7 -22.1L-1.7 -43.5L-0.5 -46.9L-0.4 -47.5L-0.7 -48.4L-1.6 -50.7L-3.0 -53.7L-3.8 -55.2L-4.8 -56.6L-6.1 -57.6L-7.6 -59.2L-9.1 -61.9L-11.0 -66.0L-12.0 -67.6L-12.5 -68.2L-13.4 -69.1L-13.9 -69.3L-15.2 -69.6L-16.3 -70.1L-17.3 -70.6L-18.2 -71.2L-19.1 -71.9L-20.0 -72.9L-20.8 -73.9L-21.3 -74.8L-22.0 -76.6L-22.2 -77.5L-22.4 -78.7L-22.4 -81.4L-22.3 -86.2L-22.3 -88.9L-22.4 -90.0L-22.9 -91.6L-23.2 -93.1L-23.2 -95.1L-22.7 -97.5L-20.9 -102.8L-7.3 -140.9L-7.7 -141.9L-9.8 -145.7L-10.7 -147.8L-12.1 -150.2L-12.5 -151.3L-12.8 -152.9L-12.9 -154.5L-12.9 -156.9L-12.8 -158.7L-12.6 -161.2L-11.8 -164.3L-10.6 -167.7L-9.6 -169.8L-8.4 -171.8L-7.5 -173.1L-6.0 -174.9L-4.4 -176.6L-2.7 -178.2L-1.0 -179.5L0.7 -180.6L2.3 -181.6L3.8 -182.3L4.9 -182.7L6.9 -183.3L9.3 -183.9L12.1 -184.4L13.8 -184.6Z"/>
+    </svg>
+  </div>
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <div class="cam-top"><button class="cam-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><span class="fps">60 帧</span></div>
+  <ul class="tips"><li>从侧面拍</li><li>一次只拍一个动作</li></ul>
+  <div class="rec-bar"><button class="rec" aria-label="开始录制"><i></i></button></div>
+</section>
+</div></figure>
+
+<!-- ===================== 12 confirm ===================== -->
+<figure class="dev"><figcaption><span class="num">12</span>选好视频之后<small>confirm</small></figcaption><div class="phone">
+<section class="screen confirm" data-id="confirm">
+  <div class="shot" aria-hidden="true">
+    <!-- first frame, drawn as a schematic: back wall, hard court, baseline and the player's silhouette -->
+    <svg viewBox="0 0 390 640" preserveAspectRatio="none">
+      <rect width="390" height="640" fill="#1d3229"/>
+      <path d="M45 0V338M155 0V338M265 0V338M375 0V338" stroke="#24392f" stroke-width="3"/>
+      <path d="M0 338H390V640H0Z" fill="#33604b"/>
+      <path d="M0 338H390" stroke="#28493a" stroke-width="4"/>
+      <path d="M-10 556L400 522" stroke="#e7eee3" stroke-width="5" opacity=".9"/>
+    </svg>
+    <img src="../../../content/figure/flat/pose-fh-ready-light.svg" alt="">
+  </div>
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <div class="shot-top"><button class="cam-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button></div>
+  <div class="cfm">
+    <div class="cfm-r"><p>识别为：<b>正手 · 上旋</b></p><button class="btn2">改一下</button></div>
+    <p class="fine"><svg class="ic"><use href="#i-lock"/></svg>在手机上分析，原视频不上传，只上传几张截图和动作线条</p>
+    <button class="btn">开始分析</button>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 13 video ===================== -->
+<figure class="dev"><figcaption><span class="num">13</span>视频分析结果<small>video</small></figcaption><div class="phone">
+<section class="screen" data-id="video">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav"><button class="icon-btn" aria-label="返回今天"><svg class="ic"><use href="#i-chev-l"/></svg></button><h1>分析结果</h1></header>
+  <div class="page">
+    <p class="clip-meta"><span class="num">12-06 16:20</span> · 正手 · 上旋 · 侧面拍摄 · <span class="num">60</span> 帧</p>
+    <div class="compare">
+      <figure class="pane">
+        <figcaption>你的动作</figcaption>
+        <!-- keyframe: the flat figure's outline without its racket (traced from pose-fh-backswing-plain), the racket
+             redrawn with its head one face below the wrist, skeleton on top; same viewBox as the standard figure -->
+        <svg class="fig" viewBox="-110.1 -182.6 206.2 182.6" aria-hidden="true">
+          <path class="kf-body" d="M-6.7 -172.8L-3.7 -172.3L-2.1 -171.8L-0.7 -171.3L1.8 -170.1L4.4 -168.2L6.6 -166.3L7.7 -165.0L9.4 -162.5L10.8 -159.1L11.1 -158.5L11.6 -158.0L12.2 -157.5L13.0 -157.0L14.9 -156.2L21.6 -154.3L22.3 -154.0L22.7 -153.5L22.9 -153.0L22.9 -152.4L22.7 -150.3L22.5 -149.5L21.9 -149.0L20.2 -149.0L14.5 -149.7L13.2 -149.7L12.6 -149.5L12.5 -149.3L12.7 -148.6L12.7 -147.8L12.5 -146.9L12.1 -145.8L11.5 -145.1L11.0 -144.8L9.9 -144.4L9.3 -143.9L8.8 -143.3L7.9 -141.8L7.6 -141.0L7.5 -140.4L7.8 -140.1L9.5 -139.9L11.4 -139.5L21.3 -137.1L23.6 -136.5L23.9 -136.2L24.1 -135.5L24.3 -135.3L25.3 -134.9L28.3 -134.2L32.9 -133.5L37.0 -133.1L41.9 -132.9L47.6 -132.8L53.5 -132.8L61.1 -133.0L62.7 -133.2L63.5 -133.5L64.5 -133.7L65.5 -133.8L66.2 -133.7L67.0 -133.5L68.2 -133.0L69.3 -132.4L70.4 -131.7L71.0 -131.0L71.5 -130.0L71.9 -129.1L72.1 -128.2L72.2 -126.7L72.1 -125.1L71.6 -123.8L70.7 -122.3L69.9 -121.5L68.8 -120.7L67.3 -120.2L65.8 -119.9L64.4 -119.9L63.4 -120.0L62.6 -120.4L59.7 -120.6L44.1 -120.8L36.1 -121.2L31.7 -121.6L25.4 -122.6L22.6 -122.9L21.8 -122.8L21.4 -122.5L20.4 -122.4L18.9 -122.4L15.5 -122.7L13.5 -122.6L12.7 -122.5L12.0 -122.2L11.6 -121.9L11.3 -121.4L11.1 -120.9L11.0 -115.8L10.0 -99.8L10.0 -96.0L10.2 -92.5L10.6 -89.2L11.3 -86.1L12.2 -83.4L13.4 -80.9L14.8 -78.6L20.1 -72.0L22.2 -69.1L22.2 -68.5L21.7 -67.7L21.8 -67.3L22.6 -65.9L25.4 -62.1L30.9 -55.2L33.5 -51.7L34.4 -50.4L34.7 -49.6L35.0 -48.8L35.2 -47.6L35.1 -45.7L34.7 -44.0L32.5 -40.1L23.0 -23.8L20.9 -20.1L19.2 -16.8L17.9 -14.0L17.0 -11.8L16.6 -10.0L16.5 -8.8L16.9 -8.0L19.0 -7.1L21.3 -5.9L22.6 -4.9L23.5 -3.9L23.9 -2.7L24.0 -1.0L23.8 -0.3L23.7 0.1L23.4 0.5L23.1 0.6L19.1 0.4L17.8 0.6L14.1 0.7L-4.6 0.7L-7.1 0.6L-7.5 0.2L-7.6 -0.2L-7.7 -0.7L-7.5 -3.5L-7.8 -7.7L-7.7 -9.2L-7.3 -9.8L-7.0 -10.1L-6.5 -10.3L-6.2 -10.7L1.2 -31.1L2.5 -35.1L3.4 -38.8L3.9 -42.1L4.0 -45.1L3.8 -47.6L3.3 -49.8L2.3 -51.6L-0.2 -54.3L-2.8 -56.9L-3.4 -57.4L-4.2 -57.7L-5.1 -57.3L-5.5 -57.4L-5.8 -57.5L-8.2 -59.9L-12.5 -64.6L-15.1 -67.1L-16.3 -68.0L-16.8 -68.2L-18.0 -68.4L-18.8 -68.7L-19.4 -69.2L-20.0 -70.0L-20.5 -71.3L-20.7 -73.2L-20.9 -73.8L-21.4 -74.5L-21.5 -74.9L-21.4 -75.3L-21.1 -75.8L-21.1 -76.4L-21.2 -79.9L-21.5 -82.0L-21.9 -83.3L-22.9 -84.2L-23.2 -84.8L-26.2 -100.9L-26.8 -103.7L-27.4 -105.9L-28.0 -107.5L-28.7 -108.5L-29.3 -108.8L-30.0 -108.6L-30.7 -107.7L-32.6 -103.6L-34.3 -100.4L-35.3 -99.2L-36.3 -98.5L-37.1 -98.1L-38.3 -97.8L-39.7 -97.8L-40.7 -97.9L-41.5 -98.2L-42.6 -98.8L-43.4 -99.4L-44.0 -100.1L-44.8 -101.9L-45.3 -104.2L-48.6 -121.8L-49.3 -125.3L-49.9 -127.6L-50.1 -128.2L-50.7 -129.1L-51.3 -129.8L-52.4 -130.5L-53.0 -131.1L-53.2 -131.4L-53.4 -132.1L-53.6 -134.8L-53.6 -137.9L-53.4 -139.5L-53.1 -140.7L-52.7 -141.4L-52.0 -142.0L-50.6 -142.6L-49.4 -143.0L-48.2 -143.1L-47.2 -143.1L-46.3 -142.9L-45.3 -142.5L-43.8 -141.7L-42.3 -140.3L-41.5 -138.9L-41.2 -138.0L-41.0 -136.9L-40.8 -136.3L-40.5 -136.1L-39.7 -135.8L-38.9 -135.4L-38.1 -134.9L-37.7 -134.2L-37.5 -133.5L-37.4 -132.5L-37.5 -131.6L-37.8 -130.5L-37.8 -129.7L-37.6 -128.1L-37.3 -127.7L-37.1 -127.8L-36.7 -128.3L-35.0 -132.5L-34.1 -134.1L-33.0 -135.6L-31.6 -136.8L-29.6 -137.8L-28.8 -138.1L-27.9 -138.2L-26.2 -138.2L-24.1 -137.6L-23.5 -137.6L-23.4 -137.7L-23.6 -138.2L-26.1 -141.7L-27.7 -145.1L-28.2 -145.8L-28.8 -146.0L-29.2 -146.2L-29.3 -146.6L-29.5 -147.4L-29.8 -149.1L-29.9 -150.8L-29.8 -153.3L-29.7 -155.1L-29.5 -156.3L-29.1 -157.8L-28.6 -159.4L-27.9 -161.0L-26.3 -163.7L-24.6 -166.0L-22.1 -168.4L-21.0 -169.2L-19.6 -170.0L-17.9 -170.9L-15.8 -171.8L-14.5 -172.3L-13.3 -172.6L-11.6 -172.9L-10.1 -173.0L-8.5 -173.0Z"/>
+          <g class="kf-rk"><path d="M-48 -136 L-57.5 -115.5" stroke-width="4.5"/><ellipse cx="-63.5" cy="-98" rx="9" ry="14" transform="rotate(-20 -63.5 -98)" stroke-width="3"/></g>
+          <path class="kf-bone" d="M-4 -150L-9 -133M-24 -130L4 -132M-24 -130L-39.2 -103.7L-48 -136.1M4 -132L36.3 -126.8L62.3 -126.8M-24 -130L-13 -84M4 -132L0 -85M-13 -84L0 -85M0 -85L28.1 -47L6 -9M-13 -84L15.2 -48.3L0 -7"/>
+          <g class="kf-joint"><circle cx="-24" cy="-130" r="3"/><circle cx="4" cy="-132" r="3"/><circle cx="-39.2" cy="-103.7" r="3"/><circle cx="36.3" cy="-126.8" r="3"/><circle cx="62.3" cy="-126.8" r="3"/><circle cx="-13" cy="-84" r="3"/><circle cx="0" cy="-85" r="3"/><circle cx="28.1" cy="-47" r="3"/><circle cx="15.2" cy="-48.3" r="3"/><circle cx="6" cy="-9" r="3"/><circle cx="0" cy="-7" r="3"/><circle cx="-48" cy="-136.1" r="3.4"/></g>
+          <path class="kf-line" d="M-86 -136.1H-28"/>
+          <circle class="kf-ring" cx="-48" cy="-136.1" r="10"/>
+          <circle class="kf-warn" cx="-63.5" cy="-98" r="19"/>
+        </svg>
+      </figure>
+      <figure class="pane">
+        <figcaption>标准动作</figcaption>
+        <img class="fig" src="../../../content/figure/flat/pose-fh-backswing-light.svg" alt="标准动作停在引拍，圈出手腕和球拍">
+      </figure>
+    </div>
+    <ol class="phases"><li class="done">准备</li><li class="done">转体</li><li class="cur">引拍</li><li>前挥</li><li>击球</li><li>随挥</li></ol>
+    <p class="kicker" style="margin-top:14px">主要问题<span class="aside"><span class="num">2</span> 个</span></p>
+    <ol class="issues">
+      <li>
+        <h3><span class="no">1</span>拍头过早下落</h3>
+        <p>引拍最高点到前挥开始，拍头低于手腕约一个拍面。</p>
+        <p><span class="k">口令</span><span class="cue">“先转肩，拍头最后掉”</span></p>
+        <p><span class="k">练习</span>影子挥拍 <span class="num">3×10</span></p>
+      </li>
+      <li>
+        <h3><span class="no">2</span>击球点偏后</h3>
+        <p>击球时拍面在身体侧面，而不是在身体前面。</p>
+      </li>
+    </ol>
+  </div>
+  <div class="save">
+    <div class="two"><button class="btn">存入今天的训练</button><button class="btn2">只看不存</button></div>
+    <p>存入后，档案会根据这次分析自动更新</p>
+    <p>原视频保存在这台手机上</p>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 14 settings ===================== -->
+<figure class="dev"><figcaption><span class="num">14</span>设置<small>settings</small></figcaption><div class="phone">
+<section class="screen" data-id="settings">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav" style="height:52px"><button class="icon-btn" aria-label="返回我的"><svg class="ic"><use href="#i-chev-l"/></svg></button><h1>设置</h1></header>
+  <div class="page">
+    <div class="group" style="margin-top:6px">
+      <div class="g-row"><span>外观</span><div class="seg3" role="radiogroup"><button class="on" role="radio" aria-checked="true">跟随系统</button><button role="radio">浅色</button><button role="radio">深色</button></div></div>
+      <a class="g-row"><span>字号</span><span class="v">跟随手机系统设置</span><svg class="ic"><use href="#i-chev-r"/></svg></a>
+    </div>
+    <p class="kicker" style="margin-top:20px">模型</p>
+    <div class="models">
+      <a class="w"><b>OpenAI</b><span>未连接</span><small>也可以用 ChatGPT 账号登录</small></a>
+      <a class="l"><b>Claude</b><span>未连接</span></a><a><b>Grok</b><span>未连接</span></a>
+      <a class="w cur"><b>DeepSeek</b><span>已连接 · 当前使用</span></a>
+      <a class="l"><b>MiniMax</b><span>未连接</span></a><a><b>混元</b><span>未连接</span></a>
+      <a class="l"><b>Gemini</b><span>未连接</span></a><a><b>通义千问</b><span>未连接</span></a>
+      <a class="l"><b>豆包</b><span>未连接</span></a><a><b>自定义接口</b><span>未连接</span></a>
+    </div>
+    <p class="kicker" style="margin-top:20px">数据</p>
+    <div class="group">
+      <a class="g-row"><span class="sp">导出全部数据</span><svg class="ic"><use href="#i-chev-r"/></svg></a>
+      <a class="g-row warn"><span class="sp">注销账号</span><svg class="ic"><use href="#i-chev-r"/></svg></a>
+    </div>
+    <div class="group" style="margin-top:12px"><a class="g-row"><span class="sp">关于随挥笔记</span><svg class="ic"><use href="#i-chev-r"/></svg></a></div>
+  </div>
+</section>
+</div></figure>
+
+    </div>
+  </section>
+
+  <section class="block" data-theme="dark">
+    <div class="block-head">
+      <h2>深色（C 配色）<small>同一套结构，只换颜色；荧光绿只给操作和当前状态</small></h2>
+      <ul class="pal">
+        <li><i style="background:#0d1210"></i><b>页面底色</b><span>#0D1210</span></li>
+        <li><i style="background:#151c19"></i><b>面板</b><span>#151C19</span></li>
+        <li><i style="background:#1c2521"></i><b>浅一档的面板</b><span>#1C2521</span></li>
+        <li><i style="background:#2a352f"></i><b>分隔线</b><span>#2A352F</span></li>
+        <li><i style="background:#f2f5ef"></i><b>主文字</b><span>#F2F5EF</span></li>
+        <li><i style="background:#a9b3ab"></i><b>次要文字</b><span>#A9B3AB</span></li>
+        <li><i style="background:#c8f03c"></i><b>荧光绿 · 操作</b><span>#C8F03C</span></li>
+        <li><i style="background:#252f17"></i><b>荧光绿浅底</b><span>#252F17</span></li>
+        <li><i style="background:#5d6b63"></i><b>装饰线</b><span>#5D6B63</span></li>
+        <li><i style="background:#ff5c7a"></i><b>警示</b><span>#FF5C7A</span></li>
+      </ul>
+    </div>
+    <div class="phones" id="dark-phones"></div>
+  </section>
+</div>
+
+<script>
+// 1. Sheets sit over a dimmed copy of another screen: copy that screen's content into each [data-copy].
+for (const under of document.querySelectorAll("[data-copy]")) {
+  const from = document.querySelector(`.screen[data-id="${under.dataset.copy}"]`);
+  for (const node of from.children) under.append(node.cloneNode(true));
+}
+// 2. The dark row is the light row re-themed: same markup, data-theme="dark", "-dark" ids and the dark figure files.
+const darkRow = document.getElementById("dark-phones");
+for (const dev of document.querySelectorAll("#light-phones > .dev")) {
+  const copy = dev.cloneNode(true);
+  const screen = copy.querySelector(".screen");
+  screen.dataset.theme = "dark";
+  screen.dataset.id += "-dark";
+  for (const img of copy.querySelectorAll("img[src]")) img.setAttribute("src", img.getAttribute("src").replace("-light.svg", "-dark.svg"));
+  for (const img of copy.querySelectorAll("image[href]")) img.setAttribute("href", img.getAttribute("href").replace("-light.svg", "-dark.svg"));
+  darkRow.append(copy);
+}
+</script>
+</body>
+</html>

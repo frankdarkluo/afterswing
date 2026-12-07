@@ -4,19 +4,27 @@
 // mirrored (left-handed) figure is the same drawing with x reflected about o.mirror.
 import type { Pose, Vec } from "./anim.ts";
 
-type Pair = [string, string]; // [near, far]: the far limb is drawn a shade darker
+type Pair = [string, string]; // two colours, mostly [near, far] of a limb (the far one is drawn a shade darker)
 export type Style = {
   line: number; // outline width; 0 draws flat shapes without outlines
   ink: string;
-  accent: string; // default highlight colour
+  accent: string | Pair; // default highlight colour: one colour or [ring, glow]
   head: { r: number; neck: number }; // head radius; neck base to head centre
   width: { arm: number; leg: number; neck: number; hand: number; sleeve: number; shorts: number; frame: number; grip: number };
   trunk: { shoulder: number; chest: number; hip: number; hip_depth: number };
   color: {
-    skin: Pair; shirt: Pair; shorts: Pair; shoe: Pair; sole: string; hair: string; cap: string; brim: string;
+    skin: Pair; shirt: Pair; chest: string; shorts: Pair; shoe: Pair; sole: string; hair: string; cap: string; brim: string;
+    disc: Pair; guide: string; error: string; // top view: disc [fill, edge], square-to-the-net line, a turn off target
     face: string; trim: string; frame: string; strings: string; grip: string; ball: string; seam: string;
   };
 };
+// style.json may hold themes: { <name>: overrides of ink, accent and colours } for colours that vanish on a background.
+export type Theme = { ink?: string; accent?: string | Pair; color?: Partial<Style["color"]> };
+export function themed(st: Style & { themes?: Record<string, Theme> }, name: string): Style {
+  const t = st.themes?.[name];
+  if (!t) throw new Error(`unknown theme: ${name}`);
+  return { ...st, ...t, color: { ...st.color, ...t.color } };
+}
 export type DrawOptions = {
   highlight?: string[]; // part ids, see content/figure/README.md
   accent?: string | Pair; // ring colour, or [ring, glow]
@@ -40,6 +48,20 @@ function knee(hip: Vec, ankle: Vec): Vec {
   return at(hip, angle(hip, ankle) + Math.acos(d / (2 * BONES.thigh)) / RAD, BONES.thigh);
 }
 
+// The part of polygon pts between the lines s = lo and s = hi, s measured from o along the unit vector v
+// (Sutherland-Hodgman against both lines).
+function band(pts: Vec[], o: Vec, v: Vec, lo: number, hi: number): Vec[] {
+  const s = (p: Vec) => (p[0] - o[0]) * v[0] + (p[1] - o[1]) * v[1];
+  const cut = (pts: Vec[], at: number, keep: (x: number) => boolean) => pts.flatMap((p, i): Vec[] => {
+    const q = pts[(i + 1) % pts.length], a = s(p), b = s(q), out: Vec[] = keep(a) ? [p] : [];
+    if (keep(a) !== keep(b)) out.push(add(p, [q[0] - p[0], q[1] - p[1]], (at - a) / (b - a)));
+    return out;
+  });
+  return cut(cut(pts, lo, (x) => x >= lo), hi, (x) => x <= hi);
+}
+
+const RINGED = new Set(["hand_r", "hand_l", "head", "racket"]); // highlighted by a ring on top instead of a glow
+
 // A shape is drawn twice in outlined styles: grown by the line width in ink, then in its own colour,
 // so a group of overlapping shapes reads as one outlined silhouette with clean joints.
 type Shape = { seg?: [Vec, Vec]; butt?: boolean; dot?: Vec; poly?: Vec[]; w: number; fill: string; part?: string };
@@ -54,7 +76,7 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
   const Y = (p: Vec) => n(-p[1]);
   const d = (pts: Vec[], close = false) => pts.map((p, i) => `${i ? "L" : "M"}${X(p)} ${Y(p)}`).join("") + (close ? "Z" : "");
   const hl = new Set(o.highlight);
-  const [ring, glow] = typeof o.accent === "string" ? [o.accent, o.accent] : o.accent ?? [st.accent, st.accent];
+  const a = o.accent ?? st.accent, [ring, glow] = typeof a === "string" ? [a, a] : a;
 
   const emit = (s: Shape, color: string, grow: number, extra = ""): string => {
     if (s.dot) return `<circle cx="${X(s.dot)}" cy="${Y(s.dot)}" r="${n(s.w / 2 + grow)}" fill="${color}"${extra}/>`;
@@ -68,9 +90,10 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
     }
     return `<path d="${d(s.poly!, true)}" fill="${color}" stroke="${color}" stroke-width="${n(s.w + 2 * grow)}" stroke-linejoin="round"${extra}/>`;
   };
-  // Outlined group: all inks first, then all fills; highlighted parts get a glow underneath.
+  // Outlined group: all inks first, then all fills; highlighted parts get a glow underneath, except those marked by a
+  // ring on top (a glow there only tints the hand and the racket face).
   const group = (...shapes: Shape[]): string => {
-    const glows = shapes.filter((s) => s.part && hl.has(s.part)).map((s) => emit(s, glow, lw + 4.5, ` opacity="0.45"`));
+    const glows = shapes.filter((s) => s.part && hl.has(s.part) && !RINGED.has(s.part)).map((s) => emit(s, glow, lw + 4.5, ` opacity="0.45"`));
     return [...glows, ...(lw ? shapes.map((s) => emit(s, st.ink, lw)) : []), ...shapes.map((s) => emit(s, s.fill, 0))].join("");
   };
   const stroke = (pts: Vec[], color: string, w: number, extra = "") =>
@@ -114,13 +137,13 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
     const [ha, hb] = BONES.face, c = BONES.racket;
     const rim = Array.from({ length: 49 }, (_, j) => P(c + ha * Math.cos((j / 48) * 2 * Math.PI), hb * Math.sin((j / 48) * 2 * Math.PI)));
     const th = (s: number) => P(c + ha * Math.cos(130 * RAD), s * hb * Math.sin(130 * RAD));
-    const out = hl.has("racket") ? [stroke(rim, glow, W.frame + 9, ` opacity="0.45"`), stroke([P(-8, 0), P(c - ha, 0)], glow, W.grip + 9, ` opacity="0.45"`)] : [];
-    out.push(stroke([P(-3, 0), P(14, 0)], C.grip, W.grip), stroke([th(1), P(15, 0.9), P(15, -0.9), th(-1)], C.frame, W.frame * 0.8),
-      `<path d="${d(rim, true)}" fill="${C.strings}" fill-opacity="0.16"/>`);
-    for (const q of [-0.5, 0, 0.5]) {
+    const out = [stroke([P(-3, 0), P(14, 0)], C.grip, W.grip), stroke([th(1), P(15, 0.9), P(15, -0.9), th(-1)], C.frame, W.frame * 0.8),
+      `<path d="${d(rim, true)}" fill="${C.strings}" fill-opacity="0.16"/>`];
+    const sv = smooth(0.3, 0.5, Math.min(Math.abs(k), f)), op = sv < 1 ? ` opacity="${n(sv)}"` : ""; // strings clump in a narrow hoop
+    if (sv > 0) for (const q of [-0.5, 0, 0.5]) {
       const ex = Math.sqrt(1 - q * q);
-      out.push(stroke([P(c - ha * ex, hb * q), P(c + ha * ex, hb * q)], C.strings, W.frame * 0.3),
-        stroke([P(c + ha * q, -hb * ex), P(c + ha * q, hb * ex)], C.strings, W.frame * 0.3));
+      out.push(stroke([P(c - ha * ex, hb * q), P(c + ha * ex, hb * q)], C.strings, W.frame * 0.3, op),
+        stroke([P(c + ha * q, -hb * ex), P(c + ha * q, hb * ex)], C.strings, W.frame * 0.3, op));
     }
     out.push(stroke(rim, C.frame, W.frame));
     return out.join("");
@@ -128,14 +151,15 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
   const armR = () => butt() + arm("r", shR, elR, wrR, grip, 0) + racket() + group(dot(grip, W.hand, C.skin[0], "hand_r"));
   const armL = () => arm("l", shL, elL, wrL, handL, 1);
 
-  // Legs: thigh and shin in one stroke; the sneaker pivots on its toe as the heel lifts.
+  // Legs: thigh and shin (the thigh's butt end at the hip stays inside the shorts, the shin's round cap closes the knee);
+  // the sneaker pivots on its toe as the heel lifts.
   const leg = (side: "r" | "l", hip: Vec, kn: Vec, i: 0 | 1) => {
     // Sole bottom below the ankle: its outline (rounding 0.5 + line) stands on the ground; a lifted heel tips the
     // shoe about the sole's front corner (17.5, g).
     const a = ankle(side), g = 0.5 + lw - BONES.ankle, rho = Math.hypot(17.5, g);
     const beta = Math.asin(clamp((pose.feet[side][1] - g) / rho, -1, 1)) - Math.atan2(-g, 17.5);
     const S = (x: number, y: number): Vec => add(add(a, dir(-beta / RAD), x), dir(90 - beta / RAD), y);
-    return group(seg(hip, kn, W.leg, C.skin[i], `thigh_${side}`), seg(kn, a, W.leg, C.skin[i], `shin_${side}`))
+    return group(seg(hip, kn, W.leg, C.skin[i], `thigh_${side}`, true), seg(kn, a, W.leg, C.skin[i], `shin_${side}`))
       + group(poly([S(-5, g + 1.1), S(-5.6, 1.2), S(1.5, 2.4), S(7, -1.4), S(13, -2.6), S(16.4, g + 2.1), S(16, g + 1.1)], 1.6, C.shoe[i], `foot_${side}`))
       + group(poly([S(-6.4, g), S(17.5, g), S(17.6, g + 1.2), S(-6.6, g + 1.4)], 0.5, C.sole));
   };
@@ -157,10 +181,17 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
       return T(s * (a - rho) + rho * Math.cos(q), top - rho + rho * Math.sin(q));
     });
     const pit = (s: number) => T(s * (0.97 * a + 0.03 * b), top - 17); // the shirt narrows a little below the arms
-    let out = group(poly([Pv(-b, hem), pit(-1), ...corner(-1), ...corner(1), pit(1), Pv(b, hem)], r, C.shirt[0], "torso"));
+    const shirt = [Pv(-b, hem), pit(-1), ...corner(-1), ...corner(1), pit(1), Pv(b, hem)];
+    let out = group(poly(shirt, r, C.shirt[1], "torso"));
+    // Chest: the front face of a box-shaped torso, as a lighter panel centred chest * cos(turn) across the spine and
+    // shoulder * sin(turn) wide each way, clipped to the shirt. The shirt's width alone hardly changes between a short
+    // and a full turn (a side view squeezes it); the panel does: a full turn shows the whole chest, a short one leaves
+    // a wide flank in the shirt colour on the back side. It fades in as it opens.
+    const c = st.trunk.chest * tC, h = st.trunk.shoulder * tS, chest = band(shirt, pose.root, v, c - h + r, c + h - r);
+    if (h > r && chest.length > 2) out += emit(poly(chest, r, C.chest), C.chest, 0, ` opacity="${n(smooth(r, 3 * r, h))}"`);
     const vis = smooth(0.4, 0.6, tS); // the chest clearly faces the camera
     if (vis > 0) {
-      const cx = st.trunk.chest * 0.8 * tC, hw = 4.2 * tS, t0 = top + r - 1.5;
+      const cx = Math.max(0, st.trunk.chest * 0.8 * tC), hw = 4.2 * tS, t0 = top + r - 1.5; // past a full turn it stays under the neck
       out += stroke([T(cx - hw, t0), T(cx, t0 - 7), T(cx + hw, t0)], C.trim, Math.max(lw, 1.6), ` opacity="${n(vis)}"`);
     }
     return out;
@@ -207,8 +238,42 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
   // The ball goes last with a thin ink outline, so a ring or glow in a ball-like accent colour never hides it.
   if (ball) { // a tennis ball: felt with two curved seams
     const [x, y] = ball, xy = (p: Vec) => `${X(p)} ${Y(p)}`;
-    out.push(`<circle cx="${X(ball)}" cy="${Y(ball)}" r="3.8" fill="${C.ball}" stroke="${st.ink}" stroke-width="0.8"/>`,
+    out.push(`<circle cx="${X(ball)}" cy="${Y(ball)}" r="3.8" fill="${C.ball}" stroke="${st.ink}" stroke-width="1"/>`,
       ...[-1, 1].map((q) => `<path d="M${xy([x + q * 2.2, y + 3.1])}Q${xy([x + q * 0.6, y])} ${xy([x + q * 2.2, y - 3.1])}" fill="none" stroke="${C.seam}" stroke-width="0.8"/>`));
   }
   return out.join("");
+}
+
+// Top view of the turn, for turn comparisons: the shoulder bar (chest colour) under the cap with its brim toward the
+// ball, on a disc of radius 32 centred on (0, 0). Same axes as the side view: the ball and the net to the right, the
+// camera below. The dashed line is square to the net (no turn); an arrow sweeps the front (left) shoulder from it to
+// where it points now, over a wedge. With o.target (the correct shoulder turn), a turn more than 10 degrees off it is
+// drawn in the error colour and a dashed arc with a tick on the rim shows the missing part. A hip bar was tried and
+// left out: shoulders, hips and brim crossing at the centre read as a windmill.
+export function drawTopView(pose: Pose, st: Style, o: { target?: number } = {}): string {
+  const C = st.color, n = (x: number) => (Math.round(x * 10) / 10).toString();
+  const pt = (deg: number, len: number): Vec => [len * Math.cos(deg * RAD), len * Math.sin(deg * RAD)];
+  const p = (deg: number, len: number) => pt(deg, len).map(n).join(" ");
+  const { torso } = pose.turn, R = 24, sg = torso < 0 ? -1 : 1, end = 270 + torso;
+  const off = o.target !== undefined && Math.abs(torso - o.target) > 10;
+  const acc = off ? C.error : typeof st.accent === "string" ? st.accent : st.accent[0];
+  const arc = (b: number) => `A${R} ${R} 0 0 ${sg > 0 ? 1 : 0} ${p(b, R)}`;
+  let out = `<circle r="31.5" fill="${C.disc[0]}" stroke="${C.disc[1]}"/><path d="M0 0L${p(270, R)}${arc(end)}Z" fill="${acc}" fill-opacity="0.2"/>`
+    + `<path d="M0 -29V29" stroke="${C.guide}" stroke-width="1.2" stroke-dasharray="3 2.5"/>`;
+  if (off) {
+    const t = 270 + o.target!, big = Math.abs(t - end) > 180 ? 1 : 0, cw = t > end ? 1 : 0;
+    out += `<path d="M${p(end, R)}A${R} ${R} 0 ${big} ${cw} ${p(t, R)}" fill="none" stroke="${C.guide}" stroke-width="1.6" stroke-dasharray="2.6 2.4"/>`
+      + `<path d="M${p(t, R - 4)}L${p(t, R + 4)}" stroke="${C.guide}" stroke-width="2.4" stroke-linecap="round"/>`;
+  }
+  if (Math.abs(torso) > 12) { // arrow along the rim; its head is a triangle tangent to it
+    const tip = pt(end, R), d: Vec = [-Math.sin(end * RAD) * sg, Math.cos(end * RAD) * sg], r = pt(end, 1);
+    const head = [add(tip, d, 1.5), add(add(tip, d, -5), r, 3.6), add(add(tip, d, -5), r, -3.6)].map((q) => q.map(n).join(" "));
+    out += `<path d="M${p(270, R)}${arc(end - sg * 9)}" fill="none" stroke="${acc}" stroke-width="2.6" stroke-linecap="round"/>`
+      + `<path d="M${head.join("L")}Z" fill="${acc}" stroke="${acc}" stroke-width="1" stroke-linejoin="round"/>`;
+  }
+  return out + `<circle cx="28.6" r="2.4" fill="${C.ball}" stroke="${st.ink}" stroke-width="0.6"/>` // the ball comes from here
+    + `<path d="M${p(90 + torso, 23)}L${p(270 + torso, 23)}" stroke="${C.chest}" stroke-width="8" stroke-linecap="round"/>` // shoulders
+    // the cap and its brim, cut out of the shoulder bar by a ring in the disc colour
+    + `<circle r="8.6" fill="${C.disc[0]}"/><path d="M4 -5.6Q12.6 -4.6 12.6 0Q12.6 4.6 4 5.6Z" fill="${C.brim}" stroke="${C.disc[0]}" stroke-width="2.2" stroke-linejoin="round"/>`
+    + `<circle r="7" fill="${C.cap}"/>`;
 }

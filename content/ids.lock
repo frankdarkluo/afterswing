@@ -56,6 +56,8 @@ sv
 sv.first_second
 sv.flat
 sv.kick
+sv.pinpoint
+sv.platform
 sv.slice
 sv.toss
 tc

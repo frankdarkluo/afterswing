@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>随挥笔记 · Open Tennis 中文名与图标</title>
+<style>
+/* Light half uses the direction A palette (paper), dark half the former C palette (see spec.md). */
+:root{
+  --ink:#1e3228;--ink2:#475a4d;--line:#d8dbcd;--fill:#ecede3;--acc-ink:#2e5c45;
+  --bg-d:#0d1210;--p2:#1c2521;--tx:#f2f5ef;--tx2:#a9b3ab;--hair-d:rgba(242,245,239,.16);
+  --font:Inter,"Noto Sans SC",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#ebebe8;color:var(--ink);font:400 14px/1.5 var(--font)}
+ul{list-style:none}
+img,svg{display:block}
+/* Icons are full-bleed squares; this radius approximates the system mask. */
+.ico{border-radius:22.37%}
+
+/* ---------- board ---------- */
+#board{display:flex;align-items:flex-start;gap:56px;width:max-content;padding:56px 64px 60px;background:#ebebe8}
+.bd-text{width:520px;padding-top:8px}
+.bd-kicker{font-size:15px;line-height:1;font-weight:600;letter-spacing:.12em;color:var(--acc-ink)}
+.bd-title{margin-top:12px;font-size:44px;line-height:1.15;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.bd-notes{margin-top:28px}
+.bd-notes li{display:flex;gap:16px;padding:14px 0;border-top:1px solid #d6d6d2;font-size:16px;line-height:1.6}
+.bd-notes b{flex:none;width:64px;font-weight:600}
+.bd-notes span{color:#3d3d3b}
+.bd-small{display:flex;align-items:center;gap:12px}
+.bd-small i{display:grid;place-items:center;width:56px;height:56px;border-radius:12px;background:#f3f2ea}
+.bd-small i + i{background:var(--bg-d)}
+
+/* ---------- screen ---------- */
+.screen{display:flex;flex-direction:column;width:390px;height:844px;overflow:hidden;background:#f3f2ea}
+.lt{flex:none;padding:26px 20px 22px}
+.dk{flex:1;padding:22px 20px 0;background:var(--bg-d);color:var(--tx)}
+.nm h1{font-size:40px;line-height:46px;font-weight:700;letter-spacing:.04em}
+.py{margin-top:4px;font-size:15px;line-height:22px;color:var(--ink2)}
+.py i{font-style:normal;margin:0 6px}
+.py b{font-weight:600;color:var(--ink)}
+.mean{margin-top:8px;font-size:14px;line-height:22px;white-space:nowrap}
+.mean b{font-weight:600;color:var(--acc-ink)}
+/* 180 on the left; 120 over 60 on the right, with the theme name beside the 60. */
+.set{display:flex;gap:16px}
+.lt .set{margin-top:20px}
+.set > div{display:flex;flex-direction:column;gap:12px}
+.sm{display:flex;align-items:flex-end;gap:12px}
+.sm p{font-size:15px;line-height:20px;font-weight:600}
+.sm span{display:block;font:500 12px/16px Inter;color:var(--ink2)}
+.dk .sm span{color:var(--tx2)}
+/* Hairline so a tile shows against a background of its own colour, as the App Store draws it. */
+.lt .set .ico{box-shadow:0 0 0 1px var(--line)}
+.dk .set .ico{box-shadow:0 0 0 1px var(--hair-d)}
+/* Home-screen row: 60 px icons in four columns, as on a 390-wide iPhone. */
+.home{display:grid;grid-template-columns:repeat(4,1fr);margin-top:16px;padding:12px 0 10px;border-radius:20px;background:var(--fill)}
+.home li{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;line-height:16px;white-space:nowrap}
+.tile{display:grid;place-items:center;width:60px;height:60px;background:#f3f2ea}
+.tile svg{width:30px;height:30px;fill:none;stroke:var(--ink2);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dk .home{background:var(--p2)}
+.dk .tile{background:var(--bg-d)}
+.dk .tile svg{stroke:var(--tx2)}
+</style>
+</head>
+<body>
+<!-- Neighbour glyphs for the home-screen row; path data from b.html's sprite. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="g-cal" viewBox="0 0 24 24"><rect x="3.75" y="5.25" width="16.5" height="15" rx="2.75"/><path d="M3.75 10h16.5M8.25 3.25v3.5M15.75 3.25v3.5"/></symbol>
+  <symbol id="g-chat" viewBox="0 0 24 24"><path d="M12 19.5c4.8 0 8.75-3.4 8.75-7.5S16.8 4.5 12 4.5 3.25 7.9 3.25 12c0 1.6.6 3.1 1.6 4.3L4 20l4.2-1.3c1.1.5 2.4.8 3.8.8Z"/></symbol>
+  <symbol id="g-note" viewBox="0 0 24 24"><path d="M11.5 4.5h-5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M17.6 3.9a2 2 0 0 1 2.8 2.8L13 14.1l-3.6.9.9-3.6Z"/></symbol>
+</svg>
+
+<div id="board">
+  <div class="bd-text">
+    <p class="bd-kicker">中文名与图标</p>
+    <h1 class="bd-title">随挥笔记 · Open Tennis</h1>
+    <ul class="bd-notes">
+      <li><b>同名</b><span>App Store 中国区没有同名 App（2026-12-07 检索）。</span></li>
+      <li><b>商标</b><span>第 9、41、42 类的商标近似查询，还要在大陆网络下手动做。</span></li>
+      <li><b>图标</b><span>1024 满幅方形，系统裁圆角，这里用圆角近似。主体直径 808 px，四边各留约 10%。</span></li>
+      <li><b>配色</b><span>浅色版只换底色和圆环颜色，球与深色版相同。</span></li>
+      <li><b>40 px</b><div class="bd-small"><i><img class="ico" src="icons/app-icon-light.svg" width="40" height="40" alt="浅色图标 40 px"></i><i><img class="ico" src="icons/app-icon-dark.svg" width="40" height="40" alt="深色图标 40 px"></i><span>设置和搜索里的大小，仍能认出球和圆环。</span></div></li>
+    </ul>
+  </div>
+
+<section class="screen" data-id="brand">
+  <div class="lt">
+    <header class="nm">
+      <h1>随挥笔记</h1>
+      <p class="py">suí huī bǐ jì<i>·</i><b>Open Tennis</b></p>
+      <p class="mean"><b>随挥</b>是击球后球拍顺势挥完的一段，<b>笔记</b>是训练日记。</p>
+    </header>
+    <div class="set">
+      <img class="ico" src="icons/app-icon-light.svg" width="180" height="180" alt="随挥笔记浅色图标">
+      <div>
+        <img class="ico" src="icons/app-icon-light.svg" width="120" height="120" alt="">
+        <div class="sm"><img class="ico" src="icons/app-icon-light.svg" width="60" height="60" alt=""><p>浅色<span>#F3F2EA</span></p></div>
+      </div>
+    </div>
+    <ul class="home">
+      <li><span class="tile ico"><svg aria-hidden="true"><use href="#g-cal"/></svg></span>日历</li>
+      <li><img class="ico" src="icons/app-icon-light.svg" width="60" height="60" alt="">随挥笔记</li>
+      <li><span class="tile ico"><svg aria-hidden="true"><use href="#g-chat"/></svg></span>信息</li>
+      <li><span class="tile ico"><svg aria-hidden="true"><use href="#g-note"/></svg></span>备忘录</li>
+    </ul>
+  </div>
+  <div class="dk">
+    <div class="set">
+      <img class="ico" src="icons/app-icon-dark.svg" width="180" height="180" alt="随挥笔记深色图标">
+      <div>
+        <img class="ico" src="icons/app-icon-dark.svg" width="120" height="120" alt="">
+        <div class="sm"><img class="ico" src="icons/app-icon-dark.svg" width="60" height="60" alt=""><p>深色<span>#0D1210</span></p></div>
+      </div>
+    </div>
+    <ul class="home">
+      <li><span class="tile ico"><svg aria-hidden="true"><use href="#g-cal"/></svg></span>日历</li>
+      <li><img class="ico" src="icons/app-icon-dark.svg" width="60" height="60" alt="">随挥笔记</li>
+      <li><span class="tile ico"><svg aria-hidden="true"><use href="#g-chat"/></svg></span>信息</li>
+      <li><span class="tile ico"><svg aria-hidden="true"><use href="#g-note"/></svg></span>备忘录</li>
+    </ul>
+  </div>
+</section>
+</div>
+</body>
+</html>

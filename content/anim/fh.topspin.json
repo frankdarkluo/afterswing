@@ -16,7 +16,7 @@
       "pose": {
         "root": [-5, 84], "turn": { "pelvis": 35, "torso": 80 },
         "angles": { "torso": 85, "head": 86, "upper_arm_r": 290, "forearm_r": 0, "hand_r": 25, "racket": 95, "upper_arm_l": 300, "forearm_l": 120 },
-        "racket_view": [0.35, 0.8], "feet": { "r": [0, 0], "l": [6, 1] }
+        "racket_view": [0.55, 0.6], "feet": { "r": [0, 0], "l": [6, 1] }
       },
       "ball": [431, 42]
     },
@@ -69,7 +69,7 @@
   "variants": {
     "turn_short": {
       "label": "错误：转体不足",
-      "highlight": { "backswing": ["torso", "pelvis"] },
+      "top_view": true,
       "deltas": {
         "unit_turn": { "turn": { "pelvis": -25, "torso": -55 } },
         "backswing": {

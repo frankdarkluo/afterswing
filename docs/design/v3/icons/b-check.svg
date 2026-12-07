@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <title>Open Tennis icon draft B: a bounce path that is also a check mark, ending in the ball</title>
-  <rect width="1024" height="1024" fill="#ffffff"/>
-  <g transform="translate(-8 0)">
-    <path d="M200 572L372 744L668 448" fill="none" stroke="#111111" stroke-width="88" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="752" cy="364" r="132" fill="#0b7a53"/>
-    <path d="M659 271Q737 364 659 457M845 271Q767 364 845 457" fill="none" stroke="#ffffff" stroke-width="22" transform="rotate(45 752 364)"/>
-  </g>
-</svg>

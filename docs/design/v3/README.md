@@ -1,44 +1,44 @@
-# v3 设计稿（第 0 步）
+# 随挥笔记 · Open Tennis 设计稿（第 0 步定稿）
 
-这里放的是第 0 步的设计稿、名字和图标、小人画风。三个方向画的是同一个 App、同一组示例数据（见 `spec.md`）。
+这里放第 0 步定稿的设计稿。所有决定写在 `spec.md` 里，以它为准。
 
-## 先看这些
+## 看什么
 
-| 看什么 | 文件 |
+| 内容 | 文件 |
 |---|---|
-| 三个方向的总览 | `png/a-board.png`（A 球场页边）、`png/b-board.png`（B 训记式极简）、`png/c-board.png`（C 运动感深色） |
-| 单页高清图（3 倍） | `png/<方向>-<页面>.png`。页面依次为 log 记录训练、calendar 日历与统计、wiki 难点卡、memory 我的档案、coach 教练对话、video 视频分析 |
-| 中文名和图标 | `png/names-board.png`，图标源文件在 `icons/` |
-| 小人画风（2 选 1） | `png/figures-board.png` |
-| 正手上旋动画 | 仓库根目录 `.review/` 下，不进 git：`fh.topspin-{line,flat}.gif` 是正确动作，`fh.topspin-compare-{line,flat}.gif` 是"正确 vs 转体不足"对比，`fh.topspin-phases-{line,flat}.png` 是分解图 |
+| 设计稿总览：14 个页面，浅色和深色各一套 | `png/app-board.png` |
+| 单页高清图（3 倍） | `png/app-<页面>.png`，深色版文件名加 `-dark` |
+| 中文名和图标（浅底、深底各一版） | `png/brand-board.png`，图标源文件在 `icons/` |
+| 小人画风：扁平卡通，以及转体对比 | `png/figures-board.png` |
+| 正手上旋动画（只在本地，不进 git） | 仓库根目录 `.review/` 下的 `fh.topspin-flat-{light,dark}.gif`（正确动作）、`fh.topspin-compare-flat-{light,dark}.gif`（正确 vs 转体不足）、`fh.topspin-phases-flat-{light,dark}.png`（分解图） |
 
-## 需要你定的
+14 个页面是：today 今天、plus "＋"面板、log 随手记、keypad 输入球数、voice 说一句、calendar 日历、tech 技术、wiki 技术难点卡、coach 问教练、memory 我的档案、camera 相机、confirm 确认动作、video 分析结果、settings 设置。
 
-1. 视觉方向：A、B、C 选一个，也可以说"用 A 的版式加 C 的数字"这类组合。
-2. 小人画风：线条风或扁平卡通。线条风配 A、B，扁平卡通配 C。
-3. 中文名：推荐"随挥"，备选"网记"。
-   - 本机打不开商标局网站，第 9、41、42 类的商标近似查询要在大陆网络下手动做。
-4. 图标：三稿分别对应三个方向。
-5. 分类表：逐行确认 `content/taxonomy.md`（13 个大类、59 个子标签、别名、身体部位对照表）。
+我的档案页是全部展开的长页面，所以这一张图是 390×1360，其余都是 390×844。
 
-选定方向后，我再做能点击的原型（`prototype.html`）。
+## 定下来的方向
+
+- **主题**：浅色用 A 球场页边（纸色底、球场绿、衬线数字），深色用原 C 方向的配色。默认跟随手机系统切换。
+- **整体**：所有人用同一套简化界面，字号跟随手机系统设置。正文 17、最小 14，点击区域至少 44×44。
+- **导航**：今天 · 日历 · ＋ · 教练 · 我的。"技术"在教练页里。
+- **小人**：扁平卡通。转体靠衣服深浅（胸口浅色）和俯视小图来表现，已和 Gemini 4 Carbon 对齐过。
 
 ## 重新生成
 
 ```bash
-docs/design/v3/render.sh a.html b.html c.html figures.html names.html          # 设计稿 → png/，同时检查对比度
+docs/design/v3/render.sh app.html brand.html figures.html                      # 设计稿 → png/，同时检查对比度
 export PATH=${OT_TOOLS:-../tools}/node/bin:$PATH                               # OT_TOOLS 默认是仓库旁边的 tools 目录
-node scripts/figure-pose.ts                                                    # 静态小人 → content/figure/
-node scripts/anim-gif.ts fh.topspin --style line                               # 动画 → .review/
-node scripts/anim-gif.ts fh.topspin --variant turn_short --style line
+node scripts/figure-pose.ts                                                    # 静态小人 → content/figure/flat/
+node scripts/anim-gif.ts fh.topspin                                            # 动画 → .review/
+node scripts/anim-gif.ts fh.topspin --variant turn_short
 node --test packages/core/src/anim/                                            # 动画引擎测试
 ```
 
-`render.sh` 和动画脚本默认从仓库旁边的 `tools` 目录取 Node、Chromium 和字体；放在别处时用环境变量 `OT_TOOLS` 指定。
+`render.sh` 和动画脚本默认从仓库旁边的 `tools` 目录取 Node、Chromium 和字体。放在别处时，用环境变量 `OT_TOOLS` 指定。
 
-## 和 spec 的差异
+## 先记下、暂不处理的
 
-- **日期**：2026-12-06 是周日，`spec.md` 已更正；三个方向的"今天"都不写星期。
-- **fh-11**：统一叫"击球点偏后"。
-- **计划卡**：写"4 次训练"，但只列出两次，其余用"全部 / 查看全部 4 次"代替。
-- **C 的数字字体**：Barlow Condensed 只装了 SemiBold，所以数字用 600 字重。
+- 两处不符合工信部《移动互联网应用（APP）适老化通用设计规范》，公开上架前再评估：
+  - "＋"面板没有关闭按钮，规范要求弹出层要有；
+  - 设置里没有"长辈版"入口。
+- 第 0 步比较过的 A、B、C 三个方向，留在提交 `9de2103` 里，可以用 `git show 9de2103:docs/design/v3/a.html` 取回。

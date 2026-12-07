@@ -56,6 +56,8 @@
 - sv.kick 上旋 ｜别名：上旋发球、Kick
 - sv.first_second 一发和二发
 - sv.toss 抛球
+- sv.platform 平台式 ｜别名：平台式发球
+- sv.pinpoint 上步式 ｜别名：上步式发球
 
 ## oh 高压
 别名：扣杀、高压扣杀、扣球

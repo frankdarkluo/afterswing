@@ -2,77 +2,109 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>Open Tennis 小人画风</title>
+<title>Open Tennis 小人画风：扁平卡通</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #d9d8d2; font-family: "Noto Sans SC", sans-serif; color: #1d1f1c; }
-  #board { display: inline-flex; flex-direction: column; gap: 24px; padding: 40px; background: #d9d8d2; }
-  #board > h1 { font-size: 28px; font-weight: 700; }
-  #board > p { font-size: 15px; color: #3d423e; }
-  .row { display: flex; gap: 40px; align-items: flex-start; }
+  body { background: #ebebe8; font-family: Inter, "Noto Sans SC", sans-serif; color: #111111; }
+  #board { display: inline-flex; flex-direction: column; gap: 20px; padding: 48px 56px 56px; background: #ebebe8; }
+  #board > h1 { font-size: 34px; line-height: 44px; font-weight: 700; }
+  #board > p { font-size: 16px; line-height: 24px; color: #5c5c5c; }
+  .row { display: flex; gap: 40px; align-items: flex-start; margin-top: 12px; }
 
-  .screen { width: 390px; height: 844px; overflow: hidden; position: relative; padding: 64px 16px 34px; }
-  .screen h2 { font-size: 26px; line-height: 34px; font-weight: 700; }
-  .screen h2, .screen .sub { padding: 0 4px; }
-  .screen .sub { margin-top: 4px; font-size: 14px; line-height: 20px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 28px; }
-  .card { position: relative; height: 262px; border-radius: 16px; }
-  /* every pose shares one crop whose bottom edge is the ground, so the feet stand on the floor line */
-  .card img { position: absolute; left: 6px; top: 40px; width: calc(100% - 12px); height: 176px; object-fit: contain; object-position: 50% 100%; }
-  .card::after { content: ""; position: absolute; left: 14px; right: 14px; top: 216px; height: 1px; }
-  .card .n { position: absolute; left: 14px; top: 12px; font-size: 13px; line-height: 20px; font-weight: 600; }
-  .card b { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 16px; line-height: 22px; font-weight: 600; }
-  .notes { margin-top: 24px; padding: 0 4px; display: grid; row-gap: 8px; font-size: 14px; line-height: 20px; }
-  .notes span { display: inline-block; width: 52px; font-weight: 600; }
+  .screen { width: 390px; height: 844px; overflow: hidden; position: relative; padding: 60px 16px 34px; border-radius: 40px; }
+  .screen h2 { padding: 0 4px; font-size: 28px; line-height: 36px; font-weight: 700; }
+  .screen .sub { padding: 0 4px; margin-top: 4px; font-size: 14px; line-height: 20px; }
 
-  .line { background: #fbfaf4; color: #1e3228; }
-  .line .sub, .line .notes span { color: #475a4d; }
-  .line .card { background: #f3f2ea; box-shadow: inset 0 0 0 1px #e3e1d6; }
-  .line .card::after { background: #c9cbbd; }
-  .line .card .n { color: #5f6e63; }
+  /* four phases: every pose shares one crop whose bottom edge is the ground, so the feet stand on the floor line */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
+  .card { position: relative; height: 236px; border-radius: 16px; }
+  .card img { position: absolute; left: 6px; right: 6px; top: 20px; width: calc(100% - 12px); height: 160px; object-fit: contain; object-position: 50% 100%; }
+  .card::after { content: ""; position: absolute; left: 12px; right: 12px; top: 180px; height: 1px; }
+  .card b { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; font-size: 16px; line-height: 22px; font-weight: 600; }
+  .notes { margin-top: 22px; padding: 0 4px; display: grid; row-gap: 10px; font-size: 14px; line-height: 21px; }
+  .notes p { display: grid; grid-template-columns: 44px 1fr; }
+  .notes span { font-weight: 600; }
 
-  .flat { background: #0d1210; color: #f2f5ef; }
-  .flat .sub, .flat .notes span { color: #a9b3ab; }
-  .flat .card { background: #151c19; }
-  .flat .card::after { background: #3a4540; }
-  .flat .card .n { color: #a9b3ab; }
+  .light { background: #ffffff; color: #111111; }
+  .light .sub, .light .notes p { color: #5c5c5c; }
+  .light .notes span { color: #111111; }
+  .light .card { background: #f3f3f3; }
+  .light .card::after { background: #d6d6d6; }
+
+  .dark { background: #0d1210; color: #f2f5ef; }
+  .dark .sub, .dark .notes p { color: #a9b3ab; }
+  .dark .notes span { color: #f2f5ef; }
+  .dark .card { background: #151c19; }
+  .dark .card::after { background: #2a352f; }
+
+  /* turn comparison: side view on the left, top view on the right */
+  .pair { position: relative; height: 236px; margin-top: 14px; border-radius: 16px; background: #f3f3f3; }
+  .pair:first-of-type { margin-top: 22px; }
+  .pair .tag { position: absolute; left: 14px; top: 12px; font-size: 16px; line-height: 22px; font-weight: 700; }
+  .pair .ok { color: #0b7a53; }
+  .pair .bad { color: #b3261e; }
+  .pair .side { position: absolute; left: 4px; top: 40px; width: 226px; height: 172px; object-fit: contain; object-position: 50% 100%; }
+  .pair::after { content: ""; position: absolute; left: 12px; width: 214px; top: 212px; height: 1px; background: #d6d6d6; }
+  .pair .top { position: absolute; right: 14px; top: 44px; width: 112px; height: 112px; }
+  .pair .top-c { position: absolute; right: 14px; top: 162px; width: 112px; text-align: center; font-size: 13px; line-height: 18px; color: #5c5c5c; }
 </style>
 </head>
 <body>
 <div id="board">
-  <h1>小人画风（2 选 1）</h1>
-  <p>同一套关键帧、同一套骨架，只换配色和线形。正手上旋的四个环节，引拍时手腕和球拍高亮。</p>
+  <h1>小人画风：扁平卡通</h1>
+  <p>同一套关键帧和骨架，浅色、深色主题只换几种颜色。球衣正面浅、侧面和后背深：转体越足，浅色的胸口越宽。讲转体的对比另配俯视小图。</p>
   <div class="row">
 
-<section class="screen line" data-id="line">
-  <h2>线条风</h2>
-  <p class="sub">单色描线，白色填充 · 方向 A、B</p>
+<section class="screen light" data-id="flat-light">
+  <h2>浅色主题</h2>
+  <p class="sub">白底，高亮用主题绿</p>
   <div class="grid">
-    <figure class="card"><span class="n">01</span><img src="../../../content/figure/line/pose-fh-ready.svg" alt=""><b>准备</b></figure>
-    <figure class="card"><span class="n">02</span><img src="../../../content/figure/line/pose-fh-backswing-b.svg" alt=""><b>引拍</b></figure>
-    <figure class="card"><span class="n">03</span><img src="../../../content/figure/line/pose-fh-contact.svg" alt=""><b>击球</b></figure>
-    <figure class="card"><span class="n">04</span><img src="../../../content/figure/line/pose-fh-follow.svg" alt=""><b>随挥</b></figure>
+    <figure class="card"><img src="../../../content/figure/flat/pose-fh-ready-light.svg" alt=""><b>准备</b></figure>
+    <figure class="card"><img src="../../../content/figure/flat/pose-fh-backswing-light.svg" alt=""><b>引拍</b></figure>
+    <figure class="card"><img src="../../../content/figure/flat/pose-fh-contact-light.svg" alt=""><b>击球</b></figure>
+    <figure class="card"><img src="../../../content/figure/flat/pose-fh-follow-light.svg" alt=""><b>随挥</b></figure>
   </div>
   <div class="notes">
-    <p><span>线条</span>一种墨色，粗细一致，关节圆头</p>
-    <p><span>远侧</span>左臂、左腿浅灰填充，分清前后</p>
-    <p><span>高亮</span>描边加光晕，颜色跟随方向主色</p>
+    <p><span>胸口</span>正面浅、侧面深：侧身站时只见深色侧面，转满时整片浅色胸口朝前</p>
+    <p><span>远侧</span>左臂、左腿深一号，分清前后</p>
+    <p><span>浅色</span>拍线改灰、鞋底改深灰，白底上也看得清</p>
   </div>
 </section>
 
-<section class="screen flat" data-id="flat">
-  <h2>扁平卡通</h2>
-  <p class="sub">色块无描边，头身比约 1:4.5 · 方向 C</p>
+<section class="screen dark" data-id="flat-dark">
+  <h2>深色主题</h2>
+  <p class="sub">深底，高亮用荧光绿</p>
   <div class="grid">
-    <figure class="card"><span class="n">01</span><img src="../../../content/figure/flat/pose-fh-ready.svg" alt=""><b>准备</b></figure>
-    <figure class="card"><span class="n">02</span><img src="../../../content/figure/flat/pose-fh-backswing-c.svg" alt=""><b>引拍</b></figure>
-    <figure class="card"><span class="n">03</span><img src="../../../content/figure/flat/pose-fh-contact.svg" alt=""><b>击球</b></figure>
-    <figure class="card"><span class="n">04</span><img src="../../../content/figure/flat/pose-fh-follow.svg" alt=""><b>随挥</b></figure>
+    <figure class="card"><img src="../../../content/figure/flat/pose-fh-ready-dark.svg" alt=""><b>准备</b></figure>
+    <figure class="card"><img src="../../../content/figure/flat/pose-fh-backswing-dark.svg" alt=""><b>引拍</b></figure>
+    <figure class="card"><img src="../../../content/figure/flat/pose-fh-contact-dark.svg" alt=""><b>击球</b></figure>
+    <figure class="card"><img src="../../../content/figure/flat/pose-fh-follow-dark.svg" alt=""><b>随挥</b></figure>
   </div>
   <div class="notes">
-    <p><span>色块</span>帽子、球衣同色系，短裤、球鞋各一种颜色</p>
+    <p><span>胸口</span>正面浅、侧面深，和浅色主题同一套形状</p>
     <p><span>远侧</span>左臂、左腿深一号，分清前后</p>
-    <p><span>底色</span>只配深色背景，浅色底上鞋底和拍线看不清</p>
+    <p><span>深色</span>拍线、鞋底保持白色</p>
+  </div>
+</section>
+
+<section class="screen light" data-id="turn">
+  <h2>转体不足</h2>
+  <p class="sub">引拍时的对比：侧面看胸口，俯视看肩膀</p>
+  <figure class="pair">
+    <span class="tag ok">正确</span>
+    <img class="side" src="../../../content/figure/flat/cmp-fh-backswing-light.svg" alt="">
+    <img class="top" src="../../../content/figure/flat/top-fh-backswing-light.svg" alt="">
+    <figcaption class="top-c">左肩转到对着来球</figcaption>
+  </figure>
+  <figure class="pair">
+    <span class="tag bad">转体不足</span>
+    <img class="side" src="../../../content/figure/flat/cmp-fh-backswing-turn_short-light.svg" alt="">
+    <img class="top" src="../../../content/figure/flat/top-fh-backswing-turn_short-light.svg" alt="">
+    <figcaption class="top-c">肩只转了不到一半</figcaption>
+  </figure>
+  <div class="notes">
+    <p><span>侧面</span>转满时整片浅色胸口朝前；转体不足时背后露出一大块深色侧面，手臂单独往后拉拍</p>
+    <p><span>俯视</span>浅蓝条是肩，帽檐和小球所在的方向是来球；箭头是左肩转过的角度，虚线是还差的部分</p>
   </div>
 </section>
 
