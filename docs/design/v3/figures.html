@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>Open Tennis 小人画风：扁平卡通</title>
+<title>随挥笔记 AfterSwing 小人画风：扁平卡通</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #ebebe8; font-family: Inter, "Noto Sans SC", sans-serif; color: #111111; }
@@ -22,17 +22,18 @@
   .card::after { content: ""; position: absolute; left: 12px; right: 12px; top: 180px; height: 1px; }
   .card b { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; font-size: 16px; line-height: 22px; font-weight: 600; }
   .notes { margin-top: 22px; padding: 0 4px; display: grid; row-gap: 10px; font-size: 14px; line-height: 21px; }
-  .notes p { display: grid; grid-template-columns: 44px 1fr; }
+  .notes p, .notes .pt { display: grid; grid-template-columns: 44px 1fr; }
+  .notes ul { display: grid; row-gap: 4px; padding-left: 1.1em; list-style: disc; }
   .notes span { font-weight: 600; }
 
   .light { background: #ffffff; color: #111111; }
-  .light .sub, .light .notes p { color: #5c5c5c; }
+  .light .sub, .light .notes p, .light .notes .pt { color: #5c5c5c; }
   .light .notes span { color: #111111; }
   .light .card { background: #f3f3f3; }
   .light .card::after { background: #d6d6d6; }
 
   .dark { background: #0d1210; color: #f2f5ef; }
-  .dark .sub, .dark .notes p { color: #a9b3ab; }
+  .dark .sub, .dark .notes p, .dark .notes .pt { color: #a9b3ab; }
   .dark .notes span { color: #f2f5ef; }
   .dark .card { background: #151c19; }
   .dark .card::after { background: #2a352f; }
@@ -103,8 +104,8 @@
     <figcaption class="top-c">肩只转了不到一半</figcaption>
   </figure>
   <div class="notes">
-    <p><span>侧面</span>转满时整片浅色胸口朝前；转体不足时背后露出一大块深色侧面，手臂单独往后拉拍</p>
-    <p><span>俯视</span>浅蓝条是肩，帽檐和小球所在的方向是来球；箭头是左肩转过的角度，虚线是还差的部分</p>
+    <div class="pt"><span>侧面</span><ul><li>转够了：胸口浅色一大片</li><li>转不够：露出深色后背，只靠手臂拉拍</li></ul></div>
+    <div class="pt"><span>俯视</span><ul><li>浅蓝条：肩膀</li><li>箭头：肩转了多少</li><li>虚线：还差多少</li></ul></div>
   </div>
 </section>
 

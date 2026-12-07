@@ -1,4 +1,6 @@
-# Open Tennis
+# 随挥笔记 · AfterSwing
+
+> Renamed from open-tennis on 2026-12-07. This README still describes the legacy single-owner MVP (`backend/`, `frontend/`), which step 1 of the v1 plan replaces; the v1 design lives in [docs/design/v3](docs/design/v3/README.md).
 
 A private tennis learning workspace: **technical wiki + personal training wiki + a bounded, application-integrated agent**.
 

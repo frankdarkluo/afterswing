@@ -31,7 +31,8 @@ and the ball. The head is drawn over the racket arm so the face stays clear whil
 through the unit turn (the follow-through passes behind the chin). The racket's butt end lies under the hand,
 so its cap shows only where it sticks out past the fist. The racket arm goes behind the body only in the
 follow-through (shoulders past the net and forearm pointing back) and switches with a short crossfade while its
-forearm overlaps nothing; its sleeve always stays in front. Strings fade out while the racket is seen nearly
+forearm overlaps nothing; its sleeve always stays in front. A pose can override this with `layer` (`{ r, l }`: 0 behind
+the trunk, 1 in front, 2 also over the head), and `hold_l` puts the far hand on the handle for a two-handed grip (see `anim.ts`). Strings fade out while the racket is seen nearly
 edge-on, where they would clump.
 
 ## Showing the turn
@@ -75,6 +76,10 @@ a left-hander filmed from his left side is the mirror image, so near and far sha
 - `node scripts/anim-gif.ts fh.topspin`, and again with `--variant turn_short`, writes review GIFs and a phase strip
   for each theme to `.review/` (not in git): `fh.topspin-flat-<theme>.gif`, `fh.topspin-phases-flat-<theme>.png`
   and `fh.topspin-compare-flat-<theme>.gif`.
+- `node scripts/card-poses.ts` (after `figure-pose.ts`) writes the other technique cards to `flat/cards/<card>-<theme>.svg`:
+  the forehand 转体 and 前挥 frames, contact in front vs late, the two-handed backhand, the serve, the split step, the warm-up
+  lunge and the routine between points.
+- `node scripts/tactics-board.ts` writes the top-down tactics boards in `tactics/` from their JSON (format in the script header).
 
 ## Adding a style
 

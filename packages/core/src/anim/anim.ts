@@ -13,6 +13,10 @@
 //                shaft factor means the shaft has turned past the camera axis (a swing can pass through it)
 //   feet         [ankle x on the ground, heel lift]; legs are solved from these, so planted feet never slide.
 //                poseAt adds a third value, the whole-foot lift of a step
+//   hold_l       optional two-handed grip: the far hand holds the handle this far from the racket hand (cm along the
+//                shaft, < 0 toward the butt); the far arm is solved to reach it, the elbow on the side of upper_arm_l
+//   layer        optional arm layers { r, l }: 0 behind the trunk, 1 in front of it, 2 also over the head (racket arm);
+//                by default the far arm is behind and the racket arm follows the forehand rule in rig.ts
 import { drawFigure, drawTopView, type Style } from "./rig.ts";
 
 export type Vec = [number, number];
@@ -23,6 +27,8 @@ export type Pose = {
   angles: Record<string, number>;
   racket_view: Vec;
   feet: { r: Foot; l: Foot };
+  hold_l?: number;
+  layer?: { r?: number; l?: number };
 };
 export type Phase = { name: string; label: string; t: number; pose: Pose; ball: Vec; highlight?: string[]; fade_ms?: number };
 export type Anim = {

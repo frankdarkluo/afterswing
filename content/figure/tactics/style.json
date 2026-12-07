@@ -1,0 +1,18 @@
+{
+  "players": {
+    "me": { "bar": "#3d8bfd", "cap": "#2f6fd0", "brim": "#2459a8" },
+    "partner": { "bar": "#74b5ff", "cap": "#3d8bfd", "brim": "#2f6fd0" },
+    "opponent": { "bar": "#7c8781", "cap": "#4f5853", "brim": "#3e4641" }
+  },
+  "themes": {
+    "light": {
+      "surround": "#dce7d5", "court": "#6a967a", "line": "#fbfaf4", "net": "#475a4d", "plate": "#fbfaf4", "rim": "#bec5b2",
+      "ball": "#1e3228", "move": "#1e3228", "badge": ["#1e3228", "#fbfaf4"], "zone": ["#d4e89a", 0.8], "ink": "#1e3228"
+    },
+    "dark": {
+      "surround": "#1c2521", "court": "#203a2d", "line": "#7e9387", "net": "#a9b3ab", "plate": "#151c19", "rim": "#3b4a42",
+      "ball": "#c8f03c", "move": "#a9b3ab", "badge": ["#c8f03c", "#0d1210"], "zone": ["#c8f03c", 0.28], "ink": "#f2f5ef",
+      "players": { "opponent": { "bar": "#a9b3ab", "cap": "#6b766f", "brim": "#56605a" } }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "players": [
+    { "side": "me", "at": [-12.4, 2.7], "label": "你" },
+    { "side": "partner", "at": [-3.0, -2.3], "face": [12.4, -3.6], "label": "搭档", "label_at": [0, -2.75] },
+    { "side": "opponent", "at": [12.4, -3.6], "face": [-12.4, 2.7], "label": "对手" },
+    { "side": "opponent", "at": [6.4, 2.2], "face": [-3.0, -2.3], "label": "对手" }
+  ],
+  "shots": [
+    { "from": 0, "to": [5.0, -2.0], "bend": -0.04 }
+  ]
+}

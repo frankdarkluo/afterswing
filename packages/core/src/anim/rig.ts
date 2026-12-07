@@ -42,10 +42,11 @@ const clamp = (x: number, a: number, b: number) => Math.min(Math.max(x, a), b);
 const smooth = (a: number, b: number, x: number) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 const angle = (a: Vec, b: Vec) => Math.atan2(b[1] - a[1], b[0] - a[0]) / RAD;
 
-// Two-bone leg with equal thigh and shin; the knee bends toward the net.
-function knee(hip: Vec, ankle: Vec): Vec {
-  const d = Math.min(Math.hypot(ankle[0] - hip[0], ankle[1] - hip[1]), 2 * BONES.thigh - 0.01);
-  return at(hip, angle(hip, ankle) + Math.acos(d / (2 * BONES.thigh)) / RAD, BONES.thigh);
+// Middle joint of two equal bones of length l from a to b, counterclockwise of the line a-b (s = 1) or clockwise
+// (s = -1): from hip to ankle, s = 1 bends the knee toward the net.
+function joint(a: Vec, b: Vec, l: number, s = 1): Vec {
+  const d = Math.min(Math.hypot(b[0] - a[0], b[1] - a[1]), 2 * l - 0.01);
+  return at(a, angle(a, b) + (s * Math.acos(d / (2 * l))) / RAD, l);
 }
 
 // The part of polygon pts between the lines s = lo and s = hi, s measured from o along the unit vector v
@@ -110,9 +111,12 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
   const shR = add(neck, v, -BONES.shoulder * tS), shL = add(neck, v, BONES.shoulder * tS);
   const hipR = T(-BONES.hip * pS, 0), hipL = T(BONES.hip * pS, 0);
   const elR = at(shR, A.upper_arm_r, BONES.upper), wrR = at(elR, A.forearm_r, BONES.fore), grip = at(wrR, A.hand_r, BONES.hand);
-  const elL = at(shL, A.upper_arm_l, BONES.upper), wrL = at(elL, A.forearm_l, BONES.fore), handL = at(wrL, A.forearm_l, 3);
+  // A two-handed grip solves the far arm onto the handle (wrist to fist centre, 26 + 3, equals the upper arm).
+  const hold = pose.hold_l === undefined ? undefined : add(grip, dir(A.racket), pose.hold_l * pose.racket_view[0]);
+  const elL = hold ? joint(shL, hold, BONES.upper, Math.sin((A.upper_arm_l - angle(shL, hold)) * RAD) < 0 ? -1 : 1) : at(shL, A.upper_arm_l, BONES.upper);
+  const fl = hold ? angle(elL, hold) : A.forearm_l, wrL = at(elL, fl, BONES.fore), handL = at(wrL, fl, 3);
   const ankle = (side: "r" | "l"): Vec => [pose.feet[side][0], BONES.ankle + pose.feet[side][1] + (pose.feet[side][2] ?? 0)];
-  const kneeR = knee(hipR, ankle("r")), kneeL = knee(hipL, ankle("l"));
+  const kneeR = joint(hipR, ankle("r"), BONES.thigh), kneeL = joint(hipL, ankle("l"), BONES.thigh);
   const head = at(neck, A.head, st.head.neck), R = st.head.r;
 
   // Arms: limb, then a sleeve with a round shoulder and a slightly narrower straight hem (its outline marks the hem).
@@ -148,7 +152,8 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
     out.push(stroke(rim, C.frame, W.frame));
     return out.join("");
   };
-  const armR = () => butt() + arm("r", shR, elR, wrR, grip, 0) + racket() + group(dot(grip, W.hand, C.skin[0], "hand_r"));
+  const armR = () => butt() + arm("r", shR, elR, wrR, grip, 0) + racket()
+    + (hold ? group(dot(handL, W.hand, C.skin[1], "hand_l")) : "") + group(dot(grip, W.hand, C.skin[0], "hand_r"));
   const armL = () => arm("l", shL, elL, wrL, handL, 1);
 
   // Legs: thigh and shin (the thigh's butt end at the hip stays inside the shorts, the shin's round cap closes the knee);
@@ -215,14 +220,20 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
   // hanging in front, where it overlaps nothing, with a short crossfade. The near shoulder stays in front of the
   // trunk throughout, so the sleeve never fades. The head goes over the racket arm: the face stays clear while the
   // hands carry the racket through the unit turn, and the follow-through wraps behind the chin.
-  // shortcut: rule tuned on the forehand keyframes only; give poses an explicit arm layer when backhand or serve arrive.
-  const front = 1 - (1 - smooth(-25, -15, pose.turn.torso)) * (1 - smooth(-0.25, 0.1, Math.cos(A.forearm_r * RAD)));
-  const out = [armL()];
+  // Other strokes give pose.layer explicitly (anim.ts): a two-handed backswing brings the far arm across the chest
+  // (l = 1), a serve reaches past the head (r = 2); between two layers the arm crossfades.
+  // shortcut: the default rule is tuned on the forehand keyframes only; set layer.r in any new stroke's keyframes.
+  const front = pose.layer?.r ?? 1 - (1 - smooth(-25, -15, pose.turn.torso)) * (1 - smooth(-0.25, 0.1, Math.cos(A.forearm_r * RAD)));
+  const frontL = pose.layer?.l ?? 0;
+  const fade = (s: string, o: number) => (o < 1 ? `<g opacity="${n(o)}">${s}</g>` : s);
+  const out = frontL < 1 ? [armL()] : [];
   if (front < 1) out.push(armR());
   out.push(leg("l", hipL, kneeL, 1), leg("r", hipR, kneeR, 0), shorts(), group(seg(neck, head, W.neck, C.skin[0])), trunk());
+  if (frontL > 0) out.push(fade(armL(), frontL));
   if (front < 1) out.push(sleeve("r", shR, elR, 0));
-  if (front > 0) out.push(front < 1 ? `<g opacity="${n(front)}">${armR()}</g>` : armR());
+  if (front > 0 && front < 2) out.push(fade(armR(), Math.min(front, 1)));
   out.push(drawHead());
+  if (front > 1) out.push(fade(armR(), front - 1));
 
   // Rings on top mark the highlighted hand and racket head even where they overlap other parts.
   const ringAt = (c: Vec, rr: number) => `<circle cx="${X(c)}" cy="${Y(c)}" r="${n(rr)}" fill="none" stroke="${ring}" stroke-width="1.6"/>`;

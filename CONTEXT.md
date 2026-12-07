@@ -1,6 +1,6 @@
-# Open Tennis language
+# AfterSwing language
 
-Open Tennis connects tennis reference material with a player's own practice history. Original evidence, derived understanding, and chosen exercises remain distinct.
+AfterSwing connects tennis reference material with a player's own practice history. Original evidence, derived understanding, and chosen exercises remain distinct.
 
 ## Language
 

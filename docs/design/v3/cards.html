@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>随挥笔记 · 卡通卡片一览</title>
+<!-- The cartoon cards of a 技术 page besides the animation, one per screen. Tokens, chrome and the dark clone follow app.html;
+     only the light screens are written here, the script at the end clones them into the dark block.
+     Figures: content/figure/flat/pose-fh-*.svg and cards/*.svg (scripts/card-poses.ts), boards: content/figure/tactics/*.svg. -->
+<style>
+/* ---------- tokens: names and values from app.html; light = A 球场页边, dark = the former C palette ---------- */
+:root {
+  --paper: #f3f2ea; --panel: #fbfaf4; --panel-2: #ecede3;
+  --line: #d8dbcd; --line-2: #bec5b2; --ground: #bec5b2;    /* ground: the figures' floor line */
+  --ink: #1e3228; --ink-2: #475a4d; --ink-3: #5f6e63;
+  --acc-soft: #dce7d5; --acc-ink: #2e5c45;
+  --deco: #b8923a;                                          /* gold, decoration only */
+  --warn: #9e3b27;
+  --tn: #1e3228; --on-tn: #fbfaf4;                          /* numbered circles, as drawn on the tactics boards */
+  --seg-on: #fbfaf4; --seg-on-ink: #1e3228; --seg-shadow: 0 0 0 1px #d8dbcd, 0 1px 3px rgb(30 50 40 / .14);
+  --board: #e8e7dd; --bezel: #fbfaf5; --rim: #c3c9b8; --phone-shadow: 0 32px 56px -34px rgb(30 50 40 / .55);
+  --sans: "Noto Sans SC", sans-serif;
+  --serif: "Noto Serif SC", serif;
+  --ui: "Inter", "Noto Sans SC", sans-serif;
+}
+[data-theme="dark"] {
+  --paper: #0d1210; --panel: #151c19; --panel-2: #1c2521;
+  --line: #2a352f; --line-2: #2a352f; --ground: #3b4a42;    /* #2a352f vanishes on the panel (1.3:1) */
+  --ink: #f2f5ef; --ink-2: #a9b3ab; --ink-3: #a9b3ab;
+  --acc-soft: #252f17; --acc-ink: #c8f03c;
+  --deco: #5d6b63;
+  --warn: #ff5c7a;
+  --tn: #c8f03c; --on-tn: #0d1210;
+  --seg-on: #252f17; --seg-on-ink: #c8f03c; --seg-shadow: none;
+  --board: #070a09; --bezel: #000000; --rim: #303b35; --phone-shadow: 0 40px 80px -24px #000;
+}
+
+/* type inside screens (12-07 scale): 14 smallest · 15 secondary · 16 body · 17 card titles · 26 serif page title (as the 难点卡) · 30 serif numbers */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #e8e7dd; }
+body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+button, a { font: inherit; color: inherit; background: none; border: 0; text-decoration: none; text-align: inherit; }
+ol, ul { list-style: none; }
+svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.num { font-family: var(--serif); font-weight: 600; }
+.nw { white-space: nowrap; }
+
+/* ---------- board ---------- */
+#board { width: max-content; background: var(--board); }
+.bd-head { padding: 64px 72px 4px; }
+.bd-eyebrow { display: flex; align-items: center; gap: 14px; font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: .14em; color: var(--ink-2); }
+.bd-eyebrow::before { content: ""; width: 40px; height: 2px; background: var(--acc-ink); }
+.bd-head h1 { margin-top: 18px; font: 700 60px/72px var(--serif); letter-spacing: .06em; }
+.bd-line { margin-top: 16px; font-size: 21px; line-height: 36px; color: var(--ink-2); }
+.bd-type { margin-top: 6px; font-size: 17px; line-height: 28px; color: var(--ink-2); }
+.block { padding: 52px 72px 80px; background: var(--board); color: var(--ink); }
+.block > h2 { margin-bottom: 40px; font: 700 36px/48px var(--serif); letter-spacing: .04em; }
+.block > h2 small { display: block; margin-top: 8px; font: 400 18px/28px var(--sans); letter-spacing: 0; color: var(--ink-2); }
+.phones { display: grid; grid-template-columns: repeat(5, max-content); gap: 60px 40px; }
+.dev.tall { grid-row: span 2; }                           /* the long 难点卡 capture fills its column on both rows */
+.dev > figcaption { display: flex; align-items: baseline; gap: 10px; height: 30px; margin: 0 0 16px 16px; font-size: 19px; line-height: 30px; color: var(--ink-2); }
+.dev > figcaption .num { font-size: 21px; color: var(--ink); }
+.dev > figcaption small { font: 500 15px var(--ui); color: var(--ink-2); }
+.phone { padding: 9px; border-radius: 55px; background: var(--bezel); box-shadow: 0 0 0 1px var(--rim), var(--phone-shadow); }
+
+/* ---------- screen chrome: a 技术 page, crumb and card title on top ---------- */
+.screen { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 46px; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 1.55; text-spacing-trim: trim-start; }
+.screen::after { content: ""; position: absolute; z-index: 40; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); }
+.sb { flex: none; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 3px 26px 0 38px; font: 600 16px/1 var(--ui); letter-spacing: -.01em; }
+.sb-i { display: flex; align-items: center; gap: 6px; }
+.nav { flex: none; display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 20px 0 6px; }
+.icon-btn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 12px; color: var(--ink); }
+.crumb { font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.page { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 20px; overflow: hidden; }
+.page > * { flex: none; }
+.title { font: 600 26px/36px var(--serif); letter-spacing: .04em; }
+/* the 难点卡 scrolls on (12-07); its mock is a long capture as tall as its content, as in app.html */
+.screen.long { height: auto; }
+.long .page { padding-bottom: 42px; }
+
+/* ---------- shared parts ---------- */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+/* A figure standing on its ground line: the figures of one set share a crop whose bottom edge is the ground. Each
+   screen sizes its images (below) so every card draws the player at 0.71-1.0 px per cm. */
+.fig { display: block; width: fit-content; margin-inline: auto; background: linear-gradient(var(--ground), var(--ground)) no-repeat 50% 100% / 92% 1px; }
+.fig > * { display: block; height: auto; }
+h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height: 22px; font-weight: 700; }
+.no { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--acc-soft); color: var(--acc-ink); font: 600 14px/1 var(--serif); }
+.cue { line-height: 22px; color: var(--ink-2); white-space: nowrap; }
+/* short lines, one idea each */
+.pts { display: grid; row-gap: 6px; margin-top: 20px; }
+.pts li { position: relative; padding-left: 18px; line-height: 26px; }
+.pts li::before { content: ""; position: absolute; left: 4px; top: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--deco); }
+
+/* ---------- 分解图: the second state of 动画 | 分解图 (spec 8); phase cards in reading order, named as on the phase bar ---------- */
+.mode { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+.seg { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 184px; height: 50px; padding: 3px; border-radius: 13px; background: var(--panel-2); }
+.seg button { border-radius: 10px; text-align: center; font-size: 15px; line-height: 44px; color: var(--ink-2); }
+.seg .on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 600; box-shadow: var(--seg-shadow); }
+.mode p { font-size: 15px; line-height: 21px; color: var(--ink-2); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.ph { padding: 3px 10px 4px; }
+.ph .fig { margin-bottom: 2px; }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g3 .ph { padding: 3px 6px 4px; }
+.g3 .fig { margin-inline: -4.5px; }                         /* the 108 px figure runs into the cell padding */
+.grid + .pts { margin-top: 6px; }
+[data-id^="card-phases"] .fig img { width: 148px; }        /* 206.2 cm wide: 0.72 px per cm */
+[data-id^="card-backhand"] .fig img { width: 132px; }      /* 185.4 cm: 0.71 */
+[data-id^="card-serve"] .fig img { width: 108px; }         /* 145.9 cm: 0.74 */
+
+/* ---------- 对比: right and wrong side by side, same scale and ground; the dashed line rises from the front toe ---------- */
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.cmp .card { padding: 10px 11px 12px; }
+.tag { display: flex; align-items: center; gap: 4px; line-height: 24px; font-weight: 700; color: var(--acc-ink); }
+.tag svg.ic { width: 20px; height: 20px; stroke-width: 2.6; }
+.tag.bad { color: var(--warn); }
+.cmp .fig { margin-block: 4px 8px; }
+.cmp .fig img { width: 117px; }                            /* 116.7 cm: 1.0 */
+/* sections of a 难点卡, as on the wiki page */
+.sec { margin-top: 18px; }
+.sec h2 { display: flex; align-items: center; gap: 10px; font-size: 17px; line-height: 26px; font-weight: 700; }
+.sec h2::before { content: ""; width: 14px; height: 2px; border-radius: 1px; background: var(--deco); }
+.sec .pts { margin-top: 4px; }
+.list { margin-top: 4px; }
+.list a { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line); }
+.list a span { flex: 1; }
+.list li:last-child a { border-bottom: 0; }                /* .refs below draws the closing line */
+.chev { width: 20px; height: 20px; color: var(--ink-3); }
+.refs { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; margin-top: 28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.refs svg.ic { width: 20px; height: 20px; color: var(--ink-3); }
+
+/* ---------- steps: one row per frame, the figure faces the text ---------- */
+.steps { display: grid; gap: 10px; margin-top: 12px; }
+.step { display: flex; align-items: center; gap: 14px; padding: 10px 14px; }
+.step .fig { flex: none; margin: 0; }
+.step .cue { margin-top: 4px; }
+[data-id^="card-footwork"] .fig img { width: 111px; }      /* 117.1 cm: 0.95 */
+[data-id^="card-fitness"] .fig img { width: 117px; }       /* 123.3 cm: 0.95 */
+.steps.sm { gap: 8px; }
+.steps.sm .step { padding-block: 8px; }
+.steps.sm .fig { margin-left: auto; }
+.steps.sm .fig img { width: 100px; }                       /* 133.6 cm: 0.75 */
+/* the split step's top view: the feet wider than the shoulders */
+.top { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.top img { width: 80px; height: 80px; }
+.top span { font-size: 15px; line-height: 21px; color: var(--ink-2); }
+
+/* ---------- 体能: dose line ---------- */
+.dose { margin-top: 4px; line-height: 40px; color: var(--ink-2); }
+.dose .num { margin: 0 3px; font-size: 30px; color: var(--ink); }
+
+/* ---------- 战术: boards with numbered lines that match the circles on the board ---------- */
+.tc { margin-top: 12px; padding: 10px 12px 10px; }
+.tc + .tc { margin-top: 10px; }
+.tc h3 { font-size: 17px; line-height: 26px; }
+.tc img { display: block; width: 100%; height: auto; margin-top: 6px; }
+.tl { display: grid; row-gap: 2px; margin-top: 8px; }
+.tl li { display: flex; align-items: center; gap: 10px; line-height: 26px; }
+.tn { width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--tn); color: var(--on-tn); font: 700 14px/22px var(--ui); text-align: center; }
+.tc .pts { margin-top: 2px; row-gap: 2px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- icons and status bar from app.html -->
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m5.5 9 6.5 6.5L18.5 9"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="sb-sig" viewBox="0 0 18 12"><g fill="currentColor"><rect x="0" y="7.5" width="3" height="4.5" rx=".9"/><rect x="5" y="5" width="3" height="7" rx=".9"/><rect x="10" y="2.5" width="3" height="9.5" rx=".9"/><rect x="15" y="0" width="3" height="12" rx=".9"/></g></symbol>
+  <symbol id="sb-wifi" viewBox="0 0 16 12"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M1.4 4.4a9.4 9.4 0 0 1 13.2 0"/><path d="M4 7.1a5.7 5.7 0 0 1 8 0"/></g><circle cx="8" cy="10.2" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="sb-bat" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.6" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.4v4.2c.8-.3 1.4-1.1 1.4-2.1s-.6-1.8-1.4-2.1Z" fill="currentColor" opacity=".45"/></symbol>
+</svg>
+
+<div id="board">
+  <header class="bd-head">
+    <p class="bd-eyebrow">设计稿 v3 · 技术页</p>
+    <h1>卡通卡片一览</h1>
+    <p class="bd-line">技术页里除了动画，还有这几种卡片。小人都是扁平卡通，说明都是短句，一行一个意思。左手持拍的人看到的小人左右镜像，提示里的左右也对调。</p>
+    <p class="bd-type">正文 16px · 卡片标题 26px，和难点卡一样 · 大数字 30px · 最小 14px · 同一套结构，深色只换颜色</p>
+  </header>
+
+  <section class="block">
+    <h2>浅色<small>A 球场页边</small></h2>
+    <div class="phones" id="light-phones">
+
+<!-- ===================== 1 正手上旋 分解图 ===================== -->
+<figure class="dev"><figcaption><span class="num">01</span>正手上旋 · 分解图<small>card-phases</small></figcaption><div class="phone">
+<section class="screen" data-id="card-phases">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">正手</p></header>
+  <div class="page">
+    <h1 class="title">正手上旋</h1>
+    <div class="mode"><div class="seg" role="tablist"><button role="tab">动画</button><button class="on" role="tab" aria-selected="true">分解图</button></div></div>
+    <ol class="grid">
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/pose-fh-ready-light.svg" alt="正手准备"></span><h3><span class="no">1</span>准备</h3><p class="cue">屈膝，拍在身前</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/fh-turn-light.svg" alt="正手转体"></span><h3><span class="no">2</span>转体</h3><p class="cue">肩和拍一起转</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/pose-fh-backswing-plain-light.svg" alt="正手引拍"></span><h3><span class="no">3</span>引拍</h3><p class="cue">拍头高过手腕</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/fh-forward-light.svg" alt="正手前挥"></span><h3><span class="no">4</span>前挥</h3><p class="cue">由低往高挥</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/pose-fh-contact-light.svg" alt="正手击球"></span><h3><span class="no">5</span>击球</h3><p class="cue">在身前击球</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/pose-fh-follow-light.svg" alt="正手随挥"></span><h3><span class="no">6</span>随挥</h3><p class="cue">拍收到左肩</p></li>
+    </ol>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 2 击球点偏后 对比，难点卡长图 ===================== -->
+<figure class="dev tall"><figcaption><span class="num">02</span>击球点偏后 · 对比 · 长图<small>card-compare</small></figcaption><div class="phone">
+<section class="screen long" data-id="card-compare">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">正手 › 上旋</p></header>
+  <div class="page">
+    <h1 class="title">击球点偏后</h1>
+    <div class="cmp">
+      <figure class="card"><p class="tag"><svg class="ic"><use href="#i-check"/></svg>正确</p><span class="fig"><img src="../../../content/figure/flat/cards/fh-contact-good-light.svg" alt="正确：球在前脚前面"></span><figcaption>球在前脚前面</figcaption></figure>
+      <figure class="card"><p class="tag bad"><svg class="ic"><use href="#i-close"/></svg>偏后</p><span class="fig"><img src="../../../content/figure/flat/cards/fh-contact-late-light.svg" alt="偏后：球在身体旁边"></span><figcaption>球在身体旁边</figcaption></figure>
+    </div>
+    <section class="sec"><h2>怎么回事</h2><ul class="pts"><li>手臂夹紧，发不上力</li><li>球容易往右偏</li></ul></section>
+    <section class="sec"><h2>怎么改</h2><ul class="pts"><li>早转身，早引拍</li><li>在前脚前面击球</li></ul></section>
+    <section class="sec"><h2>自己怎么查</h2><ul class="pts"><li>侧面拍，球应在前脚前</li></ul></section>
+    <section class="sec"><h2>常见误区</h2><ul class="pts"><li>以为站近了好控制</li><li>以为等球近了更稳</li></ul></section>
+    <section class="sec"><h2>更多练习</h2><ul class="pts"><li><b>手接球</b>：在前脚前接住</li><li><b>影子挥拍</b>：停在击球点</li><li>各做 <span class="num">2</span> 组 × <span class="num">10</span> 次</li></ul></section>
+    <section class="sec"><h2>相关难点</h2>
+      <ul class="list">
+        <li><a><span>转体不足</span><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+        <li><a><span>拍头过早下落</span><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+        <li><a><span>引拍过大</span><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+      </ul>
+    </section>
+    <button class="refs">参考资料（3）<svg class="ic"><use href="#i-chev-d"/></svg></button>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 3 双手反拍 分解图 ===================== -->
+<!-- filmed from the backhand side (cards are mirrored, the net is on the left): from the forehand side the back hides both arms -->
+<figure class="dev"><figcaption><span class="num">03</span>双手反拍 · 分解图<small>card-backhand</small></figcaption><div class="phone">
+<section class="screen" data-id="card-backhand">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">反手</p></header>
+  <div class="page">
+    <h1 class="title">双手反拍</h1>
+    <div class="mode"><div class="seg" role="tablist"><button role="tab">动画</button><button class="on" role="tab" aria-selected="true">分解图</button></div><p>从反手一侧看<br>网在左边</p></div>
+    <ol class="grid">
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/bh2-ready-light.svg" alt="双手反拍准备"></span><h3><span class="no">1</span>准备</h3><p class="cue">双手握在腰前</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/bh2-turn-light.svg" alt="双手反拍转体"></span><h3><span class="no">2</span>转体</h3><p class="cue">肩和拍一起转</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/bh2-backswing-light.svg" alt="双手反拍引拍"></span><h3><span class="no">3</span>引拍</h3><p class="cue">拍到身后</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/bh2-forward-light.svg" alt="双手反拍前挥"></span><h3><span class="no">4</span>前挥</h3><p class="cue">拍头低于球</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/bh2-contact-light.svg" alt="双手反拍击球"></span><h3><span class="no">5</span>击球</h3><p class="cue">在身前击球</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/bh2-follow-light.svg" alt="双手反拍随挥"></span><h3><span class="no">6</span>随挥</h3><p class="cue">拍收到右肩</p></li>
+    </ol>
+    <ul class="pts"><li>左手发力</li></ul>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 4 平台式发球 分解图 ===================== -->
+<figure class="dev"><figcaption><span class="num">04</span>平台式发球 · 分解图<small>card-serve</small></figcaption><div class="phone">
+<section class="screen" data-id="card-serve">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">发球</p></header>
+  <div class="page">
+    <h1 class="title">平台式发球</h1>
+    <div class="mode"><div class="seg" role="tablist"><button role="tab">动画</button><button class="on" role="tab" aria-selected="true">分解图</button></div><p>两脚分开<br>一起蹬地</p></div>
+    <ol class="grid g3">
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/sv-ready-light.svg" alt="发球准备"></span><h3><span class="no">1</span>准备</h3><p class="cue">侧身站好</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/sv-toss-light.svg" alt="抛球"></span><h3><span class="no">2</span>抛球</h3><p class="cue">直臂托球</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/sv-trophy-light.svg" alt="蓄力"></span><h3><span class="no">3</span>蓄力</h3><p class="cue">左手指着球</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/sv-drop-light.svg" alt="挠背"></span><h3><span class="no">4</span>挠背</h3><p class="cue">拍头落到背后</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/sv-contact-light.svg" alt="发球击球"></span><h3><span class="no">5</span>击球</h3><p class="cue">伸直去够球</p></li>
+      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/sv-follow-light.svg" alt="发球随挥"></span><h3><span class="no">6</span>随挥</h3><p class="cue">拍收到左边</p></li>
+    </ol>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 5 分腿垫步 ===================== -->
+<!-- side view: knee bend and hop height; the top view shows the width of the landing -->
+<figure class="dev"><figcaption><span class="num">05</span>分腿垫步<small>card-footwork</small></figcaption><div class="phone">
+<section class="screen" data-id="card-footwork">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">步法</p></header>
+  <div class="page">
+    <h1 class="title">分腿垫步</h1>
+    <ol class="steps">
+      <li class="card step"><span class="fig"><img src="../../../content/figure/flat/cards/fw-split-hop-light.svg" alt="起跳，两脚离地"></span><div><h3><span class="no">1</span>起跳</h3><p class="cue">对手挥拍时</p></div></li>
+      <li class="card step"><span class="fig"><img src="../../../content/figure/flat/cards/fw-split-land-light.svg" alt="落地，屈膝"></span><div><h3><span class="no">2</span>落地</h3><p class="cue">对手击球时</p>
+        <p class="top"><img src="../../../content/figure/flat/cards/fw-split-top-light.svg" alt="俯视：两脚比肩宽"><span>俯视<br>比肩宽</span></p></div></li>
+    </ol>
+    <ul class="pts">
+      <li>两脚比肩宽</li>
+      <li>跳得低，离地一点就行</li>
+      <li>前脚掌落地，马上起动</li>
+    </ul>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 6 热身 · 弓步转体 ===================== -->
+<figure class="dev"><figcaption><span class="num">06</span>热身 · 弓步转体<small>card-fitness</small></figcaption><div class="phone">
+<section class="screen" data-id="card-fitness">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">体能 › 热身</p></header>
+  <div class="page">
+    <h1 class="title">弓步转体</h1>
+    <p class="dose">左右交替，各<span class="num">5</span>次 · 做<span class="num">2</span>组</p>
+    <ol class="steps">
+      <li class="card step"><span class="fig"><img src="../../../content/figure/flat/cards/ft-lunge-1-light.svg" alt="弓步"></span><div><h3><span class="no">1</span>弓步</h3><p class="cue">向前跨一大步</p></div></li>
+      <li class="card step"><span class="fig"><img src="../../../content/figure/flat/cards/ft-lunge-2-light.svg" alt="转体，箭头指向前腿"></span><div><h3><span class="no">2</span>转体</h3><p class="cue">上身转向前腿</p></div></li>
+    </ol>
+    <ul class="pts">
+      <li>膝盖对着脚尖</li>
+      <li>转体时慢慢呼气</li>
+      <li>膝盖不适就跨小步</li>
+    </ul>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 7 战术 · 发球局 ===================== -->
+<figure class="dev"><figcaption><span class="num">07</span>战术 · 发球局<small>card-tactics</small></figcaption><div class="phone">
+<section class="screen" data-id="card-tactics">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">战术</p></header>
+  <div class="page">
+    <h1 class="title">发球局</h1>
+    <article class="card tc">
+      <h3>单打 · 外角拉开</h3>
+      <img src="../../../content/figure/tactics/tc-serve-wide-light.svg" alt="战术板：你外角发球，对手回球到中路，你正手打空当">
+      <ol class="tl">
+        <li><span class="tn">1</span>外角发球，拉开对手</li>
+        <li><span class="tn">2</span>对手回球到中路</li>
+        <li><span class="tn">3</span>正手打空当</li>
+      </ol>
+    </article>
+    <article class="card tc">
+      <h3>双打一前一后</h3>
+      <img src="../../../content/figure/tactics/tc-doubles-basic-light.svg" alt="战术板：双打发球时的站位">
+      <ol class="tl"><li><span class="tn">1</span>你发球</li></ol>
+      <ul class="pts">
+        <li>发球方：搭档站网前</li>
+        <li>接发方：搭档站发球线</li>
+      </ul>
+    </article>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 8 心理 · 分与分之间 ===================== -->
+<!-- filmed from the left like the backhand, so the walking player carries the racket in the free hand -->
+<figure class="dev"><figcaption><span class="num">08</span>心理 · 分与分之间<small>card-mental</small></figcaption><div class="phone">
+<section class="screen" data-id="card-mental">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">心理</p></header>
+  <div class="page">
+    <h1 class="title">分与分之间</h1>
+    <ol class="steps sm">
+      <li class="card step"><div><h3><span class="no">1</span>走回底线</h3><p class="cue">放下上一分</p></div><span class="fig"><img src="../../../content/figure/flat/cards/mt-walk-light.svg" alt="走回底线"></span></li>
+      <li class="card step"><div><h3><span class="no">2</span>理理拍线</h3><p class="cue">让心静下来</p></div><span class="fig"><img src="../../../content/figure/flat/cards/mt-strings-light.svg" alt="理拍线"></span></li>
+      <li class="card step"><div><h3><span class="no">3</span>深呼吸</h3><p class="cue">呼气比吸气长</p></div><span class="fig"><img src="../../../content/figure/flat/cards/mt-breathe-light.svg" alt="闭眼深呼吸"></span></li>
+      <li class="card step"><div><h3><span class="no">4</span>站好准备</h3><p class="cue">想好下一分打哪</p></div><span class="fig"><img src="../../../content/figure/flat/cards/mt-ready-light.svg" alt="站好准备"></span></li>
+    </ol>
+  </div>
+</section>
+</div></figure>
+
+    </div>
+  </section>
+
+  <section class="block" data-theme="dark">
+    <h2>深色<small>C 配色，同一套结构，只换颜色</small></h2>
+    <div class="phones" id="dark-phones"></div>
+  </section>
+</div>
+
+<script>
+// The dark block is the light block re-themed (as in app.html): same markup, data-theme="dark", "-dark" ids and the dark figure files.
+const darkRow = document.getElementById("dark-phones");
+for (const dev of document.querySelectorAll("#light-phones > .dev")) {
+  const copy = dev.cloneNode(true);
+  const screen = copy.querySelector(".screen");
+  screen.dataset.theme = "dark";
+  screen.dataset.id += "-dark";
+  for (const img of copy.querySelectorAll("img[src]")) img.setAttribute("src", img.getAttribute("src").replace("-light.svg", "-dark.svg"));
+  darkRow.append(copy);
+}
+</script>
+</body>
+</html>

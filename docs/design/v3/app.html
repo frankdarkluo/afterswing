@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>随挥笔记 · Open Tennis 设计稿 v3</title>
+<title>随挥笔记 · AfterSwing 设计稿 v3</title>
 <!-- Final Step 0 design. Layout, copy and sample data follow docs/design/v3/spec.md.
-     Only the 14 light screens are written here; the script at the end clones them into the dark row. -->
+     Only the 15 light screens are written here; the script at the end clones them into the dark row. -->
 <style>
 /* ---------- tokens: light = A 球场页边, dark = the former C palette; screens use only these names ---------- */
 :root {
@@ -40,7 +40,7 @@
   --bone: #a9b3ab;                                          /* grey, so the lime wrist ring stays apart from the skeleton */
   --sil: rgb(242 245 239 / .16);
   --scrim: rgb(0 0 0 / .62);
-  --seg-on: #f2f5ef; --seg-on-ink: #0d1210; --seg-shadow: none;
+  --seg-on: #252f17; --seg-on-ink: #c8f03c; --seg-shadow: none;   /* lime marks the current choice, as on the keypad's quick key */
   --key: #2a352f; --pad: #151c19;
   --bubble: #1c2521;
   --shadow-sheet: 0 -18px 40px -18px rgb(0 0 0 / .9);
@@ -48,7 +48,7 @@
   --board: #070a09; --bezel: #000000; --rim: #303b35; --phone-shadow: 0 40px 80px -24px #000;
 }
 
-/* type inside screens: 14 smallest · 15 secondary · 17 body (1.55) · 18 buttons · 20-28 serif titles · 24-40 serif numbers */
+/* type inside screens (12-07, one step smaller): 14 smallest · 15 secondary · 16 body (1.55) · 17 buttons and row labels · 18-26 titles · 30 page titles and big numbers */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #e8e7dd; }
 body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
@@ -75,14 +75,15 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .pal i { display: block; height: 54px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgb(128 128 128 / .3); }
 .pal b { display: block; margin-top: 10px; font-size: 15px; line-height: 21px; font-weight: 600; }
 .pal span { display: block; font: 500 14px/20px var(--ui); letter-spacing: .03em; color: var(--ink-2); }
-.phones { display: grid; grid-template-columns: repeat(7, max-content); gap: 60px 40px; }
+.phones { display: grid; grid-template-columns: repeat(8, max-content); gap: 60px 40px; }
+.dev.tall { grid-row: span 2; }                           /* the long wiki capture fills the last column of both rows */
 .dev > figcaption { display: flex; align-items: baseline; gap: 10px; height: 30px; margin: 0 0 16px 16px; font-size: 19px; line-height: 30px; color: var(--ink-2); }
 .dev > figcaption .num { font-size: 21px; color: var(--ink); }
 .dev > figcaption small { font-size: 15px; color: var(--ink-3); }
 .phone { padding: 9px; border-radius: 55px; background: var(--bezel); box-shadow: 0 0 0 1px var(--rim), var(--phone-shadow); }
 
 /* ---------- screen chrome ---------- */
-.screen { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 46px; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-size: 17px; line-height: 1.55; text-spacing-trim: trim-start; }
+.screen { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 46px; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 1.55; text-spacing-trim: trim-start; }
 .screen::after { content: ""; position: absolute; z-index: 40; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); }
 .screen p, .screen li, .screen dd { text-wrap: pretty; }
 .sb { flex: none; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 3px 26px 0 38px; font: 600 16px/1 var(--ui); letter-spacing: -.01em; }
@@ -92,20 +93,20 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .page > * { flex: none; }
 .hd { flex: none; display: flex; align-items: center; justify-content: space-between; height: 66px; padding: 6px 20px 0; }
 .hd h1 { font: 600 30px/40px var(--serif); letter-spacing: .05em; }
-.hd.stack { display: block; height: auto; padding-top: 10px; }
-.hd-date { font-size: 17px; line-height: 26px; color: var(--ink-2); }
+.hd.stack { display: block; height: auto; padding-top: 16px; }   /* title at y 63, as on the other tab pages */
+.hd-date { font-size: 16px; line-height: 24px; color: var(--ink-2); }
 .nav { flex: none; display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 20px 0 6px; }
-.nav h1 { font: 600 24px/32px var(--serif); letter-spacing: .04em; }
+.nav h1 { font: 600 22px/30px var(--serif); letter-spacing: .04em; }
 .icon-btn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 12px; color: var(--ink); }
 /* 问教练 | 技术: two titles, the current one underlined */
 .toptabs { flex: none; display: flex; align-items: flex-end; gap: 30px; height: 62px; padding: 0 20px; }
-.toptabs a { position: relative; height: 52px; display: flex; align-items: flex-end; padding-bottom: 10px; font: 600 23px/30px var(--serif); letter-spacing: .05em; color: var(--ink-3); }
+.toptabs a { position: relative; height: 52px; display: flex; align-items: flex-end; padding-bottom: 10px; font: 600 22px/30px var(--serif); letter-spacing: .05em; color: var(--ink-3); }
 .toptabs a.on { font-size: 30px; line-height: 38px; color: var(--ink); padding-bottom: 8px; }
 .toptabs a.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 2px; background: var(--acc); }
 
 /* bottom navigation: 今天 · 日历 · ＋ · 教练 · 我的, the ＋ is a raised round button */
 .tabs { flex: none; position: relative; z-index: 2; height: 90px; display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 6px 34px; background: var(--panel); border-top: 1px solid var(--line); }
-.tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 15px; line-height: 20px; color: var(--ink-2); }
+.tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
 .tabs a.on { color: var(--acc-ink); font-weight: 600; --tf: var(--tab-fill); }
 .tabs svg.ic { width: 26px; height: 26px; }
 .tabs .plus { position: relative; }
@@ -113,49 +114,49 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .tabs .plus svg.ic { width: 30px; height: 30px; stroke-width: 2.4; }
 
 /* ---------- shared parts ---------- */
-.kicker { display: flex; align-items: center; gap: 10px; margin-top: 28px; font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: .04em; color: var(--ink-2); }
+.kicker { display: flex; align-items: center; gap: 10px; margin-top: 28px; font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: .04em; color: var(--ink-2); }
 .kicker::before { content: ""; flex: none; width: 14px; height: 2px; border-radius: 1px; background: var(--deco); }
-.kicker .aside { margin-left: auto; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--ink-3); }
-.kicker .go { display: inline-flex; align-items: center; height: 44px; margin: -10px -6px -10px auto; padding: 0 2px 0 10px; font-size: 16px; letter-spacing: 0; color: var(--acc-ink); }
+.kicker .aside { margin-left: auto; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--ink-3); }
+.kicker .go { display: inline-flex; align-items: center; height: 44px; margin: -10px -6px -10px auto; padding: 0 2px 0 10px; font-size: 15px; letter-spacing: 0; color: var(--acc-ink); }
 .kicker .go svg.ic { width: 20px; height: 20px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; }
-.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; border-radius: 14px; background: var(--acc); color: var(--on-acc); font-size: 18px; line-height: 1; font-weight: 600; letter-spacing: .04em; white-space: nowrap; }
-.btn svg.ic { width: 22px; height: 22px; }
-.btn2 { display: flex; align-items: center; justify-content: center; gap: 6px; height: 52px; padding: 0 14px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--acc-ink); font-size: 17px; line-height: 1; font-weight: 600; white-space: nowrap; }
-.btn2 svg.ic { width: 20px; height: 20px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 50px; border-radius: 14px; background: var(--acc); color: var(--on-acc); font-size: 17px; line-height: 1; font-weight: 600; letter-spacing: .04em; white-space: nowrap; }
+.btn svg.ic { width: 20px; height: 20px; }
+.btn2 { display: flex; align-items: center; justify-content: center; gap: 6px; height: 48px; padding: 0 14px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--acc-ink); font-size: 16px; line-height: 1; font-weight: 600; white-space: nowrap; }
+.btn2 svg.ic { width: 18px; height: 18px; }
 .row { display: flex; align-items: center; gap: 14px; min-height: 60px; border-bottom: 1px solid var(--line); }
-.row .lab { flex: none; font-size: 16px; color: var(--ink-2); }
+.row .lab { flex: none; font-size: 15px; color: var(--ink-2); }
 .row .txt { flex: 1; min-width: 0; }
 .row > svg.ic, .chev { width: 20px; height: 20px; color: var(--ink-3); }
-.badge { display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 10px 0 7px; border-radius: 13px; background: var(--acc-soft); color: var(--acc-ink); font-size: 14px; line-height: 1; font-weight: 600; white-space: nowrap; vertical-align: 2px; }
+.badge { display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 9px 0 6px; border-radius: 12px; background: var(--acc-soft); color: var(--acc-ink); font-size: 14px; line-height: 1; font-weight: 600; white-space: nowrap; vertical-align: 2px; }
 .badge svg.ic { width: 15px; height: 15px; stroke-width: 2.2; }
 .cue { font-weight: 600; box-shadow: inset 0 -.42em 0 var(--hl); }
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 52px; padding: 4px; border-radius: 14px; background: var(--panel-2); }
-.seg button { border-radius: 10px; text-align: center; font-size: 17px; line-height: 44px; color: var(--ink-2); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 50px; padding: 3px; border-radius: 14px; background: var(--panel-2); }
+.seg button { border-radius: 10px; text-align: center; font-size: 16px; line-height: 44px; color: var(--ink-2); }
 .seg .on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 600; box-shadow: var(--seg-shadow); }
 .dock { flex: none; padding: 10px 20px 42px; }
 /* bottom sheets over a dimmed copy of another screen */
 .under { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--paper); }
 .scrim { position: absolute; inset: 0; background: var(--scrim); }
-.sheet { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 10px 16px 42px; border-radius: 26px 26px 0 0; background: var(--panel); box-shadow: var(--shadow-sheet); }
+.sheet { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 8px 16px 34px; border-radius: 26px 26px 0 0; background: var(--panel); box-shadow: var(--shadow-sheet); }
 .grab { display: block; width: 40px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: var(--line-2); }
 
 /* ---------- 1 today ---------- */
 .cur-card { margin-top: 30px; padding: 18px 20px 20px; }
-.cur-top { display: flex; align-items: center; justify-content: space-between; font-size: 16px; line-height: 24px; }
+.cur-top { display: flex; align-items: center; justify-content: space-between; font-size: 15px; line-height: 22px; }
 .live { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; color: var(--acc-ink); }
 .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 4px var(--glow); }
 .since { color: var(--ink-2); }
-.cur-card h2 { margin-top: 10px; font: 600 26px/36px var(--serif); letter-spacing: .03em; }
-.tally { margin-top: 4px; font-size: 17px; line-height: 36px; color: var(--ink-2); }
-.tally .num { margin: 0 3px; font-size: 27px; color: var(--ink); }
+.cur-card h2 { margin-top: 10px; font: 600 24px/34px var(--serif); letter-spacing: .03em; }
+.tally { margin-top: 4px; font-size: 16px; line-height: 34px; color: var(--ink-2); }
+.tally .num { margin: 0 3px; font-size: 24px; color: var(--ink); }
 .cur-card .btn { margin-top: 18px; }
 .last { margin-top: 40px; border-top: 1px solid var(--line); }
 .week { margin-top: 44px; }
-.week-t { font-size: 17px; line-height: 32px; }
-.week-t .num { margin: 0 3px; font-size: 25px; }
+.week-t { font-size: 16px; line-height: 30px; }
+.week-t .num { margin: 0 3px; font-size: 22px; }
 .days7 { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 16px; }
-.days7 li { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 15px; line-height: 20px; color: var(--ink-2); }
+.days7 li { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
 .days7 i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-2); }
 .days7 .on i { background: var(--acc); box-shadow: none; }
 .days7 .td i { box-shadow: 0 0 0 4px var(--glow); }
@@ -163,166 +164,169 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 
 /* ---------- 2 plus ---------- */
 .acts li + li { border-top: 1px solid var(--line); }
-.acts a { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 0 6px; }
-.ai { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--acc-soft); color: var(--acc-ink); }
-.acts b { display: block; font-size: 19px; line-height: 28px; font-weight: 600; }
-.acts small { display: block; font-size: 15px; line-height: 22px; color: var(--ink-3); }
+.acts a { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 6px; }
+.ai { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--acc-soft); color: var(--acc-ink); }
+.acts b { display: block; font-size: 17px; line-height: 24px; font-weight: 600; }
+.acts small { display: block; font-size: 14px; line-height: 20px; color: var(--ink-3); }
+.cancel { display: block; width: calc(100% + 32px); min-height: 60px; margin: 0 -16px; border-top: 8px solid var(--panel-2); font-size: 17px; line-height: 24px; text-align: center; color: var(--ink); }   /* owner 12-07: 取消 row under a wide gap, like 小红书 */
 
 /* ---------- 3 log ---------- */
 .info { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 11px 12px 11px 16px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
-.info-t { flex: 1; min-width: 0; font-size: 17px; line-height: 26px; }
+.info-t { flex: 1; min-width: 0; font-size: 16px; line-height: 24px; }
 .info-t > span { display: block; }
 .info-t .l2 { color: var(--ink-2); }
 /* a status tag, not a button: the whole row is the control, its chevron sits at the row end */
-.reuse { flex: none; display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); font-size: 15px; font-weight: 500; }
-.memo { margin-top: 12px; min-height: 86px; padding: 12px 16px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 17px; line-height: 26px; }
+.reuse { flex: none; display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); font-size: 14px; font-weight: 500; }
+.memo { margin-top: 12px; min-height: 76px; padding: 12px 16px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 16px; line-height: 24px; }
 .sets-h, .set { display: grid; grid-template-columns: 66px 82px 82px 1fr 46px; column-gap: 8px; align-items: center; }
 .sets-h { margin-top: 10px; font-size: 14px; line-height: 20px; color: var(--ink-3); text-align: center; }
 .sets-h span:nth-child(4) { text-align: right; }
 .set { margin-top: 8px; }
-.cat { height: 52px; border-radius: 12px; background: var(--acc-soft); color: var(--acc-ink); font-size: 18px; font-weight: 600; text-align: center; }
-.val { height: 52px; border-radius: 12px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); text-align: center; font: 600 24px/52px var(--serif); color: var(--ink); }
-.rate { text-align: right; font-size: 17px; color: var(--ink-2); }
-.more { height: 52px; display: flex; align-items: center; justify-content: flex-end; font-size: 15px; font-weight: 600; color: var(--acc-ink); }
+.cat { height: 48px; border-radius: 12px; background: var(--acc-soft); color: var(--acc-ink); font-size: 17px; font-weight: 600; text-align: center; }
+.val { height: 48px; border-radius: 12px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); text-align: center; font: 600 22px/48px var(--serif); color: var(--ink); }
+.rate { text-align: right; font-size: 16px; color: var(--ink-2); }
+.more { height: 48px; display: flex; align-items: center; justify-content: flex-end; font-size: 14px; font-weight: 600; color: var(--acc-ink); }
 [data-theme="dark"] .more { color: var(--ink-2); }      /* keep lime for the category keys and 保存 */
 .set-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
-.set-acts .btn2 { height: 50px; }
 
 /* ---------- 4 keypad ---------- */
-/* sized so the sheet edge falls between the 练习组 heading and the column labels of the page below */
-.pad { padding: 14px 12px 42px; background: var(--pad); }
-.pad .grab { margin-bottom: 12px; }
-.pad-now { display: flex; align-items: baseline; justify-content: space-between; padding: 0 8px 14px; }
-.pad-now p { font-size: 17px; color: var(--ink-2); }
-.pad-now output { font: 600 40px/50px var(--serif); color: var(--ink); }
-.caret { display: inline-block; width: 2px; height: 34px; margin-left: 4px; border-radius: 1px; background: var(--acc); vertical-align: -3px; }
+/* sized so the sheet edge falls just below the 正手 row being edited on the page below */
+.pad { padding: 12px 12px 38px; background: var(--pad); }
+.pad .grab { margin-bottom: 10px; }
+.pad-now { display: flex; align-items: baseline; justify-content: space-between; padding: 0 8px 8px; }
+.pad-now p { font-size: 16px; color: var(--ink-2); }
+.pad-now output { font: 600 30px/38px var(--serif); color: var(--ink); }
+.caret { display: inline-block; width: 2px; height: 26px; margin-left: 3px; border-radius: 1px; background: var(--acc); vertical-align: -3px; }
+/* the field being typed into stays lit above the scrim and the sheet's shadow (it ends 2px above the sheet) */
+.under .val[aria-label="正手球数"] { position: relative; z-index: 4; box-shadow: 0 0 0 2px var(--acc); }
 .quick, .keys { display: grid; gap: 8px; }
 .quick { grid-template-columns: repeat(4, 1fr); }
-.keys { grid-template-columns: repeat(3, 1fr); margin-top: 11px; }
+.keys { grid-template-columns: repeat(3, 1fr); margin-top: 8px; }
 .quick button, .keys button { display: grid; place-items: center; border-radius: 12px; background: var(--key); }
-.quick button { height: 52px; font: 600 20px/1 var(--serif); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+.quick button { height: 44px; font: 600 17px/1 var(--serif); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
 .quick .on { background: var(--acc-soft); color: var(--acc-ink); box-shadow: inset 0 0 0 1.5px var(--acc); }
-.keys button { height: 56px; font: 500 26px/1 var(--serif); color: var(--ink); box-shadow: 0 1px 0 var(--line-2); }
-.keys .ok { background: var(--acc); color: var(--on-acc); font: 600 19px/1 var(--sans); letter-spacing: .06em; box-shadow: none; }
+.keys button { height: 48px; font: 500 20px/1 var(--serif); color: var(--ink); box-shadow: 0 1px 0 var(--line-2); }
+.keys .ok { background: var(--acc); color: var(--on-acc); font: 600 17px/1 var(--sans); letter-spacing: .06em; box-shadow: none; }
 
 /* ---------- 5 voice ---------- */
-.said { margin-top: 10px; font-size: 18px; line-height: 30px; }
+.said { margin-top: 10px; font-size: 17px; line-height: 28px; }
 .parsed { margin-top: 22px; padding: 14px 18px 2px; }
 .parsed .kicker { margin-top: 0; }
-.parsed .big { margin-top: 6px; padding-bottom: 12px; font: 600 22px/34px var(--serif); }
-.parsed .big .num { font-size: 27px; }
-.pr { display: flex; align-items: center; gap: 12px; min-height: 54px; border-top: 1px solid var(--line); }
-.pr .lab { flex: none; font-size: 15px; color: var(--ink-2); }
+.parsed .big { margin-top: 6px; padding-bottom: 12px; font: 600 20px/30px var(--serif); }
+.parsed .big .num { font-size: 24px; }
+.pr { display: flex; align-items: center; gap: 12px; min-height: 50px; border-top: 1px solid var(--line); }
+.pr .lab { flex: none; font-size: 14px; color: var(--ink-2); }
 .miss { width: 100%; justify-content: space-between; color: var(--acc-ink); font-weight: 600; }
 .two { display: grid; grid-template-columns: 1.7fr 1fr; gap: 10px; margin-top: 18px; }
-.two .btn2 { height: 56px; }
+.two .btn2 { height: 50px; }
 .talk-dock { flex: none; padding: 0 20px 42px; }
-.hint { margin-bottom: 12px; text-align: center; font-size: 15px; line-height: 22px; color: var(--ink-3); }
-.talk { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 76px; border-radius: 20px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 21px; font-weight: 600; letter-spacing: .12em; }
-.talk svg.ic { width: 26px; height: 26px; color: var(--acc-ink); }
+.hint { margin-bottom: 12px; text-align: center; font-size: 14px; line-height: 20px; color: var(--ink-3); }
+.talk { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; border-radius: 16px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 18px; font-weight: 600; letter-spacing: .12em; }
+.talk svg.ic { width: 22px; height: 22px; color: var(--acc-ink); }
 
 /* ---------- 6 calendar ---------- */
-.mnav { display: flex; align-items: center; margin-right: -12px; font-size: 17px; color: var(--ink-2); }
+.mnav { display: flex; align-items: center; margin-right: -12px; font-size: 16px; color: var(--ink-2); }
 .mnav .num { color: var(--ink); }
 .wk, .month { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
-.wk { margin-top: 4px; font-size: 15px; line-height: 24px; color: var(--ink-3); }
-.month { grid-auto-rows: 46px; margin-top: 4px; }
+.wk { margin-top: 4px; font-size: 14px; line-height: 24px; color: var(--ink-3); }
+.month { grid-auto-rows: 44px; margin-top: 4px; }
 .month + .kicker { margin-top: 22px; }
 .d { display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
-.d b { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; font: 600 18px/1 var(--serif); }
+.d b { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; font: 600 17px/1 var(--serif); }
 .d.t::after { content: ""; width: 6px; height: 6px; margin-top: 2px; border-radius: 50%; background: var(--acc); }
 .d.today b { background: var(--acc); color: var(--on-acc); }
 .kpis { display: grid; grid-template-columns: 1fr 1.15fr 1fr; margin-top: 12px; }
 .kpis > div + div { padding-left: 18px; box-shadow: inset 1px 0 0 var(--line); }
-.kpis > div > span { display: block; font-size: 15px; line-height: 22px; color: var(--ink-2); }
-.kpis p { font-size: 16px; line-height: 42px; color: var(--ink-2); white-space: nowrap; }
-.kpis .num { margin-right: 4px; font-size: 32px; color: var(--ink); }
-.chart { margin-top: 20px; padding: 14px 16px 10px; }
+.kpis > div > span { display: block; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.kpis p { font-size: 15px; line-height: 40px; color: var(--ink-2); white-space: nowrap; }
+.kpis .num { margin-right: 4px; font-size: 30px; color: var(--ink); }
+.chart { margin-top: 16px; padding: 14px 16px 10px; }
 .card-h { display: flex; align-items: baseline; justify-content: space-between; }
-.card-h h3 { font-size: 17px; line-height: 26px; font-weight: 600; }
-.card-h span { font-size: 15px; color: var(--ink-3); }
+.card-h h3 { font-size: 16px; line-height: 24px; font-weight: 600; }
+.card-h span { font-size: 14px; color: var(--ink-3); }
 .trend { display: block; margin-top: 4px; overflow: visible; }
 .trend .ax { stroke: var(--line-2); }
 .trend .ln { fill: none; stroke: var(--acc); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .trend circle { fill: var(--panel); stroke: var(--acc); stroke-width: 2; }
 .trend circle.end { fill: var(--acc); }
-.trend text { font: 600 15px var(--serif); fill: currentColor; color: var(--ink-2); }
-.trend text.end { font-size: 18px; color: var(--ink); }
+.trend text { font: 600 14px var(--serif); fill: currentColor; color: var(--ink-2); }
+.trend text.end { font-size: 17px; color: var(--ink); }
 .trend text.x { font: 400 14px var(--sans); color: var(--ink-3); }
 
 /* ---------- 7 tech ---------- */
-.search { display: flex; align-items: center; gap: 10px; height: 52px; margin-top: 6px; padding: 0 16px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 17px; color: var(--ink-3); }
+.search { display: flex; align-items: center; gap: 10px; height: 48px; margin-top: 16px; padding: 0 16px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 16px; color: var(--ink-3); }
 .search svg.ic { width: 22px; height: 22px; color: var(--ink-2); }
 .list { margin-top: 4px; }
-.list a { display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--line); font-size: 17px; }
+.list a { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line); font-size: 16px; }
 .list a span { flex: 1; }
 .list em { font-style: normal; color: var(--ink-2); }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
 .tiles + .tiles { grid-template-columns: repeat(4, 1fr); margin-top: 18px; }   /* the four non-stroke categories form their own group */
-.tiles a { height: 64px; display: grid; place-items: center; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); font-size: 18px; font-weight: 600; }
+.tiles a { height: 56px; display: grid; place-items: center; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); font-size: 17px; font-weight: 600; }
 
 /* ---------- 8 wiki ---------- */
-.crumb { font-size: 16px; line-height: 24px; color: var(--ink-2); }
-.title { font: 600 28px/40px var(--serif); letter-spacing: .04em; }
+.crumb { font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.title { font: 600 26px/36px var(--serif); letter-spacing: .04em; }
 .stage { position: relative; height: 220px; margin-top: 12px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
 .stage .seg { position: absolute; z-index: 1; left: 10px; top: 10px; width: 184px; height: 50px; padding: 3px; border-radius: 13px; }
-.stage .seg button { line-height: 44px; font-size: 16px; }
+.stage .seg button { line-height: 44px; font-size: 15px; }
 .stage img { position: absolute; left: 50%; bottom: 14px; width: 160px; height: 141.7px; margin-left: -80px; }
 .stage::after { content: ""; position: absolute; left: 26%; right: 26%; bottom: 14px; height: 1px; background: var(--line-2); }
 .sec { margin-top: 20px; }
-.sec h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; line-height: 26px; font-weight: 700; }
+.sec h2 { display: flex; align-items: center; gap: 10px; font-size: 17px; line-height: 24px; font-weight: 700; }
 .sec h2::before { content: ""; width: 14px; height: 2px; border-radius: 1px; background: var(--deco); }
 .sec p { margin-top: 4px; }
-.fold { display: block; width: 100%; margin-top: 18px; padding: 10px 0 4px; border-top: 1px solid var(--line); }
-.fold b { display: flex; align-items: center; gap: 4px; font-size: 17px; line-height: 26px; color: var(--acc-ink); }
-.fold b svg.ic { width: 20px; height: 20px; }
-.fold small { display: block; margin-top: 2px; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.sec .list li:last-child a { border-bottom: 0; }          /* .refs below draws the closing line */
+/* the card scrolls on without a "more" fold; the mock is a long capture as tall as its content */
+.screen.long { height: auto; }
+.long .page { padding-bottom: 42px; }
+.pts li { position: relative; margin-top: 6px; padding-left: 16px; }
+.pts li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--deco); }
+.refs { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; margin-top: 28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.refs svg.ic { width: 20px; height: 20px; color: var(--ink-3); }
 
 /* ---------- 9 coach ---------- */
 .chat { padding-top: 12px; }
 .ask { align-self: flex-end; max-width: 300px; padding: 10px 16px; border-radius: 18px 18px 6px 18px; background: var(--bubble); line-height: 1.5; }
 .ans { margin-top: 12px; }
-.who { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 26px; font-weight: 600; color: var(--ink-2); }
-.av { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--acc); color: var(--on-acc); font-size: 15px; line-height: 1; }
+.who { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 24px; font-weight: 600; color: var(--ink-2); }
+.av { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--acc); color: var(--on-acc); font-size: 14px; line-height: 1; }
 .ans .reply { margin-top: 2px; line-height: 1.5; }
 .plan { margin-top: 12px; padding: 10px 16px 12px; }
-.plan h3 { font: 600 20px/28px var(--serif); letter-spacing: .02em; }
-.plan h3 span { font: 400 15px var(--sans); letter-spacing: 0; color: var(--ink-2); }
+.plan h3 { font: 600 18px/26px var(--serif); letter-spacing: .02em; }
+.plan h3 span { font: 400 14px var(--sans); letter-spacing: 0; color: var(--ink-2); }
 .plan ol { margin-top: 4px; }
 .plan li { display: grid; grid-template-columns: 86px 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
-.plan .dt b { display: block; font-size: 17px; line-height: 24px; }
-.plan .dt > span { display: block; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.plan .dt b { display: block; font-size: 16px; line-height: 22px; }
+.plan .dt > span { display: block; font-size: 14px; line-height: 20px; color: var(--ink-2); }
 .plan .w { align-self: center; line-height: 1.5; }
-.all { display: flex; align-items: center; justify-content: space-between; min-height: 44px; border-top: 1px solid var(--line); font-size: 16px; font-weight: 600; color: var(--acc-ink); }
+.all { display: flex; align-items: center; justify-content: space-between; min-height: 44px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 600; color: var(--acc-ink); }
 .all svg.ic { width: 20px; height: 20px; }
 .plan .btn { margin-top: 2px; }
 /* the composer sits clear of the raised ＋ (circle top 728, ring 722) */
 .composer { flex: none; padding: 8px 20px 44px; }
-.input { height: 54px; display: flex; align-items: center; gap: 8px; padding: 0 5px; border-radius: 27px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); }
-.model { height: 44px; display: inline-flex; align-items: center; gap: 3px; padding: 0 10px 0 14px; border-radius: 22px; background: var(--panel-2); font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.input { height: 50px; display: flex; align-items: center; gap: 8px; padding: 0 3px; border-radius: 25px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); }
+.model { height: 44px; display: inline-flex; align-items: center; gap: 3px; padding: 0 10px 0 14px; border-radius: 22px; background: var(--panel-2); font-size: 14px; font-weight: 600; color: var(--ink-2); }
 .model svg.ic { width: 16px; height: 16px; }
-.ph { flex: 1; font-size: 17px; color: var(--ink-3); }
+.ph { flex: 1; font-size: 16px; color: var(--ink-3); }
 .mic-btn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--acc-soft); color: var(--acc-ink); }
 
-/* ---------- 10 memory ---------- */
-.prof { display: flex; gap: 12px; margin-top: 4px; }
-.avatar { width: 48px; height: 48px; flex: none; display: grid; place-items: center; margin-top: 6px; border-radius: 50%; background: var(--acc-soft); color: var(--acc-ink); font: 600 24px/1 var(--serif); box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--line-2); }
-.prof b { display: block; font: 600 22px/32px var(--serif); letter-spacing: .04em; }
-.prof p { line-height: 26px; color: var(--ink-2); }
-.ntrp { margin-top: 12px; padding: 9px 14px; border-radius: 12px; background: var(--panel-2); font-size: 15px; line-height: 22px; color: var(--ink-2); }
-.sc { margin-top: 12px; padding: 12px 16px 12px; }
-.sc h3 { font: 600 20px/28px var(--serif); letter-spacing: .04em; }
+/* ---------- 10 memory: one card per block, one or two lines each; the full content sits behind each card ---------- */
+.mcards { display: grid; gap: 6px; margin-top: 4px; }
+.mc { display: flex; align-items: center; gap: 8px; padding: 7px 12px 8px 16px; }
+.mc > div { flex: 1; min-width: 0; }
+.mc h3 { font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ink-2); }
+.mc p { line-height: 24px; }
+.mc .ntrp { font-size: 14px; line-height: 20px; color: var(--ink-2); }
+
+/* ---------- 15 memory-detail: the full 技术现状 ---------- */
+.sc { margin-top: 12px; padding: 12px 16px; }
+.sc h3 { font: 600 18px/26px var(--serif); letter-spacing: .04em; }
 .sc dl { display: grid; grid-template-columns: 80px 1fr; column-gap: 10px; row-gap: 6px; margin-top: 6px; }
-.sc dt, .facts dt { font-size: 15px; line-height: 26px; font-weight: 600; color: var(--ink-2); }
-.sc dd, .facts dd { line-height: 26px; }
+.sc dt { font-size: 14px; line-height: 24px; font-weight: 600; color: var(--ink-2); }
+.sc dd { line-height: 24px; }
 .src { display: flex; flex-wrap: wrap; column-gap: 14px; }
-.src a { display: inline-flex; align-items: center; gap: .25em; height: 44px; margin: -9px 0; color: var(--acc-ink); font-weight: 600; }
-.facts { margin-top: 16px; }
-.facts .r { display: grid; grid-template-columns: 80px 1fr; column-gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
-.changes li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
-.changes p { flex: 1; line-height: 26px; }
-.changes time { display: block; font: 600 15px/22px var(--serif); color: var(--ink-2); }
-.changes button { flex: none; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--acc-soft); color: var(--acc-ink); font-size: 16px; font-weight: 600; }
+.src a { height: 44px; margin: -10px 0; line-height: 44px; color: var(--acc-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }   /* underlined so it reads as tappable */
 
 /* ---------- 11 camera: the viewfinder is dark in both themes ---------- */
 .screen.cam { --ink: #f2f5ef; --ink-2: #a9b3ab; background: #0d1210; color: #f2f5ef; }
@@ -334,9 +338,9 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .cam .sb { position: relative; z-index: 1; }
 .cam-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 16px; }
 .cam-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: rgb(242 245 239 / .14); color: #f2f5ef; }
-.fps { height: 34px; padding: 0 14px; border-radius: 17px; background: rgb(242 245 239 / .14); font-size: 15px; line-height: 34px; font-weight: 600; }
+.fps { height: 34px; padding: 0 14px; border-radius: 17px; background: rgb(242 245 239 / .14); font-size: 14px; line-height: 34px; font-weight: 600; }
 .tips { position: relative; z-index: 1; display: flex; justify-content: center; gap: 10px; margin-top: 22px; }
-.tips li { height: 42px; padding: 0 18px; border-radius: 21px; background: rgb(13 18 16 / .7); box-shadow: inset 0 0 0 1px rgb(242 245 239 / .22); font-size: 17px; line-height: 42px; }
+.tips li { height: 40px; padding: 0 16px; border-radius: 20px; background: rgb(13 18 16 / .7); box-shadow: inset 0 0 0 1px rgb(242 245 239 / .22); font-size: 16px; line-height: 40px; }
 .rec-bar { position: absolute; left: 0; right: 0; bottom: 50px; display: grid; place-items: center; }
 .rec { width: 82px; height: 82px; display: grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 4px #f2f5ef; }
 .rec i { width: 62px; height: 62px; border-radius: 50%; background: #ff5c7a; }
@@ -351,20 +355,20 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .shot-top { position: relative; z-index: 1; height: 56px; padding: 6px 16px 0; }
 .cfm { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 22px 20px 42px; border-radius: 26px 26px 0 0; background: var(--panel); box-shadow: var(--shadow-sheet); }
 .cfm-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.cfm-r p { font-size: 17px; line-height: 34px; color: var(--ink-2); }
-.cfm-r p b { font: 600 24px/34px var(--serif); letter-spacing: .03em; color: var(--ink); }
-.cfm-r .btn2 { height: 46px; }
-.fine { display: flex; gap: 8px; margin-top: 12px; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.cfm-r p { font-size: 16px; line-height: 32px; color: var(--ink-2); }
+.cfm-r p b { font: 600 22px/32px var(--serif); letter-spacing: .03em; color: var(--ink); }
+.cfm-r .btn2 { height: 44px; }
+.fine { display: flex; gap: 8px; margin-top: 12px; font-size: 15px; line-height: 22px; color: var(--ink-2); }   /* the privacy promise keeps 15px */
 .fine svg.ic { width: 18px; height: 18px; margin-top: 2px; color: var(--acc-ink); }
 .cfm .btn { margin-top: 18px; }
 
 /* ---------- 13 video ---------- */
-.clip-meta { font-size: 16px; line-height: 24px; color: var(--ink-2); }
+.clip-meta { font-size: 15px; line-height: 22px; color: var(--ink-2); }
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 /* both panes share the background, the ground line and the figure scale, so the two poses line up */
 .pane { position: relative; height: 176px; border-radius: 16px; background: var(--panel-2); overflow: hidden; }
 .pane::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 16px; height: 1px; background: var(--line-2); }
-.pane figcaption { position: absolute; left: 12px; top: 8px; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ink-2); }
+.pane figcaption { position: absolute; left: 12px; top: 8px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2); }
 .pane .fig { position: absolute; left: 50%; bottom: 16px; width: 146px; height: 129.3px; margin-left: -73px; overflow: visible; }
 .kf-body { fill: var(--sil); }
 .kf-rk { fill: none; stroke: var(--sil); stroke-linecap: round; }
@@ -374,7 +378,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .kf-ring { fill: none; stroke: var(--mark); stroke-width: 2; }
 .kf-warn { fill: none; stroke: var(--warn); stroke-width: 2.2; stroke-dasharray: 5 3.5; }
 .phases { display: grid; grid-template-columns: repeat(6, 1fr); margin-top: 6px; }
-.phases li { position: relative; height: 46px; padding-top: 21px; text-align: center; font-size: 15px; line-height: 20px; color: var(--ink-3); }
+.phases li { position: relative; height: 46px; padding-top: 21px; text-align: center; font-size: 14px; line-height: 20px; color: var(--ink-3); }
 .phases li::before { content: ""; position: absolute; left: 2px; right: 2px; top: 9px; height: 4px; border-radius: 2px; background: var(--line); }
 .phases .done::before { background: var(--acc); }
 .phases .cur::before { background: linear-gradient(90deg, var(--acc) 50%, var(--line) 50%); }
@@ -382,10 +386,10 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .phases .cur { color: var(--acc-ink); font-weight: 700; }
 .issues li { padding: 12px 0; }
 .issues li + li { border-top: 1px solid var(--line); }
-.issues h3 { display: flex; align-items: center; gap: 10px; font-size: 18px; line-height: 26px; font-weight: 700; }
-.no { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--acc-soft); color: var(--acc-ink); font: 600 15px/1 var(--serif); }
+.issues h3 { display: flex; align-items: center; gap: 10px; font-size: 17px; line-height: 24px; font-weight: 700; }
+.no { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--acc-soft); color: var(--acc-ink); font: 600 14px/1 var(--serif); }
 .issues p { margin: 4px 0 0 34px; line-height: 1.5; }
-.issues .k { margin-right: 8px; font-size: 15px; color: var(--ink-2); }
+.issues .k { margin-right: 8px; font-size: 14px; color: var(--ink-2); }
 .save { flex: none; padding: 10px 20px 40px; border-top: 1px solid var(--line); }
 .save .two { margin-top: 0; }
 .save p { text-align: center; font-size: 14px; line-height: 20px; color: var(--ink-3); }
@@ -393,27 +397,28 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 
 /* ---------- 14 settings ---------- */
 .group { margin-top: 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
-.g-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px 0 16px; }
+.g-row { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 14px 0 16px; }
 .g-row + .g-row { border-top: 1px solid var(--line); }
-.g-row .v { margin-left: auto; font-size: 16px; color: var(--ink-2); }
+.g-row .v { margin-left: auto; font-size: 15px; color: var(--ink-2); }
 .g-row > svg.ic { width: 20px; height: 20px; color: var(--ink-3); }
 .g-row .sp { flex: 1; }
 .g-row.warn { color: var(--warn); }
+.g-cap { margin-top: 2px; padding-left: 24px; font-size: 14px; line-height: 20px; color: var(--ink-2); }   /* under the kicker text, past its dash */
 .seg3 { margin: 4px -8px 4px auto; display: flex; height: 50px; padding: 3px; border-radius: 13px; background: var(--panel-2); }
-.seg3 button { padding: 0 12px; border-radius: 10px; font-size: 16px; line-height: 44px; color: var(--ink-2); }
+.seg3 button { padding: 0 12px; border-radius: 10px; font-size: 15px; line-height: 44px; color: var(--ink-2); }
 .seg3 .on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 600; box-shadow: var(--seg-shadow); }
 /* nine providers and the custom endpoint side by side, in the order of spec.md */
 .models { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
-.models a { display: flex; align-items: center; flex-wrap: wrap; column-gap: 8px; min-height: 46px; padding: 0 14px; border-top: 1px solid var(--line); }
+.models a { display: flex; align-items: baseline; align-content: center; flex-wrap: wrap; column-gap: 8px; min-height: 46px; padding: 0 14px; border-top: 1px solid var(--line); }
 .models a:first-child { border-top: 0; }
 .models .w { grid-column: 1 / -1; }
 .models .l { box-shadow: inset -1px 0 0 var(--line); }
-.models b { font-size: 17px; font-weight: 600; }
-.models span { margin-left: auto; font-size: 15px; color: var(--ink-3); }
+.models b { font-size: 16px; font-weight: 600; }
+.models span { margin-left: auto; font-size: 14px; color: var(--ink-3); }
 .models .cur span { color: var(--acc-ink); font-weight: 600; }
 .models .w:first-child { padding-top: 7px; padding-bottom: 7px; }
-.models b { line-height: 26px; }
-.models small { flex-basis: 100%; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.models b { line-height: 24px; }
+.models small { flex-basis: 100%; font-size: 14px; line-height: 20px; color: var(--ink-2); }
 </style>
 </head>
 <body>
@@ -450,9 +455,9 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 <div id="board">
   <header class="bd-head">
     <p class="bd-eyebrow">设计稿 v3 · 第 0 步定稿</p>
-    <h1>随挥笔记 · Open Tennis</h1>
+    <h1>随挥笔记 · AfterSwing</h1>
     <p class="bd-line">所有人用同一套简化界面：每页只放一个主按钮，最要紧的几项先露出来，其余收进“更多”，常填的内容沿用上次。浅色用 A 球场页边，深色用原 C 方向的配色，两套同一份结构，只换颜色；App 默认跟随手机系统，也可以在设置里固定。</p>
-    <p class="bd-type">正文 Noto Sans SC 17px，行高 1.55 · 数字和大标题 Noto Serif SC · 最小字号 14px · 点击区域至少 44×44，主按钮高 56 · 字号跟随手机系统设置</p>
+    <p class="bd-type">正文 Noto Sans SC 16px，行高 1.55 · 页面大标题和大数字约 30px，用 Noto Serif SC · 最小字号 14px · 点击区域至少 44×44，主按钮高 50 · 字号跟随手机系统设置</p>
   </header>
 
   <section class="block">
@@ -519,6 +524,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
       <li><a><span class="ai"><svg class="ic"><use href="#i-photo"/></svg></span><b>从相册选择</b></a></li>
       <li><a><span class="ai"><svg class="ic"><use href="#i-video"/></svg></span><span><b>相机</b><small>拍一段动作视频</small></span></a></li>
     </ul>
+    <button class="cancel">取消</button>
   </div>
 </section>
 </div></figure>
@@ -559,7 +565,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
       <button>1</button><button>2</button><button>3</button>
       <button>4</button><button>5</button><button>6</button>
       <button>7</button><button>8</button><button>9</button>
-      <button aria-label="退格"><svg class="ic" style="width:28px;height:28px"><use href="#i-back"/></svg></button><button>0</button><button class="ok">确定</button>
+      <button aria-label="退格"><svg class="ic"><use href="#i-back"/></svg></button><button>0</button><button class="ok">确定</button>
     </div>
   </div>
 </section>
@@ -669,8 +675,9 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 </div></figure>
 
 <!-- ===================== 8 wiki ===================== -->
-<figure class="dev"><figcaption><span class="num">08</span>技术难点卡<small>wiki</small></figcaption><div class="phone">
-<section class="screen" data-id="wiki">
+<!-- the only screen drawn taller than 844: a long-scroll capture of the whole card (spec 8), 390 wide, as tall as its content -->
+<figure class="dev tall"><figcaption><span class="num">08</span>技术难点卡 · 长图<small>wiki</small></figcaption><div class="phone">
+<section class="screen long" data-id="wiki">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回技术"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">正手 › 上旋</p></header>
   <div class="page">
@@ -679,10 +686,29 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
       <div class="seg" role="tablist"><button class="on" role="tab" aria-selected="true">动画</button><button role="tab">分解图</button></div>
       <img src="../../../content/figure/flat/pose-fh-backswing-light.svg" alt="正手引拍，慢速循环">
     </figure>
-    <section class="sec"><h2>怎么回事</h2><p>引拍后拍头先掉到手腕以下，前挥时拍面打开，球就容易下网或出界。多半是手臂主动压拍，拍头没有跟着转体自然下落。</p></section>
-    <section class="sec"><h2>怎么改</h2><p>口令<span class="cue">“先转肩，拍头最后掉”</span>；练习：影子挥拍 <span class="num">3</span> 组 × <span class="num">10</span> 次，停在引拍最高点看拍头位置。</p></section>
-    <section class="sec"><h2>自己怎么查</h2><p>从侧面拍，看引拍最高点到击球前，拍头和手腕谁高。</p></section>
-    <button class="fold"><b>更多<svg class="ic"><use href="#i-chev-d"/></svg></b><small>常见误区、更多练习、相关难点、参考资料（3）</small></button>
+    <section class="sec"><h2>怎么回事</h2><p>引拍后拍头先掉到手腕以下，前挥时拍面打开，球就容易下网或出界。多半是手臂主动压拍，<span class="nw">拍头</span>没有跟着转体自然下落。</p></section>
+    <section class="sec"><h2>怎么改</h2><p>口令“<span class="cue">先转肩，拍头最后掉</span>”；练习：影子挥拍 <span class="nw"><span class="num">3</span> 组 × <span class="num">10</span> 次</span>，停在引拍最高点看拍头位置。</p></section>
+    <section class="sec"><h2>自己怎么查</h2><p>从侧面拍，看引拍最高点到击球前，<br>拍头和手腕谁高。</p></section>
+    <section class="sec"><h2>常见误区</h2>
+      <ul class="pts">
+        <li>以为上旋要靠手把拍头往下压。拍头应该跟着转体自然落下，不用手去压。</li>
+        <li>以为把拍头举高就行。肩不先转，挥拍时拍头还是会提前掉下去。</li>
+      </ul>
+    </section>
+    <section class="sec"><h2>更多练习</h2>
+      <ul class="pts">
+        <li><b>腋下夹球挥拍</b>：右臂腋下夹一个网球慢慢挥，球不掉，说明转体带着拍子走。<span class="nw"><span class="num">2</span> 组 × <span class="num">10</span> 次</span>。</li>
+        <li><b>喂球慢拉</b>：请陪练慢慢喂球，你只用五成力，球过网一个拍面高。<span class="nw"><span class="num">2</span> 组 × <span class="num">15</span> 球</span>。</li>
+      </ul>
+    </section>
+    <section class="sec"><h2>相关难点</h2>
+      <ul class="list">
+        <li><a><span>转体不足</span><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+        <li><a><span>击球点偏后</span><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+        <li><a><span>引拍过大</span><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+      </ul>
+    </section>
+    <button class="refs">参考资料（3）<svg class="ic"><use href="#i-chev-d"/></svg></button>
   </div>
 </section>
 </div></figure>
@@ -696,7 +722,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
     <p class="ask">这周只有周三晚上和周六下午能打，正手老是下网，怎么安排？</p>
     <div class="ans">
       <p class="who"><span class="av">教</span>教练</p>
-      <p class="reply">你最近下网，主要是拍头掉得早。周三先做影子挥拍和喂球，专门练<span class="cue"><span class="nw">“先转肩，</span><span class="nw">拍头最后掉”</span></span>；周六对拉时，把目标定在过网一个拍面高，先求稳再加力。左膝有旧伤，这两次都不安排后退高压。</p>
+      <p class="reply">你最近下网，主要是拍头掉得早。周三先做影子挥拍和喂球，专门练<span class="nw">“<span class="cue">先转肩，</span></span><span class="nw"><span class="cue">拍头最后掉</span>”</span>；<span class="nw">周六</span>对拉时，把目标定在过网一个拍面高，<span class="nw">先求稳再加力。</span>左膝有旧伤，<span class="nw">这两次都不安排后退高压。</span></p>
     </div>
     <article class="card plan">
       <h3>两周正手计划<span> · <span class="num">4</span> 次训练</span></h3>
@@ -726,41 +752,19 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 </div></figure>
 
 <!-- ===================== 10 memory ===================== -->
-<!-- the profile is shown fully expanded (spec), so this is the one screen drawn taller than 844 -->
 <figure class="dev"><figcaption><span class="num">10</span>我的档案<small>memory</small></figcaption><div class="phone">
-<section class="screen" data-id="memory" style="height:1360px">
+<section class="screen" data-id="memory">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="hd"><h1>我的档案</h1><button class="icon-btn" aria-label="设置" style="margin-right:-10px"><svg class="ic" style="width:26px;height:26px"><use href="#i-gear"/></svg></button></header>
   <div class="page">
-    <div class="prof">
-      <span class="avatar">林</span>
-      <div><b>小林</b><p>右手持拍 · 双手反拍 · 半西方式握拍<br>球龄 <span class="num">4</span> 年 · NTRP <span class="num">3.5</span>（自评）</p></div>
-    </div>
-    <p class="ntrp">NTRP：美国网球协会的水平分级，<span class="num">3.5</span> 大致是能稳定对拉的业余水平</p>
-    <p class="kicker">技术现状</p>
-    <article class="card sc">
-      <h3>正手</h3>
-      <dl>
-        <dt>当前问题</dt><dd>拍头掉得早，下网多。</dd>
-        <dt>依据</dt><dd class="src"><a><span class="num">12-06</span> 训练</a><a><span class="num">12-03</span> 视频分析</a></dd>
-        <dt>管用的提示</dt><dd><span class="nw">“先转肩，拍头最后掉”</span> <span class="badge"><svg class="ic"><use href="#i-check"/></svg>已确认</span></dd>
-        <dt>最近进展</dt><dd>对拉成功率 <span class="num">4</span> 周内<br><span class="nw">从 <span class="num">61%</span> 升到 <span class="num">74%</span></span></dd>
-      </dl>
-    </article>
-    <article class="card sc">
-      <h3>发球</h3>
-      <dl><dt>当前问题</dt><dd>二发抛球偏左。</dd></dl>
-    </article>
-    <dl class="facts">
-      <div class="r"><dt>目标</dt><dd><span class="num">4</span> 周内正手对拉成功率到 <span class="num">80%</span><br><span class="num">2027</span> 年 <span class="num">4</span> 月参加业余双打赛</dd></div>
-      <div class="r"><dt>身体状况</dt><dd>左膝半月板旧伤 <span class="badge"><svg class="ic"><use href="#i-check"/></svg>已确认</span><br>限制：后退高压每组最多 <span class="num">10</span> 球<br>当前无不适</dd></div>
-      <div class="r"><dt>训练条件<br>和偏好</dt><dd>每周 <span class="num">2–3</span> 次，周三晚、周六下午有空；陪练老王；喜欢对拉多于喂球</dd></div>
-      <div class="r"><dt>比赛与对手</dt><dd>近 <span class="num">5</span> 场 <span class="num">3</span> 胜 <span class="num">2</span> 负，常输在二发被抢攻</dd></div>
-    </dl>
-    <p class="kicker">最近更新</p>
-    <ul class="changes">
-      <li><p><time>12-06 16:52</time>根据今天的训练更新了「正手现状」</p><button>撤销</button></li>
-      <li><p><time>12-05 21:10</time>根据比赛记录新增了「比赛与对手」</p></li>
+    <ul class="mcards">
+      <li><a class="card mc"><div><h3>球员档案</h3><p>右手持拍 · 双手反拍 · 半西方式握拍</p><p>球龄 <span class="num">4</span> 年 · NTRP <span class="num">3.5</span>（自评）</p><p class="ntrp">NTRP：美国网球协会的水平分级，<br><span class="num">3.5</span> 大致是能稳定对拉的业余水平</p></div><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+      <li><a class="card mc"><div><h3>技术现状</h3><p>正手：拍头掉得早</p><p>发球：二发抛球偏左</p></div><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+      <li><a class="card mc"><div><h3>目标</h3><p>正手对拉到 <span class="num">80%</span> · 明年 <span class="num">4</span> 月双打赛</p></div><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+      <li><a class="card mc"><div><h3>身体状况</h3><p>左膝旧伤 · 后退高压每组最多 <span class="num">10</span> 球</p></div><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+      <li><a class="card mc"><div><h3>训练条件和偏好</h3><p>每周 <span class="num">2–3</span> 次 · 周三晚、周六下午有空</p></div><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+      <li><a class="card mc"><div><h3>比赛与对手</h3><p>近 <span class="num">5</span> 场 <span class="num">3</span> 胜 <span class="num">2</span> 负 · 常输在二发被抢攻</p></div><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+      <li><a class="card mc"><div><h3>最近更新</h3><p><span class="num">2</span> 条 · 点进去可以撤销</p></div><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
     </ul>
   </div>
   <nav class="tabs">
@@ -808,7 +812,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
   <div class="shot-top"><button class="cam-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button></div>
   <div class="cfm">
     <div class="cfm-r"><p>识别为：<b>正手 · 上旋</b></p><button class="btn2">改一下</button></div>
-    <p class="fine"><svg class="ic"><use href="#i-lock"/></svg>在手机上分析，原视频不上传，只上传几张截图和动作线条</p>
+    <p class="fine"><svg class="ic"><use href="#i-lock"/></svg><span>在手机上分析，原视频不上传，<span class="nw">只上传几张截图和动作线条</span></span></p>
     <button class="btn">开始分析</button>
   </div>
 </section>
@@ -846,13 +850,13 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
     <ol class="issues">
       <li>
         <h3><span class="no">1</span>拍头过早下落</h3>
-        <p>引拍最高点到前挥开始，拍头低于手腕约一个拍面。</p>
-        <p><span class="k">口令</span><span class="cue">“先转肩，拍头最后掉”</span></p>
+        <p>引拍最高点到前挥开始，拍头低于手腕约<span class="nw">一个拍面</span>。</p>
+        <p><span class="k" style="margin-right:0">口令</span>“<span class="cue">先转肩，拍头最后掉</span>”</p><!-- the quote's empty half is the gap, so it lines up with 练习 -->
         <p><span class="k">练习</span>影子挥拍 <span class="num">3×10</span></p>
       </li>
       <li>
         <h3><span class="no">2</span>击球点偏后</h3>
-        <p>击球时拍面在身体侧面，而不是在身体前面。</p>
+        <p>击球时拍面在身体侧面，而不是在<span class="nw">身体前面</span>。</p>
       </li>
     </ol>
   </div>
@@ -868,13 +872,14 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 <figure class="dev"><figcaption><span class="num">14</span>设置<small>settings</small></figcaption><div class="phone">
 <section class="screen" data-id="settings">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
-  <header class="nav" style="height:52px"><button class="icon-btn" aria-label="返回我的"><svg class="ic"><use href="#i-chev-l"/></svg></button><h1>设置</h1></header>
+  <header class="nav"><button class="icon-btn" aria-label="返回我的"><svg class="ic"><use href="#i-chev-l"/></svg></button><h1>设置</h1></header>
   <div class="page">
     <div class="group" style="margin-top:6px">
       <div class="g-row"><span>外观</span><div class="seg3" role="radiogroup"><button class="on" role="radio" aria-checked="true">跟随系统</button><button role="radio">浅色</button><button role="radio">深色</button></div></div>
       <a class="g-row"><span>字号</span><span class="v">跟随手机系统设置</span><svg class="ic"><use href="#i-chev-r"/></svg></a>
     </div>
     <p class="kicker" style="margin-top:20px">模型</p>
+    <p class="g-cap">教练用哪家 AI 回答你</p>
     <div class="models">
       <a class="w"><b>OpenAI</b><span>未连接</span><small>也可以用 ChatGPT 账号登录</small></a>
       <a class="l"><b>Claude</b><span>未连接</span></a><a><b>Grok</b><span>未连接</span></a>
@@ -888,7 +893,35 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
       <a class="g-row"><span class="sp">导出全部数据</span><svg class="ic"><use href="#i-chev-r"/></svg></a>
       <a class="g-row warn"><span class="sp">注销账号</span><svg class="ic"><use href="#i-chev-r"/></svg></a>
     </div>
-    <div class="group" style="margin-top:12px"><a class="g-row"><span class="sp">关于随挥笔记</span><svg class="ic"><use href="#i-chev-r"/></svg></a></div>
+    <div class="group" style="margin-top:12px"><a class="g-row"><span class="sp">关于随挥笔记 AfterSwing</span><svg class="ic"><use href="#i-chev-r"/></svg></a></div>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 15 memory-detail ===================== -->
+<figure class="dev"><figcaption><span class="num">15</span>档案详情 · 技术现状<small>memory-detail</small></figcaption><div class="phone">
+<section class="screen" data-id="memory-detail">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="nav"><button class="icon-btn" aria-label="返回我的档案"><svg class="ic"><use href="#i-chev-l"/></svg></button><h1>技术现状</h1></header>
+  <div class="page">
+    <article class="card sc" style="margin-top:6px">
+      <h3>正手</h3>
+      <dl>
+        <dt>当前问题</dt><dd>拍头掉得早，下网多</dd>
+        <dt>依据</dt><dd class="src"><a><span class="num">12-06</span> 训练</a><a><span class="num">12-03</span> 视频分析</a></dd>
+        <dt>管用的提示</dt><dd><span class="nw">“先转肩，拍头最后掉”</span> <span class="badge"><svg class="ic"><use href="#i-check"/></svg>已确认</span></dd>
+        <dt>最近进展</dt><dd>对拉成功率 <span class="num">4</span> 周内<br><span class="nw">从 <span class="num">61%</span> 升到 <span class="num">74%</span></span></dd>
+        <dt>最近练习</dt><dd>今天</dd>
+      </dl>
+    </article>
+    <article class="card sc">
+      <h3>发球</h3>
+      <dl><dt>当前问题</dt><dd>二发抛球偏左</dd><dt>最近练习</dt><dd>今天</dd></dl>
+    </article>
+  </div>
+  <div class="dock">
+    <p class="hint">这些内容由教练根据你的记录自动整理，<br>你确认过的不会被改动</p>
+    <button class="btn2" style="width:100%"><svg class="ic"><use href="#i-pen"/></svg>自己改一改</button>
   </div>
 </section>
 </div></figure>
