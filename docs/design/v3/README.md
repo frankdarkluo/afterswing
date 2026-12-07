@@ -6,14 +6,15 @@
 
 | 内容 | 文件 |
 |---|---|
-| 设计稿总览：15 个页面，浅色和深色各一套 | `png/app-board.png` |
+| 设计稿总览：16 个页面，浅色和深色各一套 | `png/app-board.png` |
+| 可点原型：在手机上一页一页点着看，深浅色跟随系统；点状态栏中间的小灰条可以换页面、换深浅色 | `prototype.html`，手机浏览器打开 `<站点>/docs/design/v3/prototype.html`（现在的站点是 `https://www.frankgqluo.xyz/afterswing`） |
 | 单页高清图（3 倍） | `png/app-<页面>.png`，深色版文件名加 `-dark` |
 | 名字和图标（浅底、深底各一版） | `png/brand-board.png`，图标源文件在 `icons/` |
 | 小人画风：扁平卡通，以及转体对比 | `png/figures-board.png` |
 | 卡通卡片：分解图、对错对比、双反、发球、步法、体能、战术板、心理，浅色和深色各 8 页 | `png/cards-board.png`，单页是 `png/cards-card-<卡片>.png` |
 | 正手上旋动画（只在本地，不进 git） | 仓库根目录 `.review/` 下的 `fh.topspin-flat-{light,dark}.gif`（正确动作）、`fh.topspin-compare-flat-{light,dark}.gif`（正确 vs 转体不足）、`fh.topspin-phases-flat-{light,dark}.png`（分解图） |
 
-15 个页面是：today 今天、plus "＋"面板、log 随手记、keypad 输入球数、voice 说一句、calendar 日历、tech 技术、wiki 技术难点卡、coach 问教练、memory 我的档案、camera 相机、confirm 确认动作、video 分析结果、settings 设置、memory-detail 档案详情。
+16 个页面是：today 今天、plus "＋"面板、log 随手记、keypad 输入球数、voice 说一句、calendar 日历、tech 技术、wiki 技术难点卡、coach 问教练、memory 我的档案、camera 相机、confirm 确认动作、video 分析结果、settings 设置、memory-detail 档案详情、hand 惯用手（第一次打开时问）。
 
 技术难点卡往下滑能看到常见误区、更多练习和相关难点，所以这一张画成长图；其余都是 390×844。我的档案是一张张卡片，点进去看详情。
 

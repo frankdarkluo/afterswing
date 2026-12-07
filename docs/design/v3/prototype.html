@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>随挥笔记 · AfterSwing 可点原型</title>
+<!-- Clickable phone prototype. The screens, their styles and the icon sprite come from app.html, loaded in a
+     hidden same-origin iframe, so app.html's own script has already built the dark copies and sheet backdrops.
+     Open it over http(s) (GitHub Pages or a local server); browsers block this when it is opened as a plain file. -->
+<style>
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+body { background: none; }                                     /* the page colour follows the current screen, see show() */
+#phone { position: relative; width: 390px; margin: 0 auto; }   /* zoomed to the phone width by fit() */
+#phone .screen { border-radius: 0; }                           /* the real phone has its own corners */
+#stage > p { padding: 64px 24px; }
+.tap { cursor: pointer; }
+.tap:active { opacity: .6; }
+/* menu: a small pill in the middle of the status bar opens the theme switch and the list of screens */
+#menu-btn { position: absolute; z-index: 50; top: 8px; left: 50%; width: 64px; height: 32px; margin-left: -32px; display: grid; place-items: center; border-radius: 16px; background: rgb(128 128 128 / .2); color: rgb(128 128 128); }
+#menu { position: absolute; z-index: 50; top: 48px; left: 12px; right: 12px; padding: 12px; border-radius: 18px; background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 18px 40px -12px rgb(0 0 0 / .5); }
+#pages { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+#pages button { min-height: 44px; padding: 4px 12px; border-radius: 12px; background: var(--panel-2); font-size: 15px; line-height: 20px; }
+#pages .on { background: var(--acc-soft); color: var(--acc-ink); font-weight: 600; }
+#menu:not([hidden]) ~ #stage { cursor: pointer; }             /* iOS Safari sends taps only on pointer elements; needed to close the menu */
+</style>
+</head>
+<body ontouchstart=""><!-- an empty touch handler lets iOS Safari show :active -->
+<div id="phone">
+  <button id="menu-btn" class="tap" aria-label="切换页面和深浅色" aria-expanded="false"><svg width="20" height="4" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="2"/><circle cx="10" cy="2" r="2"/><circle cx="18" cy="2" r="2"/></svg></button>
+  <div id="menu" hidden>
+    <div class="seg" aria-label="深浅色"><button class="tap" value="light">浅色</button><button class="tap" value="dark">深色</button><button class="tap" value="auto">跟随系统</button></div>
+    <div id="pages"></div>
+  </div>
+  <div id="stage"><p>正在加载设计稿……</p></div>
+</div>
+<script>
+// Navigation table: [screen, selector inside that screen, target]. "*" = every screen, "back" = previous screen.
+// Rows bind in order and an element takes the first row that matches it; unlisted elements do nothing.
+const NAV = [
+  ["*", ":scope > .tabs > a:nth-child(1)", "today"],
+  ["*", ":scope > .tabs > a:nth-child(2)", "calendar"],
+  ["*", ":scope > .tabs > a:nth-child(3)", "plus"],
+  ["*", ":scope > .tabs > a:nth-child(4)", "coach"],
+  ["*", ":scope > .tabs > a:nth-child(5)", "memory"],
+  ["today", ".cur-card .btn", "log"],                         // 继续记录
+  ["plus", ".acts li:nth-child(1) a", "voice"],               // 说一句
+  ["plus", ".acts li:nth-child(2) a", "log"],                 // 随手记
+  ["plus", ".acts li:nth-child(3) a", "confirm"],             // 从相册选择
+  ["plus", ".acts li:nth-child(4) a", "camera"],              // 相机
+  ["plus", ".cancel, .scrim", "back"],                        // 取消, the dimmed area
+  ["log", ".val", "keypad"],                                  // any ball count
+  ["log", ".dock .btn, .nav .icon-btn", "today"],             // 保存, back
+  ["keypad", ".ok, .scrim", "log"],                           // 确定, the dimmed area
+  ["voice", ".two .btn, .nav .icon-btn", "today"],            // 确认保存, close
+  ["tech", ".list a, .kicker + .tiles a", "wiki"],            // 和你相关 rows, the nine stroke tiles
+  ["tech", ".toptabs a:first-child", "coach"],                // 问教练
+  ["coach", ".toptabs a:last-child", "tech"],                 // 技术
+  ["wiki", ".nav .icon-btn", "tech"],
+  ["memory", ".hd .icon-btn", "settings"],                    // gear
+  ["memory", ".mcards li:nth-child(2) a", "memory-detail"],   // 技术现状 card
+  ["memory-detail", ".nav .icon-btn", "memory"],
+  ["settings", ".nav .icon-btn", "memory"],
+  ["camera", ".rec", "confirm"],                              // record
+  ["confirm", ".cfm .btn", "video"],                          // 开始分析
+  ["video", ".save button", "today"],                         // 存入今天的训练, 只看不存
+  ["hand", ".hands button, .dock .btn", "today"],             // 右手, 左手, 下一步
+  ["*", ":scope > .nav > .icon-btn:first-child, .cam-btn", "back"],   // every other back button
+];
+
+const KEY = "afterswing-prototype:";                 // localStorage is shared by every page on the site
+const screens = {};                                  // data-id -> screen; dark copies end in "-dark"
+const $ = (id) => document.getElementById(id);
+const system = matchMedia("(prefers-color-scheme: dark)");
+let theme = localStorage.getItem(KEY + "theme") || "auto";
+
+const current = () => (screens[location.hash.slice(1)] ? location.hash.slice(1) : "today");
+function go(id) {
+  if (id === current()) return;
+  history.pushState(1, "", "#" + id);                // state 1 marks entries pushed here, see back()
+  show();
+}
+const back = () => (history.state ? history.back() : go("today"));
+
+function show() {
+  const id = current();
+  const dark = theme === "dark" || (theme === "auto" && system.matches);
+  const el = (dark && screens[id + "-dark"]) || screens[id];
+  if (!el) return;                                   // app.html not loaded yet
+  $("stage").replaceChildren(el);
+  document.documentElement.dataset.theme = dark ? "dark" : "";      // the menu uses the design's colour tokens
+  document.documentElement.style.background = getComputedStyle(el).backgroundColor;
+  for (const b of $("menu").querySelectorAll("button")) b.classList.toggle("on", b.value === theme || b.value === id);
+  scrollTo(0, 0);
+}
+
+// 390 design px fill the phone width; capped so landscape and desktop windows stay usable.
+const fit = () => ($("phone").style.zoom = Math.min(document.documentElement.clientWidth, 480) / 390);
+fit();
+addEventListener("resize", fit);
+addEventListener("popstate", show);
+system.addEventListener("change", show);
+history.scrollRestoration = "manual";
+
+$("menu-btn").onclick = () => {
+  $("menu").hidden = !$("menu").hidden;
+  $("menu-btn").setAttribute("aria-expanded", !$("menu").hidden);
+};
+$("menu").onclick = (e) => {
+  const v = e.target.closest("button")?.value;
+  if (!v) return;
+  if (screens[v]) { $("menu").hidden = true; go(v); }
+  else { theme = v; localStorage.setItem(KEY + "theme", v); show(); }
+};
+// While the menu is open, a tap anywhere else only closes it.
+addEventListener("click", (e) => {
+  if ($("menu").hidden || e.target.closest("#menu, #menu-btn")) return;
+  $("menu").hidden = true;
+  $("menu-btn").setAttribute("aria-expanded", false);
+  e.stopPropagation();
+}, true);
+
+// The query skips the 10-minute cache of GitHub Pages, so a pushed design shows up on the next load.
+const frame = Object.assign(document.createElement("iframe"), { src: "app.html?" + Date.now(), hidden: true });
+frame.onload = () => {
+  const doc = frame.contentDocument;
+  if (!doc?.querySelector(".screen")) {
+    $("stage").innerHTML = "<p>读不到 app.html。请用网址打开这个文件（GitHub Pages 或本地服务器），不要直接双击。</p>";
+    return;
+  }
+  document.head.prepend(...doc.querySelectorAll("head style"));     // before this file's style, which wins ties
+  document.body.prepend(...doc.querySelectorAll("body > svg"));     // icon sprite for <use href="#...">
+  for (const s of doc.querySelectorAll(".screen[data-id]")) {
+    screens[s.dataset.id] = s;
+    if (s.dataset.theme) continue;
+    const cap = s.closest(".dev")?.querySelector("figcaption");     // board caption: number, name, data-id
+    const name = cap ? [...cap.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim() : "";
+    $("pages").append(Object.assign(document.createElement("button"), { className: "tap", value: s.dataset.id, textContent: name || s.dataset.id }));
+  }
+  for (const [where, sel, to] of NAV)
+    for (const s of Object.values(screens))
+      if (where === "*" || s.dataset.id.replace(/-dark$/, "") === where)
+        for (const el of s.querySelectorAll(sel))
+          if (!el.onclick) { el.classList.add("tap"); el.onclick = () => (to === "back" ? back() : go(to)); }
+  const first = !localStorage.getItem(KEY + "seen");
+  if (screens.hand) localStorage.setItem(KEY + "seen", "1");        // the first visit counts once a hand screen exists
+  if (!screens[location.hash.slice(1)]) history.replaceState(null, "", "#" + (first && screens.hand ? "hand" : "today"));
+  show();
+};
+document.body.append(frame);
+</script>
+</body>
+</html>

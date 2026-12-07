@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>随挥笔记 · AfterSwing 设计稿 v3</title>
 <!-- Final Step 0 design. Layout, copy and sample data follow docs/design/v3/spec.md.
-     Only the 15 light screens are written here; the script at the end clones them into the dark row. -->
+     Only the 16 light screens are written here; the script at the end clones them into the dark row. -->
 <style>
 /* ---------- tokens: light = A 球场页边, dark = the former C palette; screens use only these names ---------- */
 :root {
@@ -75,8 +75,8 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .pal i { display: block; height: 54px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgb(128 128 128 / .3); }
 .pal b { display: block; margin-top: 10px; font-size: 15px; line-height: 21px; font-weight: 600; }
 .pal span { display: block; font: 500 14px/20px var(--ui); letter-spacing: .03em; color: var(--ink-2); }
-.phones { display: grid; grid-template-columns: repeat(8, max-content); gap: 60px 40px; }
-.dev.tall { grid-row: span 2; }                           /* the long wiki capture fills the last column of both rows */
+.phones { display: grid; grid-template-columns: repeat(9, max-content); gap: 60px 40px; }
+.dev.tall { grid-row: span 2; }                           /* the long wiki capture spans both rows */
 .dev > figcaption { display: flex; align-items: baseline; gap: 10px; height: 30px; margin: 0 0 16px 16px; font-size: 19px; line-height: 30px; color: var(--ink-2); }
 .dev > figcaption .num { font-size: 21px; color: var(--ink); }
 .dev > figcaption small { font-size: 15px; color: var(--ink-3); }
@@ -272,6 +272,9 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .stage .seg button { line-height: 44px; font-size: 15px; }
 .stage img { position: absolute; left: 50%; bottom: 14px; width: 160px; height: 141.7px; margin-left: -80px; }
 .stage::after { content: ""; position: absolute; left: 26%; right: 26%; bottom: 14px; height: 1px; background: var(--line-2); }
+/* 镜像 flips the figure left-right: icon and word only, no fill or border, so the 动画 | 分解图 switch stays the main control */
+.stage .flip { position: absolute; z-index: 1; right: 4px; top: 13px; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 10px; font-size: 15px; color: var(--ink-2); }
+.stage .flip svg.ic { width: 20px; height: 20px; }
 .sec { margin-top: 20px; }
 .sec h2 { display: flex; align-items: center; gap: 10px; font-size: 17px; line-height: 24px; font-weight: 700; }
 .sec h2::before { content: ""; width: 14px; height: 2px; border-radius: 1px; background: var(--deco); }
@@ -419,6 +422,15 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .models .w:first-child { padding-top: 7px; padding-bottom: 7px; }
 .models b { line-height: 24px; }
 .models small { flex-basis: 100%; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+
+/* ---------- 16 hand: asked once on first launch; 左手 mirrors the animations and phase cards ---------- */
+.hands { display: grid; gap: 12px; margin-top: 28px; }
+.hands button { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 18px 0 20px; border-radius: 16px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 20px; line-height: 1; font-weight: 600; }
+.hands .on { background: var(--acc-soft); color: var(--acc-ink); box-shadow: inset 0 0 0 2px var(--acc); }
+.radio { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-2); }
+.hands .on .radio { background: var(--acc); color: var(--on-acc); box-shadow: none; }
+.radio svg.ic { width: 16px; height: 16px; stroke-width: 2.6; }
+.hand-note { margin-top: 16px; color: var(--ink-2); }
 </style>
 </head>
 <body>
@@ -446,6 +458,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10.22 5.13 10.61 2.7 13.39 2.7 13.78 5.13 15.6 5.88 17.59 4.44 19.56 6.41 18.12 8.4 18.87 10.22 21.3 10.61 21.3 13.39 18.87 13.78 18.12 15.6 19.56 17.59 17.59 19.56 15.6 18.12 13.78 18.87 13.39 21.3 10.61 21.3 10.22 18.87 8.4 18.12 6.41 19.56 4.44 17.59 5.88 15.6 5.13 13.78 2.7 13.39 2.7 10.61 5.13 10.22 5.88 8.4 4.44 6.41 6.41 4.44 8.4 5.88Z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5.5h10.5A1.5 1.5 0 0 1 21 7v10a1.5 1.5 0 0 1-1.5 1.5H9L3.5 12Z"/><path d="m11.5 9.5 5 5M16.5 9.5l-5 5"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.75" rx="2.25"/><path d="M8.25 10.5V7.75a3.75 3.75 0 0 1 7.5 0v2.75"/></symbol>
+  <symbol id="i-mirror" viewBox="0 0 24 24"><path d="M12 3v2.5M12 10.75v2.5M12 18.5V21"/><path d="M9 7 3.5 17H9ZM15 7l5.5 10H15Z"/></symbol>
   <!-- status bar (a.html) -->
   <symbol id="sb-sig" viewBox="0 0 18 12"><g fill="currentColor"><rect x="0" y="7.5" width="3" height="4.5" rx=".9"/><rect x="5" y="5" width="3" height="7" rx=".9"/><rect x="10" y="2.5" width="3" height="9.5" rx=".9"/><rect x="15" y="0" width="3" height="12" rx=".9"/></g></symbol>
   <symbol id="sb-wifi" viewBox="0 0 16 12"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M1.4 4.4a9.4 9.4 0 0 1 13.2 0"/><path d="M4 7.1a5.7 5.7 0 0 1 8 0"/></g><circle cx="8" cy="10.2" r="1.3" fill="currentColor"/></symbol>
@@ -684,6 +697,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
     <h1 class="title">拍头过早下落</h1>
     <figure class="stage">
       <div class="seg" role="tablist"><button class="on" role="tab" aria-selected="true">动画</button><button role="tab">分解图</button></div>
+      <button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button>
       <img src="../../../content/figure/flat/pose-fh-backswing-light.svg" alt="正手引拍，慢速循环">
     </figure>
     <section class="sec"><h2>怎么回事</h2><p>引拍后拍头先掉到手腕以下，前挥时拍面打开，球就容易下网或出界。多半是手臂主动压拍，<span class="nw">拍头</span>没有跟着转体自然下落。</p></section>
@@ -922,6 +936,26 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
   <div class="dock">
     <p class="hint">这些内容由教练根据你的记录自动整理，<br>你确认过的不会被改动</p>
     <button class="btn2" style="width:100%"><svg class="ic"><use href="#i-pen"/></svg>自己改一改</button>
+  </div>
+</section>
+</div></figure>
+
+<!-- ===================== 16 hand ===================== -->
+<!-- asked once on first launch, so no tab bar; 右手 is shown picked, which keeps 下一步 live -->
+<figure class="dev"><figcaption><span class="num">16</span>第一次打开 · 惯用手<small>hand</small></figcaption><div class="phone">
+<section class="screen" data-id="hand">
+  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
+  <header class="hd stack"><h1>你用哪只手打球？</h1></header>
+  <div class="page">
+    <div class="hands" role="radiogroup" aria-label="惯用手">
+      <button class="on" role="radio" aria-checked="true">右手<span class="radio"><svg class="ic"><use href="#i-check"/></svg></span></button>
+      <button role="radio" aria-checked="false">左手<span class="radio"></span></button>
+    </div>
+    <p class="hand-note">选左手的话，动画和分解图会左右镜像，<br>提示里的左右也会对调</p>
+  </div>
+  <div class="dock">
+    <p class="hint">以后可以在“我的档案”里改</p>
+    <button class="btn">下一步</button>
   </div>
 </section>
 </div></figure>
