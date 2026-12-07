@@ -1,138 +1,85 @@
 # 随挥笔记 · AfterSwing
 
-> Renamed from open-tennis on 2026-12-07. This README still describes the legacy single-owner MVP (`backend/`, `frontend/`), which step 1 of the v1 plan replaces; the v1 design lives in [docs/design/v3](docs/design/v3/README.md).
+**中文** | [English](README.en.md)
 
-A private tennis learning workspace: **technical wiki + personal training wiki + a bounded, application-integrated agent**.
+给业余球友的网球训练笔记和 AI 教练
 
-Read a source, ask a sourced question, adopt a training card, record what happened, and reuse that record in the next practice. The agent organizes derived wiki pages; it never overwrites the original tutorials or journal entries.
+---
 
-## What is implemented
+## 🎾 项目愿景
 
-- A responsive Next.js/React Web application with an installable PWA manifest and original green/gold branding.
-- Technical-source import, owner-reviewed publication, original-source links, version history, Markdown export, and rollback.
-- Personal records with stable submission IDs, exact-content replay checks, and durable wiki-compilation jobs.
-- Automatically published **personal** wiki versions; **technical** agent proposals require explicit owner approval.
-- Separate answer sections for technical support, personal observations, and unverified model supplements.
-- Canonical training-card previews, explicit adoption, owner edits, and atomic plan/drill persistence.
-- Explicit offline saves for pages/cards and their sources; local drafts and durable submission receipts in IndexedDB.
-- A bounded Gemini adapter, restart-recoverable jobs, optional consent-aware Chroma indexing, typed errors, and privacy-conscious event logs.
-- Single-owner authentication on the Web entry and every backend route, plus a private HTTPS deployment configuration.
+**随挥笔记**是一款手机优先的网球训练 App，先面向中国大陆的业余球友，界面用中文。它把三样东西放在一起：像训记那样好记的训练日记、由作者维护和审核的技术库，以及一位 AI 教练。教练的回答和训练计划都以这套技术库为准（检索增强生成，RAG），再结合你自己的训练日记和一份会不断更新的个人档案。
 
-This is a single-owner MVP, not an autonomous coach, a medical product, a match-scoring platform, or a native iOS/Android application. Store citations verify which material was used; they do **not** prove that an interpretation is technically correct.
+模型用你自己的账号或 API key，App 不转卖模型额度。不接模型，也能记日记、看技术库、看统计。
 
-## Content and agent permissions
+> **当前进度**：第 0 步的设计稿已完成，技术分类表已有草案；App 和服务端的代码还没开始写，目前只有第 0 步为卡通小人写的动画引擎和出图脚本。仓库里的 `backend/`、`frontend/` 和 `deploy/` 属于旧版单人网页 MVP（说明见 [docs/legacy-mvp.md](docs/legacy-mvp.md)），第 1 步删掉前两个、重写 `deploy/`。
 
-| Content | Agent behavior |
-| --- | --- |
-| Original tutorial snapshots | Read only; imports create snapshots rather than rewriting files |
-| Original journal entries | Read only; an identical submission can be replayed but not replaced |
-| Personal wiki | Automatically creates a new version with original-record citations |
-| Technical wiki | Creates a draft; only an explicit owner action publishes it |
-| Training cards | Generates a preview; the owner adopts it |
-| Model supplements | Always labeled as unverified, never promoted into technical authority |
+<p align="center">
+  <img src="docs/design/v3/png/app-today.png" width="240" alt="今天">
+  <img src="docs/design/v3/png/cards-card-phases.png" width="240" alt="正手分解图">
+  <img src="docs/design/v3/png/app-memory.png" width="240" alt="我的档案">
+</p>
+<p align="center">设计稿（第 0 步），不是成品截图：今天 · 正手分解图 · 我的档案</p>
 
-Rollback creates an auditable new version and invalidates stale wiki jobs. A failed compilation leaves the original record intact. The current tutorial corpus is mostly forehand material; it must not be presented as complete coverage of tennis.
+## ✨ 核心功能
 
-See [domain language](CONTEXT.md), [backend details](backend/README.md), [frontend behavior](frontend/README.md), and [private deployment](deploy/README.md).
+*   **训练日记**（第 1 步）：像训记一样记训练，第 2 步起还能记比赛的比分和对手。练习组默认只填大类、球数和进球数，日历上一眼看出哪天练过。没有网络也能完整记录，联网后自动同步。AI 只能往日记里添加，不能修改；你自己可以改、可以删。从第 3 步起，还可以说一句话，由 AI 拆成训练和练习组，你确认后再保存。
+*   **技术库**（第 2、5 步）：13 个大类（正手、反手、切削、截击、发球、高压、接发球、挑高球、放小球、步法、战术、体能、心理），每类 15–30 个技术难点。每个难点讲清楚怎么回事、怎么改、自己怎么查，配上可以慢放、可以看分解图的卡通小人动画；战术用俯视战术板，心理用插画卡片。内容由 AI 起草、作者逐条审核，随 App 版本发布，用户和 AI 都只能读、不能改。第 2 步先做正手、反手、发球，第 5 步补齐其余 10 类。
+*   **个人档案**（第 3 步）：AI 根据你的日记、对话和视频分析，自动整理"目前对你的了解"：球员信息、各项技术现状、目标、身体状况、训练条件和偏好、比赛与对手。每一条都能点回它依据的记录；每次更新都记进"最近更新"，可以撤销；你确认过的条目，AI 不能改，只能提建议。
+*   **AI 教练和训练计划**（第 3 步）：结合档案和技术库回答你的问题，生成 1–4 周的训练计划。计划可以自己改（你改过的地方 AI 不会再覆盖），可以排进日历，到了那天一键开始记录，漏练的自动顺延到下一个没排训练的日子。档案里记了伤病的，计划会自动避开相关动作或减量；教练不做诊断，一直疼就建议去医院。
+*   **视频分析**（第 4 步）：由你主动选一段视频或现拍一段，从侧面拍单个动作。手机上识别姿态、切出每一拍，模型从技术库里挑出 1–3 个主要问题，给出口令和练习，并和标准小人并排对比。原视频只存在手机上，只上传几张关键帧和骨架数据；要不要存进日记，由你决定。
+*   **自带模型**（第 3 步）：九家并列：OpenAI、Claude、Grok、DeepSeek、MiniMax、混元、Gemini、通义千问、豆包，另加任何兼容 OpenAI 格式的自定义接口；OpenAI 还可以用 ChatGPT 账号登录。App 直接调用模型，key 只存在你的设备上，不经过我们的服务器。
+*   **MCP 接口**（第 5 步）：你自己的 Claude、ChatGPT、Codex、Gemini 等授权后，可以读取日记、档案、技术库和计划，新建训练记录（标明来自哪个 AI），按和 App 相同的规则更新档案、生成计划；不能修改或删除日记里已有的记录，随时可以在设置里断开。
 
-## Local setup
+## 🏗️ 架构
 
-Use the existing environment:
+第一版是手机优先的分层架构，全部用 TypeScript 写在同一个仓库里。AI 教练的程序在你的手机或浏览器里运行，由它直接调用你选的模型；服务器不调用模型，也拿不到你的 key。
 
-```bash
-cd backend
-conda activate opentennis
-pip install -e . pytest pytest-asyncio pyright
-```
+*   **客户端层**：Expo（React Native + expo-router），一套代码出 iOS、安卓和网页。手机上用 SQLite 存一份本地数据，离线也能完整记录（AI 功能要联网）；网页端（第 5 步）只在线使用。
+*   **服务端层**：Node + Hono，负责邀请码注册和登录、数据同步、关键帧等媒体文件，以及 MCP 接口和授权。部署在香港服务器上（Docker Compose + Caddy）。
+*   **智能层（教练的大脑）**：
+    *   **三种接口适配器**：OpenAI 兼容的 Chat Completions、Anthropic Messages、OpenAI Responses，只用 fetch，不用各家的 SDK，覆盖全部九家模型和自定义接口。
+    *   **上下文按固定规则拼好**：档案（身体状况每次都带）、相关大类的技术现状、检索到的技术难点、近 14 天的训练摘要、最近几轮对话。不用 LangChain，也不用向量库。
+    *   **结构化输出**：用 zod 定义输出格式，让模型通过工具调用返回结果，校验不通过就重试；最后由代码检查引用的难点和记录是否真实存在。伤病检查这样的安全规则写在代码里，不只靠提示词。
+*   **数据层**：
+    *   **PostgreSQL**：账号、邀请码和登录信息用普通表；所有要同步的用户内容放在一张 `records` 表里（类型 + JSON），被覆盖的旧版本存进 `record_history`，同一条修改重发也只算一次。
+    *   **手机上的 SQLite**：本地数据和待发送的修改，联网后按顺序推送，再拉取别的设备上的修改。
+    *   **技术库**：用 Markdown 编写，构建时检查格式和引用，再打包成 JSON 随 App 发布。
 
-Copy [the backend example](backend/.env.example) to an untracked `backend/.env`. Set a strong `OWNER_PASSWORD`; the default username is `owner`. Use a **new private database path**, such as `../.local/open-tennis.db`, rather than testing against the old tracked POC database.
+## 🛠️ 技术栈
 
-For local development, set `PUBLIC_ORIGIN=http://localhost:3000` in both backend and frontend environments. The username/password must match on both sides.
+| 部分 | 技术 |
+| :--- | :--- |
+| **语言** | TypeScript（客户端、服务端和共享包在同一个仓库，npm workspaces） |
+| **客户端** | Expo、expo-router、react-native-svg |
+| **本地存储** | expo-sqlite（离线数据）、expo-secure-store（存 key） |
+| **服务端** | Node、Hono |
+| **数据库** | PostgreSQL，手写 SQL 迁移，不用 ORM |
+| **数据校验** | zod（三端共用，也用来生成工具调用的参数） |
+| **模型接口** | Chat Completions、Anthropic Messages、Responses 三种适配器，只用 fetch |
+| **模型** | 用户自带：OpenAI、Claude、Grok、DeepSeek、MiniMax、混元、Gemini、通义千问、豆包，以及自定义接口 |
+| **外部 AI 接入** | MCP（官方 SDK）+ OAuth 2.1 |
+| **视频分析** | MediaPipe 姿态识别，iOS 和安卓原生模块，在手机上运行 |
+| **技术库内容** | Markdown 编写，放在 `content/`；构建脚本检查格式和引用，再打包成 JSON 随 App 发布 |
+| **动画** | 自己写的关键帧引擎（`packages/core`），卡通小人用 SVG 画 |
+| **测试** | vitest；动画引擎用 Node 自带的 node:test |
+| **部署** | Docker Compose（PostgreSQL + API + Caddy），香港服务器 |
 
-```bash
-# Terminal 1, backend/
-conda activate opentennis
-python -m uvicorn main:app --host 127.0.0.1 --port 8000 --no-access-log
-```
+## 🚀 路线图
 
-```bash
-# Terminal 2
-cd frontend
-npm ci
-# Copy .env.example to .env.local and set the same owner credentials.
-npm run dev
-```
+0.  **第 0 步 · 设计稿和技术分类表**：设计稿已完成（15 个页面、8 种卡通卡片、名字和图标，浅色和深色两套，见 [docs/design/v3](docs/design/v3/README.md)）；13 个大类的[技术分类表](content/taxonomy.md)已有草案。下一项是可以点击的原型。
+1.  **第 1 步 · 能装到手机上**：项目骨架、邀请码注册、训练日记、离线同步、日历；出安卓安装包，苹果开发者账号办好后再出 TestFlight 测试版。从这一步起，大约每两周出一次能装的测试包。
+2.  **第 2 步 · 技术库和动画**：正手、反手、发球三类技术库，卡通小人和第一批动画，统计页和比赛记录。
+3.  **第 3 步 · 接入模型**：九家模型和自定义接口、用 ChatGPT 登录、一句话记录、教练对话、训练计划、个人档案，以及一套离线测试题。
+4.  **第 4 步 · 视频分析**。
+5.  **第 5 步 · 补齐**：MCP 接口、网页端、其余 10 个大类的技术库和图示。
 
-Open `http://localhost:3000` and authenticate in the browser. Missing owner credentials fail closed with HTTP 503; unauthorized access returns HTTP 401.
+做完第 5 步，再邀请 10–30 位球友小范围内测。
 
-1. Use **导入现有教程** to import the configured tutorial folder as drafts.
-2. Open a draft, review its original citations, and explicitly approve it.
-3. Ask a question or generate a training-card preview.
-4. Explicitly adopt the card and record completion/observations.
-5. Save locally first; confirm submission when connected.
-6. Inspect the agent run, personal wiki version, and links back to the original record.
+## 📄 许可
 
-## Enabling the model
-
-Reading and recording do not require a model key. Model use is opt-in server configuration:
-
-```dotenv
-GOOGLE_API_KEY=
-AGENT_ENABLED=false
-ALLOW_PERSONAL_MODEL_CONTEXT=false
-SEMANTIC_INDEX_ENABLED=false
-```
-
-Set a real key and `AGENT_ENABLED=true` to allow generation. Set `ALLOW_PERSONAL_MODEL_CONTEXT=true` only after deciding that personal observations may be sent to the configured model provider. The question UI also has a per-request personal-context checkbox. Automatic personal-wiki compilation needs the server-level permission; otherwise the original is saved and the run fails visibly with a retry option.
-
-Optional `SEMANTIC_INDEX_ENABLED=true` builds a **separate** wiki Chroma collection. It indexes only approved technical evidence and, when permitted, original personal records. It does not index unapproved technical drafts or treat generated summaries as independent evidence. With indexing disabled/pending/failed, answers explicitly disclose local-text retrieval instead of silently claiming semantic search.
-
-The default model is `gemini-2.5-flash`, with bounded request time, retry count, input size, and output tokens. An enabled model still incurs provider usage charges. There is no model fine-tuning and no background web crawling.
-
-## Offline behavior
-
-- Save a page or card explicitly to keep its original sources and provenance offline.
-- Practice completion is written to a device-local draft.
-- Text edits show whether they are saved; use **保存到本机** before leaving.
-- Reconnecting never uploads drafts automatically.
-- A submission is removed from drafts only after the matching server acknowledgement is durably recorded locally.
-- Lost acknowledgements retry with the same ID and payload, not a new record.
-- Export private local data before clearing it. Browser/OS eviction may remove unsubmitted drafts; local storage is **not a backup**.
-- New AI operations require connectivity. The PWA does not rely on continuous background execution or background sync.
-
-Basic authentication protects online data, not copies already saved on a trusted personal device.
-
-## Validation
-
-```bash
-cd backend
-conda activate opentennis
-python -m pytest -q
-python -m pyright --pythonpath "$CONDA_PREFIX/bin/python"
-```
-
-```bash
-cd frontend
-npm test
-npm run typecheck
-NEXT_TELEMETRY_DISABLED=1 npm run build
-```
-
-Tests use synthetic material and isolated SQLite/Chroma directories. They cover original-record preservation, duplicate submissions, technical review, stale writes and rollback, canonical citations, plan adoption, database upgrades/restoration, API authentication, UI evidence separation, and offline drafts.
-
-Browser integration has also been exercised against the real backend/frontend with an injected test model. This validates the product wiring, **not real-model coaching quality**. Live-provider evaluation, actual iPhone/Android installation, and deployment under your own HTTPS domain remain separate release checks.
-
-## Private deployment and data
-
-[Deploy with persistent storage and HTTPS](deploy/README.md). Do not put SQLite or Chroma in ephemeral serverless function storage, expose the backend port publicly, or place provider keys in `NEXT_PUBLIC_*` variables.
-
-Back up before upgrading an existing database:
-
-```bash
-cd backend
-conda activate opentennis
-python -m app.cli.backup --source /private/path/open-tennis.db \
-  --output /private/path/open-tennis-backup.db
-```
-
-The output path must not exist. The same command can restore a backup into a **new** database; point the application at that file after verifying it. Chroma is derived and can be rebuilt. Keep database copies private because they contain original notes and source snapshots.
+| 路径 | 许可 |
+| :--- | :--- |
+| `content/`：技术库文字、卡通和插画素材、动画数据 | [CC BY-NC 4.0](content/LICENSE) |
+| `docs/design/`：设计稿图片和 App 图标 | [CC BY-NC 4.0](content/LICENSE) |
+| 其余代码和文档 | [Apache-2.0](LICENSE) |
