@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>3D 观摩 · 随挥笔记</title>
+<!-- 3D pilot of three strokes for the phone browser (main.js). Colours are the app's tokens (app.html); light and dark
+     follow the system. Without WebGL, or when it runs too slowly, the page shows the 2D phase cards instead. -->
+<style>
+:root {
+  --paper: #f3f2ea; --panel: #fbfaf4; --panel-2: #ecede3; --line: #d8dbcd;
+  --ink: #1e3228; --ink-2: #475a4d; --acc: #2e5c45; --on-acc: #ffffff; --acc-soft: #dce7d5; --acc-ink: #2e5c45;
+  --seg-on: #fbfaf4; --seg-on-ink: #1e3228; --seg-shadow: 0 0 0 1px #d8dbcd, 0 1px 3px rgb(30 50 40 / .14);
+  --warn: #b3261e; --pop: 0 12px 32px -10px rgb(20 36 28 / .45);
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --paper: #0d1210; --panel: #151c19; --panel-2: #1c2521; --line: #2a352f;
+  --ink: #f2f5ef; --ink-2: #a9b3ab; --acc: #c8f03c; --on-acc: #0d1210; --acc-soft: #252f17; --acc-ink: #c8f03c;
+  --seg-on: #252f17; --seg-on-ink: #c8f03c; --seg-shadow: none;
+  --warn: #ff5c7a; --pop: 0 12px 32px -10px rgb(0 0 0 / .9);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: .45; cursor: default; }
+svg.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: 14px; background: var(--panel-2); }
+.seg button { min-height: 44px; border-radius: 11px; color: var(--ink-2); white-space: nowrap; }
+.seg .on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 600; box-shadow: var(--seg-shadow); }
+
+header { flex: none; padding: max(8px, env(safe-area-inset-top)) 10px 6px; }
+#strokes button { font-size: 16px; }
+#stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+#flip { position: absolute; z-index: 2; right: 4px; top: 2px; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 10px; font-size: 15px; color: var(--ink-2); }
+#flip svg.ic { width: 20px; height: 20px; }
+#flip[aria-pressed="true"] { color: var(--acc-ink); font-weight: 600; }
+#clock { position: absolute; z-index: 1; right: 10px; top: 50px; display: flex; flex-direction: column; align-items: flex-end; pointer-events: none; }
+#clock img { width: 80px; height: 80px; }
+#clock figcaption { margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--ink-2); white-space: nowrap; }
+#net { position: absolute; z-index: 1; left: 10px; top: 2px; height: 44px; display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--ink-2); pointer-events: none; }
+#net svg.ic { width: 22px; height: 22px; stroke: var(--acc-ink); stroke-width: 2.2; }
+#hint { position: absolute; z-index: 1; left: 0; right: 0; top: 46px; text-align: center; font-size: 15px; color: var(--ink-2); pointer-events: none; transition: opacity .8s; }
+#cue { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+#cue p { max-width: 100%; padding: 6px 14px; border-radius: 14px; background: var(--panel); background: color-mix(in srgb, var(--panel) 88%, transparent); font-size: 18px; line-height: 26px; text-align: center; }
+#cue b { margin-right: .6em; color: var(--acc-ink); }
+#cue small { padding: 2px 10px; border-radius: 10px; background: var(--panel); background: color-mix(in srgb, var(--panel) 88%, transparent); font-size: 15px; line-height: 22px; color: var(--warn); }
+#com { position: absolute; z-index: 1; left: 0; top: 0; font-size: 13px; line-height: 18px; color: var(--acc-ink); white-space: nowrap; pointer-events: none; }
+#msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink-2); }
+
+footer { position: relative; flex: none; padding: 6px 8px max(8px, env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
+#phases { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+#phases button { min-height: 44px; border-radius: 12px; background: var(--panel-2); font-size: 15px; color: var(--ink-2); }
+#phases .on { background: var(--acc-soft); color: var(--acc-ink); font-weight: 600; }
+#phases .on.held { background: var(--acc); color: var(--on-acc); }
+.row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+#play { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--acc); color: var(--on-acc); }
+#play svg { width: 20px; height: 20px; fill: currentColor; }
+#speed { flex: none; min-width: 54px; height: 48px; padding: 0 6px; border-radius: 12px; background: var(--panel-2); font-size: 16px; font-weight: 600; color: var(--ink); }
+#views { flex: 1; padding: 2px; }
+#views button { min-height: 44px; font-size: 15px; }
+#more { flex: none; min-width: 48px; height: 48px; padding: 0 6px; border-radius: 12px; background: var(--panel-2); font-size: 15px; color: var(--ink); }
+#more[aria-expanded="true"] { background: var(--acc-soft); color: var(--acc-ink); font-weight: 600; }
+#menu { position: absolute; z-index: 5; right: 8px; bottom: calc(100% + 6px); width: min(280px, calc(100vw - 16px)); padding: 6px 4px; border-radius: 16px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), var(--pop); }
+#menu label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 12px; font-size: 16px; cursor: pointer; }
+#menu label small { display: block; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+#menu input { flex: none; appearance: none; -webkit-appearance: none; width: 48px; height: 28px; border-radius: 14px; background: var(--line); position: relative; cursor: pointer; transition: background .2s; }
+#menu input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .3); transition: transform .2s; }
+#menu input:checked { background: var(--acc); }
+#menu input:checked::after { transform: translateX(20px); }
+#menu input:disabled { opacity: .45; cursor: default; }
+
+/* 2D fallback: the phase cards of the stroke, two per row */
+#flat { position: absolute; inset: 0; overflow-y: auto; padding: 48px 10px 16px; }
+#flat > p { margin-bottom: 10px; font-size: 15px; color: var(--ink-2); }
+#flat > p button { margin-left: 6px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: var(--panel-2); color: var(--acc-ink); font-weight: 600; }
+#flat ol { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#flat li { padding: 8px 10px 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+#flat img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
+#flat h3 { margin-top: 4px; font-size: 16px; }
+#flat h3 span { margin-right: 6px; color: var(--acc-ink); }
+#flat li p { font-size: 15px; color: var(--ink-2); }
+#flat .clock { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+#flat .clock img { width: 92px; flex: none; }
+body.flat #view, body.flat #cue, body.flat #net, body.flat #com, body.flat #hint, body.flat #clock, body.flat footer { display: none; }
+.mirror { transform: scaleX(-1); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mirror" viewBox="0 0 24 24"><path d="M12 3v2.5M12 10.75v2.5M12 18.5V21"/><path d="M9 7 3.5 17H9ZM15 7l5.5 10H15Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M6 3.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L7.5 2.64A1 1 0 0 0 6 3.5Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 20 20"><rect x="4" y="3" width="4.5" height="14" rx="1.2"/><rect x="11.5" y="3" width="4.5" height="14" rx="1.2"/></symbol>
+</svg>
+<header>
+  <div id="strokes" class="seg" role="tablist" aria-label="动作">
+    <button role="tab" value="fh.topspin">正手上旋</button><button role="tab" value="sv.flat">平击发球</button><button role="tab" value="bh.one_handed">单手反拍</button>
+  </div>
+</header>
+<main id="stage">
+  <canvas id="view" aria-label="3D 小人，单指拖动转视角，双指缩放"></canvas>
+  <p id="msg">正在加载……</p>
+  <button id="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button>
+  <figure id="clock" hidden><img alt="抛球钟面：从身后看抛球的位置"><figcaption></figcaption></figure>
+  <div id="net" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>球网方向</div>
+  <span id="com" hidden>重心</span>
+  <p id="hint" hidden>单指拖动转着看 · 双指缩放</p>
+  <div id="cue" hidden><p></p><small hidden></small></div>
+  <div id="flat" hidden></div>
+</main>
+<footer>
+  <div id="phases" aria-label="环节"></div>
+  <div class="row">
+    <button id="play" aria-label="暂停"><svg><use href="#i-pause"/></svg></button>
+    <button id="speed" aria-label="播放速度">0.5×</button>
+    <div id="views" class="seg" aria-label="视角">
+      <button value="side">侧面</button><button value="front">正面</button><button value="back">背后</button><button value="top">俯视</button>
+    </div>
+    <button id="more" aria-expanded="false">更多</button>
+  </div>
+  <div id="menu" hidden>
+    <label><span>对比错误动作<small id="ghost-note">虚影是“转体不足”</small></span><input type="checkbox" id="ghost"></label>
+    <label><span>自动旋转<small>镜头慢慢绕着转</small></span><input type="checkbox" id="auto"></label>
+  </div>
+</footer>
+<script type="module" src="main.js"></script>
+</body>
+</html>

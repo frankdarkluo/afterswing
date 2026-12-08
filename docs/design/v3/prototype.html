@@ -25,7 +25,8 @@ body { background: none; }                                     /* the page colou
 #menu-btn { position: absolute; z-index: 50; top: 2px; left: 50%; width: 56px; height: 18px; margin-left: -28px; display: grid; place-items: center; border-radius: 16px; background: rgb(128 128 128 / .2); color: rgb(128 128 128); }
 #menu { position: absolute; z-index: 50; top: 26px; left: 12px; right: 12px; padding: 12px; border-radius: 18px; background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 18px 40px -12px rgb(0 0 0 / .5); }
 #pages { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
-#pages button { min-height: 44px; padding: 4px 12px; border-radius: 12px; background: var(--panel-2); font-size: 15px; line-height: 20px; }
+#pages button, #pages a { min-height: 44px; padding: 4px 12px; border-radius: 12px; background: var(--panel-2); font-size: 15px; line-height: 20px; }
+#pages a { display: flex; align-items: center; }               /* 3D 观摩: a page of its own (viewer3d/) */
 #pages .on { background: var(--acc-soft); color: var(--acc-ink); font-weight: 600; }
 #menu:not([hidden]) ~ #stage { cursor: pointer; }             /* iOS Safari sends taps only on pointer elements; needed to close the menu */
 #phone .scrim { position: fixed; }                            /* the dimmed backdrop also covers the side margins left by fit() */
@@ -157,6 +158,7 @@ frame.onload = () => {
     const name = cap ? [...cap.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim().replace(" · 长图", "") : "";
     $("pages").append(Object.assign(document.createElement("button"), { className: "tap", value: s.dataset.id, textContent: name || s.dataset.id }));
   }
+  $("pages").append(Object.assign(document.createElement("a"), { className: "tap", href: "viewer3d/", textContent: "3D 观摩" }));
   for (const [where, sel, to] of NAV)
     for (const s of Object.values(screens))
       if (where === "*" || s.dataset.id.replace(/-dark$/, "") === where)

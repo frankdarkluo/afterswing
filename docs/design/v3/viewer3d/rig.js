@@ -1,0 +1,148 @@
+// The afterswing-3d-v1 skeleton and the motion sampler for content/anim3d/<id>.json.
+//
+// Format (cm; x toward the net, y up, z to the player's right): phases [{ name, label, t (0..1), cue, pose: { root,
+// rot: { joint: [qx, qy, qz, qw] local to the parent, rest pose = identity } }, racket: quaternion relative to the racket
+// hand, ball: [x, y, z] | null }]. Joints missing from rot are the identity. Optional fields the viewer reads:
+//   frames      { fps, t0, samples: [{ root, rot, racket?, ball? }] }: dense samples; sample i is at cycle time
+//               t0 + i * 1000 / (fps * duration_ms) (t0 on the 0..1 scale of the phases). Phases are keys of the same
+//               timeline (at a phase's t the pose is the phase's); where samples have no racket or ball, the phases
+//               supply them.
+//   variants    { <name>: { label, phases, frames? } }, the same shapes.
+//   fade_ms     on a last phase (like the 2D anims' recover): not a phase chip; the pose holds after the last moving
+//               phase and blends into the first one over fade_ms, so the loop does not swing back. Default 150 ms.
+//   rest        { joint: [x, y, z] } rest offsets from the parent joint, overriding restOffsets() below.
+//   racket_axes { shaft, normal }: the racket's shaft (grip toward head) and string normal in the racket hand's frame
+//               when "racket" is the identity. Default shaft [0, -1, 0] (hanging down the hand), normal [1, 0, 0] (net).
+//   court       { baseline, centre }: x of the baseline and z of the centre mark (main.js defaults: a serve 35 and -60,
+//               the player just behind the baseline right of the centre mark; other strokes 100 and 0).
+// Rest pose: standing tall facing +x, arms hanging, right-handed (racket in hand_r, held at the grip point, BONES.hand
+// below the wrist along the hand). Pelvis = root; its rotation is the world rotation.
+import { Matrix4, Object3D, Quaternion, Vector3 } from "./vendor/three.module.min.js";
+
+export const PARENT = {
+  pelvis: null, spine: "pelvis", chest: "spine", neck: "chest", head: "neck",
+  clavicle_l: "chest", upper_arm_l: "clavicle_l", forearm_l: "upper_arm_l", hand_l: "forearm_l",
+  clavicle_r: "chest", upper_arm_r: "clavicle_r", forearm_r: "upper_arm_r", hand_r: "forearm_r",
+  thigh_l: "pelvis", shin_l: "thigh_l", foot_l: "shin_l",
+  thigh_r: "pelvis", shin_r: "thigh_r", foot_r: "shin_r",
+};
+export const JOINTS = Object.keys(PARENT);
+
+// Bone lengths (cm) of packages/core/src/anim/rig.ts; head: the 2D style's head radius and neck base to head centre.
+export const BONES = { thigh: 44, shin: 44, ankle: 7, torso: 50, shoulder: 18, hip: 10, upper: 29, fore: 26, hand: 8, racket: 43, face: [15, 11.5], head: [19, 21] };
+export const NECK = 6; // neck base (joint "neck") to the head joint; the head centre is BONES.head[1] above the neck base
+
+// Rest offsets of each joint from its parent, in the parent's frame. The spine splits the torso 24/40/36; the shoulders
+// sit at the neck base, BONES.shoulder to each side, as in the 2D rig (so a side view projects onto the 2D drawing).
+export function restOffsets(bones = {}, rest = {}) {
+  const b = { ...BONES, ...bones }, t = b.torso, o = { pelvis: [0, 0, 0], spine: [0, 0.24 * t, 0], chest: [0, 0.4 * t, 0], neck: [0, 0.36 * t, 0], head: [0, NECK, 0] };
+  for (const [s, k] of [["l", -1], ["r", 1]]) Object.assign(o, {
+    ["clavicle_" + s]: [0, 0.36 * t, 2 * k], ["upper_arm_" + s]: [0, 0, (b.shoulder - 2) * k], ["forearm_" + s]: [0, -b.upper, 0], ["hand_" + s]: [0, -b.fore, 0],
+    ["thigh_" + s]: [0, 0, b.hip * k], ["shin_" + s]: [0, -b.thigh, 0], ["foot_" + s]: [0, -b.shin, 0],
+  });
+  return { ...o, ...rest };
+}
+
+// Rotation from the default racket axes to the file's racket_axes.
+function axesQuat(ax) {
+  if (!ax) return new Quaternion();
+  const s = new Vector3(...ax.shaft).normalize().negate(), n = new Vector3(...ax.normal).normalize(); // images of +y and +x
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(n, s, new Vector3().crossVectors(n, s)));
+}
+
+// A skeleton of Object3Ds: pose() sets it and updates world matrices; figure.js hangs meshes on rig.j and rig.racket.
+export class Rig {
+  constructor(anim) {
+    const off = restOffsets(anim.bones, anim.rest);
+    this.bones = { ...BONES, ...anim.bones };
+    this.root = new Object3D();
+    this.j = {};
+    for (const n of JOINTS) {
+      const o = new Object3D();
+      o.position.fromArray(off[n]);
+      (PARENT[n] ? this.j[PARENT[n]] : this.root).add(o);
+      this.j[n] = o;
+    }
+    this.racket = new Object3D(); // origin at the grip point
+    this.racket.position.set(0, -this.bones.hand, 0);
+    this.j.hand_r.add(this.racket);
+    this.axes = axesQuat(anim.racket_axes);
+  }
+  pose(p) {
+    this.j.pelvis.position.copy(p.root);
+    for (const n of JOINTS) this.j[n].quaternion.copy(p.rot[n]);
+    this.racket.quaternion.copy(p.racket).multiply(this.axes);
+    this.root.updateMatrixWorld(true);
+  }
+  // World position of a point given in a joint's (or the racket's) frame.
+  at(node, x, y, z, out = new Vector3()) {
+    return out.set(x, y, z).applyMatrix4((node === "racket" ? this.racket : this.j[node]).matrixWorld);
+  }
+}
+
+const quat = (a) => (a ? new Quaternion().fromArray(a).normalize() : new Quaternion());
+const vec = (a) => new Vector3().fromArray(a);
+const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
+const blank = () => ({ root: new Vector3(), rot: Object.fromEntries(JOINTS.map((n) => [n, new Quaternion()])), racket: new Quaternion(), ball: null });
+
+// Keys of one track, sorted by t: [{ t, v }], v as parsed by get (undefined = this key has no value for the track).
+function keys(list, get) {
+  return list.map((k) => ({ t: k.t, v: get(k.s) })).filter((k) => k.v !== undefined).sort((a, b) => a.t - b.t);
+}
+// The two keys around t and the fraction between them; before the first or past the last key the value holds.
+function around(ks, t) {
+  let i = 0;
+  while (i < ks.length - 2 && t > ks[i + 1].t) i++;
+  if (ks.length < 2) return [ks[0], ks[0], 0];
+  return [ks[i], ks[i + 1], clamp((t - ks[i].t) / (ks[i + 1].t - ks[i].t || 1), 0, 1)];
+}
+
+export class Motion {
+  // Phases and frames are keys of one timeline (at a phase's t the pose is exactly the phase's), split into three
+  // tracks so frames without racket or ball take those from the phases: the body (slerp per joint, the shorter way, so
+  // keys must be dense where a limb turns far), the racket (slerp) and the ball (lerp; a null key hides it).
+  constructor(anim, variant) {
+    const src = variant ? anim.variants[variant] : anim;
+    this.phases = src.phases.filter((p) => !p.fade_ms).sort((a, b) => a.t - b.t); // the phase chips
+    if (this.phases.length < 2) throw new Error("an animation needs two phases");
+    this.fade = (src.phases.find((p) => p.fade_ms)?.fade_ms ?? 150) / anim.duration_ms;
+    const all = this.phases.map((p) => ({ t: p.t, s: p }));
+    const f = src.frames;
+    if (f?.samples?.length) {
+      const dt = 1000 / (f.fps * anim.duration_ms), t0 = f.t0 ?? 0;
+      all.push(...f.samples.map((s, i) => ({ t: t0 + i * dt, s })).filter((k) => !this.phases.some((p) => Math.abs(p.t - k.t) < 1e-6)));
+    }
+    this.body = keys(all, (s) => { const p = s.pose ?? s; return { root: vec(p.root), rot: Object.fromEntries(JOINTS.map((n) => [n, quat(p.rot?.[n])])) }; });
+    this.rackets = keys(all, (s) => s.racket && quat(s.racket));
+    this.balls = keys(all, (s) => (s.ball === undefined ? undefined : s.ball && vec(s.ball)));
+    this.out = blank();
+    this.tmp = blank();
+  }
+  // Phase chip nearest to t.
+  phaseAt(t) {
+    return this.phases.reduce((a, b, i) => (Math.abs(b.t - t) < Math.abs(this.phases[a].t - t) ? i : a), 0);
+  }
+  raw(t, out) {
+    const [a, b, u] = around(this.body, t);
+    out.root.lerpVectors(a.v.root, b.v.root, u);
+    for (const n of JOINTS) out.rot[n].slerpQuaternions(a.v.rot[n], b.v.rot[n], u);
+    if (this.rackets.length) { const [p, q, w] = around(this.rackets, t); out.racket.slerpQuaternions(p.v, q.v, w); }
+    const [p, q, w] = this.balls.length ? around(this.balls, t) : [{}, {}, 0];
+    out.ball = p.v && q.v ? (out.ball ?? new Vector3()).lerpVectors(p.v, q.v, w) : null;
+    return out;
+  }
+  // Pose at cycle time t in [0, 1). Past the last key it holds; in the last fade of the cycle it blends into the first
+  // pose (the ball hides meanwhile), so the loop does not swing back.
+  at(t, out = this.out) {
+    this.raw(t, out);
+    const u = (t - (1 - this.fade)) / this.fade;
+    if (u > 0) {
+      const f = this.raw(0, this.tmp), e = u * u * (3 - 2 * u);
+      out.root.lerp(f.root, e);
+      for (const n of JOINTS) out.rot[n].slerp(f.rot[n], e);
+      out.racket.slerp(f.racket, e);
+      out.ball = null;
+    }
+    return out;
+  }
+}

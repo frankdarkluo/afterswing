@@ -1,0 +1,354 @@
+// 3D 观摩: the cartoon player's strokes on half a court, for a phone browser. Motion comes from content/anim3d/<id>.json,
+// or the stand-in in content/anim3d/_draft/ while that file does not exist (format: rig.js). Without WebGL 2, or when
+// it plays too slowly, the page shows the stroke's 2D phase cards. ?2d forces those, ?3d skips the speed check.
+// vendor/three.module.min.js is three.js r187 (MIT, vendor/LICENSE): its build/three.module.js bundled into one file
+// with esbuild --bundle --minify --format=esm.
+import { AmbientLight, Box3, Color, DirectionalLight, Fog, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "./vendor/three.module.min.js";
+import { Figure, themeColors } from "./figure.js";
+import { Orbit } from "./orbit.js";
+import { JOINTS, Motion, NECK, Rig } from "./rig.js";
+import { Stage } from "./stage.js";
+
+const ROOT = "../../../../";
+const SPEEDS = [0.25, 0.5, 1];
+const VIEWS = { side: [0, 8], front: [90, 8], back: [-90, 8], top: [-90, 90] }; // [azimuth, elevation], orbit.js
+// Stage colours per theme: page colours of app.html; trails in the racket's and the ball's colours (darker on paper).
+const THEMES = {
+  light: { bg: "#f3f2ea", ground: "#e9e9de", line: "#c3cab7", net: "#475a4d", accent: "#2e5c45", racketTrail: "#e0603f", ballTrail: "#6f7d0c", blob: 0.16, ghost: "#b3261e" },
+  dark: { bg: "#0d1210", ground: "#141b18", line: "#36443c", net: "#a9b3ab", accent: "#c8f03c", racketTrail: "#ff7a59", ballTrail: "#d7f541", blob: 0.55, ghost: "#ff5c7a" },
+};
+// 2D fallback pictures: the forehand's are the pose and card files cards.html uses, the others their phase cards.
+const FLAT = { "fh.topspin": { ready: "pose-fh-ready", unit_turn: "cards/fh-turn", backswing: "pose-fh-backswing-plain", forward: "cards/fh-forward", contact: "pose-fh-contact", follow: "pose-fh-follow" } };
+const flatImg = (id, phase) => `${ROOT}content/figure/flat/${FLAT[id]?.[phase] ?? `phases/${id}-${phase}`}-${S.theme}.svg`;
+// Centre of mass: trunk, limb segments at their middles, head and hands and feet at points (Dempster-style fractions).
+const SEGS = [["pelvis", "neck", 0.497], ...["l", "r"].flatMap((s) => [[`upper_arm_${s}`, `forearm_${s}`, 0.028], [`forearm_${s}`, `hand_${s}`, 0.016], [`thigh_${s}`, `shin_${s}`, 0.1], [`shin_${s}`, `foot_${s}`, 0.0465]])];
+const POINTS = [["head", 0, 15, 0, 0.081], ...["l", "r"].flatMap((s) => [[`hand_${s}`, 0, -5, 0, 0.006], [`foot_${s}`, 5, -3, 0, 0.0145]])];
+
+const $ = (id) => document.getElementById(id);
+const query = new URLSearchParams(location.search);
+const S = { id: "fh.topspin", t: 0, playing: true, speed: 0.5, mirror: false, ghost: false, theme: "light", held: -1, flat: null, phase: -1 };
+// Mirror: a left-hander's version swaps 左 and 右 in the cues; words like 左右交替 keep their order.
+const lr = (s) => (S.mirror ? s.replace(/左右|[左右]/g, (m) => (m === "左右" ? m : m === "左" ? "右" : "左")) : s);
+const el = (tag, props, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
+
+const getJSON = async (url) => {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return r.json();
+};
+const anims = {};
+const loadAnim = (id) => (anims[id] ??= getJSON(`${ROOT}content/anim3d/${id}.json`).catch(() => getJSON(`${ROOT}content/anim3d/_draft/${id}.json`)));
+
+let gl, scene, camera, orbit, stage, style, cur, dirty = true;
+const figures = {}; // { rig, fig } per skeleton (and ghost)
+const v1 = new Vector3(), v2 = new Vector3(), com = new Vector3(), fa = new Vector3(), fb = new Vector3();
+
+function initGL() {
+  gl = new WebGLRenderer({ canvas: $("view"), antialias: true, stencil: true }); // stencil: the ghost stays behind the figure
+  gl.setPixelRatio(Math.min(devicePixelRatio, 2));
+  scene = new Scene();
+  scene.fog = new Fog(0, 1400, 4200);
+  camera = new PerspectiveCamera(30, 1, 10, 9000);
+  const sun = new DirectionalLight(0xffffff, 0.9 * Math.PI); // with the ambient light, lit faces show the style colours
+  sun.position.set(-0.6, 1.3, 1);
+  sun.target.position.set(0, 0, -1);
+  camera.add(sun, sun.target); // the light comes over the viewer's left shoulder whichever way the camera turns
+  scene.add(camera, new AmbientLight(0xffffff, 0.1 * Math.PI));
+  stage = new Stage();
+  scene.add(stage.group);
+  orbit = new Orbit(camera, $("view"), () => {
+    dirty = true;
+    $("hint").hidden = true;
+    markView(null);
+  });
+  new ResizeObserver(resize).observe($("view"));
+}
+
+function figureFor(anim, ghost) {
+  const key = (ghost ? "ghost" : "") + JSON.stringify([anim.bones, anim.rest, anim.racket_axes]);
+  if (!figures[key]) {
+    const rig = new Rig(anim), fig = new Figure(rig, style, ghost && { color: THEMES[S.theme].ghost, opacity: 0.38 });
+    figures[key] = { rig, fig };
+    scene.add(fig.group);
+    applyColors();
+  }
+  return figures[key];
+}
+
+// Camera target and distance so the whole stroke fits the view, with room below for the cue.
+function fit() {
+  const { motion, rig } = cur, box = new Box3(), B = rig.bones;
+  for (let i = 0; i < 48; i++) {
+    rig.pose(motion.at(i / 48));
+    for (const n of JOINTS) box.expandByPoint(v1.setFromMatrixPosition(rig.j[n].matrixWorld));
+    box.expandByPoint(rig.at("racket", 0, -B.racket - B.face[0], 0, v1));
+    box.expandByPoint(rig.at("head", 0, B.head[1] - NECK + B.head[0], 0, v1));
+  }
+  box.min.y = 0;
+  const c = box.getCenter(new Vector3()), size = box.getSize(new Vector3()), w = Math.max(size.x, size.z), h = size.y * 1.2;
+  const vf = Math.tan((camera.fov * Math.PI) / 360);
+  orbit.target.set(c.x, c.y - size.y * 0.1, c.z);
+  orbit.dist = Math.max(h / 2 / vf, w / 2 / (vf * camera.aspect)) + 0.06 * w;
+}
+
+// Racket-head and ball positions over the cycle, for the trails.
+function tracks() {
+  const { motion, rig } = cur, out = [];
+  for (let i = 0; i <= 240; i++) {
+    const t = (i / 240) * 0.9999, p = motion.at(t);
+    rig.pose(p);
+    out.push({ t, racket: rig.at("racket", 0, -rig.bones.racket, 0), ball: p.ball && p.ball.clone() });
+  }
+  stage.setTracks(out);
+}
+
+async function show(id) {
+  S.id = id;
+  for (const b of $("strokes").children) b.classList.toggle("on", b.value === id), b.setAttribute("aria-selected", b.value === id);
+  let anim;
+  try {
+    anim = await loadAnim(id);
+  } catch {
+    $("msg").textContent = "动作数据没有读到，请稍后再试。";
+    $("msg").hidden = false;
+    return;
+  }
+  if (S.id !== id) return; // a later tap won
+  if (S.flat) return renderFlat();
+  for (const f of Object.values(figures)) f.fig.group.visible = false;
+  const main = figureFor(anim), variant = anim.variants?.turn_short;
+  try {
+    cur = { anim, motion: new Motion(anim), ...main, ghost: variant ? { motion: new Motion(anim, "turn_short"), label: variant.label, ...figureFor(anim, true) } : null };
+  } catch (e) {
+    console.error(`content/anim3d/${id}.json:`, e);
+    cur = null;
+    $("msg").textContent = "这个动作的数据读不了，请稍后再试。";
+    $("msg").hidden = false;
+    return;
+  }
+  main.fig.group.visible = true;
+  const court = anim.court ?? (id.startsWith("sv.") ? { baseline: 35, centre: -60 } : { baseline: 100, centre: 0 });
+  stage.setCourt(court.baseline, court.centre);
+  Object.assign(S, { t: 0, playing: true, held: -1, phase: -1 });
+  fit();
+  tracks();
+  $("phases").replaceChildren(...cur.motion.phases.map((p, i) => el("button", { textContent: p.label, onclick: () => hold(i) })));
+  $("ghost").disabled = !cur.ghost;
+  $("ghost-note").textContent = cur.ghost ? `虚影是“${cur.ghost.label}”` : "只有正手有对比";
+  $("msg").hidden = true;
+  $("cue").hidden = $("net").hidden = $("com").hidden = false;
+  syncPlay();
+  syncClock();
+  dirty = true;
+}
+
+function hold(i) {
+  Object.assign(S, { t: cur.motion.phases[i].t, playing: false, held: i, phase: -1 });
+  syncPlay();
+  dirty = true;
+}
+
+function syncPlay() {
+  $("play").firstElementChild.innerHTML = `<use href="#i-${S.playing ? "pause" : "play"}"/>`;
+  $("play").setAttribute("aria-label", S.playing ? "暂停" : "播放");
+}
+
+function syncCue(i) {
+  const p = cur.motion.phases[i];
+  $("cue").firstElementChild.replaceChildren(el("b", { textContent: p.label }), lr(p.cue ?? ""));
+  const g = $("cue").lastElementChild;
+  g.hidden = !(S.ghost && cur.ghost);
+  g.textContent = cur.ghost ? `红色虚影：${cur.ghost.label}` : "";
+  [...$("phases").children].forEach((b, j) => (b.classList.toggle("on", j === i), b.classList.toggle("held", j === S.held)));
+}
+
+// Toss clock of a serve, seen from behind: the 2D clock picture, mirrored for a left-hander (hour h becomes 12 - h).
+function syncClock() {
+  const c = cur?.anim.clock;
+  $("clock").hidden = !c;
+  if (!c) return;
+  const img = $("clock").querySelector("img");
+  img.src = `${ROOT}content/figure/flat/phases/${S.id}-clock-${S.theme}.svg`;
+  img.classList.toggle("mirror", S.mirror);
+  $("clock").querySelector("figcaption").textContent = `${S.mirror ? 12 - c.toss || 12 : c.toss} 点 · 从身后看`;
+}
+
+function markView(v) {
+  for (const b of $("views").children) b.classList.toggle("on", b.value === v);
+}
+
+function resize() {
+  const c = $("view"), w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return;
+  gl.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  if (cur) fit();
+  dirty = true;
+}
+
+function applyColors() {
+  if (!gl || !style) return;
+  const T = THEMES[S.theme], c = themeColors(style, S.theme);
+  scene.background = new Color(T.bg);
+  scene.fog.color.set(T.bg);
+  for (const { fig } of Object.values(figures)) fig.ghost ? fig.setGhost(T.ghost) : fig.setColors(c);
+  stage.setColors({ ...T, ball: c.ball, ink: c.ink, racketTrail: new Color(T.racketTrail), ballTrail: new Color(T.ballTrail) });
+  dirty = true;
+}
+
+function applyTheme() {
+  S.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.dataset.theme = S.theme;
+  applyColors();
+  syncClock();
+  if (S.flat) renderFlat();
+}
+
+function draw() {
+  dirty = false;
+  const { motion, rig, ghost } = cur, p = motion.at(S.t);
+  rig.pose(p);
+  com.set(0, 0, 0);
+  for (const [a, b, w] of SEGS) for (const n of [a, b]) com.addScaledVector(v1.setFromMatrixPosition(rig.j[n].matrixWorld), w / 2);
+  for (const [n, x, y, z, w] of POINTS) com.addScaledVector(rig.at(n, x, y, z, v1), w);
+  stage.update(S.t, p.ball, com, rig.at("foot_l", 5.5, -6.5, 0, fa), rig.at("foot_r", 5.5, -6.5, 0, fb));
+  if (ghost) {
+    ghost.fig.group.visible = S.ghost;
+    if (S.ghost) ghost.rig.pose(ghost.motion.at(S.t));
+  }
+  gl.render(scene, camera);
+  // "net direction" compass: its arrow points where +x on the ground runs on screen
+  const o = orbit.target, c = $("view"), W = c.clientWidth, H = c.clientHeight, sx = S.mirror ? -1 : 1;
+  v1.set(o.x, 0, o.z).project(camera);
+  v2.set(o.x + 100, 0, o.z).project(camera);
+  $("net").firstElementChild.style.transform = `rotate(${Math.atan2((v1.y - v2.y) * H, (v2.x - v1.x) * W * sx)}rad)`;
+  // 重心 under the weight-shift dot
+  v1.set(com.x, 0, com.z).project(camera);
+  $("com").style.transform = `translate(${(0.5 + 0.5 * sx * v1.x) * W}px, ${(0.5 - 0.5 * v1.y) * H}px) translate(-50%, 10px)`;
+  const i = motion.phaseAt(S.t);
+  if (i !== S.phase) syncCue((S.phase = i));
+}
+
+// Speed check: the median frame time over 90 played frames (after a warm-up); too slow at pixel ratio 1 -> 2D cards.
+const perf = { skip: 30, ts: [], done: query.has("3d") };
+function watch(dt) {
+  if (perf.done || perf.skip-- > 0) return;
+  perf.ts.push(dt);
+  if (perf.ts.length < 90) return;
+  const med = perf.ts.sort((a, b) => a - b)[45];
+  perf.ts = [];
+  if (med < 0.045) perf.done = true;
+  else if (gl.getPixelRatio() > 1) gl.setPixelRatio(1), resize();
+  else perf.done = true, fallback("slow");
+}
+
+let last = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
+  last = now;
+  if (!cur || S.flat) return;
+  if (S.playing) {
+    S.t = (S.t + (dt * S.speed * 1000) / cur.anim.duration_ms) % 1;
+    watch(dt);
+  }
+  if (orbit.tick(dt) || S.playing || dirty) draw();
+}
+
+function fallback(reason) {
+  S.flat = reason;
+  document.body.classList.add("flat");
+  return show(S.id);
+}
+
+// 2D fallback: the stroke's phase cards (and a serve's clock), mirrored like the 3D view.
+async function renderFlat() {
+  const id = S.id, anim = await loadAnim(id);
+  if (id !== S.id) return;
+  const note = { nowebgl: "这台手机的浏览器显示不了 3D，先看分解图。", slow: "这台手机播 3D 太卡，先看分解图。" }[S.flat];
+  const cards = anim.phases.filter((p) => !p.fade_ms).map((p, i) => el("li", {},
+    el("img", { src: flatImg(id, p.name), alt: p.label, className: S.mirror ? "mirror" : "" }),
+    el("h3", {}, el("span", { textContent: i + 1 }), p.label), el("p", { textContent: lr(p.cue ?? "") })));
+  if (anim.clock) {
+    const h = S.mirror ? 12 - anim.clock.toss || 12 : anim.clock.toss;
+    cards.push(el("li", { className: "clock" }, el("img", { src: `${ROOT}content/figure/flat/phases/${id}-clock-${S.theme}.svg`, alt: "抛球钟面", className: S.mirror ? "mirror" : "" }),
+      el("p", { textContent: `抛球在 ${h} 点（从身后看）` })));
+  }
+  const head = note ? [el("p", {}, note, ...(S.flat === "slow" ? [el("button", { textContent: "仍然看 3D", onclick: () => (location.search = "?3d") })] : []))] : [];
+  $("flat").replaceChildren(...head, el("ol", {}, ...cards));
+  $("flat").hidden = false;
+  $("msg").hidden = true;
+}
+
+// Controls
+$("strokes").onclick = (e) => e.target.value && e.target.value !== S.id && show(e.target.value);
+$("play").onclick = () => {
+  S.playing = !S.playing;
+  S.held = -1;
+  S.phase = -1;
+  syncPlay();
+  dirty = true;
+};
+$("speed").onclick = () => {
+  S.speed = SPEEDS[(SPEEDS.indexOf(S.speed) + 1) % SPEEDS.length];
+  $("speed").textContent = `${S.speed}×`;
+};
+$("views").onclick = (e) => {
+  const v = e.target.value;
+  if (!v || !orbit) return;
+  orbit.go(...VIEWS[v]);
+  markView(v);
+};
+$("flip").onclick = () => {
+  S.mirror = !S.mirror;
+  $("flip").setAttribute("aria-pressed", S.mirror);
+  $("view").classList.toggle("mirror", S.mirror);
+  if (orbit) orbit.flip = S.mirror;
+  S.phase = -1;
+  syncClock();
+  if (S.flat) renderFlat();
+  dirty = true;
+};
+$("more").onclick = () => {
+  $("menu").hidden = !$("menu").hidden;
+  $("more").setAttribute("aria-expanded", !$("menu").hidden);
+};
+addEventListener("pointerdown", (e) => {
+  if ($("menu").hidden || e.target.closest("#menu, #more")) return;
+  $("menu").hidden = true;
+  $("more").setAttribute("aria-expanded", false);
+});
+$("ghost").onchange = (e) => {
+  S.ghost = e.target.checked;
+  S.phase = -1;
+  if (S.ghost && orbit) orbit.go(-45, 45), markView(null); // a turn shows from behind and above, not from the side
+  dirty = true;
+};
+$("auto").onchange = (e) => orbit && (orbit.auto = e.target.checked);
+
+globalThis.viewer3d = { S, get orbit() { return orbit; }, get gl() { return gl; } }; // for remote debugging and the tests
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+applyTheme();
+markView("side");
+(async () => {
+  try {
+    style = await getJSON(`${ROOT}content/figure/flat/style.json`);
+  } catch {
+    $("msg").textContent = "小人的样式没有读到，请稍后再试。";
+    return;
+  }
+  const webgl2 = !!document.createElement("canvas").getContext("webgl2");
+  if (query.has("2d") || !webgl2) return fallback(webgl2 ? "asked" : "nowebgl");
+  initGL();
+  applyColors();
+  resize();
+  await show(S.id);
+  $("hint").hidden = false;
+  setTimeout(() => ($("hint").hidden = true), 6000);
+  requestAnimationFrame(frame);
+})();
