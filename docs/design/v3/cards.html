@@ -82,7 +82,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
 /* A figure standing on its ground line: the figures of one set share a crop whose bottom edge is the ground. Each
    screen sizes its images (below) so every card draws the player at 0.71-1.0 px per cm, except the pilot sets from
-   phases/: the serves 0.54-0.56 (three cells across) and the one-handed backhand 0.59 (its crop is as tall as the
+   phases/: the serves 0.54 (three cells across) and the one-handed backhand 0.59 (its crop is as tall as the
    raised follow-through, and three rows of cells must fit the screen). */
 .fig { display: block; width: fit-content; margin-inline: auto; background: linear-gradient(var(--ground), var(--ground)) no-repeat 50% 100% / 92% 1px; }
 .fig > * { display: block; height: auto; }
@@ -115,7 +115,7 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
 .grid + .pts { margin-top: 6px; }
 [data-id^="card-phases"] .fig img { width: 148px; }        /* 206.2 cm wide: 0.72 px per cm */
 [data-id^="card-backhand"] .fig img { width: 132px; }      /* 185.4 cm: 0.71 */
-[data-id^="card-serve"] .fig img { width: 108px; }         /* 145.9 cm: 0.74; the pilot serves card-serve-*: 193-200 cm, 0.54-0.56 */
+[data-id^="card-serve"] .fig img { width: 108px; }         /* card-serve-*: 200.3 cm, 0.54 */
 [data-id^="card-backhand-one"] .fig img { width: 106px; }  /* 178.3 cm: 0.59 */
 /* 发球: the toss clock (phases/<id>-clock-*.svg) under the cards; it has no number, the hour and the brush are text */
 .clock { display: flex; align-items: center; gap: 14px; margin-top: 6px; padding: 7px 14px 7px 9px; }
@@ -132,7 +132,7 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
    clears the switch, 镜像 and the clock with its hour (checked frame by frame). The mock shows the 抛球 frame. */
 .stage.sv { height: 280px; }
 .stage.sv::after { left: 15px; width: 201px; }
-.stage.sv > img { left: 16px; width: 124px; }               /* 197.1 cm: 0.63; pelvis 126.9 cm in, at 95.5 px */
+.stage.sv > img { left: 16px; width: 126px; }               /* 200.3 cm: 0.63; pelvis 126.9 cm in, at 95.8 px */
 /* the toss clock does not scale with the figure: 80 px under 镜像, its hour under it */
 .toss { position: absolute; z-index: 1; top: 60px; right: 10px; display: grid; justify-items: end; font-size: 14px; line-height: 20px; color: var(--ink-2); white-space: nowrap; }
 .toss img { width: 80px; height: 80px; }
@@ -307,29 +307,9 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
 </section>
 </div></figure>
 
-<!-- ===================== 5 平台式发球 分解图 ===================== -->
-<figure class="dev"><figcaption><span class="num">05</span>平台式发球 · 分解图<small>card-serve</small></figcaption><div class="phone">
-<section class="screen" data-id="card-serve">
-  <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
-  <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">发球</p></header>
-  <div class="page">
-    <h1 class="title">平台式发球</h1>
-    <div class="mode"><div class="seg" role="tablist"><button role="tab">动画</button><button class="on" role="tab" aria-selected="true">分解图</button></div><p>两脚分开<br>一起蹬地</p><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button></div>
-    <ol class="grid g3">
-      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/sv-ready-light.svg" alt="发球准备"></span><h3><span class="no">1</span>准备</h3><p class="cue">侧身站好</p></li>
-      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/sv-toss-light.svg" alt="抛球"></span><h3><span class="no">2</span>抛球</h3><p class="cue">直臂托球</p></li>
-      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/sv-trophy-light.svg" alt="蓄力"></span><h3><span class="no">3</span>蓄力</h3><p class="cue">左手指着球</p></li>
-      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/sv-drop-light.svg" alt="挠背"></span><h3><span class="no">4</span>挠背</h3><p class="cue">拍头落到背后</p></li>
-      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/sv-contact-light.svg" alt="发球击球"></span><h3><span class="no">5</span>击球</h3><p class="cue">伸直去够球</p></li>
-      <li class="card ph"><span class="fig"><img src="../../../content/figure/flat/cards/sv-follow-light.svg" alt="发球随挥"></span><h3><span class="no">6</span>随挥</h3><p class="cue">拍收到左边</p></li>
-    </ol>
-  </div>
-</section>
-</div></figure>
-
-<!-- ===================== 6 平击发球 分解图 ===================== -->
+<!-- ===================== 5 平击发球 分解图 ===================== -->
 <!-- pilot (12-07): the 分解图 of the animation (scripts/phase-cards.ts) on a platform stance; the 抛球 card carries the toss clock, enlarged below the cards -->
-<figure class="dev"><figcaption><span class="num">06</span>平击发球 · 分解图<small>card-serve-flat</small></figcaption><div class="phone">
+<figure class="dev"><figcaption><span class="num">05</span>平击发球 · 分解图<small>card-serve-flat</small></figcaption><div class="phone">
 <section class="screen" data-id="card-serve-flat">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">发球</p></header>
@@ -349,9 +329,9 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
 </section>
 </div></figure>
 
-<!-- ===================== 7 侧旋发球 分解图 ===================== -->
+<!-- ===================== 6 侧旋发球 分解图 ===================== -->
 <!-- pilot (12-07): the 分解图 of the animation (scripts/phase-cards.ts) on a platform stance; the 抛球 card carries the toss clock, enlarged below the cards -->
-<figure class="dev"><figcaption><span class="num">07</span>侧旋发球 · 分解图<small>card-serve-slice</small></figcaption><div class="phone">
+<figure class="dev"><figcaption><span class="num">06</span>侧旋发球 · 分解图<small>card-serve-slice</small></figcaption><div class="phone">
 <section class="screen" data-id="card-serve-slice">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">发球</p></header>
@@ -371,9 +351,9 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
 </section>
 </div></figure>
 
-<!-- ===================== 8 上旋发球 分解图 ===================== -->
+<!-- ===================== 7 上旋发球 分解图 ===================== -->
 <!-- pilot (12-07): the 分解图 of the animation (scripts/phase-cards.ts) on a platform stance; the 抛球 card carries the toss clock, enlarged below the cards -->
-<figure class="dev"><figcaption><span class="num">08</span>上旋发球 · 分解图<small>card-serve-kick</small></figcaption><div class="phone">
+<figure class="dev"><figcaption><span class="num">07</span>上旋发球 · 分解图<small>card-serve-kick</small></figcaption><div class="phone">
 <section class="screen" data-id="card-serve-kick">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">发球</p></header>
@@ -393,10 +373,10 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
 </section>
 </div></figure>
 
-<!-- ===================== 9 上旋发球 动画 ===================== -->
+<!-- ===================== 8 上旋发球 动画 ===================== -->
 <!-- pilot (12-07): the 动画 state of the serve page, drawn to check that the toss clock fits: the stage of the wiki page
      (app.html) with the switch and 镜像 inside, 280 tall for a serve; the clock a fixed 80 px under 镜像, its hour under it -->
-<figure class="dev"><figcaption><span class="num">09</span>上旋发球 · 动画<small>card-serve-anim</small></figcaption><div class="phone">
+<figure class="dev"><figcaption><span class="num">08</span>上旋发球 · 动画<small>card-serve-anim</small></figcaption><div class="phone">
 <section class="screen" data-id="card-serve-anim">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">发球</p></header>
@@ -417,9 +397,9 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
 </section>
 </div></figure>
 
-<!-- ===================== 10 分腿垫步 ===================== -->
+<!-- ===================== 9 分腿垫步 ===================== -->
 <!-- side view: knee bend and hop height; the top view shows the width of the landing -->
-<figure class="dev"><figcaption><span class="num">10</span>分腿垫步<small>card-footwork</small></figcaption><div class="phone">
+<figure class="dev"><figcaption><span class="num">09</span>分腿垫步<small>card-footwork</small></figcaption><div class="phone">
 <section class="screen" data-id="card-footwork">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">步法</p></header>
@@ -439,8 +419,8 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
 </section>
 </div></figure>
 
-<!-- ===================== 11 热身 · 弓步转体 ===================== -->
-<figure class="dev"><figcaption><span class="num">11</span>热身 · 弓步转体<small>card-fitness</small></figcaption><div class="phone">
+<!-- ===================== 10 热身 · 弓步转体 ===================== -->
+<figure class="dev"><figcaption><span class="num">10</span>热身 · 弓步转体<small>card-fitness</small></figcaption><div class="phone">
 <section class="screen" data-id="card-fitness">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">体能 › 热身</p></header>
@@ -460,8 +440,8 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
 </section>
 </div></figure>
 
-<!-- ===================== 12 战术 · 发球局 ===================== -->
-<figure class="dev"><figcaption><span class="num">12</span>战术 · 发球局<small>card-tactics</small></figcaption><div class="phone">
+<!-- ===================== 11 战术 · 发球局 ===================== -->
+<figure class="dev"><figcaption><span class="num">11</span>战术 · 发球局<small>card-tactics</small></figcaption><div class="phone">
 <section class="screen" data-id="card-tactics">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">战术</p></header>
@@ -489,9 +469,9 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
 </section>
 </div></figure>
 
-<!-- ===================== 13 心理 · 分与分之间 ===================== -->
+<!-- ===================== 12 心理 · 分与分之间 ===================== -->
 <!-- filmed from the left like the backhand, so the walking player carries the racket in the free hand -->
-<figure class="dev"><figcaption><span class="num">13</span>心理 · 分与分之间<small>card-mental</small></figcaption><div class="phone">
+<figure class="dev"><figcaption><span class="num">12</span>心理 · 分与分之间<small>card-mental</small></figcaption><div class="phone">
 <section class="screen" data-id="card-mental">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">心理</p></header>

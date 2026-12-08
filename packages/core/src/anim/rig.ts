@@ -63,6 +63,39 @@ function band(pts: Vec[], o: Vec, v: Vec, lo: number, hi: number): Vec[] {
   return cut(cut(pts, lo, (x) => x >= lo), hi, (x) => x <= hi);
 }
 
+// Arm chain of a pose: shoulders, elbows, wrists, grip (where the near hand holds the racket), hold (the far hand on the
+// handle of a two-handed grip) and the hand centres handR and gripL, where the hand rings go.
+function arms(pose: Pose, racketArm?: "l") {
+  const A = pose.angles, v = dir(A.torso - 90), neck = at(pose.root, A.torso, BONES.torso), tS = Math.sin(pose.turn.torso * RAD);
+  const shR = add(neck, v, -BONES.shoulder * tS), shL = add(neck, v, BONES.shoulder * tS);
+  const elR = at(shR, A.upper_arm_r, BONES.upper), wrR = at(elR, A.forearm_r, BONES.fore), grip = at(wrR, A.hand_r, BONES.hand);
+  // A two-handed grip solves the far arm onto the handle (wrist to fist centre, 26 + 3, equals the upper arm).
+  const rl = racketArm === "l";
+  if (rl && pose.hold_l !== undefined) throw new Error("hold_l needs the racket in the near hand");
+  const hold = pose.hold_l === undefined ? undefined : add(grip, dir(A.racket), pose.hold_l * pose.racket_view[0]);
+  const elL = hold ? joint(shL, hold, BONES.upper, Math.sin((A.upper_arm_l - angle(shL, hold)) * RAD) < 0 ? -1 : 1) : at(shL, A.upper_arm_l, BONES.upper);
+  const fl = hold ? angle(elL, hold) : A.forearm_l, wrL = at(elL, fl, BONES.fore), handL = at(wrL, fl, 3);
+  // With the racket in the far hand, that hand gets the racket hand's bone and the near hand is a fist.
+  const gripL = rl ? at(wrL, A.hand_l ?? fl, BONES.hand) : handL, handR = rl ? at(wrR, A.forearm_r, 3) : grip;
+  return { shR, shL, elR, wrR, grip, hold, elL, wrL, handL, gripL, handR };
+}
+
+// Hand centres of a pose (figure units, y up): anim.ts keeps a serve's ball in the far one until the toss.
+export function hands(pose: Pose, racketArm?: "l"): { r: Vec; l: Vec } {
+  const a = arms(pose, racketArm);
+  return { r: a.handR, l: a.gripL };
+}
+
+// Tilt (radians) of a shoe whose heel is lifted by heel: it pivots on the sole's front corner (17.5, g), g being the sole
+// bottom relative to the ankle, so the toe stays down until the shoe stands on it; a higher heel lifts the whole foot.
+const shoeTilt = (heel: number, g: number) => Math.asin(clamp((heel - g) / Math.hypot(17.5, g), -1, 1)) - Math.atan2(-g, 17.5);
+
+// x of a foot's toe (the sole's front corner) in a style without outlines; foot is [ankle x, heel lift] (anim.ts).
+export function toeX(foot: number[]): number {
+  const g = 0.5 - BONES.ankle, b = shoeTilt(foot[1], g);
+  return foot[0] + 17.5 * Math.cos(b) + g * Math.sin(b);
+}
+
 const RINGED = new Set(["hand_r", "hand_l", "head", "racket"]); // highlighted by a ring on top instead of a glow
 
 // A shape is drawn twice in outlined styles: grown by the line width in ink, then in its own colour,
@@ -110,17 +143,8 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
   const neck = T(0, BONES.torso);
   const tS = Math.sin(pose.turn.torso * RAD), tC = Math.cos(pose.turn.torso * RAD);
   const pS = Math.sin(pose.turn.pelvis * RAD), pC = Math.cos(pose.turn.pelvis * RAD);
-  const shR = add(neck, v, -BONES.shoulder * tS), shL = add(neck, v, BONES.shoulder * tS);
   const hipR = T(-BONES.hip * pS, 0), hipL = T(BONES.hip * pS, 0);
-  const elR = at(shR, A.upper_arm_r, BONES.upper), wrR = at(elR, A.forearm_r, BONES.fore), grip = at(wrR, A.hand_r, BONES.hand);
-  // A two-handed grip solves the far arm onto the handle (wrist to fist centre, 26 + 3, equals the upper arm).
-  const rl = o.racketArm === "l";
-  if (rl && pose.hold_l !== undefined) throw new Error("hold_l needs the racket in the near hand");
-  const hold = pose.hold_l === undefined ? undefined : add(grip, dir(A.racket), pose.hold_l * pose.racket_view[0]);
-  const elL = hold ? joint(shL, hold, BONES.upper, Math.sin((A.upper_arm_l - angle(shL, hold)) * RAD) < 0 ? -1 : 1) : at(shL, A.upper_arm_l, BONES.upper);
-  const fl = hold ? angle(elL, hold) : A.forearm_l, wrL = at(elL, fl, BONES.fore), handL = at(wrL, fl, 3);
-  // With the racket in the far hand, that hand gets the racket hand's bone and the near hand is a fist.
-  const gripL = rl ? at(wrL, A.hand_l ?? fl, BONES.hand) : handL, handR = rl ? at(wrR, A.forearm_r, 3) : grip;
+  const { shR, shL, elR, wrR, grip, hold, elL, wrL, handL, gripL, handR } = arms(pose, o.racketArm), rl = o.racketArm === "l";
   const rg = rl ? gripL : grip; // where the racket is held
   const ankle = (side: "r" | "l"): Vec => [pose.feet[side][0], BONES.ankle + pose.feet[side][1] + (pose.feet[side][2] ?? 0)];
   const kneeR = joint(hipR, ankle("r"), BONES.thigh), kneeL = joint(hipL, ankle("l"), BONES.thigh);
@@ -169,8 +193,7 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
   const leg = (side: "r" | "l", hip: Vec, kn: Vec, i: 0 | 1) => {
     // Sole bottom below the ankle: its outline (rounding 0.5 + line) stands on the ground; a lifted heel tips the
     // shoe about the sole's front corner (17.5, g).
-    const a = ankle(side), g = 0.5 + lw - BONES.ankle, rho = Math.hypot(17.5, g);
-    const beta = Math.asin(clamp((pose.feet[side][1] - g) / rho, -1, 1)) - Math.atan2(-g, 17.5);
+    const a = ankle(side), g = 0.5 + lw - BONES.ankle, beta = shoeTilt(pose.feet[side][1], g);
     const S = (x: number, y: number): Vec => add(add(a, dir(-beta / RAD), x), dir(90 - beta / RAD), y);
     return group(seg(hip, kn, W.leg, C.skin[i], `thigh_${side}`, true), seg(kn, a, W.leg, C.skin[i], `shin_${side}`))
       + group(poly([S(-5, g + 1.1), S(-5.6, 1.2), S(1.5, 2.4), S(7, -1.4), S(13, -2.6), S(16.4, g + 2.1), S(16, g + 1.1)], 1.6, C.shoe[i], `foot_${side}`))

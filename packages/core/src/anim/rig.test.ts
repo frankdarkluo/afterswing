@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { poseAt, type Anim } from "./anim.ts";
-import { BONES, drawFigure, drawTopView, themed, type Style } from "./rig.ts";
+import { BONES, drawFigure, drawTopView, hands, themed, type Style } from "./rig.ts";
 
 const read = (p: string) => JSON.parse(readFileSync(new URL(`../../../../${p}`, import.meta.url), "utf8"));
 const anim: Anim = read("content/anim/fh.topspin.json");
@@ -83,4 +83,13 @@ test("the top view draws a turn short of the target in the error colour", () => 
   assert.doesNotMatch(drawTopView(ok, st, { target: ok.turn.torso }), err);
   assert.doesNotMatch(drawTopView(short, st), err, "no target, no verdict");
   assert.match(drawTopView(short, st, { target: ok.turn.torso }), err);
+});
+
+test("hands gives the centres of the hand rings, with the racket in either hand", () => {
+  for (const racketArm of [undefined, "l" as const]) {
+    const h = hands(backswing.pose, racketArm), svg = drawFigure(backswing.pose, null, styles.light, { racketArm, highlight: ["hand_r", "hand_l"], accent: "#123456" });
+    const rings = [...svg.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)" r="[\d.]+" fill="none" stroke="#123456"/g)].map((m) => [Number(m[1]), -Number(m[2])]);
+    assert.equal(rings.length, 2);
+    [h.r, h.l].forEach((p, i) => assert.ok(Math.hypot(p[0] - rings[i][0], p[1] - rings[i][1]) < 0.08, `${racketArm} ${i}`));
+  }
 });

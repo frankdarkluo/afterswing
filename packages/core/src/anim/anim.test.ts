@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { figureSvg, frameOf, phaseAt, poseAt, VIEW, type Anim } from "./anim.ts";
 import { drawClock, type Clock } from "./clock.ts";
-import { drawFigure, extent, themed } from "./rig.ts";
+import { drawFigure, extent, hands, themed, toeX } from "./rig.ts";
 
-const anim: Anim = JSON.parse(readFileSync(new URL("../../../../content/anim/fh.topspin.json", import.meta.url), "utf8"));
+const load = (id: string): Anim => JSON.parse(readFileSync(new URL(`../../../../content/anim/${id}.json`, import.meta.url), "utf8"));
+const anim = load("fh.topspin");
+const serves = ["sv.flat", "sv.slice", "sv.kick"].map(load);
+const phase = (a: Anim, name: string) => a.phases.find((p) => p.name === name)!;
 const style = themed(JSON.parse(readFileSync(new URL("../../../../content/figure/flat/style.json", import.meta.url), "utf8")), "light");
 
 test("pose at each phase time equals the phase pose", () => {
@@ -25,6 +28,15 @@ test("the follow-through holds, then crossfades into the ready pose instead of s
   for (const t of [follow.t + 0.01, recover.t - fade - 0.001]) assert.equal(draw(t), draw(follow.t));
   assert.equal(draw(recover.t - fade / 2), `<g opacity="0.500">${draw(follow.t)}</g><g opacity="0.500">${draw(0)}</g>`);
   assert.equal(phaseAt(anim, 0.99).name, "follow", "the phase bar has no recovery step");
+});
+
+test("an in-between key shapes the motion but is not a step of the phase bar", () => {
+  for (const s of serves) {
+    const k = s.phases.find((p) => p.inbetween);
+    assert.ok(k, "each serve has its upswing in-between key");
+    assert.deepEqual(poseAt(s, k.t).pose, k.pose);
+    assert.notEqual(phaseAt(s, k.t).name, k.name);
+  }
 });
 
 test("variant adds its deltas at the phase times", () => {
@@ -105,4 +117,67 @@ test("racket_arm l puts the racket in the far hand", () => {
   const top = (o = {}) => extent(drawFigure(pose, null, style, o))[1]; // SVG y down: smaller is higher
   assert.ok(top({ racketArm: "l" }) < top() - 40, "the racket rises above the raised far arm");
   assert.throws(() => drawFigure({ ...pose, hold_l: -6 }, null, style, { racketArm: "l" }), /hold_l/);
+});
+
+test("a serve holds the ball in the far hand from the first phase until the toss lets it go upward", () => {
+  for (const s of serves) {
+    const toss = phase(s, "toss"), held = (t: number) => hands(poseAt(s, t).pose).l;
+    assert.ok(held(toss.t)[1] - held(0)[1] > 100, "the hand carries it from the hip to above the head");
+    for (let t = 0; t < toss.t; t += 0.005) {
+      const { pose, ball } = poseAt(s, t), hand = hands(pose).l;
+      // it leaves the hand only as the toss arc, run back in time, rises out of it, a frame or so before the toss phase
+      if (t < toss.t - 0.05) assert.deepEqual(ball, hand, `t ${t}`);
+      else assert.ok(ball[1] >= hand[1], `t ${t}`);
+    }
+  }
+});
+
+test("a tossed ball flies one gravity arc through the toss and contact keyframes, as high as the highest ball between", () => {
+  for (const s of serves) {
+    const [toss, hit] = [phase(s, "toss"), phase(s, "contact")], n = 60;
+    const b = Array.from({ length: n + 1 }, (_, j) => poseAt(s, toss.t + ((hit.t - toss.t) * j) / n).ball);
+    [[b[0], toss.ball], [b[n], hit.ball]].forEach(([p, q]) => assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-9));
+    // x linear in time, y quadratic and falling back (no straight segments with a corner at a keyframe)
+    for (let j = 2; j <= n; j++) {
+      assert.ok(Math.abs(b[j][0] - 2 * b[j - 1][0] + b[j - 2][0]) < 1e-9);
+      assert.ok(Math.abs(b[j][1] - 2 * b[j - 1][1] + b[j - 2][1] - (b[2][1] - 2 * b[1][1] + b[0][1])) < 1e-9);
+    }
+    assert.ok(b[2][1] - 2 * b[1][1] + b[0][1] < 0, "gravity");
+    const top = Math.max(...s.phases.filter((p) => p.t > toss.t && p.t < hit.t).map((p) => p.ball[1]));
+    assert.ok(Math.abs(Math.max(...b.map((p) => p[1])) - top) < 0.5, `peak at ${top}`);
+    const after = poseAt(s, (hit.t + phase(s, "follow").t) / 2).ball, mid = hit.ball.map((x, i) => (x + phase(s, "follow").ball[i]) / 2);
+    assert.ok(Math.hypot(after[0] - mid[0], after[1] - mid[1]) < 1e-9, "then straight on");
+  }
+});
+
+test("a layer switch crossfades in the middle fifth of its interval only", () => {
+  let switches = 0;
+  for (const s of [...serves, load("bh.one_handed")]) {
+    const ph = s.phases.filter((p) => !p.fade_ms);
+    for (let i = 0; i + 1 < ph.length; i++)
+      for (const k of ["r", "l"] as const) {
+        const a = ph[i].pose.layer![k]!, b = ph[i + 1].pose.layer![k]!;
+        if (a === b) continue;
+        switches++;
+        const at = (u: number) => poseAt(s, ph[i].t + (ph[i + 1].t - ph[i].t) * u).pose.layer![k]!;
+        for (const u of [0.02, 0.2, 0.39]) assert.equal(at(u), a, `${ph[i].name} ${k} ${u}`);
+        for (const u of [0.61, 0.8, 0.98]) assert.equal(at(u), b, `${ph[i].name} ${k} ${u}`);
+        assert.ok(Math.abs(at(0.5) - (a + b) / 2) < 1e-9);
+      }
+  }
+  assert.ok(switches > 0);
+});
+
+test("a heel lifting about a planted toe does not hop, a step does", () => {
+  const steps = (r: number[]) => { // the right foot from flat at x = 0 to r, over the first two phases
+    const a: Anim = structuredClone({ ...anim, phases: anim.phases.slice(0, 2), variants: undefined });
+    a.phases[0].pose.feet.r = [0, 0];
+    a.phases[1].pose.feet.r = r as Anim["phases"][number]["pose"]["feet"]["r"];
+    return Math.max(...Array.from({ length: 19 }, (_, j) => poseAt(a, (a.phases[1].t * (j + 1)) / 20).pose.feet.r[2] ?? 0));
+  };
+  const d = toeX([0, 0]) - toeX([0, 10]); // the ankle moves this far forward as the heel lifts 10 about the toe
+  assert.ok(d > 5);
+  assert.ok(steps([d, 10]) < 1e-9);
+  assert.ok(steps([0, 10]) === 0, "a heel lifting over a still ankle");
+  assert.ok(steps([30, 0]) > 8, "a step");
 });

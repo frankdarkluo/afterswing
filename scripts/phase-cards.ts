@@ -17,7 +17,7 @@ if (!id) throw new Error("usage: node scripts/phase-cards.ts <anim-id>");
 const read = (p: string) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
 const base = read("content/figure/flat/style.json");
 const anim: Anim = read(`content/anim/${id}.json`);
-const phases = anim.phases.filter((p) => !p.fade_ms); // a crossfaded phase (the recovery) has no step
+const phases = anim.phases.filter((p) => !p.fade_ms && !p.inbetween); // a crossfaded phase (the recovery) and an in-between key have no step
 
 const r1 = (x: number) => Math.round(x * 10) / 10, BALL = 6.5;
 const draw = (p: Phase, theme: string, ball: boolean) => drawFigure(p.pose, ball ? p.ball : null, themed(base, theme),

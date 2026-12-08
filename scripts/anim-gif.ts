@@ -75,8 +75,8 @@ for (const [theme, PAGE] of Object.entries(PAGES)) {
   if (!variant) {
     gif(`${id}-${tag}`, (t) => [panel(0, figureSvg(anim, t, { style: look, clock: true }), "", true, phaseAt(anim, t).label)]);
     const svg = `${review}${id}-phases-${tag}.svg`;
-    // the phase bar's steps: a crossfaded phase (the recovery) has no step
-    writeFileSync(svg, page(anim.phases.filter((p) => !p.fade_ms).map((p, i) =>
+    // the phase bar's steps: a crossfaded phase (the recovery) and an in-between key have no step
+    writeFileSync(svg, page(anim.phases.filter((p) => !p.fade_ms && !p.inbetween).map((p, i) =>
       panel(i, figureSvg(anim, p.t, { style: look, highlight: p.highlight, clock: p.name === "toss" }), "", true, p.label))));
     ffmpeg("-i", svg, `${review}${id}-phases-${tag}.png`);
     rmSync(svg);

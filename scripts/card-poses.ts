@@ -86,14 +86,6 @@ const sets: { mirror?: boolean; crop?: { half: number; top: number }; cards: Car
     { name: "bh2-contact", pose: pose([12, 85], [5, 30], [80, 72, 320, 338, 350, 190, 300, 0], [-0.5, 1], [0, 4], [40, 0], { hold_l: -11 }), ball: 5 },
     { name: "bh2-follow", pose: pose([20, 89], [-20, -20], [86, 80, 280, 131, 131, 225, 0, 0], [0.9, 0.6], [-8, 12], [40, 0], { hold_l: -11, layer: { r: 1 } }) },
   ] },
-  { cards: [ // serve from a platform stance
-    { name: "sv-ready", pose: pose([-2, 92], [75, 80], [88, 84, 265, 10, 15, 10, 270, 10], [0.9, 0.8], [-24, 0], [20, 0], { hold_l: 19 }), ball: [31, 132] },
-    { name: "sv-toss", pose: pose([0, 94], [80, 95], [92, 104, 255, 245, 240, 235, 68, 68], [0.9, 0.35], [-24, 0], [20, 0]), ball: [45, 222] },
-    { name: "sv-trophy", pose: pose([12, 80], [75, 105], [104, 110, 212, 98, 105, 98, 74, 76], [0.85, 0.5], [-24, 4], [20, 0]), ball: [47, 245] },
-    { name: "sv-drop", pose: pose([16, 98], [45, 55], [96, 104, 135, 268, 262, 262, 300, 285], [0.9, 0.7], [-22, 10], [20, 8], { layer: { r: 0 } }), ball: [46, 236] },
-    { name: "sv-contact", pose: pose([18, 110], [30, 45], [75, 100, 80, 78, 78, 80, 250, 20], [0.95, 0.35], [-8, 12, 4], [18, 10, 6], { layer: { r: 2 } }), ball: 5 },
-    { name: "sv-follow", pose: pose([36, 80], [-35, -60], [65, 68, 250, 195, 200, 212, 250, 300], [0.8, 0.5], [-16, 15, 26], [55, 0], { layer: { r: 0 } }) },
-  ] },
   { cards: [ // split step in true side view (the far foot 6 cm back, so both legs show): the hop off the ground, the landing on the balls of the feet
     { name: "fw-split-hop", pose: pose([0, 99], [0, 0], [80, 84, 282, 18, 30, 45, 300, 0], [1, 1], [0, 3, 9], [-6, 3, 9], { hold_l: 18 }), under: shadow },
     { name: "fw-split-land", pose: pose([0, 80], [0, 0], [72, 80, 282, 18, 30, 45, 300, 0], [1, 1], [0, 6], [-6, 6], { hold_l: 18 }) },

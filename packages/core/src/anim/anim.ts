@@ -16,7 +16,13 @@
 //   hold_l       optional two-handed grip: the far hand holds the handle this far from the racket hand (cm along the
 //                shaft, < 0 toward the butt); the far arm is solved to reach it, the elbow on the side of upper_arm_l
 //   layer        optional arm layers { r, l }: 0 behind the trunk, 1 in front of it, 2 also over the head (racket arm);
-//                by default the far arm is behind and the racket arm follows the forehand rule in rig.ts
+//                by default the far arm is behind and the racket arm follows the forehand rule in rig.ts. Between two
+//                phases a layer changes over the middle fifth of the interval only (rig.ts crossfades the arm meanwhile)
+//
+// Optional field of a phase:
+//   inbetween    true: an extra key for the motion only (an elbow-led upswing, say). poseAt moves through it like any
+//                phase, but it is not a step of the phase bar: phaseAt, the phase strip of scripts/anim-gif.ts and the
+//                cards of scripts/phase-cards.ts skip it
 //
 // Optional fields of the animation (see Anim):
 //   mirrored     the set is filmed from the non-racket side, like the two-handed backhand cards in scripts/card-poses.ts:
@@ -28,13 +34,17 @@
 //                as an inset (the review GIFs; the app lays it over the stage at a fixed size, docs/design/v3/spec.md);
 //                only a left-hander's mirror turns it (hour h becomes 12 - h), a mirrored set does not.
 //                scripts/phase-cards.ts writes it to a file of its own next to the phase cards.
+//                A serve's ball sits in the far hand (rig.ts hands) from the first phase on and is tossed on a gravity arc
+//                (x linear in time, y quadratic) through the ball keyframes of the toss phase (the release) and of contact,
+//                as high as the highest ball keyframe between them; it leaves the hand where that arc, run back in time,
+//                rises out of it, a frame or so before the toss phase. The ball keyframes before the toss are for the cards.
 //   frame        the animation frame [x, y, w, h] in figure units (SVG y down), default VIEW. A serve reaches about
 //                280 cm at contact, above VIEW: give it a taller frame. scripts/anim-gif.ts warns when a figure leaves it.
 //   racket_arm   "l" puts the racket in the far hand (the rig's l arm, with hand_l as its hand angle): a one-handed
 //                backhand filmed from the backhand side (mirrored) holds it in the far arm. The far arm then follows
 //                layer.l and the near arm is a free arm with a fist; hold_l is not allowed with it.
 import { drawClock, type Clock } from "./clock.ts";
-import { drawFigure, drawTopView, type Style } from "./rig.ts";
+import { drawFigure, drawTopView, hands, toeX, type Style } from "./rig.ts";
 
 export type Vec = [number, number];
 type Foot = [x: number, heel: number, lift?: number];
@@ -47,7 +57,7 @@ export type Pose = {
   hold_l?: number;
   layer?: { r?: number; l?: number };
 };
-export type Phase = { name: string; label: string; t: number; pose: Pose; ball: Vec; highlight?: string[]; fade_ms?: number };
+export type Phase = { name: string; label: string; t: number; pose: Pose; ball: Vec; highlight?: string[]; fade_ms?: number; inbetween?: true };
 export type Anim = {
   view: "side";
   mirrored?: boolean; // filmed from the non-racket side: drawn mirrored (header)
@@ -62,12 +72,12 @@ export type Anim = {
 };
 type Num = number | Num[] | { [k: string]: Num };
 
-// The phases the figure moves through, which are also the phase bar: a faded phase is only crossfaded into.
+// The phases the figure moves through, which are also the phase bar but for in-between keys: a faded phase is only crossfaded into.
 const moving = (anim: Anim) => anim.phases.filter((p) => !p.fade_ms);
 
-// Phase whose keyframe is nearest to t (drives the phase bar).
+// Phase whose keyframe is nearest to t (drives the phase bar), an in-between key aside.
 export function phaseAt(anim: Anim, t: number): Phase {
-  return moving(anim).reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
+  return moving(anim).filter((p) => !p.inbetween).reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
 }
 
 // Fritsch-Butland slope: zero at both ends and at turning points, harmonic mean elsewhere.
@@ -114,14 +124,26 @@ export function poseAt(anim: Anim, t: number, variant?: string): { pose: Pose; b
   while (i < ts.length - 2 && tc > ts[i + 1]) i++;
   const u = (tc - ts[i]) / (ts[i + 1] - ts[i]);
   const pose = zip(poses as unknown as Num[], (ys) => hermite(ts, ys, i, tc)) as unknown as Pose;
-  // A foot that moves between two phases is lifted in an arc instead of sliding along the ground.
+  // A foot that moves between two phases is lifted in an arc instead of sliding along the ground, by the shorter of its
+  // ankle's and its toe's travel: a heel lifting about a planted toe moves the ankle only, so the foot does not hop.
   for (const side of ["r", "l"] as const) {
-    const a = poses[i].feet[side][0], b = poses[i + 1].feet[side][0], f = (pose.feet[side][0] - a) / (b - a);
-    if (f > 0 && f < 1) pose.feet[side][2] = 0.3 * Math.abs(b - a) * Math.sin(Math.PI * f);
+    const p = poses[i].feet[side], q = poses[i + 1].feet[side], a = p[0], b = q[0], f = (pose.feet[side][0] - a) / (b - a);
+    if (f > 0 && f < 1) pose.feet[side][2] = 0.3 * Math.min(Math.abs(b - a), Math.abs(toeX(q) - toeX(p))) * Math.sin(Math.PI * f);
   }
+  // A layer switch crossfades in the middle fifth of its interval only: a half-transparent arm reads as a ghost.
+  const mix = Math.min(Math.max((u - 0.4) / 0.2, 0), 1);
+  if (pose.layer) pose.layer = zip(poses.map((p) => p.layer) as unknown as Num[], (ys) => ys[i] + (ys[i + 1] - ys[i]) * mix) as Pose["layer"];
   // A ball in flight keeps its speed: linear, not eased.
   const [a, b] = [phases[i].ball, phases[i + 1].ball];
-  return { pose, ball: [a[0] * (1 - u) + b[0] * u, a[1] * (1 - u) + b[1] * u] };
+  const ball: Vec = [a[0] * (1 - u) + b[0] * u, a[1] * (1 - u) + b[1] * u];
+  // A serve's ball (header) sits in the far hand, then flies on a gravity arc through the toss and contact keyframes.
+  const k = phases.findIndex((p) => p.name === "toss"), c = phases.findIndex((p) => p.name === "contact");
+  if (!anim.clock || k < 0 || c < k || tc >= ts[c]) return { pose, ball };
+  const [p0, p1] = [phases[k].ball, phases[c].ball], top = Math.max(...phases.slice(k, c + 1).map((p) => p.ball[1]));
+  const s0 = Math.sqrt(top - p0[1]), s1 = Math.sqrt(top - p1[1]), w = (tc - ts[k]) / (ts[c] - ts[k]);
+  const arc: Vec = [p0[0] + (p1[0] - p0[0]) * w, top - (s0 - (s0 + s1) * w) ** 2]; // y = top where w = s0 / (s0 + s1)
+  const hand = hands(pose).l; // the hand lets go where the arc, run back from the toss, rises past it
+  return { pose, ball: tc < ts[k] && arc[1] < hand[1] ? hand : arc };
 }
 
 // Drawing lives in rig.ts. VIEW is the animation frame in figure units (SVG y down); a left-hander is mirrored
