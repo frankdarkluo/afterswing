@@ -43,7 +43,7 @@ header { flex: none; padding: max(8px, env(safe-area-inset-top)) 10px 6px; }
 #flip[aria-pressed="true"] { color: var(--acc-ink); font-weight: 600; }
 #clock { position: absolute; z-index: 1; right: 10px; top: 50px; display: flex; flex-direction: column; align-items: flex-end; pointer-events: none; }
 #clock img { width: 80px; height: 80px; }
-#clock figcaption { margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--ink-2); white-space: nowrap; }
+#clock figcaption { margin-top: 2px; font-size: 15px; line-height: 20px; color: var(--ink-2); white-space: nowrap; }
 #net { position: absolute; z-index: 1; left: 10px; top: 2px; height: 44px; display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--ink-2); pointer-events: none; }
 #net svg.ic { width: 22px; height: 22px; stroke: var(--acc-ink); stroke-width: 2.2; }
 #hint { position: absolute; z-index: 1; left: 0; right: 0; top: 46px; text-align: center; font-size: 15px; color: var(--ink-2); pointer-events: none; transition: opacity .8s; }
@@ -51,12 +51,12 @@ header { flex: none; padding: max(8px, env(safe-area-inset-top)) 10px 6px; }
 #cue p { max-width: 100%; padding: 6px 14px; border-radius: 14px; background: var(--panel); background: color-mix(in srgb, var(--panel) 88%, transparent); font-size: 18px; line-height: 26px; text-align: center; }
 #cue b { margin-right: .6em; color: var(--acc-ink); }
 #cue small { padding: 2px 10px; border-radius: 10px; background: var(--panel); background: color-mix(in srgb, var(--panel) 88%, transparent); font-size: 15px; line-height: 22px; color: var(--warn); }
-#com { position: absolute; z-index: 1; left: 0; top: 0; font-size: 13px; line-height: 18px; color: var(--acc-ink); white-space: nowrap; pointer-events: none; }
+#com { position: absolute; z-index: 1; left: 0; top: 0; font-size: 15px; line-height: 20px; color: var(--acc-ink); white-space: nowrap; pointer-events: none; }
 #bars { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #bars line { stroke-width: 7; stroke-linecap: round; }
-#turn { position: absolute; z-index: 1; right: 8px; top: 48px; padding: 4px 6px 2px; border-radius: 14px; background: var(--panel); background: color-mix(in srgb, var(--panel) 88%, transparent); text-align: center; pointer-events: none; }
+#turn { position: absolute; z-index: 1; left: 8px; top: 48px; padding: 4px 6px 2px; border-radius: 14px; background: var(--panel); background: color-mix(in srgb, var(--panel) 88%, transparent); text-align: center; pointer-events: none; }
 #turn svg { display: block; width: 92px; height: 92px; margin: 0 auto; }
-#turn figcaption { font-size: 13px; line-height: 18px; white-space: nowrap; }
+#turn figcaption { font-size: 15px; line-height: 20px; white-space: nowrap; }
 #turn figcaption b { display: block; }
 #bars .ok, #turn .ok path, #turn .ok polyline { stroke: var(--ok); } #turn .ok circle { fill: var(--ok); } b.ok { color: var(--ok); }
 #bars .bad, #turn .bad path, #turn .bad polyline { stroke: var(--warn); } #turn .bad circle { fill: var(--warn); } b.bad { color: var(--warn); }
@@ -78,12 +78,14 @@ footer { position: relative; flex: none; padding: 6px 8px max(8px, env(safe-area
 #more[aria-expanded="true"] { background: var(--acc-soft); color: var(--acc-ink); font-weight: 600; }
 #menu { position: absolute; z-index: 5; right: 8px; bottom: calc(100% + 6px); width: min(280px, calc(100vw - 16px)); padding: 6px 4px; border-radius: 16px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), var(--pop); }
 #menu label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 12px; font-size: 16px; cursor: pointer; }
-#menu label small { display: block; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+#menu label small { display: block; font-size: 15px; line-height: 20px; color: var(--ink-2); }
 #menu input { flex: none; appearance: none; -webkit-appearance: none; width: 48px; height: 28px; border-radius: 14px; background: var(--line); position: relative; cursor: pointer; transition: background .2s; }
 #menu input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .3); transition: transform .2s; }
 #menu input:checked { background: var(--acc); }
 #menu input:checked::after { transform: translateX(20px); }
 #menu input:disabled { opacity: .45; cursor: default; }
+#credit { padding: 8px 12px 4px; border-top: 1px solid var(--line); font-size: 15px; line-height: 21px; color: var(--ink-2); }
+#credit a { color: inherit; white-space: nowrap; }
 
 /* 2D fallback: the phase cards of the stroke, two per row */
 #flat { position: absolute; inset: 0; overflow-y: auto; padding: 48px 10px 16px; }
@@ -142,6 +144,7 @@ body.flat #view, body.flat #cue, body.flat #net, body.flat #com, body.flat #hint
   <div id="menu" hidden>
     <label><span>对比错误动作<small id="ghost-note">虚影是“转体不足”</small></span><input type="checkbox" id="ghost"></label>
     <label><span>自动旋转<small>镜头慢慢绕着转</small></span><input type="checkbox" id="auto"></label>
+    <p id="credit">动作数据改编自 <a href="https://github.com/jdpulgarin/Tennis-MoCap" target="_blank" rel="noopener">Tennis-MoCap</a> (Pulgarin-Giraldo et al. 2017)，<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></p>
   </div>
 </footer>
 <script type="module" src="main.js"></script>

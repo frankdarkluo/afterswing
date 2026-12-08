@@ -39,7 +39,10 @@ Changed or made by hand (no racket, ball or finger markers exist in the source):
   (pronation, supination) and wrist bend are solved to hold those keys; they are modelled, not measured.
   Racket-to-forearm angles were compared with published numbers of 3DTennisDS (tennisdb.cs.pollub.pl); none of
   its data is included.
-- Free hand: placed on the racket's throat by IK where `hand_l` is "throat" (forehand and backhand take-back).
+- Free hand: on the racket's throat by IK where `hand_l` is "throat" (backhand take-back only). The forehand's
+  free arm is keyed by hand, never on the racket: relaxed in front at ready, raised toward the ball and extended
+  along the baseline through the turn and backswing, folded to the chest from contact (the capture's left arm is
+  not used).
 - Ball: a hand-drawn 3D path per stroke (incoming, bounce, contact on the strings, outgoing), not simulated.
 - `fh.topspin.json` variant `turn_short` (转体不足): made from the forehand by turning the pelvis and chest back
   only 40 % as far and letting the racket arm swing back on its own; it is a constructed mistake, not a capture.

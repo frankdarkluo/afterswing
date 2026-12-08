@@ -235,14 +235,14 @@ function draw() {
   const { motion, rig, fig, ghost } = cur, p = motion.at(S.t);
   rig.pose(p);
   fig.setFreeHand(freeAt(cur.free, S.t));
-  fig.update(camera);
+  fig.update();
   com.set(0, 0, 0);
   for (const [a, b, w] of SEGS) for (const n of [a, b]) com.addScaledVector(v1.setFromMatrixPosition(rig.j[n].matrixWorld), w / 2);
   for (const [n, x, y, z, w] of POINTS) com.addScaledVector(rig.at(n, x, y, z, v1), w);
   stage.update(S.t, p.ball, com, rig.at("foot_l", 5.5, -6.5, 0, fa), rig.at("foot_r", 5.5, -6.5, 0, fb));
   if (ghost) {
     ghost.fig.group.visible = S.ghost;
-    if (S.ghost) ghost.rig.pose(ghost.motion.at(S.t)), ghost.fig.setFreeHand(freeAt(ghost.free, S.t)), ghost.fig.update(camera);
+    if (S.ghost) ghost.rig.pose(ghost.motion.at(S.t)), ghost.fig.setFreeHand(freeAt(ghost.free, S.t)), ghost.fig.update();
   }
   gl.render(scene, camera);
   // outlines, only over the figure (and the ball) on screen
@@ -250,12 +250,14 @@ function draw() {
   for (const n of JOINTS) box.expandByPoint(v1.setFromMatrixPosition(rig.j[n].matrixWorld).project(camera));
   box.expandByPoint(rig.at("racket", 0, -rig.bones.racket - rig.bones.face[0], 0, v1).project(camera));
   box.expandByPoint(rig.at("head", 0, rig.bones.head[1] - NECK + rig.bones.head[0], 0, v1).project(camera));
-  if (p.ball) box.expandByPoint(v1.copy(p.ball).project(camera));
+  if (p.ball && v1.copy(p.ball).project(camera).z < 1) box.expandByPoint(v1); // a ball behind the camera projects to nonsense
   {
-    const W = $("view").clientWidth, H = $("view").clientHeight, pad = 30;
+    // pad: 25 cm at the target's distance, for what sticks out past the joints (head, shoe toes, fingers, racket face)
+    const W = $("view").clientWidth, H = $("view").clientHeight, pad = 2 + (25 * H) / (2 * camera.position.distanceTo(orbit.target) * Math.tan((camera.fov * Math.PI) / 360));
     const x0 = Math.max(((box.min.x + 1) / 2) * W - pad, 0), y0 = Math.max(((box.min.y + 1) / 2) * H - pad, 0);
     const x1 = Math.min(((box.max.x + 1) / 2) * W + pad, W), y1 = Math.min(((box.max.y + 1) / 2) * H + pad, H);
-    if (x1 > x0 && y1 > y0 && box.max.z < 1) outline.render(gl, scene, camera, ink, [x0, y0, x1 - x0, y1 - y0]);
+    if (box.max.z >= 1) outline.render(gl, scene, camera, ink); // part of the figure behind the camera: ink the whole view
+    else if (x1 > x0 && y1 > y0) outline.render(gl, scene, camera, ink, [x0, y0, x1 - x0, y1 - y0]);
   }
   // "net direction" compass: its arrow points where +x on the ground runs on screen
   const o = orbit.target, c = $("view"), W = c.clientWidth, H = c.clientHeight, sx = S.mirror ? -1 : 1;
@@ -296,7 +298,8 @@ function compare() {
   });
   const [a, b] = deg.map((d) => Math.round(Math.abs(d)));
   $("turn").querySelector("figcaption").innerHTML = `<b class="ok">正确 ${a}°</b> <b class="bad">${cur.ghost.label.replace(/^错误：/, "")} ${b}°</b>`;
-  $("cue").lastElementChild.textContent = a < 30 || b > 0.8 * a ? `红色虚影：${cur.ghost.label}` : b < 0.5 * a ? "肩只转了不到一半" : "肩转得不够";
+  $("cue").lastElementChild.textContent = (a < 30 || b > 0.8 * a ? `红色虚影：${cur.ghost.label}` : b < 0.5 * a ? "肩只转了不到一半" : "肩转得不够") +
+    (!S.playing && S.held >= 0 ? `；已停在${cur.motion.phases[S.held].label}，按▶继续` : "");
 }
 
 // Speed check: the median frame time over 90 played frames (after a warm-up); too slow at pixel ratio 1 -> 2D cards.
@@ -393,6 +396,7 @@ $("ghost").onchange = (e) => {
   S.ghost = e.target.checked;
   S.phase = -1;
   if (S.ghost && cur?.ghost) {
+    $("hint").hidden = true;
     orbit?.go(...GHOST_VIEW), markView(null);
     const i = cur.motion.phases.findIndex((p) => p.name === "backswing"); // the largest gap in the turn
     if (i >= 0) hold(i);

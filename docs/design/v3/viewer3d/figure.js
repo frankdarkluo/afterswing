@@ -1,8 +1,8 @@
 // The 2D cartoon player (content/figure/flat/style.json) in 3D, built from capsules, spheres, lathes and extrusions hung
 // on a Rig: big head under a cap whose brim shows where he looks, blue shirt with a lighter panel on the chest front
 // only, dark shorts, bare legs, sneakers, orange racket with a light face and strings, a five-finger hand wrapped on the
-// handle in the stroke's grip and a wristband whose mark turns with the forearm. Fills are toon-shaded; limbs take the
-// near or far shade of the style by which side faces the camera. Outlines are a screen pass (Outline below): each part
+// handle in the stroke's grip and a wristband whose mark turns with the forearm. Fills are toon-shaded, one colour per
+// material on both sides (only the light darkens the side turned away). Outlines are a screen pass (Outline below): each part
 // has an id, and ink goes where the id changes (silhouettes and one part over or against another) or the depth creases.
 // A ghost figure (the mistake variant) is one translucent colour without outlines; a depth pre-pass keeps it a single
 // layer where its parts overlap, and the stencil keeps it behind the solid figure (it only shows where that is not).
@@ -195,7 +195,7 @@ export class Figure {
     detail(head, new SphereGeometry(1.012 * R, 16, 6, -Math.PI / 2, Math.PI, 1.72, 0.72), "hair", headId);
     for (const k of [-1, 1]) {
       detail(head, new SphereGeometry(0.11 * R, 8, 6).translate(...new Vector3(0.82, -0.08, 0.55 * k).normalize().multiplyScalar(0.96 * R).toArray()), "face", headId);
-      detail(head, new SphereGeometry(0.17 * R, 8, 6).translate(-0.1 * R, -0.14 * R, 0.97 * R * k), "ear");
+      detail(head, new SphereGeometry(0.17 * R, 8, 6).translate(-0.1 * R, -0.14 * R, 0.97 * R * k), "skin");
     }
     detail(head, new SphereGeometry(0.15 * R, 8, 6).translate(0.96 * R, -0.18 * R, 0), "skin");
 
@@ -224,15 +224,15 @@ export class Figure {
       // legs: shorts leg, thigh, shin, sneaker with its sole (thigh and shin, and upper arm and forearm, share an
       // outline id: the joint shows by its depth crease, not by the capsules' jagged intersection)
       const leg = id(), arm = id();
-      add(j["thigh_" + s], dome(W.shorts / 2, 20).translate(0, -3, 0), "shorts_" + s);
-      add(j["thigh_" + s], bone(W.leg / 2, B.thigh), "leg_" + s, leg);
-      add(j["shin_" + s], bone(W.leg / 2 - 0.5, B.shin), "leg_" + s, leg);
-      add(j["foot_" + s], extrude(SHOE, 7, 1.4), "shoe_" + s);
+      add(j["thigh_" + s], dome(W.shorts / 2, 20).translate(0, -3, 0), "shorts");
+      add(j["thigh_" + s], bone(W.leg / 2, B.thigh), "skin", leg);
+      add(j["shin_" + s], bone(W.leg / 2 - 0.5, B.shin), "skin", leg);
+      add(j["foot_" + s], extrude(SHOE, 7, 1.4), "shoe");
       add(j["foot_" + s], extrude(SOLE, 8.5, 0.5), "sole");
       // arms: sleeve over the upper arm, forearm
-      add(j["upper_arm_" + s], dome(W.sleeve / 2, 0.5 * B.upper), "sleeve_" + s);
-      add(j["upper_arm_" + s], bone(W.arm / 2, B.upper), "arm_" + s, arm);
-      add(j["forearm_" + s], bone(W.arm / 2, B.fore), "arm_" + s, arm);
+      add(j["upper_arm_" + s], dome(W.sleeve / 2, 0.5 * B.upper), "sleeve");
+      add(j["upper_arm_" + s], bone(W.arm / 2, B.upper), "skin", arm);
+      add(j["forearm_" + s], bone(W.arm / 2, B.fore), "skin", arm);
     }
 
     // Racket (shaft down -y from the grip, strings facing +x): handle and butt cap, throat, hoop, face.
@@ -254,8 +254,8 @@ export class Figure {
     const bevel = typeof grip === "number" ? grip : GRIPS[grip] ?? 3, rh = fist(bevel, gr, 0.6);
     const wristGeo = new CylinderGeometry(4, 4, 1, 10).translate(0, 0.5, 0);
     const rpid = this.pid + 1;
-    add(rk, rh.geo, "hand_r");
-    this.hands = { r: { node: rk, heel: rh.heel, back: rh.back, link: add(rk, wristGeo, "hand_r", rpid) } };
+    add(rk, rh.geo, "skin");
+    this.hands = { r: { node: rk, heel: rh.heel, back: rh.back, link: add(rk, wristGeo, "skin", rpid) } };
     if (!ghost) {
       const band = new Group();
       band.position.set(0, -B.fore + 3.2, 0);
@@ -265,9 +265,9 @@ export class Figure {
       this.band = band;
     }
     // The free hand: open and relaxed on its own hand joint, or closed on the racket's throat (setFreeHand()).
-    this.relaxed = add(j.hand_l, openHand(1), "hand_l");
-    const lh = fist(5, 2.6, -18, true), lpid = this.pid + 1, lgeo = add(rk, lh.geo, "hand_l");
-    this.hands.l = { node: rk, heel: lh.heel, back: lh.back, link: add(rk, wristGeo, "hand_l", lpid) };
+    this.relaxed = add(j.hand_l, openHand(1), "skin");
+    const lh = fist(5, 2.6, -18, true), lpid = this.pid + 1, lgeo = add(rk, lh.geo, "skin");
+    this.hands.l = { node: rk, heel: lh.heel, back: lh.back, link: add(rk, wristGeo, "skin", lpid) };
     this.throat = [this.hands.l.link, lgeo];
     this.setFreeHand("relaxed");
     this.group.add(rig.root);
@@ -280,8 +280,8 @@ export class Figure {
   setFreeHand(mode) {
     this.free = mode;
   }
-  // Per frame, after rig.pose(): wrists, the wristband's mark, the free hand, and which side takes the near shades.
-  update(camera) {
+  // Per frame, after rig.pose(): wrists, the wristband's mark and the free hand.
+  update() {
     const rig = this.rig, v = new Vector3(), w = new Vector3(), q = new Quaternion();
     let throat = this.free === "throat";
     for (const [s, h] of Object.entries(this.hands)) {
@@ -298,30 +298,13 @@ export class Figure {
       v.copy(this.hands.r.back).applyQuaternion(rig.racket.getWorldQuaternion(q)).applyQuaternion(rig.j.forearm_r.getWorldQuaternion(q).invert());
       this.band.rotation.y = Math.atan2(v.x, v.z);
     }
-    if (this.ghost || !this.c) return;
-    const near = (a, b, k) => { // which of two joints is nearer the camera, with a little hysteresis
-      const d = v.setFromMatrixPosition(rig.j[a].matrixWorld).distanceTo(camera.position) - w.setFromMatrixPosition(rig.j[b].matrixWorld).distanceTo(camera.position);
-      return (this[k] = d < -3 ? "l" : d > 3 ? "r" : this[k] ?? "r");
-    };
-    const arms = near("upper_arm_l", "upper_arm_r", "nearArm"), legs = near("thigh_l", "thigh_r", "nearLeg"), c = this.c;
-    for (const s of ["l", "r"]) {
-      const i = (s === arms ? 0 : 1), k = (s === legs ? 0 : 1);
-      this.mat("sleeve_" + s).color.set(c.shirt[i]);
-      this.mat("arm_" + s).color.set(c.skin[i]);
-      this.mat("hand_" + s).color.set(c.skin[i]);
-      this.mat("leg_" + s).color.set(c.skin[k]);
-      this.mat("shorts_" + s).color.set(c.shorts[k]);
-      this.mat("shoe_" + s).color.set(c.shoe[k]);
-    }
   }
-  // Colours of a theme (themeColors()): head and trunk parts take the near shade of a [near, far] pair, the shirt body
-  // the far one (the light panel on its front); limbs are shaded per side in update().
+  // Colours of a theme (themeColors()): every part takes the first shade of a [near, far] pair (one skin, one sleeve,
+  // shorts and shoe colour on both sides), except the shirt body: the far shade, with the light panel on its front.
   setColors(c) {
     if (this.ghost) return;
-    this.c = c;
-    this.nearArm = this.nearLeg = undefined;
     const near = (k) => (Array.isArray(c[k]) ? c[k][0] : c[k]);
-    const keys = { skin: near("skin"), ear: c.skin[1], shirt: c.shirt[1], chest: c.chest, trim: c.trim, shorts: near("shorts"), sole: c.sole, hair: c.hair, cap: c.cap, brim: c.brim, face: c.face, frame: c.frame, grip: c.grip };
+    const keys = { skin: near("skin"), sleeve: near("shirt"), shirt: c.shirt[1], chest: c.chest, trim: c.trim, shorts: near("shorts"), shoe: near("shoe"), sole: c.sole, hair: c.hair, cap: c.cap, brim: c.brim, face: c.face, frame: c.frame, grip: c.grip };
     for (const [k, v] of Object.entries(keys)) this.mat(k).color.set(v);
     this.face.color.set(c.strings);
   }
@@ -331,23 +314,30 @@ export class Figure {
 }
 
 // Outlines as a screen pass: the outlined() meshes are drawn with their part ids (and depth) into a target, then one
-// full-screen triangle inks each pixel whose ring of 8 neighbours at the line's half width has another id (silhouettes,
-// and one part in front of or against another), or where the depth creases inside one part. The ink's alpha follows
-// how many neighbours differ, which antialiases the figure's edges even where the browser gives no MSAA.
+// full-screen triangle inks each pixel that has a nearer part (or, for the background, any part) within the line's width
+// along 8 directions (sampled at half and full width, so parts thinner than a line still get one). So every line lies on
+// the far side of its edge only, keeps one width at any zoom, and a thin part (a finger, the racket frame) is ringed,
+// not filled. Inside one part a crease is inked where the depth's second difference over the line's width, divided by
+// that width in cm, passes a slope threshold (zoom-independent). The ink's alpha follows how many samples hit, which
+// antialiases the lines even where the browser gives no MSAA.
 const EDGE_FRAG = `
-uniform sampler2D tId, tDepth; uniform vec2 px; uniform float r, near, far; uniform vec3 ink; varying vec2 vUv;
+uniform sampler2D tId, tDepth; uniform vec2 px; uniform float r, near, far, cmpx; uniform vec3 ink; varying vec2 vUv;
 float lin(vec2 o) { float d = texture2D(tDepth, vUv + o * px).r; return near * far / (far - d * (far - near)); }
 float id(vec2 o) { return texture2D(tId, vUv + o * px).r; }
 void main() {
   float c = id(vec2(0.0)), zc = lin(vec2(0.0)), n = 0.0, lap = 0.0;
-  vec2 dirs[4] = vec2[4](vec2(1.0, 0.0), vec2(0.0, 1.0), vec2(0.7071, 0.7071), vec2(0.7071, -0.7071));
-  for (int k = 0; k < 4; k++) {
-    vec2 d = dirs[k] * r;
-    float a = id(d), b = id(-d), ea = step(0.002, abs(a - c)), eb = step(0.002, abs(b - c));
-    n += ea + eb;
-    if (c > 0.0 && ea + eb == 0.0) lap = max(lap, abs(lin(d) + lin(-d) - 2.0 * zc));
+  vec2 dirs[8] = vec2[8](vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0), vec2(0.7071, 0.7071), vec2(-0.7071, -0.7071), vec2(0.7071, -0.7071), vec2(-0.7071, 0.7071));
+  bool edge = false;
+  for (int k = 0; k < 8; k++) for (int s = 1; s <= 2; s++) {
+    vec2 d = dirs[k] * r * 0.5 * float(s);
+    float a = id(d);
+    if (abs(a - c) > 0.002) { edge = true; if (lin(d) < zc) n += 1.0; }
   }
-  float a = max(clamp(n / 3.0, 0.0, 1.0), smoothstep(2.0, 4.0, lap));
+  if (c > 0.0 && !edge) for (int k = 0; k < 8; k += 2) {
+    vec2 d = dirs[k] * r;
+    lap = max(lap, abs(lin(d) + lin(-d) - 2.0 * zc));
+  }
+  float a = max(clamp(n / 3.0, 0.0, 1.0), smoothstep(3.0, 6.0, lap / (zc * cmpx * r)));
   if (a < 0.01) discard;
   gl_FragColor = vec4(ink, a);
   #include <colorspace_fragment>
@@ -356,7 +346,7 @@ export class Outline {
   constructor() {
     this.target = new WebGLRenderTarget(1, 1, { depthTexture: new DepthTexture(1, 1), minFilter: NearestFilter, magFilter: NearestFilter });
     this.mat = new ShaderMaterial({
-      uniforms: { tId: { value: this.target.texture }, tDepth: { value: this.target.depthTexture }, px: { value: new Vector2() }, r: { value: 1 }, near: { value: 1 }, far: { value: 2 }, ink: { value: null } },
+      uniforms: { tId: { value: this.target.texture }, tDepth: { value: this.target.depthTexture }, px: { value: new Vector2() }, r: { value: 1 }, near: { value: 1 }, far: { value: 2 }, cmpx: { value: 1 }, ink: { value: null } },
       vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
       fragmentShader: EDGE_FRAG, transparent: true, depthTest: false, depthWrite: false,
     });
@@ -385,7 +375,8 @@ export class Outline {
     this.swapped.length = 0;
     const u = this.mat.uniforms;
     u.px.value.set(1 / size.x, 1 / size.y);
-    u.r.value = 1.1 * pr;
+    u.r.value = 1.8 * pr;
+    u.cmpx.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / size.y; // cm per pixel at 1 cm depth
     u.near.value = camera.near;
     u.far.value = camera.far;
     u.ink.value = ink;
