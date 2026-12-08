@@ -4,7 +4,7 @@
 // vendor/three.module.min.js is three.js r187 (MIT, vendor/LICENSE): its build/three.module.js bundled into one file
 // with esbuild --bundle --minify --format=esm.
 import { AmbientLight, Box3, Color, DirectionalLight, Fog, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "./vendor/three.module.min.js";
-import { Figure, themeColors } from "./figure.js";
+import { Figure, Outline, gripOf, outlined, themeColors } from "./figure.js";
 import { Orbit } from "./orbit.js";
 import { JOINTS, Motion, NECK, Rig } from "./rig.js";
 import { Stage } from "./stage.js";
@@ -43,9 +43,9 @@ const getJSON = async (url) => {
 const anims = {};
 const loadAnim = (id) => (anims[id] ??= getJSON(`${ROOT}content/anim3d/${id}.json`).catch(() => getJSON(`${ROOT}content/anim3d/_draft/${id}.json`)));
 
-let gl, scene, camera, orbit, stage, style, cur, dirty = true;
+let gl, scene, camera, orbit, stage, outline, ink, style, cur, dirty = true;
 const figures = {}; // { rig, fig } per skeleton (and ghost)
-const v1 = new Vector3(), v2 = new Vector3(), com = new Vector3(), fa = new Vector3(), fb = new Vector3();
+const box = new Box3(), v1 = new Vector3(), v2 = new Vector3(), com = new Vector3(), fa = new Vector3(), fb = new Vector3();
 
 function initGL() {
   gl = new WebGLRenderer({ canvas: $("view"), antialias: true, stencil: true }); // stencil: the ghost stays behind the figure
@@ -60,6 +60,8 @@ function initGL() {
   scene.add(camera, new AmbientLight(0xffffff, 0.1 * Math.PI));
   stage = new Stage();
   scene.add(stage.group);
+  outline = new Outline();
+  outlined(stage.ball.children[0], 254);
   orbit = new Orbit(camera, $("view"), () => {
     dirty = true;
     $("hint").hidden = true;
@@ -69,15 +71,24 @@ function initGL() {
 }
 
 function figureFor(anim, ghost) {
-  const key = (ghost ? "ghost" : "") + JSON.stringify([anim.bones, anim.rest, anim.racket_axes]);
+  const grip = gripOf(anim, S.id), key = (ghost ? "ghost" : "") + JSON.stringify([anim.bones, anim.rest, anim.racket_axes, grip]);
   if (!figures[key]) {
-    const rig = new Rig(anim), fig = new Figure(rig, style, ghost && { color: THEMES[S.theme].ghost, opacity: 0.38 });
+    const rig = new Rig(anim), fig = new Figure(rig, style, grip, ghost && { color: THEMES[S.theme].ghost, opacity: 0.38 });
     figures[key] = { rig, fig };
     scene.add(fig.group);
     applyColors();
   }
   return figures[key];
 }
+
+// The free hand's hold over the cycle: hand_l ("relaxed" | "throat") of the phases and frames, each holding until the
+// next key that sets it (rig.js); [{ t, v }] sorted by t.
+function freeKeys(anim, src) {
+  const dt = src.frames ? 1000 / (src.frames.fps * anim.duration_ms) : 0;
+  return [...src.phases.map((p) => ({ t: p.t, v: p.hand_l })), ...(src.frames?.samples ?? []).map((s, i) => ({ t: (src.frames.t0 ?? 0) + i * dt, v: s.hand_l }))]
+    .filter((k) => k.v).sort((a, b) => a.t - b.t);
+}
+const freeAt = (keys, t) => keys.findLast((k) => k.t <= t + 1e-6)?.v ?? keys[0]?.v ?? "relaxed";
 
 // Camera target and distance so the whole stroke fits the view, with room below for the cue.
 function fit() {
@@ -122,7 +133,8 @@ async function show(id) {
   for (const f of Object.values(figures)) f.fig.group.visible = false;
   const main = figureFor(anim), variant = anim.variants?.turn_short;
   try {
-    cur = { anim, motion: new Motion(anim), ...main, ghost: variant ? { motion: new Motion(anim, "turn_short"), label: variant.label, ...figureFor(anim, true) } : null };
+    cur = { anim, motion: new Motion(anim), free: freeKeys(anim, anim), ...main,
+      ghost: variant ? { motion: new Motion(anim, "turn_short"), free: freeKeys(anim, variant), label: variant.label, ...figureFor(anim, true) } : null };
   } catch (e) {
     console.error(`content/anim3d/${id}.json:`, e);
     cur = null;
@@ -197,7 +209,8 @@ function applyColors() {
   scene.background = new Color(T.bg);
   scene.fog.color.set(T.bg);
   for (const { fig } of Object.values(figures)) fig.ghost ? fig.setGhost(T.ghost) : fig.setColors(c);
-  stage.setColors({ ...T, ball: c.ball, ink: c.ink, racketTrail: new Color(T.racketTrail), ballTrail: new Color(T.ballTrail) });
+  ink = new Color(c.ink);
+  stage.setColors({ ...T, ball: c.ball, racketTrail: new Color(T.racketTrail), ballTrail: new Color(T.ballTrail) });
   dirty = true;
 }
 
@@ -211,17 +224,31 @@ function applyTheme() {
 
 function draw() {
   dirty = false;
-  const { motion, rig, ghost } = cur, p = motion.at(S.t);
+  const { motion, rig, fig, ghost } = cur, p = motion.at(S.t);
   rig.pose(p);
+  fig.setFreeHand(freeAt(cur.free, S.t));
+  fig.update(camera);
   com.set(0, 0, 0);
   for (const [a, b, w] of SEGS) for (const n of [a, b]) com.addScaledVector(v1.setFromMatrixPosition(rig.j[n].matrixWorld), w / 2);
   for (const [n, x, y, z, w] of POINTS) com.addScaledVector(rig.at(n, x, y, z, v1), w);
   stage.update(S.t, p.ball, com, rig.at("foot_l", 5.5, -6.5, 0, fa), rig.at("foot_r", 5.5, -6.5, 0, fb));
   if (ghost) {
     ghost.fig.group.visible = S.ghost;
-    if (S.ghost) ghost.rig.pose(ghost.motion.at(S.t));
+    if (S.ghost) ghost.rig.pose(ghost.motion.at(S.t)), ghost.fig.setFreeHand(freeAt(ghost.free, S.t)), ghost.fig.update(camera);
   }
   gl.render(scene, camera);
+  // outlines, only over the figure (and the ball) on screen
+  box.makeEmpty();
+  for (const n of JOINTS) box.expandByPoint(v1.setFromMatrixPosition(rig.j[n].matrixWorld).project(camera));
+  box.expandByPoint(rig.at("racket", 0, -rig.bones.racket - rig.bones.face[0], 0, v1).project(camera));
+  box.expandByPoint(rig.at("head", 0, rig.bones.head[1] - NECK + rig.bones.head[0], 0, v1).project(camera));
+  if (p.ball) box.expandByPoint(v1.copy(p.ball).project(camera));
+  {
+    const W = $("view").clientWidth, H = $("view").clientHeight, pad = 30;
+    const x0 = Math.max(((box.min.x + 1) / 2) * W - pad, 0), y0 = Math.max(((box.min.y + 1) / 2) * H - pad, 0);
+    const x1 = Math.min(((box.max.x + 1) / 2) * W + pad, W), y1 = Math.min(((box.max.y + 1) / 2) * H + pad, H);
+    if (x1 > x0 && y1 > y0 && box.max.z < 1) outline.render(gl, scene, camera, ink, [x0, y0, x1 - x0, y1 - y0]);
+  }
   // "net direction" compass: its arrow points where +x on the ground runs on screen
   const o = orbit.target, c = $("view"), W = c.clientWidth, H = c.clientHeight, sx = S.mirror ? -1 : 1;
   v1.set(o.x, 0, o.z).project(camera);
@@ -331,7 +358,7 @@ $("ghost").onchange = (e) => {
 };
 $("auto").onchange = (e) => orbit && (orbit.auto = e.target.checked);
 
-globalThis.viewer3d = { S, get orbit() { return orbit; }, get gl() { return gl; } }; // for remote debugging and the tests
+globalThis.viewer3d = { S, get orbit() { return orbit; }, get gl() { return gl; }, get cur() { return cur; }, draw: () => cur && draw() }; // for remote debugging and the tests
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 applyTheme();
 markView("side");

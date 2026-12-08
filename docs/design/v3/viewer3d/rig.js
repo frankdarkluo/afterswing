@@ -13,6 +13,15 @@
 //   rest        { joint: [x, y, z] } rest offsets from the parent joint, overriding restOffsets() below.
 //   racket_axes { shaft, normal }: the racket's shaft (grip toward head) and string normal in the racket hand's frame
 //               when "racket" is the identity. Default shaft [0, -1, 0] (hanging down the hand), normal [1, 0, 0] (net).
+//   grip        "continental" | "eastern" | "semi_western" | "western" | "eastern_backhand" | "semi_western_backhand",
+//               or a bevel 1..8 (figure.js GRIPS); top level or on a variant. The viewer wraps the racket hand on the
+//               handle at that bevel in the racket's frame (a wrist rod joins it to the forearm's end), counting bevels
+//               with racket_axes.normal as the forehand face (the face the palm pushes in a forehand; 1 = the edge toward
+//               shaft x normal, shaft running grip to head). So "racket" should hold the racket in the hand as that grip does. Default by the id's
+//               prefix: fh semi_western, bh eastern_backhand, sv continental.
+//   hand_l      "relaxed" | "throat" on a phase or a frame sample: the free hand open, or closed on the racket's throat
+//               (drawn there when the left wrist is within 16 cm of it); holds until the next key that sets it.
+//               Default "relaxed".
 //   court       { baseline, centre }: x of the baseline and z of the centre mark (main.js defaults: a serve 35 and -60,
 //               the player just behind the baseline right of the centre mark; other strokes 100 and 0).
 // Rest pose: standing tall facing +x, arms hanging, right-handed (racket in hand_r, held at the grip point, BONES.hand

@@ -1,7 +1,7 @@
 // Everything around the player (cm, same axes): ground with half a court, the ball, trails of the ball and the racket
 // head, a soft shadow blob and the weight-shift marker (centre of mass projected on the ground, on a band between the feet).
 import {
-  BackSide, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Curve, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshToonMaterial,
+  BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Curve, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshToonMaterial,
   PlaneGeometry, ShaderMaterial, SphereGeometry, TubeGeometry, Vector3,
 } from "./vendor/three.module.min.js";
 
@@ -60,7 +60,6 @@ export class Stage {
     this.mMark = M({ transparent: true, opacity: 0.9, depthWrite: false });
     this.mFeet = M({ transparent: true, opacity: 0.45, depthWrite: false });
     this.mBall = new MeshToonMaterial();
-    this.mInk = M({ side: BackSide });
     this.ground = new Mesh(new PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), this.mGround);
     this.ground.renderOrder = -2;
     this.court = new Group();
@@ -70,7 +69,7 @@ export class Stage {
     this.feet = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0.6, 0), this.mFeet);
     this.com = new Mesh(new CircleGeometry(7, 24).rotateX(-Math.PI / 2).translate(0, 0.8, 0), this.mMark);
     this.ball = new Group();
-    this.ball.add(new Mesh(new SphereGeometry(4.2, 16, 12), this.mBall), new Mesh(new SphereGeometry(4.7, 16, 12), this.mInk));
+    this.ball.add(new Mesh(new SphereGeometry(4.2, 16, 12), this.mBall)); // its outline: main.js marks it for figure.js Outline
     this.trails = { racket: new Mesh(new BufferGeometry(), trailMaterial()), ball: new Mesh(new BufferGeometry(), trailMaterial()) };
     this.trails.racket.material.uniforms.span.value = 0.22;
     this.trails.ball.material.uniforms.span.value = 0.12;
@@ -130,7 +129,6 @@ export class Stage {
     this.mMark.color.set(c.accent);
     this.mFeet.color.set(c.accent);
     this.mBall.color.set(c.ball);
-    this.mInk.color.set(c.ink);
     this.mBlob.opacity = c.blob;
     this.trails.racket.material.uniforms.color.value = c.racketTrail;
     this.trails.ball.material.uniforms.color.value = c.ballTrail;
