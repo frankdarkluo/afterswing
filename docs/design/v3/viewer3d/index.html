@@ -12,7 +12,7 @@
   --paper: #f3f2ea; --panel: #fbfaf4; --panel-2: #ecede3; --line: #d8dbcd;
   --ink: #1e3228; --ink-2: #475a4d; --acc: #2e5c45; --on-acc: #ffffff; --acc-soft: #dce7d5; --acc-ink: #2e5c45;
   --seg-on: #fbfaf4; --seg-on-ink: #1e3228; --seg-shadow: 0 0 0 1px #d8dbcd, 0 1px 3px rgb(30 50 40 / .14);
-  --warn: #b3261e; --pop: 0 12px 32px -10px rgb(20 36 28 / .45);
+  --warn: #b3261e; --ok: #1f8a4c; --pop: 0 12px 32px -10px rgb(20 36 28 / .45);
   --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
   color-scheme: light;
 }
@@ -20,7 +20,7 @@
   --paper: #0d1210; --panel: #151c19; --panel-2: #1c2521; --line: #2a352f;
   --ink: #f2f5ef; --ink-2: #a9b3ab; --acc: #c8f03c; --on-acc: #0d1210; --acc-soft: #252f17; --acc-ink: #c8f03c;
   --seg-on: #252f17; --seg-on-ink: #c8f03c; --seg-shadow: none;
-  --warn: #ff5c7a; --pop: 0 12px 32px -10px rgb(0 0 0 / .9);
+  --warn: #ff5c7a; --ok: #4fd08a; --pop: 0 12px 32px -10px rgb(0 0 0 / .9);
   color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -52,6 +52,15 @@ header { flex: none; padding: max(8px, env(safe-area-inset-top)) 10px 6px; }
 #cue b { margin-right: .6em; color: var(--acc-ink); }
 #cue small { padding: 2px 10px; border-radius: 10px; background: var(--panel); background: color-mix(in srgb, var(--panel) 88%, transparent); font-size: 15px; line-height: 22px; color: var(--warn); }
 #com { position: absolute; z-index: 1; left: 0; top: 0; font-size: 13px; line-height: 18px; color: var(--acc-ink); white-space: nowrap; pointer-events: none; }
+#bars { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#bars line { stroke-width: 7; stroke-linecap: round; }
+#turn { position: absolute; z-index: 1; right: 8px; top: 48px; padding: 4px 6px 2px; border-radius: 14px; background: var(--panel); background: color-mix(in srgb, var(--panel) 88%, transparent); text-align: center; pointer-events: none; }
+#turn svg { display: block; width: 92px; height: 92px; margin: 0 auto; }
+#turn figcaption { font-size: 13px; line-height: 18px; white-space: nowrap; }
+#turn figcaption b { display: block; }
+#bars .ok, #turn .ok path, #turn .ok polyline { stroke: var(--ok); } #turn .ok circle { fill: var(--ok); } b.ok { color: var(--ok); }
+#bars .bad, #turn .bad path, #turn .bad polyline { stroke: var(--warn); } #turn .bad circle { fill: var(--warn); } b.bad { color: var(--warn); }
+#turn g path { stroke-width: 7; stroke-linecap: round; } #turn polyline { fill: none; stroke-width: 2.5; }
 #msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink-2); }
 
 footer { position: relative; flex: none; padding: 6px 8px max(8px, env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
@@ -111,6 +120,12 @@ body.flat #view, body.flat #cue, body.flat #net, body.flat #com, body.flat #hint
   <div id="net" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>球网方向</div>
   <span id="com" hidden>重心</span>
   <p id="hint" hidden>单指拖动转着看 · 双指缩放</p>
+  <svg id="bars" hidden aria-hidden="true"><line class="bad"/><line class="ok"/></svg>
+  <figure id="turn" hidden aria-label="俯视：两人的肩各转了多少">
+    <svg viewBox="-50 -50 100 100"><circle r="44" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M0 -44v-4M-3 -45l3-4 3 4" fill="none" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <g class="bad"><path/><circle r="5"/><polyline/></g><g class="ok"><path/><circle r="5"/><polyline/></g><circle r="8" fill="var(--panel)" stroke="var(--ink-2)" stroke-width="1.5"/></svg>
+    <figcaption></figcaption>
+  </figure>
   <div id="cue" hidden><p></p><small hidden></small></div>
   <div id="flat" hidden></div>
 </main>

@@ -86,6 +86,7 @@
 
 | 路径 | 许可 |
 | :--- | :--- |
-| `content/`：技术库文字、卡通和插画素材、动画数据 | [CC BY-NC 4.0](content/LICENSE) |
+| `content/`：技术库文字、卡通和插画素材、动画数据（`content/anim3d/` 除外） | [CC BY-NC 4.0](content/LICENSE) |
+| `content/anim3d/`：3D 动作数据，改编自 Tennis-MoCap（[出处](content/anim3d/README.md)） | [CC BY-SA 3.0](content/anim3d/LICENSE) |
 | `docs/design/`：设计稿图片和 App 图标 | [CC BY-NC 4.0](content/LICENSE) |
 | 其余代码和文档 | [Apache-2.0](LICENSE) |

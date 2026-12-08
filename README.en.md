@@ -86,6 +86,7 @@ After step 5, 10–30 invited players start a small private test.
 
 | Path | License |
 | :--- | :--- |
-| `content/`: library text, cartoon and illustration assets, animation data | [CC BY-NC 4.0](content/LICENSE) |
+| `content/`: library text, cartoon and illustration assets, animation data (except `content/anim3d/`) | [CC BY-NC 4.0](content/LICENSE) |
+| `content/anim3d/`: 3D motion data adapted from Tennis-MoCap ([sources](content/anim3d/README.md)) | [CC BY-SA 3.0](content/anim3d/LICENSE) |
 | `docs/design/`: design images and app icons | [CC BY-NC 4.0](content/LICENSE) |
 | All other code and docs | [Apache-2.0](LICENSE) |

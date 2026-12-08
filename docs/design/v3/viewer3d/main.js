@@ -1,6 +1,6 @@
-// 3D 观摩: the cartoon player's strokes on half a court, for a phone browser. Motion comes from content/anim3d/<id>.json,
-// or the stand-in in content/anim3d/_draft/ while that file does not exist (format: rig.js). Without WebGL 2, or when
-// it plays too slowly, the page shows the stroke's 2D phase cards. ?2d forces those, ?3d skips the speed check.
+// 3D 观摩: the cartoon player's strokes on half a court, for a phone browser. Motion comes from content/anim3d/<id>.json
+// (format: rig.js; sources and licence: content/anim3d/README.md). Without WebGL 2, or when it plays too slowly, the
+// page shows the stroke's 2D phase cards. ?2d forces those, ?3d skips the speed check.
 // vendor/three.module.min.js is three.js r187 (MIT, vendor/LICENSE): its build/three.module.js bundled into one file
 // with esbuild --bundle --minify --format=esm.
 import { AmbientLight, Box3, Color, DirectionalLight, Fog, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "./vendor/three.module.min.js";
@@ -12,6 +12,9 @@ import { Stage } from "./stage.js";
 const ROOT = "../../../../";
 const SPEEDS = [0.25, 0.5, 1];
 const VIEWS = { side: [0, 8], front: [90, 8], back: [-90, 8], top: [-90, 90] }; // [azimuth, elevation], orbit.js
+const viewOf = (v) => (v === "side" && S.id.startsWith("bh.") ? [180, 8] : VIEWS[v]); // a backhand's side view: its racket side
+const GHOST_VIEW = [-90, 60]; // 对比错误动作: behind and high, where the forehand's two figures lie farthest apart on screen
+// short of straight above (measured at the backswing; the top-view inset of compare() covers straight above)
 // Stage colours per theme: page colours of app.html; trails in the racket's and the ball's colours (darker on paper).
 const THEMES = {
   light: { bg: "#f3f2ea", ground: "#e9e9de", line: "#c3cab7", net: "#475a4d", accent: "#2e5c45", racketTrail: "#e0603f", ballTrail: "#6f7d0c", blob: 0.16, ghost: "#b3261e" },
@@ -41,7 +44,7 @@ const getJSON = async (url) => {
   return r.json();
 };
 const anims = {};
-const loadAnim = (id) => (anims[id] ??= getJSON(`${ROOT}content/anim3d/${id}.json`).catch(() => getJSON(`${ROOT}content/anim3d/_draft/${id}.json`)));
+const loadAnim = (id) => (anims[id] ??= getJSON(`${ROOT}content/anim3d/${id}.json`));
 
 let gl, scene, camera, orbit, stage, outline, ink, style, cur, dirty = true;
 const figures = {}; // { rig, fig } per skeleton (and ghost)
@@ -94,7 +97,11 @@ const freeAt = (keys, t) => keys.findLast((k) => k.t <= t + 1e-6)?.v ?? keys[0]?
 function fit() {
   const { motion, rig } = cur, box = new Box3(), B = rig.bones;
   for (let i = 0; i < 48; i++) {
-    rig.pose(motion.at(i / 48));
+    const p = motion.at(i / 48);
+    rig.pose(p);
+    v2.setFromMatrixPosition(rig.j.pelvis.matrixWorld);
+    // a serve's toss (not the rally), 50 cm clear of the buttons over the top of the view
+    if (p.ball && Math.hypot(p.ball.x - v2.x, p.ball.z - v2.z) < 120) box.expandByPoint(v2.copy(p.ball).setY(p.ball.y + 50));
     for (const n of JOINTS) box.expandByPoint(v1.setFromMatrixPosition(rig.j[n].matrixWorld));
     box.expandByPoint(rig.at("racket", 0, -B.racket - B.face[0], 0, v1));
     box.expandByPoint(rig.at("head", 0, B.head[1] - NECK + B.head[0], 0, v1));
@@ -147,6 +154,8 @@ async function show(id) {
   stage.setCourt(court.baseline, court.centre);
   Object.assign(S, { t: 0, playing: true, held: -1, phase: -1 });
   fit();
+  const v = [...$("views").children].find((b) => b.classList.contains("on"))?.value;
+  if (v) orbit.go(...viewOf(v));
   tracks();
   $("phases").replaceChildren(...cur.motion.phases.map((p, i) => el("button", { textContent: p.label, onclick: () => hold(i) })));
   $("ghost").disabled = !cur.ghost;
@@ -174,7 +183,6 @@ function syncCue(i) {
   $("cue").firstElementChild.replaceChildren(el("b", { textContent: p.label }), lr(p.cue ?? ""));
   const g = $("cue").lastElementChild;
   g.hidden = !(S.ghost && cur.ghost);
-  g.textContent = cur.ghost ? `红色虚影：${cur.ghost.label}` : "";
   [...$("phases").children].forEach((b, j) => (b.classList.toggle("on", j === i), b.classList.toggle("held", j === S.held)));
 }
 
@@ -257,8 +265,38 @@ function draw() {
   // 重心 under the weight-shift dot
   v1.set(com.x, 0, com.z).project(camera);
   $("com").style.transform = `translate(${(0.5 + 0.5 * sx * v1.x) * W}px, ${(0.5 - 0.5 * v1.y) * H}px) translate(-50%, 10px)`;
+  compare(); // after render: the camera's matrices are current
   const i = motion.phaseAt(S.t);
   if (i !== S.phase) syncCue((S.phase = i));
+}
+
+// 对比错误动作: each figure's shoulder line as a bar on screen (green right, red the mistake), a top-view inset of how far
+// each turned, and a caption. Turn seen from above: 0 = shoulders square to the net, + = the racket side turned back.
+const turnOf = (rig, a, b) => (a.setFromMatrixPosition(rig.j.upper_arm_l.matrixWorld), b.setFromMatrixPosition(rig.j.upper_arm_r.matrixWorld),
+  (Math.atan2(a.x - b.x, b.z - a.z) * 180) / Math.PI);
+function compare() {
+  const on = !!(S.ghost && cur.ghost);
+  $("bars").toggleAttribute("hidden", !on); // an <svg> has no hidden property
+  $("turn").hidden = !on;
+  if (!on) return;
+  const W = $("view").clientWidth, H = $("view").clientHeight, sx = S.mirror ? -1 : 1, deg = [];
+  [cur.rig, cur.ghost.rig].forEach((rig, k) => {
+    deg[k] = turnOf(rig, fa, fb);
+    const ends = [fa.clone().lerp(fb, -0.3), fb.clone().lerp(fa, -0.3)].map((v) => v.project(camera));
+    const line = $("bars").querySelector(k ? ".bad" : ".ok");
+    ends.forEach((v, j) => (line.setAttribute(`x${j + 1}`, (0.5 + 0.5 * v.x) * W), line.setAttribute(`y${j + 1}`, (0.5 - 0.5 * v.y) * H)));
+    // inset: net up, the player's right to the right (left for a left-hander); the bar's dot is the racket shoulder
+    const r = (deg[k] * Math.PI) / 180, c = Math.cos(r) * sx, s = Math.sin(r);
+    const g = $("turn").querySelector(k ? "g.bad" : "g.ok");
+    g.children[0].setAttribute("d", `M${-30 * c} ${-30 * s}L${30 * c} ${30 * s}`);
+    g.children[1].setAttribute("cx", 30 * c), g.children[1].setAttribute("cy", 30 * s);
+    const arc = [];
+    for (let i = 0; i <= 12; i++) arc.push(`${(40 - 6 * k) * Math.cos((r * i) / 12) * sx},${(40 - 6 * k) * Math.sin((r * i) / 12)}`);
+    g.children[2].setAttribute("points", arc.join(" "));
+  });
+  const [a, b] = deg.map((d) => Math.round(Math.abs(d)));
+  $("turn").querySelector("figcaption").innerHTML = `<b class="ok">正确 ${a}°</b> <b class="bad">${cur.ghost.label.replace(/^错误：/, "")} ${b}°</b>`;
+  $("cue").lastElementChild.textContent = a < 30 || b > 0.8 * a ? `红色虚影：${cur.ghost.label}` : b < 0.5 * a ? "肩只转了不到一半" : "肩转得不够";
 }
 
 // Speed check: the median frame time over 90 played frames (after a warm-up); too slow at pixel ratio 1 -> 2D cards.
@@ -328,13 +366,14 @@ $("speed").onclick = () => {
 $("views").onclick = (e) => {
   const v = e.target.value;
   if (!v || !orbit) return;
-  orbit.go(...VIEWS[v]);
+  orbit.go(...viewOf(v));
   markView(v);
 };
 $("flip").onclick = () => {
   S.mirror = !S.mirror;
   $("flip").setAttribute("aria-pressed", S.mirror);
   $("view").classList.toggle("mirror", S.mirror);
+  $("bars").classList.toggle("mirror", S.mirror);
   if (orbit) orbit.flip = S.mirror;
   S.phase = -1;
   syncClock();
@@ -353,7 +392,11 @@ addEventListener("pointerdown", (e) => {
 $("ghost").onchange = (e) => {
   S.ghost = e.target.checked;
   S.phase = -1;
-  if (S.ghost && orbit) orbit.go(-45, 45), markView(null); // a turn shows from behind and above, not from the side
+  if (S.ghost && cur?.ghost) {
+    orbit?.go(...GHOST_VIEW), markView(null);
+    const i = cur.motion.phases.findIndex((p) => p.name === "backswing"); // the largest gap in the turn
+    if (i >= 0) hold(i);
+  }
   dirty = true;
 };
 $("auto").onchange = (e) => orbit && (orbit.auto = e.target.checked);
