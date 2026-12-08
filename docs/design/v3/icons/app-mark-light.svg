@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="808" height="808" viewBox="108 108 808 808">
+  <title>随挥笔记 AfterSwing mark on a transparent background, for light pages</title>
+  <!-- The app icon without its square, cropped to the 808 px mark (README header, docs). -->
+  <circle cx="512" cy="512" r="366" fill="none" stroke="#DCE7D5" stroke-width="76"/>
+  <path d="M512 146A366 366 0 1 1 146 512" fill="none" stroke="#2E5C45" stroke-width="76" stroke-linecap="round"/>
+  <clipPath id="ball"><circle cx="512" cy="512" r="222"/></clipPath>
+  <circle cx="512" cy="512" r="222" fill="#C8F03C"/>
+  <!-- Seams: arcs of two circles clipped to the ball, crossing its edge at 45 degrees. -->
+  <g fill="none" stroke="#0D1210" stroke-width="40" clip-path="url(#ball)"><circle cx="171.5" cy="512" r="241.5"/><circle cx="852.5" cy="512" r="241.5"/></g>
+</svg>

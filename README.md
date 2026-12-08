@@ -1,8 +1,14 @@
-# 随挥笔记 · AfterSwing
+<h1 align="center">
+  随挥笔记 · AfterSwing
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/design/v3/icons/app-mark-dark.svg">
+    <img src="docs/design/v3/icons/app-mark-light.svg" height="36" alt="AfterSwing icon">
+  </picture>
+</h1>
 
-**中文** | [English](README.en.md)
+<p align="center"><b>中文</b> | <a href="README.en.md">English</a></p>
 
-给业余球友的网球训练笔记和 AI 教练
+<p align="center">给业余球友的网球训练笔记和 AI 教练</p>
 
 ---
 
