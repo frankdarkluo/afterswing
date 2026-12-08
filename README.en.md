@@ -67,7 +67,7 @@ v1 is a mobile-first, layered system written entirely in TypeScript in one repos
 
 ## 🚀 Roadmap
 
-0.  **Step 0, designs and taxonomy**: the designs are done (15 screens, 8 cartoon card types, name and icon, light and dark themes; see [docs/design/v3](docs/design/v3/README.md), in Chinese), and the [technique taxonomy](content/taxonomy.md) for the 13 categories is drafted (in Chinese). A clickable prototype comes next.
+0.  **Step 0, designs and taxonomy**: the designs are done (16 screens, 12 cartoon card pages, name and icon, light and dark themes; see [docs/design/v3](docs/design/v3/README.md), in Chinese), the [technique taxonomy](content/taxonomy.md) for the 13 categories is drafted (in Chinese), and a [clickable prototype](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html) opens in a phone browser. The first animation pilots are in progress: three serves and a one-handed backhand.
 1.  **Step 1, installable on a phone**: project skeleton, invite-code sign-up, training diary, offline sync and calendar; an Android package, plus a TestFlight build once the Apple developer account is set up. From here on, a new test build roughly every two weeks.
 2.  **Step 2, library and animation**: the forehand, backhand and serve library, the cartoon figure and the first animations, the statistics page and match records.
 3.  **Step 3, models**: the nine providers and custom endpoints, ChatGPT sign-in, one-sentence logging, coach chat, training plans, the personal profile, and an offline evaluation set.

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><!-- the page has its own dark theme, so Android force dark leaves it alone -->
 <title>随挥笔记 · AfterSwing 可点原型</title>
 <!-- Clickable phone prototype. The screens, their styles and the icon sprite come from app.html, loaded in a
      hidden same-origin iframe, so app.html's own script has already built the dark copies and sheet backdrops.
@@ -11,17 +12,23 @@
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 body { background: none; }                                     /* the page colour follows the current screen, see show() */
 #phone { position: relative; width: 390px; margin: 0 auto; }   /* zoomed to the phone width by fit() */
-#phone .screen { border-radius: 0; }                           /* the real phone has its own corners */
+/* The phone shows its own status bar, home indicator and corners, so the mockup's are hidden. A thin strip stays
+   at the top for the menu handle, which makes every screen 25 px shorter (H in fit()). */
+#phone .screen { border-radius: 0; box-shadow: none; }
+#phone .screen:not(.long) { height: 819px; }
+#phone .sb { visibility: hidden; height: 22px; padding: 0; }
+#phone .screen::after { display: none; }
 #stage > p { padding: 64px 24px; }
 .tap { cursor: pointer; }
 .tap:active { opacity: .6; }
-/* menu: a small pill in the middle of the status bar opens the theme switch and the list of screens */
-#menu-btn { position: absolute; z-index: 50; top: 8px; left: 50%; width: 64px; height: 32px; margin-left: -32px; display: grid; place-items: center; border-radius: 16px; background: rgb(128 128 128 / .2); color: rgb(128 128 128); }
-#menu { position: absolute; z-index: 50; top: 48px; left: 12px; right: 12px; padding: 12px; border-radius: 18px; background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 18px 40px -12px rgb(0 0 0 / .5); }
+/* menu: a small handle at the top centre opens the theme switch and the list of screens */
+#menu-btn { position: absolute; z-index: 50; top: 2px; left: 50%; width: 56px; height: 18px; margin-left: -28px; display: grid; place-items: center; border-radius: 16px; background: rgb(128 128 128 / .2); color: rgb(128 128 128); }
+#menu { position: absolute; z-index: 50; top: 26px; left: 12px; right: 12px; padding: 12px; border-radius: 18px; background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 18px 40px -12px rgb(0 0 0 / .5); }
 #pages { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
 #pages button { min-height: 44px; padding: 4px 12px; border-radius: 12px; background: var(--panel-2); font-size: 15px; line-height: 20px; }
 #pages .on { background: var(--acc-soft); color: var(--acc-ink); font-weight: 600; }
 #menu:not([hidden]) ~ #stage { cursor: pointer; }             /* iOS Safari sends taps only on pointer elements; needed to close the menu */
+#phone .scrim { position: fixed; }                            /* the dimmed backdrop also covers the side margins left by fit() */
 </style>
 </head>
 <body ontouchstart=""><!-- an empty touch handler lets iOS Safari show :active -->
@@ -62,7 +69,7 @@ const NAV = [
   ["settings", ".nav .icon-btn", "memory"],
   ["camera", ".rec", "confirm"],                              // record
   ["confirm", ".cfm .btn", "video"],                          // 开始分析
-  ["video", ".save button", "today"],                         // 存入今天的训练, 只看不存
+  ["video", ".save button, .nav .icon-btn", "today"],         // 存入今天的训练, 只看不存, 返回今天
   ["hand", ".hands button, .dock .btn", "today"],             // 右手, 左手, 下一步
   ["*", ":scope > .nav > .icon-btn:first-child, .cam-btn", "back"],   // every other back button
 ];
@@ -71,12 +78,19 @@ const KEY = "afterswing-prototype:";                 // localStorage is shared b
 const screens = {};                                  // data-id -> screen; dark copies end in "-dark"
 const $ = (id) => document.getElementById(id);
 const system = matchMedia("(prefers-color-scheme: dark)");
-let theme = localStorage.getItem(KEY + "theme") || "auto";
+// Safari throws on localStorage when it blocks all cookies; the prototype then just forgets the choice.
+const store = (k, v) => { try { return v === undefined ? localStorage.getItem(KEY + k) : localStorage.setItem(KEY + k, v); } catch { return null; } };
+let theme = store("theme") || "auto";
 
 const current = () => (screens[location.hash.slice(1)] ? location.hash.slice(1) : "today");
 function go(id) {
   if (id === current()) return;
-  history.pushState(1, "", "#" + id);                // state 1 marks entries pushed here, see back()
+  const stack = history.state?.stack || [];          // screens behind this entry; entries pushed here carry it, see back()
+  const i = stack.lastIndexOf(id);
+  // going to the screen we came from, or home, steps back to it, so the phone's back never reopens what was saved or closed
+  if (i >= 0 && (i === stack.length - 1 || id === "today")) return history.go(i - stack.length);
+  if (current() === "hand") history.replaceState(history.state, "", "#" + id);   // the first-run question leaves no entry
+  else history.pushState({ stack: [...stack, current()] }, "", "#" + id);
   show();
 }
 const back = () => (history.state ? history.back() : go("today"));
@@ -90,11 +104,18 @@ function show() {
   document.documentElement.dataset.theme = dark ? "dark" : "";      // the menu uses the design's colour tokens
   document.documentElement.style.background = getComputedStyle(el).backgroundColor;
   for (const b of $("menu").querySelectorAll("button")) b.classList.toggle("on", b.value === theme || b.value === id);
+  for (const b of $("stage").querySelectorAll(".seg3 button")) { b.classList.toggle("on", b.value === theme); b.setAttribute("aria-checked", b.value === theme); }
+  fit();
   scrollTo(0, 0);
 }
 
-// 390 design px fill the phone width; capped so landscape and desktop windows stay usable.
-const fit = () => ($("phone").style.zoom = Math.min(document.documentElement.clientWidth, 480) / 390);
+// 390 design px fill the phone width; capped so landscape and desktop windows stay usable. In portrait the 844 px
+// screen also shrinks into the visible height, so its bottom buttons show without scrolling; the long wiki page scrolls.
+const fit = () => {
+  const { clientWidth: vw, clientHeight: vh } = document.documentElement;   // unlike innerHeight, iOS keeps these through pinch zoom and toolbar collapse
+  const w = Math.min(vw, 480) / 390;
+  $("phone").style.zoom = vh > vw && !document.querySelector("#stage > .long") ? Math.min(w, vh / 819) : w;
+};
 fit();
 addEventListener("resize", fit);
 addEventListener("popstate", show);
@@ -108,8 +129,8 @@ $("menu-btn").onclick = () => {
 $("menu").onclick = (e) => {
   const v = e.target.closest("button")?.value;
   if (!v) return;
-  if (screens[v]) { $("menu").hidden = true; go(v); }
-  else { theme = v; localStorage.setItem(KEY + "theme", v); show(); }
+  if (screens[v]) { $("menu").hidden = true; $("menu-btn").setAttribute("aria-expanded", false); go(v); }
+  else { theme = v; store("theme", v); show(); }
 };
 // While the menu is open, a tap anywhere else only closes it.
 addEventListener("click", (e) => {
@@ -133,7 +154,7 @@ frame.onload = () => {
     screens[s.dataset.id] = s;
     if (s.dataset.theme) continue;
     const cap = s.closest(".dev")?.querySelector("figcaption");     // board caption: number, name, data-id
-    const name = cap ? [...cap.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim() : "";
+    const name = cap ? [...cap.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim().replace(" · 长图", "") : "";
     $("pages").append(Object.assign(document.createElement("button"), { className: "tap", value: s.dataset.id, textContent: name || s.dataset.id }));
   }
   for (const [where, sel, to] of NAV)
@@ -141,8 +162,16 @@ frame.onload = () => {
       if (where === "*" || s.dataset.id.replace(/-dark$/, "") === where)
         for (const el of s.querySelectorAll(sel))
           if (!el.onclick) { el.classList.add("tap"); el.onclick = () => (to === "back" ? back() : go(to)); }
-  const first = !localStorage.getItem(KEY + "seen");
-  if (screens.hand) localStorage.setItem(KEY + "seen", "1");        // the first visit counts once a hand screen exists
+  // two in-page controls from spec.md: settings 外观 picks the theme, wiki 镜像 flips the figure and back
+  for (const s of Object.values(screens)) {
+    s.querySelectorAll(".seg3 button").forEach((b, i) => { b.value = ["auto", "light", "dark"][i]; b.classList.add("tap"); b.onclick = () => { theme = b.value; store("theme", theme); show(); }; });
+    for (const b of s.querySelectorAll(".stage .flip")) {
+      b.classList.add("tap");
+      b.onclick = () => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); b.closest(".stage").querySelector("img").style.transform = on ? "scaleX(-1)" : ""; };
+    }
+  }
+  const first = !store("seen");
+  if (screens.hand) store("seen", "1");                             // the first visit counts once a hand screen exists
   if (!screens[location.hash.slice(1)]) history.replaceState(null, "", "#" + (first && screens.hand ? "hand" : "today"));
   show();
 };

@@ -11,7 +11,7 @@
 | 单页高清图（3 倍） | `png/app-<页面>.png`，深色版文件名加 `-dark` |
 | 名字和图标（浅底、深底各一版） | `png/brand-board.png`，图标源文件在 `icons/` |
 | 小人画风：扁平卡通，以及转体对比 | `png/figures-board.png` |
-| 卡通卡片：分解图、对错对比、双反、发球、步法、体能、战术板、心理，浅色和深色各 8 页 | `png/cards-board.png`，单页是 `png/cards-card-<卡片>.png` |
+| 卡通卡片：分解图、对错对比、双反、发球、步法、体能、战术板、心理；12-07 加了单手反拍和平击、侧旋、上旋三种发球的分解图（发球页下面放大抛球钟面），还有上旋发球切到"动画"的样子（钟面在"镜像"下面）；浅色和深色各 13 页，同一种动作排在一起。"镜像"按钮在分解图、对错对比、步法和动画上，战术板、体能、心理没有 | `png/cards-board.png`，单页是 `png/cards-card-<卡片>.png` |
 | 正手上旋动画（只在本地，不进 git） | 仓库根目录 `.review/` 下的 `fh.topspin-flat-{light,dark}.gif`（正确动作）、`fh.topspin-compare-flat-{light,dark}.gif`（正确 vs 转体不足）、`fh.topspin-phases-flat-{light,dark}.png`（分解图） |
 
 16 个页面是：today 今天、plus "＋"面板、log 随手记、keypad 输入球数、voice 说一句、calendar 日历、tech 技术、wiki 技术难点卡、coach 问教练、memory 我的档案、camera 相机、confirm 确认动作、video 分析结果、settings 设置、memory-detail 档案详情、hand 惯用手（第一次打开时问）。
@@ -33,6 +33,7 @@ export PATH=${OT_TOOLS:-../tools}/node/bin:$PATH                               #
 node scripts/figure-pose.ts                                                    # 静态小人 → content/figure/flat/
 node scripts/card-poses.ts                                                     # 卡片小人 → content/figure/flat/cards/（在 figure-pose 之后跑）
 node scripts/tactics-board.ts                                                  # 战术板 → content/figure/tactics/
+node scripts/phase-cards.ts sv.flat                                            # 分解图小人和发球钟面 → content/figure/flat/phases/（sv.slice、sv.kick、bh.one_handed 同样跑）
 node scripts/anim-gif.ts fh.topspin                                            # 动画 → .review/
 node scripts/anim-gif.ts fh.topspin --variant turn_short
 node --test packages/core/src/anim/                                            # 动画引擎测试
@@ -43,4 +44,5 @@ node --test packages/core/src/anim/                                            #
 ## 先记下、暂不处理的
 
 - 设置里没有"长辈版"入口，不符合工信部《移动互联网应用（APP）适老化通用设计规范》，公开上架前再评估。"＋"面板原来没有关闭按钮，12-07 在最下面加了"取消"。
+- 发球列表里有"平台式发球"和 12-07 加的"平击发球"，名字相近，同一环节的提示也不一样（抛球：直臂托球 / 球抛在身前；击球：伸直去够球 / 拍面正对球）。旧卡改名（比如"发球基本动作"）还是撤掉，等业主定。
 - 第 0 步比较过的 A、B、C 三个方向，留在提交 `9de2103` 里，可以用 `git show 9de2103:docs/design/v3/a.html` 取回。

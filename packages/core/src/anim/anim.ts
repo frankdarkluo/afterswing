@@ -17,6 +17,23 @@
 //                shaft, < 0 toward the butt); the far arm is solved to reach it, the elbow on the side of upper_arm_l
 //   layer        optional arm layers { r, l }: 0 behind the trunk, 1 in front of it, 2 also over the head (racket arm);
 //                by default the far arm is behind and the racket arm follows the forehand rule in rig.ts
+//
+// Optional fields of the animation (see Anim):
+//   mirrored     the set is filmed from the non-racket side, like the two-handed backhand cards in scripts/card-poses.ts:
+//                the keyframes are a native drawing (net to the right) whose near side, the rig's "r", is the player's
+//                non-racket side, and the engine mirrors it, so the net is on the left. A left-hander's mirror composes
+//                with it (XOR) and undoes it.
+//   clock        a serve's toss clock { "toss": hour, "brush": "flat" | "slice" | "kick" } (clock.ts), for a right-hander
+//                seen from behind: 12 straight above the head, kick 11, flat 12, slice 1. figureSvg's clock option draws it
+//                as an inset (the review GIFs; the app lays it over the stage at a fixed size, docs/design/v3/spec.md);
+//                only a left-hander's mirror turns it (hour h becomes 12 - h), a mirrored set does not.
+//                scripts/phase-cards.ts writes it to a file of its own next to the phase cards.
+//   frame        the animation frame [x, y, w, h] in figure units (SVG y down), default VIEW. A serve reaches about
+//                280 cm at contact, above VIEW: give it a taller frame. scripts/anim-gif.ts warns when a figure leaves it.
+//   racket_arm   "l" puts the racket in the far hand (the rig's l arm, with hand_l as its hand angle): a one-handed
+//                backhand filmed from the backhand side (mirrored) holds it in the far arm. The far arm then follows
+//                layer.l and the near arm is a free arm with a fist; hold_l is not allowed with it.
+import { drawClock, type Clock } from "./clock.ts";
 import { drawFigure, drawTopView, type Style } from "./rig.ts";
 
 export type Vec = [number, number];
@@ -33,6 +50,10 @@ export type Pose = {
 export type Phase = { name: string; label: string; t: number; pose: Pose; ball: Vec; highlight?: string[]; fade_ms?: number };
 export type Anim = {
   view: "side";
+  mirrored?: boolean; // filmed from the non-racket side: drawn mirrored (header)
+  frame?: [number, number, number, number]; // animation frame, default VIEW (header)
+  racket_arm?: "l"; // the racket is in the far hand (header)
+  clock?: Clock; // a serve's toss clock (header)
   duration_ms: number;
   phases: Phase[];
   // highlight: parts to mark in the review GIFs, by phase name; top_view: the comparison is about the turn, so it
@@ -106,18 +127,24 @@ export function poseAt(anim: Anim, t: number, variant?: string): { pose: Pose; b
 // Drawing lives in rig.ts. VIEW is the animation frame in figure units (SVG y down); a left-hander is mirrored
 // about its middle so it stays in the same box.
 export const VIEW = [-130, -235, 300, 245];
+export const frameOf = (anim: Anim): number[] => anim.frame ?? VIEW;
 
-// top adds the top view of the turn (drawTopView) in the free top corner in front of the player.
-export function figureSvg(anim: Anim, t: number, o: { style: Style; variant?: string; highlight?: string[]; mirror?: boolean; top?: boolean }): string {
-  const mid = VIEW[0] + VIEW[2] / 2, x = VIEW[0] + VIEW[2] - 37, y = VIEW[1] + 37;
+// mirror is a left-hander's mirror. top adds the top view of the turn (drawTopView) in the free top corner in front of
+// the player; clock adds anim.clock, if any, in the same corner (below the top view when both are drawn) and under the
+// figure, so a passing ball or racket stays in sight. A serve leaves that corner free: its racket swings up behind.
+export function figureSvg(anim: Anim, t: number, o: { style: Style; variant?: string; highlight?: string[]; mirror?: boolean; top?: boolean; clock?: boolean }): string {
+  const flip = !!anim.mirrored !== !!o.mirror; // a mirrored set drawn for a left-hander is native again
+  const V = frameOf(anim), mid = V[0] + V[2] / 2, x = V[0] + V[2] - 37, y = V[1] + 37;
   const draw = (t: number) => {
     const { pose, ball } = poseAt(anim, t, o.variant);
-    const top = !o.top ? "" : `<g transform="translate(${o.mirror ? 2 * mid - x : x} ${y})${o.mirror ? " scale(-1 1)" : ""}">`
+    const top = !o.top ? "" : `<g transform="translate(${flip ? 2 * mid - x : x} ${y})${flip ? " scale(-1 1)" : ""}">`
       + `${drawTopView(pose, o.style, { target: o.variant ? poseAt(anim, t).pose.turn.torso : undefined })}</g>`; // a variant vs the correct turn
-    return drawFigure(pose, ball, o.style, { highlight: o.highlight, mirror: o.mirror ? mid : undefined }) + top;
+    return drawFigure(pose, ball, o.style, { highlight: o.highlight, mirror: flip ? mid : undefined, racketArm: anim.racket_arm }) + top;
   };
+  const clock = !(o.clock && anim.clock) ? "" // seen from behind the server, so only the hand turns it
+    : `<g transform="translate(${flip ? 2 * mid - x : x} ${o.top ? y + 68 : y})">${drawClock(anim.clock, o.style, { mirror: o.mirror })}</g>`;
   const end = anim.phases[anim.phases.length - 1];
   const u = end.fade_ms ? Math.min(1, 1 - ((end.t - t) * anim.duration_ms) / end.fade_ms) : 0; // crossfade progress
-  if (u <= 0) return draw(t);
-  return `<g opacity="${(1 - u).toFixed(3)}">${draw(t)}</g><g opacity="${u.toFixed(3)}">${draw(0)}</g>`;
+  if (u <= 0) return clock + draw(t);
+  return `${clock}<g opacity="${(1 - u).toFixed(3)}">${draw(t)}</g><g opacity="${u.toFixed(3)}">${draw(0)}</g>`;
 }

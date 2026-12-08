@@ -15,7 +15,7 @@
 // the chest toward the camera; an arrow at the waist points the turn at the front knee.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { Anim, Pose, Vec } from "../packages/core/src/anim/anim.ts";
-import { BONES, drawFigure, themed, type Style } from "../packages/core/src/anim/rig.ts";
+import { BONES, drawFigure, extent, themed, type Style } from "../packages/core/src/anim/rig.ts";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const base = JSON.parse(read("content/figure/flat/style.json"));
@@ -114,14 +114,8 @@ const sets: { mirror?: boolean; crop?: { half: number; top: number }; cards: Car
   ] },
 ];
 
-// shortcut: the rig draws the ball at radius 3.8, a few pixels at card sizes; cards draw it here at BALL (the rig's
-// felt, outline and seams, scaled) until rig.ts takes a ball radius in DrawOptions.
+// The rig draws the ball at radius 3.8, a few pixels at card sizes; cards draw it at BALL.
 const BALL = 6.5;
-function ballSvg([x, y]: Vec, st: Style): string {
-  const k = BALL / 3.8, p = (dx: number, dy: number) => `${r1(x + k * dx)} ${r1(-(y + k * dy))}`;
-  return `<circle cx="${r1(x)}" cy="${r1(-y)}" r="${BALL}" fill="${st.color.ball}" stroke="${st.ink}" stroke-width="${r1(k)}"/>`
-    + [-1, 1].map((q) => `<path d="M${p(q * 2.2, 3.1)}Q${p(q * 0.6, 0)} ${p(q * 2.2, -3.1)}" fill="none" stroke="${st.color.seam}" stroke-width="${r1(0.8 * k)}"/>`).join("");
-}
 
 // Closed eyes: the rig's eye dot (the only circle in the face colour) becomes a short arc.
 function closeEyes(svg: string, st: Style): string {
@@ -141,23 +135,6 @@ function splitTop(st: Style, accent: string): string {
     + `<path d="M17 -28.3H22V28.3H17" fill="none" stroke="${accent}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
-// Extent of rig markup: every coordinate it writes, padded by the stroke half-width or circle radius.
-// shortcut: copied from scripts/figure-pose.ts, which runs on import; move both into rig.ts if a third script needs it.
-function extent(svg: string): number[] {
-  const b = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const el of svg.match(/<(line|circle|path)\b[^>]*>/g) ?? []) {
-    const num = (k: string) => Number(el.match(new RegExp(` ${k}="([-\\d.]+)"`))?.[1] ?? 0);
-    const pad = el.startsWith("<circle") ? num("r") : num("stroke-width") / 2;
-    const xs = el.startsWith("<line") ? [num("x1"), num("y1"), num("x2"), num("y2")]
-      : el.startsWith("<circle") ? [num("cx"), num("cy")] : el.match(/ d="([^"]*)"/)![1].match(/-?[\d.]+/g)!.map(Number);
-    for (let i = 0; i < xs.length; i += 2) {
-      b[0] = Math.min(b[0], xs[i] - pad), b[1] = Math.min(b[1], xs[i + 1] - pad);
-      b[2] = Math.max(b[2], xs[i] + pad), b[3] = Math.max(b[3], xs[i + 1] + pad);
-    }
-  }
-  return b;
-}
-
 const dir = new URL("../content/figure/flat/cards/", import.meta.url);
 mkdirSync(dir, { recursive: true });
 // size: a default display size in px per unit for unscaled images (0.72 per cm: the forehand cards' scale)
@@ -173,9 +150,9 @@ for (const set of sets) {
       throw new Error(`${c.name}: the far hand cannot reach the handle`);
     const ball: Vec | null = typeof c.ball === "number" ? [j.face[0] + c.ball, j.face[1]] : c.ball ?? null;
     const m = { ...MARK[theme], accent: ringOf(st) };
-    let fig = drawFigure(c.pose, null, st, { mirror: mx, highlight: c.highlight });
+    let fig = drawFigure(c.pose, ball, st, { mirror: mx, highlight: c.highlight, ballR: BALL });
     if (c.eyes === "closed") fig = closeEyes(fig, st);
-    return (c.under?.(m, c.pose) ?? "") + fig + (c.over?.(m, c.pose) ?? "") + (ball ? ballSvg(mx === undefined ? ball : [2 * mx - ball[0], ball[1]], st) : "");
+    return (c.under?.(m, c.pose) ?? "") + fig + (c.over?.(m, c.pose) ?? "");
   };
   const ext = set.cards.map((c) => extent(draw(c, "light"))); // themes change colours only
   if (Math.max(...ext.map((b) => b[3])) > 0.05) throw new Error(`${set.cards[0].name}: figure reaches below the ground`);

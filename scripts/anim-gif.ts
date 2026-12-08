@@ -2,12 +2,13 @@
 //   node scripts/anim-gif.ts <anim-id> [--variant v] [--style flat]
 // Writes to .review/ (git-ignored), once per app theme: <id>-<style>-<theme>.gif and <id>-phases-<style>-<theme>.png;
 // with --variant, <id>-compare-<style>-<theme>.gif (correct vs variant side by side, with the top view of the turn
-// when the variant sets top_view).
+// when the variant sets top_view). A serve with a clock shows it throughout (in the phase strip on its toss phase only,
+// as in scripts/phase-cards.ts); a mirrored set is drawn mirrored (anim.ts).
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { figureSvg, phaseAt, VIEW, type Anim } from "../packages/core/src/anim/anim.ts";
-import { themed } from "../packages/core/src/anim/rig.ts";
+import { figureSvg, frameOf, phaseAt, poseAt, type Anim } from "../packages/core/src/anim/anim.ts";
+import { drawFigure, extent, themed } from "../packages/core/src/anim/rig.ts";
 
 const { positionals: [id], values } = parseArgs({
   allowPositionals: true,
@@ -29,7 +30,19 @@ const PAGES = {
   dark: { bg: "#0d1210", text: "#f2f5ef", ground: "#2a352f" },
 };
 const FPS = 20, SCALE = 2, TOP = 34, BOTTOM = 34; // px per figure unit; caption bands in px
-const [vx, , vw, vh] = VIEW;
+const VIEW = frameOf(anim), [vx, , vw, vh] = VIEW;
+// A figure that leaves the frame (a serve reaches about 280 cm) would only show as a clipped GIF, so say so. The ball
+// may fly in from outside, so only the player and the racket count.
+{
+  const b = [Infinity, Infinity, -Infinity, -Infinity], look = themed(base, "light"), mid = vx + vw / 2;
+  for (let f = 0; f <= 200; f++) {
+    const e = extent(drawFigure(poseAt(anim, f / 200).pose, null, look, { mirror: anim.mirrored ? mid : undefined, racketArm: anim.racket_arm }));
+    b[0] = Math.min(b[0], e[0]), b[1] = Math.min(b[1], e[1]), b[2] = Math.max(b[2], e[2]), b[3] = Math.max(b[3], e[3]);
+  }
+  if (b[0] < vx || b[1] < VIEW[1] || b[2] > vx + vw || b[3] > VIEW[1] + vh)
+    console.warn(`warning: ${id} leaves its frame [${VIEW.join(", ")}]: the player and racket span x ${Math.floor(b[0])}..${Math.ceil(b[2])}, `
+      + `y ${Math.floor(b[1])}..${Math.ceil(b[3])}; set "frame" in content/anim/${id}.json`);
+}
 const pw = vw * SCALE, ph = vh * SCALE + TOP + BOTTOM;
 const text = (x: number, y: number, s: string, size: number, weight: number, fill: string) =>
   `<text x="${x}" y="${y}" font-family="Noto Sans SC" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="middle">${s}</text>`;
@@ -60,11 +73,11 @@ for (const [theme, PAGE] of Object.entries(PAGES)) {
   };
 
   if (!variant) {
-    gif(`${id}-${tag}`, (t) => [panel(0, figureSvg(anim, t, { style: look }), "", true, phaseAt(anim, t).label)]);
+    gif(`${id}-${tag}`, (t) => [panel(0, figureSvg(anim, t, { style: look, clock: true }), "", true, phaseAt(anim, t).label)]);
     const svg = `${review}${id}-phases-${tag}.svg`;
     // the phase bar's steps: a crossfaded phase (the recovery) has no step
     writeFileSync(svg, page(anim.phases.filter((p) => !p.fade_ms).map((p, i) =>
-      panel(i, figureSvg(anim, p.t, { style: look, highlight: p.highlight }), "", true, p.label))));
+      panel(i, figureSvg(anim, p.t, { style: look, highlight: p.highlight, clock: p.name === "toss" }), "", true, p.label))));
     ffmpeg("-i", svg, `${review}${id}-phases-${tag}.png`);
     rmSync(svg);
     console.log(`${review}${id}-phases-${tag}.png`);
@@ -72,7 +85,7 @@ for (const [theme, PAGE] of Object.entries(PAGES)) {
     const v = anim.variants?.[variant];
     if (!v) throw new Error(`unknown variant: ${variant}`);
     const fig = (t: number, v2?: string) => // the same highlighted parts on both sides of the comparison
-      figureSvg(anim, t, { style: look, variant: v2, highlight: v.highlight?.[phaseAt(anim, t).name], top: v.top_view });
+      figureSvg(anim, t, { style: look, variant: v2, highlight: v.highlight?.[phaseAt(anim, t).name], top: v.top_view, clock: true });
     gif(`${id}-compare-${tag}`, (t) => {
       const c = phaseAt(anim, t).label;
       return [panel(0, fig(t), "正确", true, c), panel(1, fig(t, variant), v.label, false, c)];

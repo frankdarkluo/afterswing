@@ -7,7 +7,7 @@
 // put when cards are swapped. The comparison has its own crop: the short turn's arm reaches far back.
 import { writeFileSync, readFileSync } from "node:fs";
 import { poseAt, type Anim } from "../packages/core/src/anim/anim.ts";
-import { drawFigure, drawTopView, themed, type DrawOptions } from "../packages/core/src/anim/rig.ts";
+import { drawFigure, drawTopView, extent, themed, type DrawOptions } from "../packages/core/src/anim/rig.ts";
 
 const read = (p: string) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
 const style = process.argv[2] ?? "flat";
@@ -22,22 +22,6 @@ const cards: Card[] = [
   ["pose", "backswing-plain", "backswing", undefined, {}], ["pose", "contact", "contact", undefined, {}], ["pose", "follow", "follow", undefined, {}],
   ["cmp", "backswing", "backswing", undefined, {}], ["cmp", "backswing-turn_short", "backswing", "turn_short", {}],
 ];
-
-// Extent of rig markup: every coordinate it writes, padded by the stroke half-width or circle radius.
-function extent(svg: string): number[] {
-  const b = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const el of svg.match(/<(line|circle|path)\b[^>]*>/g) ?? []) {
-    const num = (k: string) => Number(el.match(new RegExp(` ${k}="([-\\d.]+)"`))?.[1] ?? 0);
-    const pad = el.startsWith("<circle") ? num("r") : num("stroke-width") / 2;
-    const xs = el.startsWith("<line") ? [num("x1"), num("y1"), num("x2"), num("y2")]
-      : el.startsWith("<circle") ? [num("cx"), num("cy")] : el.match(/ d="([^"]*)"/)![1].match(/-?[\d.]+/g)!.map(Number);
-    for (let i = 0; i < xs.length; i += 2) {
-      b[0] = Math.min(b[0], xs[i] - pad), b[1] = Math.min(b[1], xs[i + 1] - pad);
-      b[2] = Math.max(b[2], xs[i] + pad), b[3] = Math.max(b[3], xs[i + 1] + pad);
-    }
-  }
-  return b;
-}
 
 const pose = (c: Card) => poseAt(anim, phase(c[2]).t, c[3]).pose;
 const draw = (c: Card, theme: string, ball: boolean) => drawFigure(pose(c), ball ? phase(c[2]).ball : null, themed(base, theme), c[4]);

@@ -58,13 +58,38 @@ was tried and left out: shoulders, hips and brim crossing at the centre read as 
 `hand_r`, `hand_l`, `head` and `racket` get a ring on top; the other parts get a soft glow under them.
 `options.accent` is one colour or `[ring, glow]`; without it the (themed) style's `accent` is used. The ball is
 drawn last with a thin ink outline, so a ring or glow in a ball-like accent never hides it; at contact
-highlight only the racket (a hand ring there crowds the ball).
+highlight only the racket (a hand ring there crowds the ball). It is to scale (radius 3.8) unless `options.ballR`
+says otherwise: the cards draw it at 6.5, as a few pixels would not show.
 
 ## Mirror (left-handed player)
 
 `options.mirror = x` reflects every x coordinate about the vertical line at `x` and changes nothing else:
 a left-hander filmed from his left side is the mirror image, so near and far shades stay as drawn.
 `figureSvg(..., { mirror: true })` mirrors about the middle of `VIEW`, so the figure and its top view stay in the frame.
+
+A set filmed from the non-racket side (like the two-handed backhand cards) sets `"mirrored": true` in its anim JSON:
+its keyframes are a native drawing and the engine mirrors it, so the net is on the left. A left-hander's mirror composes
+with it (XOR): his version of such a set is the native drawing. In such a set the racket of a one-handed stroke is in
+the far hand: `"racket_arm": "l"` draws it on the rig's `l` arm (hand angle `hand_l`, depth `layer.l`).
+
+An anim that reaches above or beside `VIEW` (a serve is about 280 cm tall at contact) sets `"frame": [x, y, w, h]`;
+`scripts/anim-gif.ts` warns when the player or racket leaves the frame.
+
+## Serve clock
+
+A serve's anim JSON can carry `"clock": { "toss": 11, "brush": "kick" }`: the toss hour of a right-hander seen from
+behind (12 straight above the head; kick 11, flat 12, slice 1; fractions allowed) and how the strings meet the ball.
+`drawClock(clock, style, { mirror })` in `clock.ts` draws it on a disc of radius 31.5 (the top view's disc and guide
+colours): ticks at 12, 3, 6 and 9, the server's back at the centre (shoulders in the far shirt shade, the back of the
+head under the cap over a neck in skin colour, so the hair does not read as a face) and the ball (the rig's, radius 9)
+on the rim at the toss hour, 20 out. A dark mark inside the ball, in `face`, shows how the strings meet it: flat a
+ring and a dot at its centre (straight through the back of the ball, seen end-on), slice an arc along its edge from 6
+to 3 ending in an arrowhead at the right edge, kick a stroke from 7 to an arrowhead on the edge at 1. The clock has no
+text: the app writes the hour beside it (a first reader took a number and an accent arrow from the centre for the
+hands of a clock), so `mirror`, a left-hander's clock (hour h becomes 12 - h), is the plain mirror image.
+`figureSvg(..., { clock: true })` draws it under the figure in the top corner in front of the player, below the top
+view if both are on (the review GIFs; the app lays it over the stage at a fixed size, see `docs/design/v3/spec.md`);
+only the left-hander's mirror turns it, since it is seen from behind the server, not by the camera.
 
 ## Outputs
 
@@ -75,7 +100,12 @@ a left-hander filmed from his left side is the mirror image, so near and far sha
   `top-fh-backswing[-turn_short]-<theme>.svg` (top views).
 - `node scripts/anim-gif.ts fh.topspin`, and again with `--variant turn_short`, writes review GIFs and a phase strip
   for each theme to `.review/` (not in git): `fh.topspin-flat-<theme>.gif`, `fh.topspin-phases-flat-<theme>.png`
-  and `fh.topspin-compare-flat-<theme>.gif`.
+  and `fh.topspin-compare-flat-<theme>.gif`. An anim with a clock shows it (in the phase strip on the `toss` phase only).
+- `node scripts/phase-cards.ts <anim-id>` writes the 分解图 of an animation: `flat/phases/<id>-<phase>-<theme>.svg`, one
+  per moving phase, on one crop (ground on the bottom edge, the pelvis at the same place, as far behind and in front of
+  it as the set reaches) that reaches up to a ball inside it, drawn at the cards' radius 6.5; a serve's clock goes to
+  `flat/phases/<id>-clock-<theme>.svg` (viewBox `-32 -32 64 64`). Cards and clock are a right-hander's; the app
+  mirrors them for a left-hander.
 - `node scripts/card-poses.ts` (after `figure-pose.ts`) writes the other technique cards to `flat/cards/<card>-<theme>.svg`:
   the forehand 转体 and 前挥 frames, contact in front vs late, the two-handed backhand, the serve, the split step, the warm-up
   lunge and the routine between points.

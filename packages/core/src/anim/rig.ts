@@ -29,6 +29,8 @@ export type DrawOptions = {
   highlight?: string[]; // part ids, see content/figure/README.md
   accent?: string | Pair; // ring colour, or [ring, glow]
   mirror?: number; // x of the vertical mirror axis (left-handed player)
+  racketArm?: "l"; // the racket is in the far hand (anim.ts racket_arm)
+  ballR?: number; // ball radius, default 3.8 (to scale); cards draw it bigger, as it is a few pixels at their sizes
 };
 
 // Bone lengths in cm. The keyframes were tuned to them (the racket meets the ball at contact): styles cannot change them.
@@ -112,9 +114,14 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
   const hipR = T(-BONES.hip * pS, 0), hipL = T(BONES.hip * pS, 0);
   const elR = at(shR, A.upper_arm_r, BONES.upper), wrR = at(elR, A.forearm_r, BONES.fore), grip = at(wrR, A.hand_r, BONES.hand);
   // A two-handed grip solves the far arm onto the handle (wrist to fist centre, 26 + 3, equals the upper arm).
+  const rl = o.racketArm === "l";
+  if (rl && pose.hold_l !== undefined) throw new Error("hold_l needs the racket in the near hand");
   const hold = pose.hold_l === undefined ? undefined : add(grip, dir(A.racket), pose.hold_l * pose.racket_view[0]);
   const elL = hold ? joint(shL, hold, BONES.upper, Math.sin((A.upper_arm_l - angle(shL, hold)) * RAD) < 0 ? -1 : 1) : at(shL, A.upper_arm_l, BONES.upper);
   const fl = hold ? angle(elL, hold) : A.forearm_l, wrL = at(elL, fl, BONES.fore), handL = at(wrL, fl, 3);
+  // With the racket in the far hand, that hand gets the racket hand's bone and the near hand is a fist.
+  const gripL = rl ? at(wrL, A.hand_l ?? fl, BONES.hand) : handL, handR = rl ? at(wrR, A.forearm_r, 3) : grip;
+  const rg = rl ? gripL : grip; // where the racket is held
   const ankle = (side: "r" | "l"): Vec => [pose.feet[side][0], BONES.ankle + pose.feet[side][1] + (pose.feet[side][2] ?? 0)];
   const kneeR = joint(hipR, ankle("r"), BONES.thigh), kneeL = joint(hipL, ankle("l"), BONES.thigh);
   const head = at(neck, A.head, st.head.neck), R = st.head.r;
@@ -128,12 +135,12 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
   const arm = (side: "r" | "l", sh: Vec, el: Vec, wr: Vec, hand: Vec, i: 0 | 1) =>
     group(seg(sh, el, W.arm, C.skin[i], `upper_arm_${side}`), seg(el, wr, W.arm, C.skin[i], `forearm_${side}`),
       // the racket hand's fist is drawn after the racket so it wraps the handle
-      side === "r" ? seg(wr, hand, W.arm, C.skin[i], "hand_r") : dot(hand, W.hand, C.skin[i], "hand_l"))
+      (side === "r") !== rl ? seg(wr, hand, W.arm, C.skin[i], `hand_${side}`) : dot(hand, W.hand, C.skin[i], `hand_${side}`))
     + sleeve(side, sh, el, i);
 
   // Racket in its own frame: k shortens the shaft (negative once it has turned past the camera axis), f narrows the face.
   const [k, f] = pose.racket_view, ru = dir(A.racket), rv = dir(A.racket + 90);
-  const P = (a: number, b: number): Vec => add(add(grip, ru, a * k), rv, b * f);
+  const P = (a: number, b: number): Vec => add(add(rg, ru, a * k), rv, b * f);
   // The butt end lies in the heel of the hand, under the arm: its cap shows only where it sticks out past the hand.
   const butt = () => stroke([P(-8, 0), P(-3, 0)], C.grip, W.grip) + `<circle cx="${X(P(-8, 0))}" cy="${Y(P(-8, 0))}" r="${n(W.grip / 2 + 0.6)}" fill="${C.grip}"/>`;
   // Racket: handle under the fist, throat, frame with a light face and strings.
@@ -152,9 +159,10 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
     out.push(stroke(rim, C.frame, W.frame));
     return out.join("");
   };
-  const armR = () => butt() + arm("r", shR, elR, wrR, grip, 0) + racket()
+  const armR = () => rl ? arm("r", shR, elR, wrR, handR, 0) : butt() + arm("r", shR, elR, wrR, grip, 0) + racket()
     + (hold ? group(dot(handL, W.hand, C.skin[1], "hand_l")) : "") + group(dot(grip, W.hand, C.skin[0], "hand_r"));
-  const armL = () => arm("l", shL, elL, wrL, handL, 1);
+  const armL = () => !rl ? arm("l", shL, elL, wrL, handL, 1)
+    : butt() + arm("l", shL, elL, wrL, gripL, 1) + racket() + group(dot(gripL, W.hand, C.skin[1], "hand_l"));
 
   // Legs: thigh and shin (the thigh's butt end at the hip stays inside the shorts, the shin's round cap closes the knee);
   // the sneaker pivots on its toe as the heel lifts.
@@ -237,8 +245,8 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
 
   // Rings on top mark the highlighted hand and racket head even where they overlap other parts.
   const ringAt = (c: Vec, rr: number) => `<circle cx="${X(c)}" cy="${Y(c)}" r="${n(rr)}" fill="none" stroke="${ring}" stroke-width="1.6"/>`;
-  if (hl.has("hand_r")) out.push(ringAt(grip, W.hand / 2 + 4.5));
-  if (hl.has("hand_l")) out.push(ringAt(handL, W.hand / 2 + 4.5));
+  if (hl.has("hand_r")) out.push(ringAt(handR, W.hand / 2 + 4.5));
+  if (hl.has("hand_l")) out.push(ringAt(gripL, W.hand / 2 + 4.5));
   if (hl.has("head")) out.push(ringAt(head, R + 4));
   if (hl.has("racket")) {
     const c = P(BONES.racket, 0);
@@ -247,12 +255,29 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
   }
 
   // The ball goes last with a thin ink outline, so a ring or glow in a ball-like accent colour never hides it.
-  if (ball) { // a tennis ball: felt with two curved seams
-    const [x, y] = ball, xy = (p: Vec) => `${X(p)} ${Y(p)}`;
-    out.push(`<circle cx="${X(ball)}" cy="${Y(ball)}" r="3.8" fill="${C.ball}" stroke="${st.ink}" stroke-width="1"/>`,
-      ...[-1, 1].map((q) => `<path d="M${xy([x + q * 2.2, y + 3.1])}Q${xy([x + q * 0.6, y])} ${xy([x + q * 2.2, y - 3.1])}" fill="none" stroke="${C.seam}" stroke-width="0.8"/>`));
+  if (ball) { // a tennis ball: felt with two curved seams, all scaled with its radius
+    const [x, y] = ball, k = (o.ballR ?? 3.8) / 3.8, xy = (p: Vec) => `${X(p)} ${Y(p)}`;
+    out.push(`<circle cx="${X(ball)}" cy="${Y(ball)}" r="${n(3.8 * k)}" fill="${C.ball}" stroke="${st.ink}" stroke-width="${n(k)}"/>`,
+      ...[-1, 1].map((q) => `<path d="M${xy([x + q * 2.2 * k, y + 3.1 * k])}Q${xy([x + q * 0.6 * k, y])} ${xy([x + q * 2.2 * k, y - 3.1 * k])}" fill="none" stroke="${C.seam}" stroke-width="${n(0.8 * k)}"/>`));
   }
   return out.join("");
+}
+
+// Extent [left, top, right, bottom] of rig markup (scripts crop cards with it): every coordinate it writes, padded by
+// the stroke half-width or circle radius.
+export function extent(svg: string): number[] {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const el of svg.match(/<(line|circle|path)\b[^>]*>/g) ?? []) {
+    const num = (k: string) => Number(el.match(new RegExp(` ${k}="([-\\d.]+)"`))?.[1] ?? 0);
+    const pad = el.startsWith("<circle") ? num("r") : num("stroke-width") / 2;
+    const xs = el.startsWith("<line") ? [num("x1"), num("y1"), num("x2"), num("y2")]
+      : el.startsWith("<circle") ? [num("cx"), num("cy")] : el.match(/ d="([^"]*)"/)![1].match(/-?[\d.]+/g)!.map(Number);
+    for (let i = 0; i < xs.length; i += 2) {
+      b[0] = Math.min(b[0], xs[i] - pad), b[1] = Math.min(b[1], xs[i + 1] - pad);
+      b[2] = Math.max(b[2], xs[i] + pad), b[3] = Math.max(b[3], xs[i + 1] + pad);
+    }
+  }
+  return b;
 }
 
 // Top view of the turn, for turn comparisons: the shoulder bar (chest colour) under the cap with its brim toward the
