@@ -30,6 +30,28 @@ body { background: none; }                                     /* the page colou
 #pages .on { background: var(--acc-soft); color: var(--acc-ink); font-weight: 600; }
 #menu:not([hidden]) ~ #stage { cursor: pointer; }             /* iOS Safari sends taps only on pointer elements; needed to close the menu */
 #phone .scrim { position: fixed; }                            /* the dimmed backdrop also covers the side margins left by fit() */
+/* 技术: the lists and 难点卡 the script builds from content/wiki.json; they borrow the wiki screen's styles (spec.md 7, 8) */
+#phone .dyn .page > .sect { margin-top: 20px; }
+#phone .dyn .page > .sub { margin-top: 12px; }                 /* 即将推出 */
+#phone .dyn .page > .note { margin-top: 10px; }                /* the 存疑 question */
+#phone .dyn .note b { color: var(--warn); }
+#phone .dyn .rv { flex: none; margin: 0 0 0 auto; padding: 0 8px; border-radius: 11px; box-shadow: inset 0 0 0 1px currentColor; font-size: 14px; line-height: 22px; color: var(--ink-3); }   /* 待审 */
+#phone .dyn .rv.doubt { color: var(--warn); }                  /* 存疑 */
+#phone .dyn .stage { border-bottom: 1px solid var(--line-2); } /* the ground */
+#phone .dyn .pose { left: 0; top: 44px; width: 100%; height: 175px; object-fit: contain; object-position: 50% 100%; }
+#phone .dyn .stage.sv { height: 280px; }                      /* 发球 280 (spec.md 8): the toss reaches high */
+#phone .dyn .sv .pose { height: 235px; }
+#phone .dyn .closeup.none { display: grid; place-items: center; aspect-ratio: 16 / 9; background: var(--panel-2); font-size: 15px; line-height: 22px; color: var(--ink-2); }   /* no still yet */
+#phone .dyn .part > p + p, #phone .dyn .drills + p { margin-top: 8px; }
+/* At true size (fit()) a 819 px screen is taller than a phone browser's visible height and scrolls; the sheets and the
+   record button stay in view. max-width keeps a sheet to the 390 px phone on a wider window. */
+#phone .sheet, #phone .cm-rec { position: fixed; }
+#phone .sheet { max-width: 390px; margin: 0 auto; }
+/* 点开才看 (spec.md 每块一行): a row's details in a sheet like the plus page's, over its dimmed backdrop (info() below) */
+#phone .scrim.info { z-index: 3; }                             /* over the tab bar */
+#phone .info h2 { margin: 4px 0 8px; font: 600 20px/28px var(--serif); }
+#phone .info p { padding: 10px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 24px; }
+#phone .info .cancel { display: block; width: calc(100% + 32px); min-height: 60px; margin: 10px -16px 0; border-top: 8px solid var(--panel-2); font-size: 17px; line-height: 24px; color: var(--ink); }
 </style>
 </head>
 <body ontouchstart=""><!-- an empty touch handler lets iOS Safari show :active -->
@@ -44,6 +66,9 @@ body { background: none; }                                     /* the page colou
 <script>
 // Navigation table: [screen, selector inside that screen, target]. "*" = every screen, "back" = previous screen.
 // Rows bind in order and an element takes the first row that matches it; unlisted elements do nothing.
+// The 3D close-ups (wiki, coach-try, the 难点卡) are plain links to viewer3d/?stroke=<id>&view=&speed=&phase=: they leave the prototype like
+// the menu's 3D 观摩. Rows whose details only open on a tap (点开才看) are in INFO below.
+// The 技术 category cells get their rows once content/wiki.json is read (see 技术 below).
 const NAV = [
   ["*", ":scope > .tabs > a:nth-child(1)", "today"],
   ["*", ":scope > .tabs > a:nth-child(2)", "calendar"],
@@ -51,6 +76,7 @@ const NAV = [
   ["*", ":scope > .tabs > a:nth-child(4)", "coach"],
   ["*", ":scope > .tabs > a:nth-child(5)", "memory"],
   ["today", ".cur-card .btn", "log"],                         // 继续记录
+  ["today", ".ask-e", "coach-try"],                           // 教练想问: the follow-up on the last feel drill
   ["plus", ".acts li:nth-child(1) a", "voice"],               // 说一句
   ["plus", ".acts li:nth-child(2) a", "log"],                 // 随手记
   ["plus", ".acts li:nth-child(3) a", "confirm"],             // 从相册选择
@@ -60,19 +86,29 @@ const NAV = [
   ["log", ".dock .btn, .nav .icon-btn", "today"],             // 保存, back
   ["keypad", ".ok, .scrim", "log"],                           // 确定, the dimmed area
   ["voice", ".two .btn, .nav .icon-btn", "today"],            // 确认保存, close
-  ["tech", ".mine li:first-child a, .cats li:first-child a", "wiki"],   // 正手 · 拍头掉得早, the 正手 cell
+  ["tech", ".mine li:first-child a", "wiki"],                 // 正手 · 拍头掉得早
+  ["tech", ".mine li:nth-child(2) a", "sv-04"],               // 发球 · 二发抛球太靠左: its card from wiki.json
+  ["wiki", ".rel li:nth-child(1) a", "fh-02"],                // 相关难点: 转体不足
+  ["wiki", ".rel li:nth-child(2) a", "fh-03"],                // 击球点偏后
+  ["wiki", ".rel li:nth-child(3) a", "fh-04"],                // 引拍过大
   ["tech", ".toptabs a:first-child", "coach"],                // 问教练
   ["coach", ".toptabs a:last-child", "tech"],                 // 技术
   ["coach", ".afterimage", "wiki"],                           // the afterimage card: 看难点卡
   ["coach", ".plan .btn", "calendar"],                        // 排进日历
+  ["coach", ".plan .all, .plan .sess li", "plan"],            // 4 次训练, a plan row: 计划详情
+  ["plan", ".dock .btn", "calendar"],                         // 排进日历
   ["memory", ".hd .icon-btn", "settings"],                    // gear
   ["memory", ".mcards li:nth-child(2) a", "memory-detail"],   // 技术现状 row
   ["memory-detail", ".nav .icon-btn", "memory"],
   ["memory-detail", ".dock .note", "settings"],               // 看最近更新
+  ["memory-detail", ".ev a:first-of-type", "calendar"],       // 依据: 12-06 训练
+  ["memory-detail", ".ev a:last-of-type", "video"],           // 12-03 视频分析
   ["settings", ".nav .icon-btn", "memory"],
   ["camera", ".rec", "confirm"],                              // record
   ["confirm", ".cfm .btn", "video"],                          // 开始分析
   ["video", ".save button, .nav .icon-btn", "today"],         // 存入今天的训练, 只看不存, 返回今天
+  ["video", ".vd-issues li:first-child a", "wiki"],          // 拍头掉得早: its 难点卡
+  ["video", ".vd-issues li:nth-child(2) a", "fh-03"],        // 击球点偏后
   ["hand", ".hands button, .dock .btn", "today"],             // 右手, 左手, 下一步
   ["*", ":scope > .nav > .icon-btn:first-child, .cam-btn", "back"],   // every other back button
 ];
@@ -85,9 +121,14 @@ const system = matchMedia("(prefers-color-scheme: dark)");
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem(KEY + k) : localStorage.setItem(KEY + k, v); } catch { return null; } };
 let theme = store("theme") || "auto";
 
-const current = () => (screens[location.hash.slice(1)] ? location.hash.slice(1) : "today");
+const byId = (id) => screens[id] || build(id);       // the 技术 lists and cards are built when first opened
+const current = () => (byId(location.hash.slice(1)) ? location.hash.slice(1) : "today");
+// Each history entry keeps where its screen was left (state.y): going back returns there (a long list), also when the page
+// reloads on the way back from the 3D viewer (pagehide below)
+const keepY = () => history.replaceState({ ...history.state, y: scrollY }, "");
 function go(id) {
   if (id === current()) return;
+  keepY();
   const stack = history.state?.stack || [];          // screens behind this entry; entries pushed here carry it, see back()
   const i = stack.lastIndexOf(id);
   // going to the screen we came from, or home, steps back to it, so the phone's back never reopens what was saved or closed
@@ -96,32 +137,36 @@ function go(id) {
   else history.pushState({ stack: [...stack, current()] }, "", "#" + id);
   show();
 }
-const back = () => (history.state ? history.back() : go("today"));
+// a screen opened from its link has nothing behind it, so back goes up: a card to its list, a list to 技术, the rest to 今天
+function back() {
+  if (history.state?.stack) return history.back();
+  const id = current();
+  history.replaceState(null, "", "#" + (point[id] ? id.slice(0, 2) : wiki[id] || cats[id] ? "tech" : "today"));
+  show();
+}
 
-function show() {
+function show(e) {
   const id = current();
   const dark = theme === "dark" || (theme === "auto" && system.matches);
   const el = (dark && screens[id + "-dark"]) || screens[id];
   if (!el) return;                                   // app.html not loaded yet
+  el.querySelectorAll(".info").forEach((n) => n.remove());   // a sheet left open when this screen was swapped out
   $("stage").replaceChildren(el);
   document.documentElement.dataset.theme = dark ? "dark" : "";      // the menu uses the design's colour tokens
   document.documentElement.style.background = getComputedStyle(el).backgroundColor;
   for (const b of $("menu").querySelectorAll("button")) b.classList.toggle("on", b.value === theme || b.value === id);
   for (const b of $("stage").querySelectorAll(".seg3 button")) { b.classList.toggle("on", b.value === theme); b.setAttribute("aria-checked", b.value === theme); }
   fit();
-  scrollTo(0, 0);
+  scrollTo(0, e?.type === "popstate" ? history.state?.y || 0 : 0);
 }
 
-// 390 design px fill the phone width; capped so landscape and desktop windows stay usable. In portrait the 844 px
-// screen also shrinks into the visible height, so its bottom buttons show without scrolling; the long wiki page scrolls.
-const fit = () => {
-  const { clientWidth: vw, clientHeight: vh } = document.documentElement;   // unlike innerHeight, iOS keeps these through pinch zoom and toolbar collapse
-  const w = Math.min(vw, 480) / 390;
-  $("phone").style.zoom = vh > vw && !document.querySelector("#stage > .long") ? Math.min(w, vh / 819) : w;
-};
+// 390 design px fill the phone width, capped so landscape and desktop windows stay usable. Always true size, so 14 px stays
+// 14 px (spec.md 质量要求); a screen taller than the visible height scrolls (the sheets and the record button stay in view, see style).
+const fit = () => { $("phone").style.zoom = Math.min(document.documentElement.clientWidth, 480) / 390; };   // unlike innerWidth, iOS keeps it through pinch zoom
 fit();
 addEventListener("resize", fit);
 addEventListener("popstate", show);
+addEventListener("pagehide", keepY);
 system.addEventListener("change", show);
 history.scrollRestoration = "manual";
 
@@ -143,9 +188,119 @@ addEventListener("click", (e) => {
   e.stopPropagation();
 }, true);
 
-// The query skips the 10-minute cache of GitHub Pages, so a pushed design shows up on the next load.
-const frame = Object.assign(document.createElement("iframe"), { src: "app.html?" + Date.now(), hidden: true });
-frame.onload = () => {
+const bind = (el, to) => { el.classList.add("tap"); el.onclick = () => (to === "back" ? back() : go(to)); };
+const flip = (b) => {                                // wiki 镜像 flips the figure and back
+  b.classList.add("tap");
+  b.onclick = () => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); b.closest(".stage").querySelector("img").style.transform = on ? "scaleX(-1)" : ""; };
+};
+
+// ---- 技术 (spec.md 7, 8): a list per category and a 难点卡 per point, built from content/wiki.json when first opened, in the
+// wiki screen's layout and styles; names from content/taxonomy.md. #fh is a list, #fh-01 a card, #sl a category not written yet.
+const CONTENT = "../../../content/", FLAT = CONTENT + "figure/flat/";
+// 2D figure: the drawing of the point's animation phase in content/figure/flat (phases/<anim>-<phase> by scripts/phase-cards.ts,
+// or the forehand poses and two-handed backhand cards named here); where there is none, the category's pose (img onerror)
+const FIG = {
+  fh: "pose-fh-ready", bh: "cards/bh2-ready", sv: "phases/sv.flat-ready",
+  "fh.topspin": { ready: "pose-fh-ready", unit_turn: "cards/fh-turn", backswing: "pose-fh-backswing-plain", forward: "cards/fh-forward", contact: "pose-fh-contact", follow: "pose-fh-follow" },
+  "bh.two_handed": { ready: "cards/bh2-ready", unit_turn: "cards/bh2-turn", backswing: "cards/bh2-backswing", forward: "cards/bh2-forward", contact: "cards/bh2-contact", follow: "cards/bh2-follow" },
+};
+const STILL = { "fh-01": "stills/fh-closeup" };      // 3D close-ups taken so far (spec.md 文件约定); the others open the viewer
+const VIEW = { 侧面: "side", 正面: "front", 背后: "back", 俯视: "top" };   // the viewer's camera buttons
+const wiki = {}, point = {}, cats = {}, tags = {};   // code -> points, id -> point, code -> name, sub-label -> name
+const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const lead = (s) => esc(s).replace(/^(怎么知道做对了)：|(打个比方)：/, (m, a, b) => `<b>${a || b}</b>：`);
+const mark = ({ status }) => (status === "已审" ? "" : `<span class="rv${status === "存疑" ? " doubt" : ""}">${status}</span>`);
+const head = (sub, tail = "") => `<div class="sb"></div><header class="nav"><button class="icon-btn" aria-label="返回" data-go="back"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="sub">${sub}</p>${tail}</header>`;
+const rows = (items) => `<ul class="ledger rel">${items.map(([to, text, tail = ""]) => `<li><a class="entry" data-go="${to}"><p>${text}</p>${tail}<svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>`).join("")}</ul>`;
+const part = (title, body, note) => `<section class="part"><h2 class="sect">${title}${note ? `<span>${note}</span>` : ""}</h2>${body}</section>`;
+
+function list(c) {
+  const ps = wiki[c], doubt = ps.filter((p) => p.review.status === "存疑").length;
+  return head("技术") + `<div class="page"><h1>${cats[c]}</h1><p class="sect">难点<span>${ps.length} 个${doubt ? ` · 存疑 ${doubt}` : ""}</span></p>` +
+    rows(ps.map((p) => [p.id, esc(p.name), mark(p.review)])) + "</div>";
+}
+function card(p) {
+  const c = p.id.slice(0, 2), s = p.sections, shot = p.closeup, still = STILL[p.id], lines = (k) => s[k].split("\n");
+  const next = wiki[c][wiki[c].indexOf(p) + 1];
+  const fig = FIG[p.anim.id]?.[p.anim.phase] || `phases/${p.anim.id}-${p.anim.phase}`;
+  const feel = lines("体感小练习"), step = (l) => /^\d/.test(l);
+  // a point under several sub-labels (握拍太紧: 上旋 and 平击) belongs to the whole category, so the head names only that
+  return head(cats[c] + (p.tags.length > 1 ? "" : ` › ${tags[p.tags[0]]}`), mark(p.review)) + `<div class="page"><h1>${esc(p.name)}</h1>` +
+    (p.review.question ? `<p class="note"><b>存疑</b>：${esc(p.review.question)}</p>` : "") +
+    `<figure class="afterimage"><div class="stage ${c}"><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button>` +
+    `<img class="pose" src="${FLAT + fig}-light.svg" data-alt="${FLAT + FIG[c]}-light.svg" alt="${esc(p.name)}"></div>` +
+    `<figcaption><p class="lbl">口令</p><b>${esc(p.cue)}</b></figcaption></figure>` +
+    part("怎么回事", `<p>${esc(s.表现 + s.原因)}</p>`) +
+    part("为什么", `<p>${lead(s.为什么)}</p>`) +
+    part("3D 特写", `<figure class="shot"><a class="closeup${still ? "" : " none"}" href="viewer3d/?stroke=${p.anim.id}&amp;view=${VIEW[shot.view]}&amp;speed=${shot.speed}&amp;phase=${shot.phases[0]}">` +
+      (still ? `<img src="${still}-light.png" alt="3D 特写">` : "点开看 3D 动作") +
+      `<svg class="play" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25"/><path d="M21 16.5v19l15-9.5Z"/></svg></a>` +
+      `<figcaption>${esc(shot.caption)}</figcaption></figure>`, `${shot.view} · ${shot.speed} 倍速`) +
+    part("体感小练习", `<ul class="drills">${feel.filter(step).map((l) => `<li><p>${esc(l)}</p></li>`).join("")}</ul>` +
+      feel.filter((l) => !step(l)).map((l) => `<p>${lead(l)}</p>`).join("")) +
+    part("怎么改", lines("怎么改").filter((l) => l !== "场上口令：" + p.cue).map((l) => `<p>${lead(l)}</p>`).join("")) +   // the cue heads the card already
+    part("自己怎么查", `<p>${esc(s.视频里看哪)}</p>`) +
+    part("常见误区", `<ul class="myths">${lines("常见误区").map((l) => `<li><i class="dot off"></i>${esc(l.replace(/^- /, ""))}</li>`).join("")}</ul>`) +
+    part("相关难点", rows(p.related.map((r) => [r, (r.startsWith(c) ? "" : cats[r.slice(0, 2)] + " · ") + esc(point[r].name)]))) +
+    `<button class="refs" aria-expanded="false">参考资料（${p.refs.length}）<svg class="ic"><use href="#i-chev-d"/></svg></button><ul class="ledger" hidden>` +
+    // a B站 link, when there is one, comes second (plan: 国内打不开 YouTube)
+    p.refs.map((r) => `<li><a class="entry" href="${esc(r.links.at(-1))}" target="_blank" rel="noreferrer"><p>${esc(r.title)}</p><p class="sub">${esc(r.author)}</p></a></li>`).join("") + "</ul>" +
+    (next ? `<ul class="ledger rel"><li><a class="entry" data-next="${next.id}"><p>下一个：${esc(next.name)}</p><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li></ul>` : "") + "</div>";
+}
+function build(id) {
+  if (!/^[a-z]{2}(-\d+)?$/.test(id)) return null;
+  const html = point[id] ? card(point[id]) : wiki[id] ? list(id) : cats[id] ? head("技术") + `<div class="page"><h1>${cats[id]}</h1><p class="sub">即将推出</p></div>` : "";
+  if (!html) return null;
+  for (const t of ["", "-dark"]) {                   // a light and a dark copy, as app.html makes them
+    const s = Object.assign(document.createElement("section"), { className: "screen long dyn", innerHTML: t ? html.replace(/-light\.(svg|png)/g, "-dark.$1") : html });
+    Object.assign(s.dataset, t ? { id: "wiki-dark", theme: "dark" } : { id: "wiki" });
+    s.querySelectorAll("[data-go]").forEach((el) => bind(el, el.dataset.go));
+    // 下一个 takes this card's place in the history, so back still returns to the list
+    s.querySelectorAll("[data-next]").forEach((el) => { el.classList.add("tap"); el.onclick = () => { history.replaceState({ stack: history.state?.stack }, "", "#" + el.dataset.next); show(); }; });
+    s.querySelectorAll(".flip").forEach(flip);
+    s.querySelectorAll("img[data-alt]").forEach((img) => (img.onerror = () => { img.onerror = null; img.src = img.dataset.alt; }));
+    const refs = s.querySelector(".refs");
+    if (refs) { refs.classList.add("tap"); refs.onclick = () => { const ul = refs.nextElementSibling; ul.hidden = !ul.hidden; refs.setAttribute("aria-expanded", !ul.hidden); }; }
+    screens[id + t] = s;
+  }
+  return screens[id];
+}
+async function readWiki() {
+  const get = (f) => fetch(CONTENT + f + fresh).then((r) => (r.ok ? r : Promise.reject(new Error(`${f}: ${r.status}`))));
+  const [w, md] = await Promise.all([get("wiki.json").then((r) => r.json()), get("taxonomy.md").then((r) => r.text())]);
+  for (const [, c, name] of md.matchAll(/^## ([a-z]{2}) (\S+)/gm)) cats[c] = name;
+  for (const [, t, name] of md.matchAll(/^- ([a-z]{2}\.\w+) ([^｜\n]+)/gm)) tags[t] = name.trim();
+  Object.assign(wiki, w.categories);
+  for (const p of Object.values(wiki).flat()) point[p.id] = p;
+}
+
+// 点开才看 (spec.md 总体决定, 每块一行): [screen, selector, title, lines]; the lines are what spec.md puts in brackets for that row
+const INFO = [
+  ["today", ".last-e", "12-05 比赛", ["2:1 胜老陈", "近 5 场 3 胜 2 负，常输在二发被抢攻"]],
+  ["log", ".when", "12 月 6 日", ["时间：15:00", "地点：朝阳公园 3 号场", "陪练：老王"]],
+  ["calendar", ".mtot", "12 月至今", ["练了 4 次", "时长 7.5 小时", "球数 910 球"]],
+  ["memory", ".me", "球员", ["右手持拍 · 双手反拍 · 半西方式握拍", "球龄 4 年 · NTRP 3.5（自评）", "NTRP 是美国网球协会的水平分级，3.5 大致是能稳定对拉的业余水平"]],
+  ["memory", ".mcards li:nth-child(3) a", "目标", ["4 周内正手对拉成功率到 80%，现在 74%", "2027 年 4 月参加业余双打赛"]],
+  ["memory", ".mcards li:nth-child(4) a", "比赛", ["近 5 场 3 胜 2 负，最近一场是 12-05 胜老陈", "常输在二发被抢攻"]],
+  ["settings", ".sect + .rows li:nth-child(1) a", "训练条件和偏好", ["周三晚、周六下午有空", "每周 2–3 次 · 陪练老王 · 喜欢对拉多于喂球"]],
+  ["settings", ".sect + .rows li:nth-child(2) a", "身体", ["左膝半月板旧伤（已确认）", "当前无不适", "后退高压每组最多 10 球"]],
+  ["settings", ".sect + .rows li:nth-child(3) a", "最近更新", ["12-06 16:52 根据今天的训练更新了「正手现状」", "12-05 21:10 根据比赛记录新增了「比赛与对手」", "教练改的都可以撤销，你确认过的不会被改动"]],
+];
+function info(title, lines) {                        // the plus page's sheet and scrim on the current screen; 知道了 or the scrim closes it
+  const dim = Object.assign(document.createElement("div"), { className: "scrim info tap" });
+  const box = Object.assign(document.createElement("div"), { className: "sheet info", innerHTML: `<i class="grab"></i><h2>${title}</h2>${lines.map((l) => `<p>${l}</p>`).join("")}<button class="cancel tap">知道了</button>` });
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", title);
+  dim.onclick = box.lastChild.onclick = () => { dim.remove(); box.remove(); };
+  $("stage").firstElementChild.append(dim, box);
+}
+// 教练对话 (spec.md 17): what the coach says after each quick answer (没感觉 is drawn on the page)
+const ANSWER = { 感觉到了: "好，记进技术现状，下次往下走一步：抛药球。", 有点别扭: "换个练习：坐在椅子上，双手抱胸，只转肩，慢慢转 5 次。" };
+
+// The query skips the 10-minute cache of GitHub Pages, so a pushed design or wiki.json shows up on the next load.
+const fresh = "?" + Date.now();
+const frame = Object.assign(document.createElement("iframe"), { src: "app.html" + fresh, hidden: true });
+frame.onload = async () => {
   const doc = frame.contentDocument;
   if (!doc?.querySelector(".screen")) {
     $("stage").innerHTML = "<p>读不到 app.html。请用网址打开这个文件（GitHub Pages 或本地服务器），不要直接双击。</p>";
@@ -161,23 +316,39 @@ frame.onload = () => {
     $("pages").append(Object.assign(document.createElement("button"), { className: "tap", value: s.dataset.id, textContent: name || s.dataset.id }));
   }
   $("pages").append(Object.assign(document.createElement("a"), { className: "tap", href: "viewer3d/", textContent: "3D 观摩" }));
+  await readWiki().catch((e) => console.error("技术: content/wiki.json or content/taxonomy.md not read", e));
+  // 技术: each category cell opens its list of 难点 (正手 反手 发球) or 即将推出
+  screens.tech?.querySelectorAll(".cats a").forEach((a, i) => {
+    const c = Object.keys(cats).find((k) => cats[k] === a.textContent.trim());
+    if (c) NAV.push(["tech", `.cats li:nth-child(${i + 1}) a`, c]);
+  });
   for (const [where, sel, to] of NAV)
     for (const s of Object.values(screens))
       if (where === "*" || s.dataset.id.replace(/-dark$/, "") === where)
         for (const el of s.querySelectorAll(sel))
-          if (!el.onclick) { el.classList.add("tap"); el.onclick = () => (to === "back" ? back() : go(to)); }
+          if (!el.onclick) bind(el, to);
+  for (const [where, sel, title, lines] of INFO)
+    for (const s of [screens[where], screens[where + "-dark"]])
+      for (const el of s?.querySelectorAll(sel) || []) { el.classList.add("tap"); el.onclick = () => info(title, lines); }
   // two in-page controls from spec.md: settings 外观 picks the theme, wiki 镜像 flips the figure and back
   for (const s of Object.values(screens)) {
     s.querySelectorAll(".seg3 button").forEach((b, i) => { b.value = ["auto", "light", "dark"][i]; b.classList.add("tap"); b.onclick = () => { theme = b.value; store("theme", theme); show(); }; });
-    for (const b of s.querySelectorAll(".stage .flip")) {
-      b.classList.add("tap");
-      b.onclick = () => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); b.closest(".stage").querySelector("img").style.transform = on ? "scaleX(-1)" : ""; };
-    }
+    s.querySelectorAll(".stage .flip").forEach(flip);
+  }
+  // 教练对话: a quick answer is marked and picks the coach's next line; 再试 1 分钟 counts the minute down on the button
+  for (const s of [screens["coach-try"], screens["coach-try-dark"]]) {
+    const say = s?.querySelector(".quick + .reply")?.lastChild, again = s?.querySelector(".page > .btn");
+    if (!say || !again) continue;
+    const said = { ...ANSWER, 没感觉: say.textContent };
+    s.querySelectorAll(".quick button").forEach((b) => { b.classList.add("tap"); b.onclick = () => { for (const o of b.parentNode.children) { o.classList.toggle("on", o === b); o.setAttribute("aria-pressed", o === b); } say.textContent = said[b.textContent]; }; });
+    again.classList.add("tap");
+    again.onclick = () => { if (again.timer) return; let n = 60; (function tick() { again.textContent = n ? `还剩 ${n} 秒` : "再试 1 分钟"; again.timer = n-- ? setTimeout(tick, 1000) : 0; })(); };
   }
   const first = !store("seen");
   if (screens.hand) store("seen", "1");                             // the first visit counts once a hand screen exists
-  if (!screens[location.hash.slice(1)]) history.replaceState(null, "", "#" + (first && screens.hand ? "hand" : "today"));
+  if (!byId(location.hash.slice(1))) history.replaceState(null, "", "#" + (first && screens.hand ? "hand" : "today"));
   show();
+  scrollTo(0, history.state?.y || 0);               // back from the 3D viewer: where this screen was left
 };
 document.body.append(frame);
 </script>
