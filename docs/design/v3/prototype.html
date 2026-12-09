@@ -60,13 +60,15 @@ const NAV = [
   ["log", ".dock .btn, .nav .icon-btn", "today"],             // 保存, back
   ["keypad", ".ok, .scrim", "log"],                           // 确定, the dimmed area
   ["voice", ".two .btn, .nav .icon-btn", "today"],            // 确认保存, close
-  ["tech", ".list a, .kicker + .tiles a", "wiki"],            // 和你相关 rows, the nine stroke tiles
+  ["tech", ".mine li:first-child a, .cats li:first-child a", "wiki"],   // 正手 · 拍头掉得早, the 正手 cell
   ["tech", ".toptabs a:first-child", "coach"],                // 问教练
   ["coach", ".toptabs a:last-child", "tech"],                 // 技术
-  ["wiki", ".nav .icon-btn", "tech"],
+  ["coach", ".afterimage", "wiki"],                           // the afterimage card: 看难点卡
+  ["coach", ".plan .btn", "calendar"],                        // 排进日历
   ["memory", ".hd .icon-btn", "settings"],                    // gear
-  ["memory", ".mcards li:nth-child(2) a", "memory-detail"],   // 技术现状 card
+  ["memory", ".mcards li:nth-child(2) a", "memory-detail"],   // 技术现状 row
   ["memory-detail", ".nav .icon-btn", "memory"],
+  ["memory-detail", ".dock .note", "settings"],               // 看最近更新
   ["settings", ".nav .icon-btn", "memory"],
   ["camera", ".rec", "confirm"],                              // record
   ["confirm", ".cfm .btn", "video"],                          // 开始分析
