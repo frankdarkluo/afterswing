@@ -18,10 +18,14 @@
 //               handle at that bevel in the racket's frame (a wrist rod joins it to the forearm's end), counting bevels
 //               with racket_axes.normal as the forehand face (the face the palm pushes in a forehand; 1 = the edge toward
 //               shaft x normal, shaft running grip to head). So "racket" should hold the racket in the hand as that grip does. Default by the id's
-//               prefix: fh semi_western, bh eastern_backhand, sv continental.
-//   hand_l      "relaxed" | "throat" on a phase or a frame sample: the free hand open, or closed on the racket's throat
-//               (drawn there when the left wrist is within 16 cm of it); holds until the next key that sets it.
+//               prefix: fh semi_western, bh eastern_backhand, sv continental (others eastern). "none": no racket (footwork):
+//               the racket hand hangs open like the free one, and there is no racket trail.
+//   hand_l      "relaxed" | "throat" | "handle" on a phase or a frame sample: the free hand open, or closed on the racket's
+//               throat, or on the handle just above the racket hand, palm behind the backhand face (a two-handed
+//               backhand) (drawn there when the left wrist is within 16 cm of it); holds until the next key that sets it.
 //               Default "relaxed".
+//   side_view   "left" | "right": where the 侧面 preset looks from (main.js; default left for bh.*, right otherwise). A
+//               stroke hit on the backhand side takes "left", so that view shows its racket side.
 //   court       { baseline, centre }: x of the baseline and z of the centre mark (main.js defaults: a serve 35 and -60,
 //               the player just behind the baseline right of the centre mark; other strokes 100 and 0).
 // Rest pose: standing tall facing +x, arms hanging, right-handed (racket in hand_r, held at the grip point, BONES.hand

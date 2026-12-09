@@ -1,6 +1,7 @@
 // 3D 观摩: the cartoon player's strokes on half a court, for a phone browser. Motion comes from content/anim3d/<id>.json
 // (format: rig.js; sources and licence: content/anim3d/README.md). Without WebGL 2, or when it plays too slowly, the
-// page shows the stroke's 2D phase cards. ?2d forces those, ?3d skips the speed check.
+// page shows the stroke's 2D phase cards. ?2d forces those, ?3d skips the speed check, ?stroke=<id> opens that file (listed in
+// content/anim3d/index.json or not).
 // vendor/three.module.min.js is three.js r187 (MIT, vendor/LICENSE): its build/three.module.js bundled into one file
 // with esbuild --bundle --minify --format=esm.
 import { AmbientLight, Box3, Color, DirectionalLight, Fog, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "./vendor/three.module.min.js";
@@ -12,7 +13,8 @@ import { Stage } from "./stage.js";
 const ROOT = "../../../../";
 const SPEEDS = [0.25, 0.5, 1];
 const VIEWS = { side: [0, 8], front: [90, 8], back: [-90, 8], top: [-90, 90] }; // [azimuth, elevation], orbit.js
-const viewOf = (v) => (v === "side" && S.id.startsWith("bh.") ? [180, 8] : VIEWS[v]); // a backhand's side view: its racket side
+// The side view from the racket side: the player's left for a stroke hit on the backhand side (side_view "left", rig.js).
+const viewOf = (v) => (v === "side" && (cur?.anim.side_view ?? (S.id.startsWith("bh.") ? "left" : "right")) === "left" ? [180, 8] : VIEWS[v]);
 const GHOST_VIEW = [-90, 60]; // 对比错误动作: behind and high, where the forehand's two figures lie farthest apart on screen
 // short of straight above (measured at the backswing; the top-view inset of compare() covers straight above)
 // Stage colours per theme: page colours of app.html; trails in the racket's and the ball's colours (darker on paper).
@@ -23,6 +25,13 @@ const THEMES = {
 // 2D fallback pictures: the forehand's are the pose and card files cards.html uses, the others their phase cards.
 const FLAT = { "fh.topspin": { ready: "pose-fh-ready", unit_turn: "cards/fh-turn", backswing: "pose-fh-backswing-plain", forward: "cards/fh-forward", contact: "pose-fh-contact", follow: "pose-fh-follow" } };
 const flatImg = (id, phase) => `${ROOT}content/figure/flat/${FLAT[id]?.[phase] ?? `phases/${id}-${phase}`}-${S.theme}.svg`;
+// Toss clock pictures of the 2D serves by brush, and the hour each shows; a serve whose clock matches none gets its hour in
+// words only.
+const CLOCKS = { flat: 12, kick: 11, slice: 1 };
+const clockImg = (c) => (CLOCKS[c.brush] === c.toss ? `${ROOT}content/figure/flat/phases/sv.${c.brush}-clock-${S.theme}.svg` : "");
+// Stroke picker: content/anim3d/index.json, [{ id, label, category }], grouped in this order.
+const CATS = ["正手", "反手", "发球", "切削", "截击", "高压", "接发球", "挑高球", "放小球", "步法"];
+let index = [];
 // Centre of mass: trunk, limb segments at their middles, head and hands and feet at points (Dempster-style fractions).
 const SEGS = [["pelvis", "neck", 0.497], ...["l", "r"].flatMap((s) => [[`upper_arm_${s}`, `forearm_${s}`, 0.028], [`forearm_${s}`, `hand_${s}`, 0.016], [`thigh_${s}`, `shin_${s}`, 0.1], [`shin_${s}`, `foot_${s}`, 0.0465]])];
 const POINTS = [["head", 0, 15, 0, 0.081], ...["l", "r"].flatMap((s) => [[`hand_${s}`, 0, -5, 0, 0.006], [`foot_${s}`, 5, -3, 0, 0.0145]])];
@@ -70,6 +79,7 @@ function initGL() {
     $("hint").hidden = true;
     markView(null);
   });
+  [orbit.az, orbit.elev] = VIEWS.back; // start in the default view (markView below), not gliding in from the side
   new ResizeObserver(resize).observe($("view"));
 }
 
@@ -126,7 +136,12 @@ function tracks() {
 
 async function show(id) {
   S.id = id;
-  for (const b of $("strokes").children) b.classList.toggle("on", b.value === id), b.setAttribute("aria-selected", b.value === id);
+  const row = index.find((r) => r.id === id);
+  $("pick-cat").textContent = row?.category ?? "";
+  $("pick-cat").hidden = !row;
+  $("pick-name").textContent = row?.label ?? id;
+  query.set("stroke", id);
+  history.replaceState(null, "", `?${query}`); // a reload, or 仍然看 3D, keeps the stroke
   let anim;
   try {
     anim = await loadAnim(id);
@@ -136,6 +151,7 @@ async function show(id) {
     return;
   }
   if (S.id !== id) return; // a later tap won
+  if (!row) $("pick-name").textContent = anim.label ?? id;
   if (S.flat) return renderFlat();
   for (const f of Object.values(figures)) f.fig.group.visible = false;
   const main = figureFor(anim), variant = anim.variants?.turn_short;
@@ -157,9 +173,10 @@ async function show(id) {
   const v = [...$("views").children].find((b) => b.classList.contains("on"))?.value;
   if (v) orbit.go(...viewOf(v));
   tracks();
+  stage.trails.racket.visible = gripOf(anim, id) !== "none"; // footwork without a racket
   $("phases").replaceChildren(...cur.motion.phases.map((p, i) => el("button", { textContent: p.label, onclick: () => hold(i) })));
-  $("ghost").disabled = !cur.ghost;
-  $("ghost-note").textContent = cur.ghost ? `虚影是“${cur.ghost.label}”` : "只有正手有对比";
+  $("ghost").closest("label").hidden = !cur.ghost;
+  $("ghost-note").textContent = cur.ghost ? `虚影是“${cur.ghost.label}”` : "";
   $("msg").hidden = true;
   $("cue").hidden = $("net").hidden = $("com").hidden = false;
   syncPlay();
@@ -191,8 +208,9 @@ function syncClock() {
   const c = cur?.anim.clock;
   $("clock").hidden = !c;
   if (!c) return;
-  const img = $("clock").querySelector("img");
-  img.src = `${ROOT}content/figure/flat/phases/${S.id}-clock-${S.theme}.svg`;
+  const img = $("clock").querySelector("img"), src = clockImg(c);
+  img.hidden = !src;
+  if (src) img.src = src;
   img.classList.toggle("mirror", S.mirror);
   $("clock").querySelector("figcaption").textContent = `${S.mirror ? 12 - c.toss || 12 : c.toss} 点 · 从身后看`;
 }
@@ -340,21 +358,37 @@ async function renderFlat() {
   if (id !== S.id) return;
   const note = { nowebgl: "这台手机的浏览器显示不了 3D，先看分解图。", slow: "这台手机播 3D 太卡，先看分解图。" }[S.flat];
   const cards = anim.phases.filter((p) => !p.fade_ms).map((p, i) => el("li", {},
-    el("img", { src: flatImg(id, p.name), alt: p.label, className: S.mirror ? "mirror" : "" }),
+    el("img", { src: flatImg(id, p.name), alt: p.label, className: S.mirror ? "mirror" : "", onerror: (e) => e.target.remove() }), // no 2D card: words only
     el("h3", {}, el("span", { textContent: i + 1 }), p.label), el("p", { textContent: lr(p.cue ?? "") })));
   if (anim.clock) {
-    const h = S.mirror ? 12 - anim.clock.toss || 12 : anim.clock.toss;
-    cards.push(el("li", { className: "clock" }, el("img", { src: `${ROOT}content/figure/flat/phases/${id}-clock-${S.theme}.svg`, alt: "抛球钟面", className: S.mirror ? "mirror" : "" }),
+    const h = S.mirror ? 12 - anim.clock.toss || 12 : anim.clock.toss, src = clockImg(anim.clock);
+    cards.push(el("li", { className: "clock" }, ...(src ? [el("img", { src, alt: "抛球钟面", className: S.mirror ? "mirror" : "" })] : []),
       el("p", { textContent: `抛球在 ${h} 点（从身后看）` })));
   }
-  const head = note ? [el("p", {}, note, ...(S.flat === "slow" ? [el("button", { textContent: "仍然看 3D", onclick: () => (location.search = "?3d") })] : []))] : [];
+  const head = note ? [el("p", {}, note, ...(S.flat === "slow" ? [el("button", { textContent: "仍然看 3D", onclick: () => (query.set("3d", ""), (location.search = query)) })] : []))] : [];
   $("flat").replaceChildren(...head, el("ol", {}, ...cards));
   $("flat").hidden = false;
   $("msg").hidden = true;
 }
 
+// Stroke picker: a sheet with the categories down the left and the strokes of the chosen one as large rows.
+function openSheet(cat) {
+  $("cats").replaceChildren(...CATS.filter((c) => index.some((r) => r.category === c)).map((c) =>
+    el("button", { textContent: c, className: c === cat ? "on" : "", onclick: () => openSheet(c) })));
+  $("list").replaceChildren(...index.filter((r) => r.category === cat).map((r) =>
+    el("button", { textContent: r.label, value: r.id, className: r.id === S.id ? "on" : "", onclick: () => (closeSheet(), r.id !== S.id && show(r.id)) })));
+  $("sheet").hidden = false;
+  $("pick").setAttribute("aria-expanded", true);
+}
+function closeSheet() {
+  $("sheet").hidden = true;
+  $("pick").setAttribute("aria-expanded", false);
+}
+
 // Controls
-$("strokes").onclick = (e) => e.target.value && e.target.value !== S.id && show(e.target.value);
+$("pick").onclick = () => openSheet(index.find((r) => r.id === S.id)?.category ?? index[0]?.category);
+$("sheet-close").onclick = closeSheet;
+$("sheet").onclick = (e) => e.target === e.currentTarget && closeSheet(); // the dimmed page around the sheet
 $("play").onclick = () => {
   S.playing = !S.playing;
   S.held = -1;
@@ -408,7 +442,7 @@ $("auto").onchange = (e) => orbit && (orbit.auto = e.target.checked);
 globalThis.viewer3d = { S, get orbit() { return orbit; }, get gl() { return gl; }, get cur() { return cur; }, draw: () => cur && draw() }; // for remote debugging and the tests
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 applyTheme();
-markView("side");
+markView("back"); // the default view (owner, 12-09): from behind the player, looking where he looks, at 0.5x
 (async () => {
   try {
     style = await getJSON(`${ROOT}content/figure/flat/style.json`);
@@ -416,6 +450,8 @@ markView("side");
     $("msg").textContent = "小人的样式没有读到，请稍后再试。";
     return;
   }
+  index = await getJSON(`${ROOT}content/anim3d/index.json`).catch(() => []);
+  S.id = query.get("stroke") || index[0]?.id || S.id;
   const webgl2 = !!document.createElement("canvas").getContext("webgl2");
   if (query.has("2d") || !webgl2) return fallback(webgl2 ? "asked" : "nowebgl");
   initGL();

@@ -46,6 +46,7 @@ oh.standing
 rt
 rt.attack
 rt.chip_block
+rt.chip_charge
 rt.first
 rt.second
 sl
@@ -58,6 +59,7 @@ sv.flat
 sv.kick
 sv.pinpoint
 sv.platform
+sv.serve_volley
 sv.slice
 sv.toss
 tc

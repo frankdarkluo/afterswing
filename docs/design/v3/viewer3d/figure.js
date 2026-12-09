@@ -264,36 +264,42 @@ export class Figure {
       add(band, new CylinderGeometry(W.arm / 2 + 0.85, W.arm / 2 + 0.85, 2.6, 6, 1, false, -0.45, 0.9), "frame");
       this.band = band;
     }
-    // The free hand: open and relaxed on its own hand joint, or closed on the racket's throat (setFreeHand()).
+    // The free hand: open and relaxed on its own hand joint, or closed on the racket's throat, or on the handle just above
+    // the racket hand with its palm behind the backhand face (two-handed backhand) (setFreeHand()).
     this.relaxed = add(j.hand_l, openHand(1), "skin");
-    const lh = fist(5, 2.6, -18, true), lpid = this.pid + 1, lgeo = add(rk, lh.geo, "skin");
-    this.hands.l = { node: rk, heel: lh.heel, back: lh.back, link: add(rk, wristGeo, "skin", lpid) };
-    this.throat = [this.hands.l.link, lgeo];
+    this.holds = {};
+    for (const [mode, lh] of [["throat", fist(5, 2.6, -18, true)], ["handle", fist(7, gr, -9.4, true)]]) {
+      const lpid = this.pid + 1, lgeo = add(rk, lh.geo, "skin");
+      this.holds[mode] = { node: rk, heel: lh.heel, back: lh.back, link: add(rk, wristGeo, "skin", lpid), lgeo };
+    }
     this.setFreeHand("relaxed");
+    // grip "none" (footwork without a racket): no racket, and the racket hand hangs open like the free one
+    if (grip === "none") rk.visible = false, add(j.hand_r, openHand(-1), "skin");
     this.group.add(rig.root);
   }
   mat(key) {
     return (this.mats[key] ??= new MeshToonMaterial(SOLID));
   }
-  // "relaxed" or "throat" (the motion's hand_l, main.js); the throat hold falls back to relaxed when the left wrist is
-  // more than 16 cm from the throat (the motion did not bring the hand there).
+  // "relaxed", "throat" or "handle" (the motion's hand_l, main.js); a hold falls back to relaxed when the left wrist is
+  // more than 16 cm from it (the motion did not bring the hand there).
   setFreeHand(mode) {
     this.free = mode;
   }
   // Per frame, after rig.pose(): wrists, the wristband's mark and the free hand.
   update() {
-    const rig = this.rig, v = new Vector3(), w = new Vector3(), q = new Quaternion();
-    let throat = this.free === "throat";
-    for (const [s, h] of Object.entries(this.hands)) {
+    const rig = this.rig, v = new Vector3(), w = new Vector3(), q = new Quaternion(), hold = this.holds[this.free];
+    let held = !!hold;
+    for (const [s, h] of [["r", this.hands.r], ["l", hold]]) {
+      if (!h) continue;
       w.setFromMatrixPosition(rig.j["hand_" + s].matrixWorld);
       h.node.worldToLocal(w).sub(h.heel); // forearm end, from the heel, in the racket's frame
-      if (s === "l" && w.length() > 16) throat = false;
+      if (s === "l" && w.length() > 16) held = false;
       h.link.position.copy(h.heel);
       h.link.quaternion.setFromUnitVectors(Y, v.copy(w).normalize());
       h.link.scale.set(1, w.length(), 1);
     }
-    this.relaxed.visible = !throat;
-    for (const m of this.throat) m.visible = throat;
+    this.relaxed.visible = !held;
+    for (const h of Object.values(this.holds)) h.link.visible = h.lgeo.visible = held && h === hold;
     if (this.band) { // the back of the hand in the forearm's frame, turned about the forearm's axis
       v.copy(this.hands.r.back).applyQuaternion(rig.racket.getWorldQuaternion(q)).applyQuaternion(rig.j.forearm_r.getWorldQuaternion(q).invert());
       this.band.rotation.y = Math.atan2(v.x, v.z);

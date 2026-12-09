@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>3D 观摩 · 随挥笔记</title>
-<!-- 3D pilot of three strokes for the phone browser (main.js). Colours are the app's tokens (app.html); light and dark
-     follow the system. Without WebGL, or when it runs too slowly, the page shows the 2D phase cards instead. -->
+<!-- 3D strokes for the phone browser (main.js), picked from content/anim3d/index.json. Colours are the app's tokens
+     (app.html); light and dark follow the system. Without WebGL, or when it runs too slowly, the page shows the 2D phase
+     cards instead. -->
 <style>
 :root {
   --paper: #f3f2ea; --panel: #fbfaf4; --panel-2: #ecede3; --line: #d8dbcd;
@@ -35,7 +36,26 @@ svg.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-wid
 .seg .on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 600; box-shadow: var(--seg-shadow); }
 
 header { flex: none; padding: max(8px, env(safe-area-inset-top)) 10px 6px; }
-#strokes button { font-size: 16px; }
+#pick { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 7px; border-radius: 14px; background: var(--panel-2); text-align: left; }
+#pick-cat { flex: none; padding: 2px 10px; border-radius: 10px; background: var(--acc-soft); color: var(--acc-ink); font-size: 15px; font-weight: 600; }
+#pick b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
+#pick > span:last-child { flex: none; display: flex; align-items: center; font-size: 15px; color: var(--ink-2); }
+#pick svg.ic { width: 20px; height: 20px; }
+/* stroke picker: the categories down the left, the strokes of the chosen one as large rows on the right */
+#sheet { position: fixed; inset: 0; z-index: 10; background: rgb(0 0 0 / .45); }
+#sheet > div { display: flex; flex-direction: column; max-height: 100%; padding: max(8px, env(safe-area-inset-top)) 10px 12px; border-radius: 0 0 20px 20px; background: var(--panel); box-shadow: var(--pop); }
+#sheet .bar { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding-left: 8px; }
+#sheet h2 { font-size: 18px; }
+#sheet-close { min-width: 76px; min-height: 48px; border-radius: 12px; background: var(--panel-2); font-weight: 600; }
+#sheet .panes { display: flex; gap: 8px; min-height: 0; margin-top: 6px; }
+#cats, #list { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+#cats { flex: none; width: 92px; }
+#cats button { flex: none; min-height: 48px; border-radius: 12px; font-size: 17px; color: var(--ink-2); }
+#cats .on { background: var(--acc-soft); color: var(--acc-ink); font-weight: 600; }
+#list { flex: 1; gap: 8px; }
+#list button { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 0 16px; border-radius: 14px; background: var(--panel-2); font-size: 18px; text-align: left; }
+#list .on { background: var(--acc-soft); color: var(--acc-ink); font-weight: 600; }
+#list .on::after { content: "正在看"; flex: none; font-size: 15px; font-weight: 400; }
 #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 #flip { position: absolute; z-index: 2; right: 4px; top: 2px; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 10px; font-size: 15px; color: var(--ink-2); }
@@ -83,7 +103,6 @@ footer { position: relative; flex: none; padding: 6px 8px max(8px, env(safe-area
 #menu input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .3); transition: transform .2s; }
 #menu input:checked { background: var(--acc); }
 #menu input:checked::after { transform: translateX(20px); }
-#menu input:disabled { opacity: .45; cursor: default; }
 #credit { padding: 8px 12px 4px; border-top: 1px solid var(--line); font-size: 15px; line-height: 21px; color: var(--ink-2); }
 #credit a { color: inherit; white-space: nowrap; }
 
@@ -107,12 +126,11 @@ body.flat #view, body.flat #cue, body.flat #net, body.flat #com, body.flat #hint
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-mirror" viewBox="0 0 24 24"><path d="M12 3v2.5M12 10.75v2.5M12 18.5V21"/><path d="M9 7 3.5 17H9ZM15 7l5.5 10H15Z"/></symbol>
   <symbol id="i-play" viewBox="0 0 20 20"><path d="M6 3.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L7.5 2.64A1 1 0 0 0 6 3.5Z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-pause" viewBox="0 0 20 20"><rect x="4" y="3" width="4.5" height="14" rx="1.2"/><rect x="11.5" y="3" width="4.5" height="14" rx="1.2"/></symbol>
 </svg>
 <header>
-  <div id="strokes" class="seg" role="tablist" aria-label="动作">
-    <button role="tab" value="fh.topspin">正手上旋</button><button role="tab" value="sv.flat">平击发球</button><button role="tab" value="bh.one_handed">单手反拍</button>
-  </div>
+  <button id="pick" aria-haspopup="dialog" aria-expanded="false"><span id="pick-cat" hidden></span><b id="pick-name"></b><span>换动作<svg class="ic"><use href="#i-down"/></svg></span></button>
 </header>
 <main id="stage">
   <canvas id="view" aria-label="3D 小人，单指拖动转视角，双指缩放"></canvas>
@@ -147,6 +165,12 @@ body.flat #view, body.flat #cue, body.flat #net, body.flat #com, body.flat #hint
     <p id="credit">动作数据改编自 <a href="https://github.com/jdpulgarin/Tennis-MoCap" target="_blank" rel="noopener">Tennis-MoCap</a> (Pulgarin-Giraldo et al. 2017)，<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></p>
   </div>
 </footer>
+<div id="sheet" hidden>
+  <div role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="bar"><h2 id="sheet-title">选择动作</h2><button id="sheet-close">关闭</button></div>
+    <div class="panes"><div id="cats" aria-label="分类"></div><div id="list" aria-label="动作"></div></div>
+  </div>
+</div>
 <script type="module" src="main.js"></script>
 </body>
 </html>

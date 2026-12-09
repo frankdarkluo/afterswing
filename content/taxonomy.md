@@ -58,6 +58,7 @@
 - sv.toss 抛球
 - sv.platform 平台式 ｜别名：平台式发球
 - sv.pinpoint 上步式 ｜别名：上步式发球
+- sv.serve_volley 发球上网 ｜关联：vo
 
 ## oh 高压
 别名：扣杀、高压扣杀、扣球
@@ -73,6 +74,7 @@
 - rt.second 接二发
 - rt.chip_block 切削挡回 ｜关联：sl
 - rt.attack 接发抢攻
+- rt.chip_charge 接发上网 ｜关联：vo
 
 ## lb 挑高球
 别名：高吊球、挑高
