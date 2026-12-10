@@ -1,9 +1,10 @@
 // The 2D cartoon player (content/figure/flat/style.json) in 3D, built from capsules, spheres, lathes and extrusions hung
 // on a Rig: big head under a cap whose brim shows where he looks, blue shirt with a lighter panel on the chest front
-// only, dark shorts, bare legs, sneakers, orange racket with a light face and strings, a five-finger hand wrapped on the
-// handle in the stroke's grip and a wristband whose mark turns with the forearm. Fills are toon-shaded, one colour per
-// material on both sides (only the light darkens the side turned away). Outlines are a screen pass (Outline below): each part
-// has an id, and ink goes where the id changes (silhouettes and one part over or against another) or the depth creases.
+// only, dark shorts, bare legs, sneakers, orange racket with a light face and strings, hands with jointed fingers (the
+// racket hand closed on the handle in the stroke's grip, the free one relaxed and opening as its arm reaches out) and a
+// wristband whose mark turns with the forearm. Fills are toon-shaded, one colour per material on both sides (only the
+// light darkens the side turned away). Outlines are a screen pass (Outline below): each part has an id, and ink goes
+// where the id changes (silhouettes and one part over or against another) or the depth creases.
 // A ghost figure (the mistake variant) is one translucent colour without outlines; a depth pre-pass keeps it a single
 // layer where its parts overlap, and the stencil keeps it behind the solid figure (it only shows where that is not).
 import {
@@ -43,11 +44,10 @@ const dome = (r, len) => {
   return lathe(pts, 1, 1, undefined, 14);
 };
 const Y = new Vector3(0, 1, 0);
-// Rod (capped cylinder) or capsule of radius r from a to b.
+// Rod (capped cylinder) of radius r from a to b.
 const along = (geo, a, b) => geo.applyQuaternion(new Quaternion().setFromUnitVectors(Y, new Vector3().subVectors(b, a).normalize()))
   .translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
 const rod = (a, b, r) => along(new CylinderGeometry(r, r, a.distanceTo(b), 6), a, b);
-const seg = (a, b, r) => along(new CapsuleGeometry(r, a.distanceTo(b), 2, 8), a, b);
 // Ellipsoid with half axes sx, sy, sz along the unit vectors ex, ey (ez = ex x ey) around c.
 const blob = (c, ex, ey, sx, sy, sz) => {
   const ez = new Vector3().crossVectors(ex, ey);
@@ -80,47 +80,134 @@ const extrude = (pts, width, round) => new ExtrudeGeometry(new Shape(pts.map(([x
   depth: width, bevelEnabled: true, bevelThickness: round, bevelSize: round, bevelSegments: 2, curveSegments: 2,
 }).translate(0, 0, -width / 2);
 
-// A hand closed around a bar along y (the racket handle, or the throat for the free hand), in the bar's frame. bevel:
-// where the heel pad sits, the index knuckle a little further round (GRIPS); r: the bar's radius; y0: height of the middle finger; left: the left hand (its
-// fingers curl the other way). Fingers are rigid phalanges on chords of a ring around the bar, index toward -y (the
-// racket head), thumb wrapping the other way from the palm's far edge. Returns the merged geometry, the heel point the
-// wrist joins and the outward normal of the back of the hand.
-function fist(bevel, r, y0, left = false) {
+// Hands are built from digits. A digit is a chain of bones (capsules thinning toward the tip) from p along d, its joints
+// bending toward w (about d x w) together, each in proportion to its most bend (bend, radians), as a hand closes; given
+// obstacles ([{ a, b, r }] capsules), a bone that would sink into one stops there with the joints before it, and the
+// joints after it close on (a hand closing on a handle: each bone comes to rest on it, the knuckles stand off it). rs:
+// the radius at each joint and at the tip. Returns the bones [{ a, b, ra, rb, x }] (x: the bending axis).
+const D = Math.PI / 180, v3 = new Vector3(), w3 = new Vector3();
+const gap = (p, o) => { // distance from p to the axis of capsule o
+  const ab = v3.subVectors(o.b, o.a), t = Math.min(Math.max(w3.subVectors(p, o.a).dot(ab) / (ab.lengthSq() || 1), 0), 1);
+  return w3.copy(o.a).addScaledVector(ab, t).distanceTo(p);
+};
+function digit(p, d, w, lens, rs, bend, obstacles = []) {
+  const axis = new Vector3().crossVectors(d, w).normalize(), q = new Quaternion(), s = new Vector3();
+  const chain = (ang) => {
+    const dir = d.clone(), out = [];
+    let a = p;
+    lens.forEach((L, j) => {
+      const b = a.clone().addScaledVector(dir.applyQuaternion(q.setFromAxisAngle(axis, ang[j])), L);
+      out.push({ a, b, ra: rs[j], rb: rs[j + 1], x: axis });
+      a = b;
+    });
+    return out;
+  };
+  const sinks = (o) => {
+    for (let k = 1; k <= 8; k++) if (obstacles.some((x) => gap(s.lerpVectors(o.a, o.b, k / 8), x) < x.r + o.ra + ((o.rb - o.ra) * k) / 8)) return true;
+    return false;
+  };
+  const ang = lens.map(() => 0);
+  for (let fixed = 0, n = 0; fixed < lens.length && n < 60; n++) { // fixed: joints stopped by a bone resting on something
+    const next = ang.map((x, j) => (j < fixed ? x : Math.min(x + bend[j] / 50, bend[j]))), bones = chain(next);
+    const hit = bones.findIndex((o, i) => i >= fixed && sinks(o));
+    if (hit >= 0) fixed = hit + 1;
+    else next.forEach((x, j) => (ang[j] = x));
+  }
+  return chain(ang);
+}
+// A bone's surface: a capsule from a (radius ra) to b (radius rb), turned about its axis so its local x lies toward x (a
+// digit's bending axis: every bone of a digit, in any pose, keeps one roll, so one pose morphs to another vertex by vertex).
+const taper = ({ a, b, ra, rb, x }) => {
+  const h = a.distanceTo(b) / 2, pts = [], y = new Vector3().subVectors(b, a).normalize(), e = x.clone().addScaledVector(y, -x.dot(y)).normalize();
+  for (let i = 0; i <= 4; i++) pts.push([ra * Math.sin((i * Math.PI) / 8), -h - ra * Math.cos((i * Math.PI) / 8)]);
+  for (let i = 4; i >= 0; i--) pts.push([rb * Math.sin((i * Math.PI) / 8), h + rb * Math.cos((i * Math.PI) / 8)]);
+  return lathe(pts, 1, 1, undefined, 12).applyMatrix4(new Matrix4().makeBasis(e, y, new Vector3().crossVectors(e, y)).setPosition(v3.addVectors(a, b).multiplyScalar(0.5)));
+};
+// A palm: a rounded slab (a superellipsoid of exponent 2 / 0.75) laid out by place(t, s, r, gt, gs, gr), which gives the
+// point for local t, s, r in -1..1 (along the hand, across it, out of the palm) and the normal for the local gradient
+// gt, gs, gr (to be divided by the half axes).
+function slab(place) {
+  const g = new SphereGeometry(1, 28, 20), pos = g.attributes.position, nor = g.attributes.normal, pw = (x, e) => Math.sign(x) * Math.abs(x) ** e;
+  for (let i = 0; i < pos.count; i++) {
+    const [x, h, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)], [p, n] = place(pw(x, 0.75), pw(h, 0.75), pw(z, 0.75), pw(x, 1.25), pw(h, 1.25), pw(z, 1.25));
+    pos.setXYZ(i, p.x, p.y, p.z), nor.setXYZ(i, n.x, n.y, n.z);
+  }
+  return g;
+}
+// Fingers from the index to the little finger, the same in every hand: bone lengths, radii (knuckle to tip).
+const FINGERS = [[[3.9, 2.4, 1.9], [1.15, 1.08, 1.01, 0.94]], [[4.3, 2.7, 2.1], [1.2, 1.13, 1.06, 0.99]], [[4, 2.5, 2], [1.13, 1.06, 0.99, 0.93]], [[3.3, 2.1, 1.8], [1.02, 0.96, 0.9, 0.84]]];
+const THUMB = [[2.9, 2.5], [1.38, 1.24, 1.1]];
+
+// A hand closed on the racket, in the racket's frame, as a real grip holds it: the index knuckle and the heel of the hand
+// on the grip's bevel (GRIPS), the handle running diagonally across the palm, so the knuckles step round the handle from
+// the index (toward -y, the head) to the little finger, each finger wrapping round it a little up the handle, the index a
+// little apart and further up like a trigger finger (trigger 0..1), and the thumb wrapping the other way, its tip in the
+// gap the index leaves. The palm is a rounded slab bent round the bar from the wrist to the knuckles; the thumb's
+// metacarpal lies in the pad at its base (both drawn with the thumb). bar: the racket's parts the hand closes on
+// ([{ a, b, r }]); more: other obstacles (the other hand's bones); y0: the middle finger's knuckle height; left: the left
+// hand (wrapping the other way); heel: where on the palm (along it, across it, -1..1) the wrist joins; thumb: how far
+// (degrees) the thumb leans up the bar toward the head (on the throat it lies along the frame). Returns the merged
+// geometry, the bones (for a hand closing next to this one), the heel point, the palm's width direction there (the
+// wrist's) and the outward normal of the back of the hand.
+export function fist(bevel, y0, bar, { left = false, trigger = 1, more = [], heel: hp = [-0.8, 0], thumb: tt = 36 } = {}) {
   const b = ((bevel - 1) * Math.PI) / 4, e1 = new Vector3(-Math.sin(b), 0, Math.cos(b)), e2 = new Vector3(-e1.z, 0, e1.x).multiplyScalar(left ? -1 : 1);
-  const ring = (q, rr, y) => new Vector3().addScaledVector(e1, rr * Math.cos(q)).addScaledVector(e2, rr * Math.sin(q)).setY(y);
-  const chain = (q, rr, y, lens, dy, fr, dir = 1) => {
-    const pts = [ring(q, rr, y)], out = [];
-    for (const L of lens) pts.push(ring((q += dir * 2 * Math.asin(Math.min(L / (2 * rr), 1))), rr, (y += dy)));
-    for (let i = 0; i < lens.length; i++) out.push(seg(pts[i], pts[i + 1], fr * (i === 2 ? 0.92 : 1)));
-    return out;
+  const R = (q) => new Vector3().addScaledVector(e1, Math.cos(q * D)).addScaledVector(e2, Math.sin(q * D)); // outward at q degrees (e1 toward e2)
+  // round the bar (toward e2, or back with s = -1), tilted toward the head by tilt degrees
+  const T = (q, tilt, s = 1) => new Vector3().addScaledVector(e1, -s * Math.sin(q * D)).addScaledVector(e2, s * Math.cos(q * D)).multiplyScalar(Math.cos(tilt * D)).setY(-Math.sin(tilt * D));
+  // how far the bar reaches from the racket's axis toward dir at height y (so a hand sits on the throat where it widens)
+  const reach = (y, dir) => Math.max(0, ...bar.map((o) => { const u = (y - o.a.y) / (o.b.y - o.a.y); return u >= 0 && u <= 1 ? v3.lerpVectors(o.a, o.b, u).dot(dir) + o.r : 0; }));
+  const at = (q, off, y) => R(q).multiplyScalar(reach(y, R(q)) + off).setY(y);
+  // what a digit closes on: the bar, the other hand's bones and this hand's (a little soft: fingers press together)
+  const bones = [], parts = [], obstacles = () => [...bar, ...more.map((o) => ({ a: o.a, b: o.b, r: o.rb })), ...bones.map((o) => ({ a: o.a, b: o.b, r: o.rb - 0.2 }))];
+  // index to little finger: knuckle height from y0, angle round the bar (degrees from e1 toward e2); tilt up the handle;
+  // most bend at the three joints (degrees). Built from the little finger, each closing next to the last.
+  const F = [[-2.05 - 0.7 * trigger, 6, 22 + 10 * trigger, [70, 95, 65]], [0, 21, 22, [80, 105, 70]], [1.95, 36, 22, [85, 105, 70]], [3.75, 51, 22, [90, 105, 70]]];
+  const TH = 1.7, off = TH + 0.15; // the palm's half thickness; knuckles in its middle
+  for (let k = 3; k >= 0; k--) {
+    const [dy, q, tilt, bend] = F[k], [lens, rs] = FINGERS[k];
+    parts[k] = digit(at(q, off, y0 + dy), T(q, tilt), R(q).negate(), lens, rs, bend.map((x) => x * D), obstacles());
+    bones.push(...parts[k]);
+  }
+  // The palm in "unrolled" coordinates on the bar (cm round it at radius RN, height): across it W from the little
+  // finger's knuckle to the index's, along it L (wrist to knuckles), its middle c so the knuckles lie 0.9 inside its end.
+  const RN = 4.2, kn = F.map(([dy, q]) => [(q * D * RN), y0 + dy]), W = [kn[0][0] - kn[3][0], kn[0][1] - kn[3][1]], wl = Math.hypot(...W);
+  W[0] /= wl, W[1] /= wl;
+  const L = [-W[1], W[0]], LH = 3.9, WH = 4.7, c = [0, 1].map((i) => kn.reduce((s, k) => s + k[i], 0) / 4 - L[i] * (LH - 0.9));
+  // the palm's point and normal from local t (along L), s (along W), r (out), bent round the bar
+  const place = (t, s, r, gt = 0, gs = 0, gr = 0) => {
+    const arc = c[0] + L[0] * LH * t + W[0] * WH * s, y = c[1] + L[1] * LH * t + W[1] * WH * s, q = arc / RN / D, nt = gt / LH, ns = gs / WH;
+    return [R(q).multiplyScalar(reach(y, R(q)) + off + TH * r).setY(y), T(q, 0).multiplyScalar(L[0] * nt + W[0] * ns).addScaledVector(R(q), gr / TH).setY(L[1] * nt + W[1] * ns).normalize()];
   };
-  const F = [[-3.2, 0.57, 1.3, [4.2, 2.6, 2.2], -0.7], [-0.6, 0.45, 1.35, [4.6, 2.9, 2.4], 0], [1.9, 0.39, 1.25, [4.3, 2.7, 2.2], 0.1], [4.2, 0.29, 1.1, [3.4, 2.1, 1.9], 0.2]];
-  const qp = -0.35, t = new Vector3().addScaledVector(e1, -Math.sin(qp)).addScaledVector(e2, Math.cos(qp)).normalize(), n = ring(qp, 1, 0).normalize();
-  const palm = [blob(ring(qp, r + 2.1, y0 + 1.4), t, Y, 4.6, 5.6, 2.5), blob(ring(-1.1, r + 1.9, y0 - 0.9), t, Y, 2.3, 2.6, 2.1)];
+  // the thumb: its metacarpal from the palm's corner by the wrist and the index side, in the pad at its base, then round
+  // the bar the other way, steeply up the handle
+  const [cmc] = place(-0.55, 0.62, -0.15), tm = at(-88, 1.85, y0 - 2.2), tmeta = { a: cmc, b: tm, ra: 1.55, rb: THUMB[1][0], x: Y };
+  const ax = new Vector3().subVectors(tm, cmc).normalize(), side = new Vector3().crossVectors(ax, R(-66)).normalize();
+  const thumb = digit(tm, T(-88, tt, -1), R(-88).negate(), ...THUMB, [55 * D, 75 * D], obstacles());
+  const [heel] = place(...hp, 0), [, back] = place(0, 0, 1, 0, 0, 1), [, wide] = place(...hp, 0, 0, 1, 0);
   return {
-    geo: merge([palm, ...F.map(([y, q, fr, lens, dy]) => chain(q, r + fr, y0 + y, lens, dy, fr)), chain(-1.3, r + 1.45, y0 - 1.8, [3.4, 2.8], -1.5, 1.38, -1)]),
-    heel: ring(qp, r + 2.3, y0 + 5.2), back: n,
+    geo: merge([[slab(place)], ...parts.map((f) => f.map(taper)), [blob(cmc.clone().lerp(tm, 0.45).addScaledVector(R(-66), 0.25), ax, side, 2.8, 1.85, 1.7), taper(tmeta), ...thumb.map(taper)]]),
+    bones: [...bones, ...thumb, tmeta], heel, back, wide,
   };
 }
-// The free hand open and relaxed, in the hand's frame (wrist at the origin, fingers down -y, palm toward +z for the left
-// hand at rest, thumb forward +x).
-function openHand(side = 1) {
-  const chain = (p, lens, bend, fr) => {
-    const out = [], d = new Vector3(0, -1, 0), q = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -side * bend);
-    for (const L of lens) {
-      d.applyQuaternion(q);
-      const e = p.clone().addScaledVector(d, L);
-      out.push(seg(p, e, fr));
-      p = e;
-    }
-    return out;
-  };
-  const X = new Vector3(1, 0, 0);
-  const fingers = [[2.6, 1.25, [3.8, 2.4, 2]], [0.85, 1.3, [4.2, 2.6, 2.2]], [-0.9, 1.22, [3.9, 2.4, 2]], [-2.6, 1.08, [3.1, 2, 1.8]]]
-    .map(([x, fr, lens]) => chain(new Vector3(x, -8.2, 0), lens, 0.38, fr));
-  const thumb = [seg(new Vector3(2.8, -3.2, 0.6 * side), new Vector3(4.6, -6, 1.6 * side), 1.4), seg(new Vector3(4.6, -6, 1.6 * side), new Vector3(5.2, -8.5, 2 * side), 1.3)];
-  return merge([[blob(new Vector3(0, -4.6, 0), X, Y, 4.3, 4.4, 2)], ...fingers, thumb]);
+// The free hand open, in the hand's frame (wrist at the origin, fingers down -y, palm toward +z for the left hand at rest
+// (side 1; -1 the right hand, palm toward -z), thumb forward +x). k 0: relaxed, as a hand at rest, each finger a little
+// more bent than the one before it from the index to the little finger, fanned a little, the thumb's pad by the index;
+// k 1: stretched out, the fingers nearly straight and spread, the thumb apart (the same mesh, so one morphs to the other).
+function openHand(side = 1, k = 0) {
+  const u = new Vector3(0, -1, 0), v = new Vector3(1, 0, 0), n = new Vector3(0, 0, side), mix = (a, b) => a + (b - a) * k;
+  const P = (pu, pv, pn) => new Vector3().addScaledVector(u, pu).addScaledVector(v, pv).addScaledVector(n, pn);
+  // knuckle [along the hand, toward the thumb, toward the palm], fan toward the thumb (degrees), bend at the three joints
+  const F = [[[8.2, 3.05, 0.1], 7, [18, 28, 14]], [[8.5, 0.95, 0], 2, [24, 36, 18]], [[8.3, -1.2, 0.1], -4, [30, 44, 22]], [[7.7, -3.25, 0.35], -10, [36, 52, 26]]];
+  const fingers = F.map(([kn, fan, bend], i) => digit(P(...kn), u.clone().applyAxisAngle(n, side * mix(fan, 1.8 * fan) * D), n, ...FINGERS[i], bend.map((x, j) => mix(x, [5, 7, 4][j]) * D)));
+  const cmc = P(2, 2.5, 0.4), mcp = cmc.clone().addScaledVector(P(mix(0.72, 0.55), mix(0.62, 0.8), mix(0.3, 0.15)).normalize(), 3.4), meta = { a: cmc, b: mcp, ra: 1.55, rb: THUMB[1][0], x: n };
+  const thumb = digit(mcp, P(mix(0.98, 0.85), mix(-0.02, 0.45), mix(0.12, 0.08)).normalize(), P(0.05, -0.75, 0.65).normalize(), ...THUMB, [mix(10, 5) * D, mix(20, 8) * D]);
+  const ax = new Vector3().subVectors(mcp, cmc).normalize();
+  const palm = slab((t, s, r, gt = 0, gs = 0, gr = 0) => [P(4.6 + 4.1 * t, 4.45 * s, 2.1 * r), P(gt / 4.1, gs / 4.45, gr / 2.1).normalize()]);
+  const pad = blob(cmc.clone().lerp(mcp, 0.4).addScaledVector(n, 0.3), ax, new Vector3().crossVectors(ax, n).normalize(), 2.7, 1.8, 1.6);
+  return merge([[palm], ...fingers.map((f) => f.map(taper)), [pad, taper(meta), ...thumb.map(taper)]]);
 }
+// 0 below a, 1 above b, eased between.
+const ease = (x, a, b) => { const u = Math.min(Math.max((x - a) / (b - a), 0), 1); return u * u * (3 - 2 * u); };
 
 // Racket face: a light translucent ellipse with a grid of strings (white, tinted by the material colour).
 function stringsTexture() {
@@ -136,8 +223,15 @@ function stringsTexture() {
   return new CanvasTexture(c);
 }
 
-// Id pass material: the part id (pid + the vertex's part) in red, for the Outline.
-const ID_VERT = "attribute float part; varying float vid; uniform float pid; void main() { vid = (pid + part) / 255.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
+// Id pass material: the part id (pid + the vertex's part) in red, for the Outline (with morph targets: the free hand's).
+const ID_VERT = `#include <morphtarget_pars_vertex>
+attribute float part; varying float vid; uniform float pid;
+void main() {
+  vid = (pid + part) / 255.0;
+  #include <begin_vertex>
+  #include <morphtarget_vertex>
+  #include <project_vertex>
+}`;
 const ID_FRAG = "varying float vid; void main() { gl_FragColor = vec4(vid, 0.0, 0.0, 1.0); }";
 // Marks a mesh for the outline with part id pid (1..254; the background is 0).
 export function outlined(mesh, pid) {
@@ -248,14 +342,17 @@ export class Figure {
       rk.add(new Mesh(new CircleGeometry(1, 32).rotateY(Math.PI / 2).scale(1, fa, fb).translate(0, -L, 0), this.face));
     }
 
-    // Hands. The racket hand wraps the handle at the grip's bevel (in the racket's frame), joined to the forearm by a
-    // short firm wrist (a rod from the forearm's end to the heel of the hand, placed per frame). A wristband at the
+    // Hands. The racket hand closes on the handle at the grip's bevel (in the racket's frame; what a hand closes on: the
+    // handle from the butt cap down, and the throat's two bars), joined to the forearm by a short firm wrist (a flat rod
+    // turned with the palm, from the forearm's end to the heel of the hand, placed per frame). A wristband at the
     // forearm's end turns its mark toward the back of the hand, so pronation and supination show.
-    const bevel = typeof grip === "number" ? grip : GRIPS[grip] ?? 3, rh = fist(bevel, gr, 0.6);
-    const wristGeo = new CylinderGeometry(4, 4, 1, 10).translate(0, 0.5, 0);
+    const handle = [{ a: new Vector3(0, 8, 0), b: new Vector3(0, -14, 0), r: gr - 0.05 }];
+    const throat = [-1, 1].map((s) => ({ a: new Vector3(0, -15, 0.9 * s), b: th(s), r: (W.frame * 0.8) / 2 }));
+    const bevel = typeof grip === "number" ? grip : GRIPS[grip] ?? 3, rh = fist(bevel, 0.6, handle);
+    const wristGeo = new CylinderGeometry(4, 4, 1, 16).translate(0, 0.5, 0).scale(1, 1, 0.65);
     const rpid = this.pid + 1;
     add(rk, rh.geo, "skin");
-    this.hands = { r: { node: rk, heel: rh.heel, back: rh.back, link: add(rk, wristGeo, "skin", rpid) } };
+    this.hands = { r: { node: rk, heel: rh.heel, back: rh.back, wide: rh.wide, link: add(rk, wristGeo, "skin", rpid) } };
     if (!ghost) {
       const band = new Group();
       band.position.set(0, -B.fore + 3.2, 0);
@@ -264,13 +361,19 @@ export class Figure {
       add(band, new CylinderGeometry(W.arm / 2 + 0.85, W.arm / 2 + 0.85, 2.6, 6, 1, false, -0.45, 0.9), "frame");
       this.band = band;
     }
-    // The free hand: open and relaxed on its own hand joint, or closed on the racket's throat, or on the handle just above
-    // the racket hand with its palm behind the backhand face (two-handed backhand) (setFreeHand()).
-    this.relaxed = add(j.hand_l, openHand(1), "skin");
+    // The free hand: open on its own hand joint (relaxed, opening as its arm reaches out: update()), or closed on the
+    // racket's throat (the thumb along the frame), or on the handle just above the racket hand with its palm behind the
+    // backhand face (two-handed backhand) (setFreeHand()).
+    const free = openHand(1), out = openHand(1, 1);
+    free.morphAttributes = { position: [out.attributes.position], normal: [out.attributes.normal] };
+    this.relaxed = add(j.hand_l, free, "skin");
+    this.opening = this.relaxed.isMesh ? [this.relaxed] : this.relaxed.children; // its meshes, for the morph
     this.holds = {};
-    for (const [mode, lh] of [["throat", fist(5, 2.6, -18, true)], ["handle", fist(7, gr, -9.4, true)]]) {
+    const holds = [["throat", fist(5, -15.8, [...handle, ...throat], { left: true, trigger: 0, heel: [-0.6, -0.3], thumb: 72 })],
+      ["handle", fist(7, -10.6, [...handle, ...throat], { left: true, trigger: 0.3, more: rh.bones, heel: [-0.85, -0.6] })]];
+    for (const [mode, lh] of holds) {
       const lpid = this.pid + 1, lgeo = add(rk, lh.geo, "skin");
-      this.holds[mode] = { node: rk, heel: lh.heel, back: lh.back, link: add(rk, wristGeo, "skin", lpid), lgeo };
+      this.holds[mode] = { node: rk, heel: lh.heel, back: lh.back, wide: lh.wide, link: add(rk, wristGeo, "skin", lpid), lgeo };
     }
     this.setFreeHand("relaxed");
     // grip "none" (footwork without a racket): no racket, and the racket hand hangs open like the free one
@@ -287,21 +390,35 @@ export class Figure {
   }
   // Per frame, after rig.pose(): wrists, the wristband's mark and the free hand.
   update() {
-    const rig = this.rig, v = new Vector3(), w = new Vector3(), q = new Quaternion(), hold = this.holds[this.free];
+    const rig = this.rig, v = new Vector3(), w = new Vector3(), x = new Vector3(), q = new Quaternion(), m = new Matrix4(), hold = this.holds[this.free];
     let held = !!hold;
     for (const [s, h] of [["r", this.hands.r], ["l", hold]]) {
       if (!h) continue;
       w.setFromMatrixPosition(rig.j["hand_" + s].matrixWorld);
       h.node.worldToLocal(w).sub(h.heel); // forearm end, from the heel, in the racket's frame
       if (s === "l" && w.length() > 16) held = false;
+      const len = w.length();
+      v.copy(w).divideScalar(len); // the rod's axis; its width along the hand's
+      x.copy(h.wide).addScaledVector(v, -h.wide.dot(v)).normalize();
       h.link.position.copy(h.heel);
-      h.link.quaternion.setFromUnitVectors(Y, v.copy(w).normalize());
-      h.link.scale.set(1, w.length(), 1);
+      h.link.quaternion.setFromRotationMatrix(m.makeBasis(x, v, w.crossVectors(x, v)));
+      h.link.scale.set(1, len, 1);
     }
     this.relaxed.visible = !held;
+    if (!held) { // the free hand opens as its arm reaches out (raised and straight, away from the racket), and rests
+      // curled as it hangs, bends or comes near the racket
+      const sh = v.setFromMatrixPosition(rig.j.upper_arm_l.matrixWorld), el = w.setFromMatrixPosition(rig.j.forearm_l.matrixWorld);
+      const up = new Vector3().subVectors(el, sh).normalize(), fore = x.setFromMatrixPosition(rig.j.hand_l.matrixWorld).sub(el).normalize();
+      const shaft = { a: rig.at("racket", 0, 8, 0), b: rig.at("racket", 0, -33, 0) }, apart = gap(rig.at("hand_l", 0, -5, 0), shaft);
+      const raised = ease(up.angleTo(v.set(0, -1, 0).transformDirection(rig.j.chest.matrixWorld)), 30 * D, 65 * D);
+      const k = raised * (1 - ease(up.angleTo(fore), 45 * D, 100 * D)) * ease(apart, 10, 22);
+      for (const o of this.opening) o.morphTargetInfluences[0] = k;
+    }
     for (const h of Object.values(this.holds)) h.link.visible = h.lgeo.visible = held && h === hold;
-    if (this.band) { // the back of the hand in the forearm's frame, turned about the forearm's axis
-      v.copy(this.hands.r.back).applyQuaternion(rig.racket.getWorldQuaternion(q)).applyQuaternion(rig.j.forearm_r.getWorldQuaternion(q).invert());
+    if (this.band) { // the back of the hand turned by the forearm's twist only (the racket in the forearm's frame, split
+      // into twist about the forearm's axis and swing): a bent wrist does not spin the mark, pronation still turns it
+      const f = rig.j.forearm_r.getWorldQuaternion(new Quaternion()).invert().multiply(rig.racket.getWorldQuaternion(q));
+      v.copy(this.hands.r.back).applyQuaternion(q.set(0, f.y, 0, f.w).normalize());
       this.band.rotation.y = Math.atan2(v.x, v.z);
     }
   }
@@ -348,17 +465,17 @@ void main() {
   gl_FragColor = vec4(ink, a);
   #include <colorspace_fragment>
 }`;
+const TRI = new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
+  .setAttribute("uv", new BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2)); // one triangle over the whole view
+const SCREEN_VERT = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 export class Outline {
   constructor() {
     this.target = new WebGLRenderTarget(1, 1, { depthTexture: new DepthTexture(1, 1), minFilter: NearestFilter, magFilter: NearestFilter });
     this.mat = new ShaderMaterial({
       uniforms: { tId: { value: this.target.texture }, tDepth: { value: this.target.depthTexture }, px: { value: new Vector2() }, r: { value: 1 }, near: { value: 1 }, far: { value: 2 }, cmpx: { value: 1 }, ink: { value: null } },
-      vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
-      fragmentShader: EDGE_FRAG, transparent: true, depthTest: false, depthWrite: false,
+      vertexShader: SCREEN_VERT, fragmentShader: EDGE_FRAG, transparent: true, depthTest: false, depthWrite: false,
     });
-    const tri = new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
-      .setAttribute("uv", new BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
-    this.scene = new Scene().add(Object.assign(new Mesh(tri, this.mat), { frustumCulled: false }));
+    this.scene = new Scene().add(Object.assign(new Mesh(TRI, this.mat), { frustumCulled: false }));
     this.size = new Vector2();
     this.swapped = [];
   }
@@ -390,6 +507,34 @@ export class Outline {
     if (box) gl.setScissorTest(true), gl.setScissor(...box);
     gl.render(this.scene, camera);
     gl.setScissorTest(false);
+    gl.autoClear = true;
+  }
+}
+
+// The loop's fade as a screen pass: the scene drawn again without the player (into a target), laid over the frame at
+// 1 - a, so the player fades as one layer (no part shows through another) and the court stays as it is.
+export class Fade {
+  constructor() {
+    this.target = new WebGLRenderTarget(1, 1, { samples: 4 });
+    this.mat = new ShaderMaterial({
+      uniforms: { map: { value: this.target.texture }, a: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: SCREEN_VERT,
+      fragmentShader: "uniform sampler2D map; uniform float a; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, a); \n#include <colorspace_fragment>\n}",
+    });
+    this.scene = new Scene().add(Object.assign(new Mesh(TRI, this.mat), { frustumCulled: false }));
+    this.size = new Vector2();
+  }
+  // After the frame is drawn: the player's objects (hide) at opacity a over what is behind them.
+  render(gl, scene, camera, hide, a) {
+    const size = gl.getDrawingBufferSize(this.size), shown = hide.map((o) => o.visible);
+    if (this.target.width !== size.x || this.target.height !== size.y) this.target.setSize(size.x, size.y);
+    hide.forEach((o) => (o.visible = false));
+    gl.setRenderTarget(this.target);
+    gl.render(scene, camera);
+    gl.setRenderTarget(null);
+    hide.forEach((o, i) => (o.visible = shown[i]));
+    this.mat.uniforms.a.value = 1 - a;
+    gl.autoClear = false;
+    gl.render(this.scene, camera);
     gl.autoClear = true;
   }
 }

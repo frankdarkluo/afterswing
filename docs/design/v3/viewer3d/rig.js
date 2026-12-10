@@ -8,8 +8,13 @@
 //               timeline (at a phase's t the pose is the phase's); where samples have no racket or ball, the phases
 //               supply them.
 //   variants    { <name>: { label, phases, frames? } }, the same shapes.
-//   fade_ms     on a last phase (like the 2D anims' recover): not a phase chip; the pose holds after the last moving
-//               phase and blends into the first one over fade_ms, so the loop does not swing back. Default 150 ms.
+//   fade_ms     on a last phase (like the 2D anims' recover): not a phase chip; the pose holds from the last moving key
+//               to the end of the cycle. The value is ignored: the replay is main.js's, the same for every stroke and in
+//               real time at any speed: the whole cycle plays, the finish holds 500 ms with its trails, the player (figure,
+//               racket, ball, trails and marks) fades out over 250 ms, the cycle restarts unseen, fades in over 250 ms
+//               and holds its first pose 300 ms, then plays. It never blends or slides back to the first pose.
+//   opponent_hit cycle time (0..1) of the opponent's strike (the returns): main.js flashes a ring at the ball there, so
+//               the split step can be timed against it.
 //   rest        { joint: [x, y, z] } rest offsets from the parent joint, overriding restOffsets() below.
 //   racket_axes { shaft, normal }: the racket's shaft (grip toward head) and string normal in the racket hand's frame
 //               when "racket" is the identity. Default shaft [0, -1, 0] (hanging down the hand), normal [1, 0, 0] (net).
@@ -118,7 +123,6 @@ export class Motion {
     const src = variant ? anim.variants[variant] : anim;
     this.phases = src.phases.filter((p) => !p.fade_ms).sort((a, b) => a.t - b.t); // the phase chips
     if (this.phases.length < 2) throw new Error("an animation needs two phases");
-    this.fade = (src.phases.find((p) => p.fade_ms)?.fade_ms ?? 150) / anim.duration_ms;
     const all = this.phases.map((p) => ({ t: p.t, s: p }));
     const f = src.frames;
     if (f?.samples?.length) {
@@ -129,33 +133,19 @@ export class Motion {
     this.rackets = keys(all, (s) => s.racket && quat(s.racket));
     this.balls = keys(all, (s) => (s.ball === undefined ? undefined : s.ball && vec(s.ball)));
     this.out = blank();
-    this.tmp = blank();
   }
   // Phase chip nearest to t.
   phaseAt(t) {
     return this.phases.reduce((a, b, i) => (Math.abs(b.t - t) < Math.abs(this.phases[a].t - t) ? i : a), 0);
   }
-  raw(t, out) {
+  // Pose at cycle time t in [0, 1]; past the last key it holds.
+  at(t, out = this.out) {
     const [a, b, u] = around(this.body, t);
     out.root.lerpVectors(a.v.root, b.v.root, u);
     for (const n of JOINTS) out.rot[n].slerpQuaternions(a.v.rot[n], b.v.rot[n], u);
     if (this.rackets.length) { const [p, q, w] = around(this.rackets, t); out.racket.slerpQuaternions(p.v, q.v, w); }
     const [p, q, w] = this.balls.length ? around(this.balls, t) : [{}, {}, 0];
     out.ball = p.v && q.v ? (out.ball ?? new Vector3()).lerpVectors(p.v, q.v, w) : null;
-    return out;
-  }
-  // Pose at cycle time t in [0, 1). Past the last key it holds; in the last fade of the cycle it blends into the first
-  // pose (the ball hides meanwhile), so the loop does not swing back.
-  at(t, out = this.out) {
-    this.raw(t, out);
-    const u = (t - (1 - this.fade)) / this.fade;
-    if (u > 0) {
-      const f = this.raw(0, this.tmp), e = u * u * (3 - 2 * u);
-      out.root.lerp(f.root, e);
-      for (const n of JOINTS) out.rot[n].slerp(f.rot[n], e);
-      out.racket.slerp(f.racket, e);
-      out.ball = null;
-    }
     return out;
   }
 }

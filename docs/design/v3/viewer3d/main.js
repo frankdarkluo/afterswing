@@ -1,17 +1,21 @@
-// 3D 观摩: the cartoon player's strokes on half a court, for a phone browser. Motion comes from content/anim3d/<id>.json
+// 3D 观摩: the cartoon player's strokes on a court, for a phone browser. Motion comes from content/anim3d/<id>.json
 // (format: rig.js; sources and licence: content/anim3d/README.md). Without WebGL 2, or when it plays too slowly, the
 // page shows the stroke's 2D phase cards. ?2d forces those, ?3d skips the speed check, ?stroke=<id> opens that file (listed in
 // content/anim3d/index.json or not).
 // vendor/three.module.min.js is three.js r187 (MIT, vendor/LICENSE): its build/three.module.js bundled into one file
 // with esbuild --bundle --minify --format=esm.
 import { AmbientLight, Box3, Color, DirectionalLight, Fog, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "./vendor/three.module.min.js";
-import { Figure, Outline, gripOf, outlined, themeColors } from "./figure.js";
+import { Fade, Figure, Outline, gripOf, outlined, themeColors } from "./figure.js";
 import { Orbit } from "./orbit.js";
 import { JOINTS, Motion, NECK, Rig } from "./rig.js";
 import { Stage } from "./stage.js";
 
 const ROOT = "../../../../";
 const SPEEDS = [0.25, 0.5, 1];
+// The replay (rig.js fade_ms), in ms of real time at any speed: the finish holds HOLD[0] with its trails, the player fades
+// out over FADE and, back at the start, in over FADE, and the start holds HOLD[1] before it plays. FLASH: the opponent's
+// strike ring, ms at 1x.
+const HOLD = [500, 300], FADE = 250, FLASH = 400;
 const VIEWS = { side: [0, 8], front: [90, 8], back: [-90, 8], top: [-90, 90] }; // [azimuth, elevation], orbit.js
 // The side view from the racket side: the player's left for a stroke hit on the backhand side (side_view "left", rig.js).
 const viewOf = (v) => (v === "side" && (cur?.anim.side_view ?? (S.id.startsWith("bh.") ? "left" : "right")) === "left" ? [180, 8] : VIEWS[v]);
@@ -38,7 +42,7 @@ const POINTS = [["head", 0, 15, 0, 0.081], ...["l", "r"].flatMap((s) => [[`hand_
 
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
-const S = { id: "fh.topspin", t: 0, playing: true, speed: 0.5, mirror: false, ghost: false, theme: "light", held: -1, flat: null, phase: -1 };
+const S = { id: "fh.topspin", t: 0, playing: true, speed: 0.5, mirror: false, ghost: false, theme: "light", held: -1, flat: null, phase: -1, rest: null }; // rest: ms into the replay
 // Mirror: a left-hander's version swaps 左 and 右 in the cues; words like 左右交替 keep their order.
 const lr = (s) => (S.mirror ? s.replace(/左右|[左右]/g, (m) => (m === "左右" ? m : m === "左" ? "右" : "左")) : s);
 const el = (tag, props, ...kids) => {
@@ -55,7 +59,7 @@ const getJSON = async (url) => {
 const anims = {};
 const loadAnim = (id) => (anims[id] ??= getJSON(`${ROOT}content/anim3d/${id}.json`));
 
-let gl, scene, camera, orbit, stage, outline, ink, style, cur, dirty = true;
+let gl, scene, camera, orbit, stage, outline, fade, ink, style, cur, dirty = true;
 const figures = {}; // { rig, fig } per skeleton (and ghost)
 const box = new Box3(), v1 = new Vector3(), v2 = new Vector3(), com = new Vector3(), fa = new Vector3(), fb = new Vector3();
 
@@ -73,6 +77,7 @@ function initGL() {
   stage = new Stage();
   scene.add(stage.group);
   outline = new Outline();
+  fade = new Fade();
   outlined(stage.ball.children[0], 254);
   orbit = new Orbit(camera, $("view"), () => {
     dirty = true;
@@ -103,24 +108,42 @@ function freeKeys(anim, src) {
 }
 const freeAt = (keys, t) => keys.findLast((k) => k.t <= t + 1e-6)?.v ?? keys[0]?.v ?? "relaxed";
 
-// Camera target and distance so the whole stroke fits the view, with room below for the cue.
+// Framing on the player: the camera's target follows the pelvis over the ground, smoothed (a Gaussian of 0.2 s, so steps
+// do not shake it), shifted to the middle of the box that holds the player with the racket around that path; the distance
+// fits that box (clear of the buttons over it and the cue under it). Balls do not count, except a serve's toss (before
+// contact, near him). cur.path: the target at N + 1 even steps of the cycle.
 function fit() {
-  const { motion, rig } = cur, box = new Box3(), B = rig.bones;
-  for (let i = 0; i < 48; i++) {
-    const p = motion.at(i / 48);
+  const { motion, rig, anim } = cur, box = new Box3(), B = rig.bones, N = 96, pel = [], pts = [];
+  const toss = S.id.startsWith("sv.") ? motion.phases.find((p) => p.name === "contact")?.t ?? 0 : 0;
+  for (let i = 0; i <= N; i++) {
+    const p = motion.at(i / N);
     rig.pose(p);
-    v2.setFromMatrixPosition(rig.j.pelvis.matrixWorld);
-    // a serve's toss (not the rally), 50 cm clear of the buttons over the top of the view
-    if (p.ball && Math.hypot(p.ball.x - v2.x, p.ball.z - v2.z) < 120) box.expandByPoint(v2.copy(p.ball).setY(p.ball.y + 50));
-    for (const n of JOINTS) box.expandByPoint(v1.setFromMatrixPosition(rig.j[n].matrixWorld));
-    box.expandByPoint(rig.at("racket", 0, -B.racket - B.face[0], 0, v1));
-    box.expandByPoint(rig.at("head", 0, B.head[1] - NECK + B.head[0], 0, v1));
+    pel.push(new Vector3().setFromMatrixPosition(rig.j.pelvis.matrixWorld).setY(0));
+    pts.push([...JOINTS.map((n) => new Vector3().setFromMatrixPosition(rig.j[n].matrixWorld)), rig.at("racket", 0, -B.racket - B.face[0], 0), rig.at("head", 0, B.head[1] - NECK + B.head[0], 0)]);
+    if (i / N < toss && p.ball && Math.hypot(p.ball.x - pel[i].x, p.ball.z - pel[i].z) < 120) pts[i].push(p.ball.clone());
   }
+  const sd = (200 * N) / anim.duration_ms; // 0.2 s in steps
+  cur.path = pel.map((_, i) => {
+    const v = new Vector3();
+    let sum = 0;
+    for (let j = Math.round(i - 3 * sd); j <= i + 3 * sd; j++) {
+      const w = Math.exp(-((j - i) ** 2) / (2 * sd * sd));
+      v.addScaledVector(pel[Math.min(Math.max(j, 0), N)], w);
+      sum += w;
+    }
+    return v.divideScalar(sum);
+  });
+  pts.forEach((p, i) => p.forEach((v) => box.expandByPoint(v.sub(cur.path[i]))));
   box.min.y = 0;
-  const c = box.getCenter(new Vector3()), size = box.getSize(new Vector3()), w = Math.max(size.x, size.z), h = size.y * 1.2;
+  const c = box.getCenter(new Vector3()), size = box.getSize(new Vector3()), w = Math.max(size.x, size.z), h = size.y * 1.45;
   const vf = Math.tan((camera.fov * Math.PI) / 360);
-  orbit.target.set(c.x, c.y - size.y * 0.1, c.z);
+  for (const p of cur.path) p.add(v1.set(c.x, c.y - size.y * 0.05, c.z));
   orbit.dist = Math.max(h / 2 / vf, w / 2 / (vf * camera.aspect)) + 0.06 * w;
+}
+// The camera's target at the current time, between the path's steps.
+function aim() {
+  const p = cur.path, x = S.t * (p.length - 1), i = Math.min(Math.floor(x), p.length - 2);
+  orbit.target.lerpVectors(p[i], p[i + 1], x - i);
 }
 
 // Racket-head and ball positions over the cycle, for the trails.
@@ -132,6 +155,7 @@ function tracks() {
     out.push({ t, racket: rig.at("racket", 0, -rig.bones.racket, 0), ball: p.ball && p.ball.clone() });
   }
   stage.setTracks(out);
+  cur.still = out.findLast((s, i) => i && s.racket.distanceTo(out[i - 1].racket) > 0.05)?.t ?? 1; // the racket at rest from here
 }
 
 async function show(id) {
@@ -168,7 +192,10 @@ async function show(id) {
   main.fig.group.visible = true;
   const court = anim.court ?? (id.startsWith("sv.") ? { baseline: 35, centre: -60 } : { baseline: 100, centre: 0 });
   stage.setCourt(court.baseline, court.centre);
-  Object.assign(S, { t: 0, playing: true, held: -1, phase: -1 });
+  orbit.wide = stage.wide;
+  orbit.zoom = orbit.zoomTo = 1; // a new stroke starts framed on the player
+  Object.assign(S, { t: 0, playing: true, held: -1, phase: -1, rest: null });
+  cur.hit = anim.opponent_hit === undefined ? null : cur.motion.at(anim.opponent_hit).ball?.clone(); // the opponent's strike
   fit();
   const v = [...$("views").children].find((b) => b.classList.contains("on"))?.value;
   if (v) orbit.go(...viewOf(v));
@@ -185,7 +212,7 @@ async function show(id) {
 }
 
 function hold(i) {
-  Object.assign(S, { t: cur.motion.phases[i].t, playing: false, held: i, phase: -1 });
+  Object.assign(S, { t: cur.motion.phases[i].t, playing: false, held: i, phase: -1, rest: null });
   syncPlay();
   dirty = true;
 }
@@ -250,14 +277,22 @@ function applyTheme() {
 
 function draw() {
   dirty = false;
-  const { motion, rig, fig, ghost } = cur, p = motion.at(S.t);
+  const { motion, rig, fig, ghost, anim } = cur, p = motion.at(S.t);
   rig.pose(p);
   fig.setFreeHand(freeAt(cur.free, S.t));
   fig.update();
   com.set(0, 0, 0);
   for (const [a, b, w] of SEGS) for (const n of [a, b]) com.addScaledVector(v1.setFromMatrixPosition(rig.j[n].matrixWorld), w / 2);
   for (const [n, x, y, z, w] of POINTS) com.addScaledVector(rig.at(n, x, y, z, v1), w);
-  stage.update(S.t, p.ball, com, rig.at("foot_l", 5.5, -6.5, 0, fa), rig.at("foot_r", 5.5, -6.5, 0, fb));
+  stage.update(S.t, p.ball, com, rig.at("foot_l", 5.5, -6.5, 0, fa), rig.at("foot_r", 5.5, -6.5, 0, fb), cur.still);
+  stage.setFlash(cur.hit, ((S.t - anim.opponent_hit) * anim.duration_ms) / FLASH, camera);
+  // fog only past the whole court (so its far half reads like the near half), the far plane just past the fog
+  let far = 0;
+  for (const q of stage.wide.pts) far = Math.max(far, camera.position.distanceTo(q));
+  scene.fog.near = Math.max(1400, far);
+  scene.fog.far = scene.fog.near + 2800;
+  camera.far = scene.fog.far + 1000;
+  camera.updateProjectionMatrix();
   if (ghost) {
     ghost.fig.group.visible = S.ghost;
     if (S.ghost) ghost.rig.pose(ghost.motion.at(S.t)), ghost.fig.setFreeHand(freeAt(ghost.free, S.t)), ghost.fig.update();
@@ -277,6 +312,10 @@ function draw() {
     if (box.max.z >= 1) outline.render(gl, scene, camera, ink); // part of the figure behind the camera: ink the whole view
     else if (x1 > x0 && y1 > y0) outline.render(gl, scene, camera, ink, [x0, y0, x1 - x0, y1 - y0]);
   }
+  // the replay's fade: out after the finish's hold, in at the start (gone at HOLD[0] + FADE, where the cycle restarts)
+  const u = S.rest === null ? 1 : Math.min(Math.abs(S.rest - HOLD[0] - FADE) / FADE, 1), a = u * u * (3 - 2 * u);
+  if (a < 1) fade.render(gl, scene, camera, [stage.fades, ...Object.values(figures).map((x) => x.fig.group)], a);
+  $("com").style.opacity = a;
   // "net direction" compass: its arrow points where +x on the ground runs on screen
   const o = orbit.target, c = $("view"), W = c.clientWidth, H = c.clientHeight, sx = S.mirror ? -1 : 1;
   v1.set(o.x, 0, o.z).project(camera);
@@ -340,9 +379,18 @@ function frame(now) {
   last = now;
   if (!cur || S.flat) return;
   if (S.playing) {
-    S.t = (S.t + (dt * S.speed * 1000) / cur.anim.duration_ms) % 1;
+    const ms = cur.anim.duration_ms, end = HOLD[0] + 2 * FADE + HOLD[1];
+    if (S.rest === null) { // the cycle plays to its end, then the replay starts (with what is left of the frame)
+      S.t += (dt * S.speed * 1000) / ms;
+      if (S.t >= 1) (S.rest = ((S.t - 1) * ms) / S.speed), (S.t = 1);
+    } else {
+      S.rest += dt * 1000;
+      if (S.rest >= HOLD[0] + FADE) S.t = 0; // the restart, unseen
+      if (S.rest >= end) (S.t = ((S.rest - end) * S.speed) / ms), (S.rest = null);
+    }
     watch(dt);
   }
+  aim();
   if (orbit.tick(dt) || S.playing || dirty) draw();
 }
 
@@ -393,6 +441,7 @@ $("play").onclick = () => {
   S.playing = !S.playing;
   S.held = -1;
   S.phase = -1;
+  S.rest = null; // a pause ends the replay where it is (the finish or the start, fully drawn)
   syncPlay();
   dirty = true;
 };
@@ -439,7 +488,8 @@ $("ghost").onchange = (e) => {
 };
 $("auto").onchange = (e) => orbit && (orbit.auto = e.target.checked);
 
-globalThis.viewer3d = { S, get orbit() { return orbit; }, get gl() { return gl; }, get cur() { return cur; }, draw: () => cur && draw() }; // for remote debugging and the tests
+// for remote debugging and the tests: draw() places the camera for S.t first (as a frame does)
+globalThis.viewer3d = { S, get orbit() { return orbit; }, get gl() { return gl; }, get cur() { return cur; }, draw: () => cur && (aim(), orbit.tick(0), draw()) };
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 applyTheme();
 markView("back"); // the default view (owner, 12-09): from behind the player, looking where he looks, at 0.5x
