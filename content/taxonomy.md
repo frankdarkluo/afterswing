@@ -52,7 +52,7 @@
 ## sv 发球
 图示：小人动画
 - sv.flat 平击 ｜别名：平击发球
-- sv.slice 切削 ｜别名：侧旋发球、切削发球
+- sv.slice 侧旋 ｜别名：侧旋发球
 - sv.kick 上旋 ｜别名：上旋发球、Kick
 - sv.first_second 一发和二发
 - sv.toss 抛球

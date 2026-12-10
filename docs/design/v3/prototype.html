@@ -31,7 +31,7 @@ body { background: none; }                                     /* the page colou
 #menu:not([hidden]) ~ #stage { cursor: pointer; }             /* iOS Safari sends taps only on pointer elements; needed to close the menu */
 #phone .scrim { position: fixed; }                            /* the dimmed backdrop also covers the side margins left by fit() */
 /* 技术: the lists and 难点卡 the script builds from content/wiki.json; they borrow the wiki screen's styles (spec.md 7, 8) */
-#phone .dyn .page > .sect { margin-top: 20px; }
+#phone .dyn .page > .sect { margin-top: 24px; }
 #phone .dyn .page > .sub { margin-top: 12px; }                 /* 即将推出 */
 #phone .dyn .page > .note { margin-top: 10px; }                /* the 存疑 question */
 #phone .dyn .note b { color: var(--warn); }
@@ -42,7 +42,16 @@ body { background: none; }                                     /* the page colou
 #phone .dyn .stage.sv { height: 280px; }                      /* 发球 280 (spec.md 8): the toss reaches high */
 #phone .dyn .sv .pose { height: 235px; }
 #phone .dyn .closeup.none { display: grid; place-items: center; aspect-ratio: 16 / 9; background: var(--panel-2); font-size: 15px; line-height: 22px; color: var(--ink-2); }   /* no still yet */
-#phone .dyn .part > p + p, #phone .dyn .drills + p { margin-top: 8px; }
+#phone .dyn .part > p + p, #phone .dyn .drills + p { margin-top: 10px; }
+/* 搜正手 (owner 12-10): a compact search field right of a category's title, filtering its list as you type (build() below) */
+#phone .dyn .lh { display: flex; align-items: center; gap: 12px; }
+#phone .dyn .lh h1 { font: 600 26px/36px var(--serif); letter-spacing: .04em; }
+#phone .dyn .find { flex: 0 1 160px; min-width: 0; margin-left: auto; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); }
+#phone .dyn .find:focus-within { box-shadow: inset 0 0 0 1.5px var(--acc); }
+#phone .dyn .find svg.ic { width: 20px; height: 20px; }
+#phone .dyn .find input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: 16px/24px var(--sans); color: var(--ink); -webkit-appearance: none; appearance: none; }   /* 16 px: iOS zooms into smaller fields */
+#phone .dyn .find input::placeholder { color: var(--ink-3); opacity: 1; }
+#phone .dyn .find input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }   /* Chromium's blue × is off-palette */
 /* At true size (fit()) a 819 px screen is taller than a phone browser's visible height and scrolls; the sheets and the
    record button stay in view. max-width keeps a sheet to the 390 px phone on a wider window. */
 #phone .sheet, #phone .cm-rec { position: fixed; }
@@ -50,7 +59,7 @@ body { background: none; }                                     /* the page colou
 /* 点开才看 (spec.md 每块一行): a row's details in a sheet like the plus page's, over its dimmed backdrop (info() below) */
 #phone .scrim.info { z-index: 3; }                             /* over the tab bar */
 #phone .info h2 { margin: 4px 0 8px; font: 600 20px/28px var(--serif); }
-#phone .info p { padding: 10px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 24px; }
+#phone .info p { padding: 14px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 27px; }
 #phone .info .cancel { display: block; width: calc(100% + 32px); min-height: 60px; margin: 10px -16px 0; border-top: 8px solid var(--panel-2); font-size: 17px; line-height: 24px; color: var(--ink); }
 </style>
 </head>
@@ -63,6 +72,7 @@ body { background: none; }                                     /* the page colou
   </div>
   <div id="stage"><p>正在加载设计稿……</p></div>
 </div>
+<script src="mirror.js"></script>
 <script>
 // Navigation table: [screen, selector inside that screen, target]. "*" = every screen, "back" = previous screen.
 // Rows bind in order and an element takes the first row that matches it; unlisted elements do nothing.
@@ -189,20 +199,28 @@ addEventListener("click", (e) => {
 }, true);
 
 const bind = (el, to) => { el.classList.add("tap"); el.onclick = () => (to === "back" ? back() : go(to)); };
-const flip = (b) => {                                // wiki 镜像 flips the figure and back
+const flip = (b) => {                                // 镜像 flips the figure, the 3D close-up still and the text (mirror.js), and back
   b.classList.add("tap");
-  b.onclick = () => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); b.closest(".stage").querySelector("img").style.transform = on ? "scaleX(-1)" : ""; };
+  b.onclick = () => {
+    const on = b.getAttribute("aria-pressed") !== "true", page = b.closest(".page");
+    b.setAttribute("aria-pressed", on);
+    for (const img of [b.closest(".stage").querySelector("img"), ...page.querySelectorAll(".closeup img")]) img.style.transform = on ? "scaleX(-1)" : "";
+    // the 3D viewer is asked for the mirrored stroke too (it has its own 镜像 button until it reads ?mirror)
+    page.querySelectorAll(".closeup").forEach((a) => (a.href = on ? a.href + "&mirror=1" : a.href.replace("&mirror=1", "")));
+    mirrorText(page);
+  };
 };
 
 // ---- 技术 (spec.md 7, 8): a list per category and a 难点卡 per point, built from content/wiki.json when first opened, in the
 // wiki screen's layout and styles; names from content/taxonomy.md. #fh is a list, #fh-01 a card, #sl a category not written yet.
 const CONTENT = "../../../content/", FLAT = CONTENT + "figure/flat/";
 // 2D figure: the drawing of the point's animation phase in content/figure/flat (phases/<anim>-<phase> by scripts/phase-cards.ts,
-// or the forehand poses and two-handed backhand cards named here); where there is none, the category's pose (img onerror)
+// or the forehand poses named here); where there is none, the category's pose (img onerror)
 const FIG = {
-  fh: "pose-fh-ready", bh: "cards/bh2-ready", sv: "phases/sv.flat-ready",
+  fh: "pose-fh-ready", bh: "phases/bh.two_handed-ready", sv: "phases/sv.flat-ready",
   "fh.topspin": { ready: "pose-fh-ready", unit_turn: "cards/fh-turn", backswing: "pose-fh-backswing-plain", forward: "cards/fh-forward", contact: "pose-fh-contact", follow: "pose-fh-follow" },
-  "bh.two_handed": { ready: "cards/bh2-ready", unit_turn: "cards/bh2-turn", backswing: "cards/bh2-backswing", forward: "cards/bh2-forward", contact: "cards/bh2-contact", follow: "cards/bh2-follow" },
+  // the wiki names this stroke's phases as the 3D file does (turn_mid, takeback); the 2D set calls them unit_turn, backswing
+  "bh.two_handed": { turn_mid: "phases/bh.two_handed-unit_turn", takeback: "phases/bh.two_handed-backswing" },
 };
 const STILL = { "fh-01": "stills/fh-closeup" };      // 3D close-ups taken so far (spec.md 文件约定); the others open the viewer
 const VIEW = { 侧面: "side", 正面: "front", 背后: "back", 俯视: "top" };   // the viewer's camera buttons
@@ -216,8 +234,9 @@ const part = (title, body, note) => `<section class="part"><h2 class="sect">${ti
 
 function list(c) {
   const ps = wiki[c], doubt = ps.filter((p) => p.review.status === "存疑").length;
-  return head("技术") + `<div class="page"><h1>${cats[c]}</h1><p class="sect">难点<span>${ps.length} 个${doubt ? ` · 存疑 ${doubt}` : ""}</span></p>` +
-    rows(ps.map((p) => [p.id, esc(p.name), mark(p.review)])) + "</div>";
+  return head("技术") + `<div class="page"><div class="lh"><h1>${cats[c]}</h1><label class="find"><svg class="ic"><use href="#i-search"/></svg><input type="search" placeholder="搜${cats[c]}" aria-label="搜${cats[c]}"></label></div>` +
+    `<p class="sect">难点<span>${ps.length} 个${doubt ? ` · 存疑 ${doubt}` : ""}</span></p>` +
+    rows(ps.map((p) => [p.id, esc(p.name), mark(p.review)])) + `<p class="sub nofind" hidden>没有找到，换个词试试</p></div>`;
 }
 function card(p) {
   const c = p.id.slice(0, 2), s = p.sections, shot = p.closeup, still = STILL[p.id], lines = (k) => s[k].split("\n");
@@ -258,6 +277,21 @@ function build(id) {
     // 下一个 takes this card's place in the history, so back still returns to the list
     s.querySelectorAll("[data-next]").forEach((el) => { el.classList.add("tap"); el.onclick = () => { history.replaceState({ stack: history.state?.stack }, "", "#" + el.dataset.next); show(); }; });
     s.querySelectorAll(".flip").forEach(flip);
+    // 搜正手: the list keeps the points whose name, cue or symptom (表现) holds the words typed
+    const find = s.querySelector(".find input");
+    if (find) {
+      const count = s.querySelector(".sect span"), all = count.textContent;
+      const filter = (e) => {
+        if (e.isComposing) return;                   // pinyin not picked yet: filter at compositionend, not on "pai"
+        const q = find.value.trim(), lis = s.querySelectorAll(".rel li");
+        wiki[id].forEach((p, i) => (lis[i].hidden = !!q && ![p.name, p.cue, p.sections.表现].join(" ").includes(q)));
+        const n = [...lis].filter((li) => !li.hidden).length;
+        count.textContent = q ? n + " 个" : all;
+        s.querySelector(".nofind").hidden = n > 0;
+      };
+      find.oninput = filter;
+      find.addEventListener("compositionend", filter);
+    }
     s.querySelectorAll("img[data-alt]").forEach((img) => (img.onerror = () => { img.onerror = null; img.src = img.dataset.alt; }));
     const refs = s.querySelector(".refs");
     if (refs) { refs.classList.add("tap"); refs.onclick = () => { const ul = refs.nextElementSibling; ul.hidden = !ul.hidden; refs.setAttribute("aria-expanded", !ul.hidden); }; }
@@ -279,9 +313,9 @@ const INFO = [
   ["today", ".last-e", "12-05 比赛", ["2:1 胜老陈", "近 5 场 3 胜 2 负，常输在二发被抢攻"]],
   ["log", ".when", "12 月 6 日", ["时间：15:00", "地点：朝阳公园 3 号场", "陪练：老王"]],
   ["calendar", ".mtot", "12 月至今", ["练了 4 次", "时长 7.5 小时", "球数 910 球"]],
-  ["memory", ".me", "球员", ["右手持拍 · 双手反拍 · 半西方式握拍", "球龄 4 年 · NTRP 3.5（自评）", "NTRP 是美国网球协会的水平分级，3.5 大致是能稳定对拉的业余水平"]],
+  ["memory", ".me", "球员", ["右手持拍 · 双手反拍 · 半西方式握拍", "球龄 4 年 · NTRP 4.0", "NTRP 是美国网球协会的水平分级，4.0 大致是正反手都稳、能控制方向和深度的业余水平"]],
   ["memory", ".mcards li:nth-child(3) a", "目标", ["4 周内正手对拉成功率到 80%，现在 74%", "2027 年 4 月参加业余双打赛"]],
-  ["memory", ".mcards li:nth-child(4) a", "比赛", ["近 5 场 3 胜 2 负，最近一场是 12-05 胜老陈", "常输在二发被抢攻"]],
+  ["memory", ".mcards li:nth-child(4) a", "正式比赛", ["近 5 场 3 胜 2 负，最近一场是 12-05 胜老陈", "常输在二发被抢攻"]],
   ["settings", ".sect + .rows li:nth-child(1) a", "训练条件和偏好", ["周三晚、周六下午有空", "每周 2–3 次 · 陪练老王 · 喜欢对拉多于喂球"]],
   ["settings", ".sect + .rows li:nth-child(2) a", "身体", ["左膝半月板旧伤（已确认）", "当前无不适", "后退高压每组最多 10 球"]],
   ["settings", ".sect + .rows li:nth-child(3) a", "最近更新", ["12-06 16:52 根据今天的训练更新了「正手现状」", "12-05 21:10 根据比赛记录新增了「比赛与对手」", "教练改的都可以撤销，你确认过的不会被改动"]],
@@ -330,7 +364,7 @@ frame.onload = async () => {
   for (const [where, sel, title, lines] of INFO)
     for (const s of [screens[where], screens[where + "-dark"]])
       for (const el of s?.querySelectorAll(sel) || []) { el.classList.add("tap"); el.onclick = () => info(title, lines); }
-  // two in-page controls from spec.md: settings 外观 picks the theme, wiki 镜像 flips the figure and back
+  // two in-page controls from spec.md: settings 外观 picks the theme, wiki 镜像 flips the figure and the text, and back
   for (const s of Object.values(screens)) {
     s.querySelectorAll(".seg3 button").forEach((b, i) => { b.value = ["auto", "light", "dark"][i]; b.classList.add("tap"); b.onclick = () => { theme = b.value; store("theme", theme); show(); }; });
     s.querySelectorAll(".stage .flip").forEach(flip);

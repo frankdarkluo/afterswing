@@ -65,7 +65,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .phone { padding: 9px; border-radius: 55px; background: var(--bezel); box-shadow: 0 0 0 1px var(--rim), var(--phone-shadow); }
 
 /* ---------- screen chrome: a 技术 page, crumb and card title on top ---------- */
-.screen { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 46px; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 1.55; text-spacing-trim: trim-start; }
+.screen { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 46px; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 1.7; text-spacing-trim: trim-start; }
 .screen::after { content: ""; position: absolute; z-index: 40; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); }
 .sb { flex: none; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 3px 26px 0 38px; font: 600 16px/1 var(--ui); letter-spacing: -.01em; }
 .sb-i { display: flex; align-items: center; gap: 6px; }
@@ -133,7 +133,7 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
 .g3 .ph { padding-inline: 2px; }
 .grid + .note { margin-top: 14px; }
 [data-id^="card-phases"] .fig img { width: 148px; }        /* 206.2 cm wide: 0.72 px per cm */
-[data-id^="card-backhand"] .fig img { width: 132px; }      /* 185.4 cm: 0.71 */
+[data-id^="card-backhand"] .fig img { width: 136px; }      /* phases/bh.two_handed-*: 192 cm, 0.71 */
 [data-id^="card-serve"] .fig img { width: 108px; }         /* card-serve-*: 200.3 cm, 0.54 */
 [data-id^="card-backhand-one"] .fig img { width: 106px; }  /* 178.3 cm: 0.59 */
 /* 发球: the toss clock (phases/<id>-clock-*.svg) on its own ruled row under the cells; it has no number, the hour is text; the brush line opens on a tap (owner 12-09 evening) */
@@ -305,12 +305,12 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
     <h1 class="title">双手反拍</h1>
     <div class="mode"><div class="sw" role="tablist"><button role="tab">动画</button><button class="on" role="tab" aria-selected="true">分解图</button></div><p>从反手侧看<br>网在左边</p><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button></div>
     <ol class="grid">
-      <li class="ph"><span class="fig"><img src="../../../content/figure/flat/cards/bh2-ready-light.svg" alt="双手反拍准备"></span><h3><span class="no">1</span>准备</h3><p class="cue">双手握在腰前</p></li>
-      <li class="ph"><span class="fig"><img src="../../../content/figure/flat/cards/bh2-turn-light.svg" alt="双手反拍转体"></span><h3><span class="no">2</span>转体</h3><p class="cue">肩和拍一起转</p></li>
-      <li class="ph"><span class="fig"><img src="../../../content/figure/flat/cards/bh2-backswing-light.svg" alt="双手反拍引拍"></span><h3><span class="no">3</span>引拍</h3><p class="cue">拍到身后</p></li>
-      <li class="ph"><span class="fig"><img src="../../../content/figure/flat/cards/bh2-forward-light.svg" alt="双手反拍前挥"></span><h3><span class="no">4</span>前挥</h3><p class="cue">拍头低于球</p></li>
-      <li class="ph"><span class="fig"><img src="../../../content/figure/flat/cards/bh2-contact-light.svg" alt="双手反拍击球"></span><h3><span class="no hit">5</span>击球</h3><p class="cue">在身前击球</p></li>
-      <li class="ph"><span class="fig"><img src="../../../content/figure/flat/cards/bh2-follow-light.svg" alt="双手反拍随挥"></span><h3><span class="no">6</span>随挥</h3><p class="cue">拍收到右肩</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/figure/flat/phases/bh.two_handed-ready-light.svg" alt="双手反拍准备"></span><h3><span class="no">1</span>准备</h3><p class="cue">双手握在腰前</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/figure/flat/phases/bh.two_handed-unit_turn-light.svg" alt="双手反拍转体"></span><h3><span class="no">2</span>转体</h3><p class="cue">肩和拍一起转</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/figure/flat/phases/bh.two_handed-backswing-light.svg" alt="双手反拍引拍"></span><h3><span class="no">3</span>引拍</h3><p class="cue">拍到身后</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/figure/flat/phases/bh.two_handed-forward-light.svg" alt="双手反拍前挥"></span><h3><span class="no">4</span>前挥</h3><p class="cue">拍头低于球</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/figure/flat/phases/bh.two_handed-contact-light.svg" alt="双手反拍击球"></span><h3><span class="no hit">5</span>击球</h3><p class="cue">在身前击球</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/figure/flat/phases/bh.two_handed-follow-light.svg" alt="双手反拍随挥"></span><h3><span class="no">6</span>随挥</h3><p class="cue">拍收到右肩</p></li>
     </ol>
     <p class="note">左手发力</p>
   </div>
@@ -533,6 +533,7 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
   </section>
 </div>
 
+<script src="mirror.js"></script>
 <script>
 // 0. Drawn counts, as in app.html: one dot per rep. First, so the dark copies get them too.
 for (const el of document.querySelectorAll("[data-dots]")) {
@@ -549,6 +550,13 @@ for (const dev of document.querySelectorAll("#light-phones > .dev")) {
   for (const img of copy.querySelectorAll("img[src]")) img.setAttribute("src", img.getAttribute("src").replace("-light.svg", "-dark.svg"));
   darkRow.append(copy);
 }
+// 2. 镜像 (owner 12-10): the figures and toss clocks flip, and the text with them (mirror.js); the mock is drawn unflipped
+for (const b of document.querySelectorAll(".flip")) b.onclick = () => {
+  const on = b.getAttribute("aria-pressed") !== "true", page = b.closest(".page");
+  b.setAttribute("aria-pressed", on);
+  for (const img of page.querySelectorAll("img")) img.style.transform = on ? "scaleX(-1)" : "";
+  mirrorText(page);
+};
 </script>
 </body>
 </html>

@@ -16,7 +16,7 @@
    .sect                section label: its text, a hairline to the right edge, then an optional <span> at the line's end
    .numeral             serif number (600, 30px; set font-size for smaller ones)
    .ledger > li         a list split by hairlines, no boxes; each li holds one a.entry (or any block)
-   .entry               a row: an optional .lbl on top, value lines (16px) under it, an svg.ic.chev last sits right, centred; min 44 tall
+   .entry               a row: an optional .lbl on top, value lines (16px) under it, an svg.ic.chev last sits right, centred; min 56 tall (owner 12-10)
    .note                a quiet note, 15px ink-2, with the gold rule on the left (dark: the decoration line colour)
    .sub                 a secondary line, 15px ink-2: a date or place under a title, a breadcrumb, a row's second line
    .two                 a primary .btn and a secondary .btn2 side by side (1.7 : 1), both 50 tall
@@ -88,7 +88,7 @@
   --board: #070a09; --bezel: #000000; --rim: #303b35; --phone-shadow: 0 40px 80px -24px #000;
 }
 
-/* type inside screens (12-07, one step smaller): 14 smallest · 15 secondary · 16 body (1.55) · 17 buttons and row labels · 18-26 titles · 30 page titles and big numbers */
+/* type inside screens (12-07, one step smaller): 14 smallest · 15 secondary · 16 body (1.7, owner 12-10) · 17 buttons and row labels · 18-26 titles · 30 page titles and big numbers */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #e8e7dd; }
 body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
@@ -123,7 +123,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .phone { padding: 9px; border-radius: 55px; background: var(--bezel); box-shadow: 0 0 0 1px var(--rim), var(--phone-shadow); }
 
 /* ---------- screen chrome ---------- */
-.screen { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 46px; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 1.55; text-spacing-trim: trim-start; }
+.screen { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 46px; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 1.7; text-spacing-trim: trim-start; }
 .screen::after { content: ""; position: absolute; z-index: 40; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); }
 .screen p, .screen li, .screen dd { text-wrap: pretty; }
 .sb { flex: none; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 3px 26px 0 38px; font: 600 16px/1 var(--ui); letter-spacing: -.01em; }
@@ -131,6 +131,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 /* long pages scroll; the mock shows the top of the page */
 .page { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 20px; overflow: hidden; }
 .page > * { flex: none; }
+.screen.long { height: auto; }                             /* a page that scrolls: the mock is as tall as its content */
 .hd { flex: none; display: flex; align-items: center; justify-content: space-between; height: 66px; padding: 6px 20px 0; }
 .hd h1 { font: 600 30px/40px var(--serif); letter-spacing: .05em; }
 .hd.stack { display: block; height: auto; padding-top: 16px; }   /* title at y 63, as on the other tab pages */
@@ -160,7 +161,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .btn2 { display: flex; align-items: center; justify-content: center; gap: 6px; height: 48px; padding: 0 14px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--acc-ink); font-size: 16px; line-height: 24px; font-weight: 600; white-space: nowrap; }
 .btn2 svg.ic { width: 18px; height: 18px; }
 .chev { width: 20px; height: 20px; color: var(--ink-3); }
-.dock { flex: none; padding: 10px 20px 42px; }
+.dock { flex: none; padding: 16px 20px 42px; }
 /* bottom sheets over a dimmed copy of another screen */
 .under { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--paper); }
 .scrim { position: absolute; inset: 0; background: var(--scrim); }
@@ -175,11 +176,11 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .numeral { font: 600 30px/1.3 var(--serif); }
 .ledger { border-bottom: 1px solid var(--line); }
 .ledger > li + li { border-top: 1px solid var(--line); }
-.entry { position: relative; display: block; min-height: 44px; padding: 10px 30px 10px 0; }
-.entry > * + * { margin-top: 4px; }
+.entry { position: relative; display: block; min-height: 56px; padding: 14px 30px 14px 0; }
+.entry > * + * { margin-top: 6px; }
 .entry > .chev { position: absolute; right: -2px; top: 50%; margin-top: -10px; }
-.note { padding-left: 12px; border-left: 2px solid var(--deco); font-size: 15px; line-height: 22px; color: var(--ink-2); }
-.sub { font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.note { padding-left: 12px; border-left: 2px solid var(--deco); font-size: 15px; line-height: 26px; color: var(--ink-2); }
+.sub { font-size: 15px; line-height: 26px; color: var(--ink-2); }
 .two { display: grid; grid-template-columns: 1.7fr 1fr; gap: 10px; }
 .two .btn2 { height: 50px; }
 .dot { display: inline-block; flex: none; width: var(--d, 10px); height: var(--d, 10px); border-radius: 50%; background: var(--acc); }
@@ -231,7 +232,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .closeup .play { position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; overflow: visible; }
 .closeup .play circle { fill: rgb(13 18 16 / .5); stroke: #ffffff; stroke-width: 2; }
 .closeup .play path { fill: #ffffff; }
-.shot figcaption { margin-top: 8px; font-size: 16px; line-height: 24px; }
+.shot figcaption { margin-top: 10px; font-size: 16px; line-height: 27px; }
 /* feel drills easy to hard: the dots grow with the step, on one hairline */
 .ladder { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); }
 .ladder::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 11px; height: 1px; background: var(--line-2); }
@@ -246,26 +247,26 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 
 /* ---------- 1 today (Afterimage Ledger, 12-09): the session in progress is the one solid moment, a dot per ball in one block per group;
    上次 on a hairline row; the week as 7 day dots on a time line, today in lime. Also scoped to [data-copy="today"], the copy under the ＋ sheet ---------- */
-:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .cur-card { margin-top: 28px; padding: 16px 20px 20px; }
+:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .cur-card { margin-top: 32px; padding: 18px 20px 22px; }
 :is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .cur-live { display: flex; align-items: center; justify-content: space-between; font-size: 15px; line-height: 22px; color: var(--ink-2); }
 :is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .live-on { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; color: var(--acc-ink); }
 :is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .live-on::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 2.5px var(--panel), 0 0 0 4px var(--acc); }   /* on air: a dot in a thin ring; the lime stays with today below */
 :is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .cur-card h2 { font: 600 24px/34px var(--serif); letter-spacing: .03em; color: var(--ink); }
-:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .cur-dots { display: flex; align-items: flex-end; gap: 14px; margin-top: 12px; }
+:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .cur-dots { display: flex; align-items: flex-end; gap: 14px; margin-top: 16px; }
 :is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .cur-dots .dots { --pitch: 8px; }
 :is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .cur-dots .dots i.off { box-shadow: inset 0 0 0 1.5px currentColor; }
 :is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .cur-dots > span { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 14px; line-height: 20px; color: var(--ink-2); white-space: nowrap; }
-:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .cur-card .btn { margin-top: 20px; }
+:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .cur-card .btn { margin-top: 24px; }
 /* the coach's follow-up on the last feel drill (owner 12-09): one quiet line under the card, opens 教练对话 */
-:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .ask-e { display: flex; align-items: center; min-height: 48px; margin-top: 10px; padding: 12px 30px 12px 0; font-size: 16px; line-height: 24px; }
+:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .ask-e { display: flex; align-items: center; min-height: 56px; margin-top: 14px; padding: 14px 30px 14px 0; font-size: 16px; line-height: 27px; }
 :is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .ask-e b { font-weight: 600; color: var(--acc-ink); }
-:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .ask-e + .last-e { margin-top: 18px; }
-:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .last-e { display: flex; align-items: center; gap: 14px; min-height: 56px; margin-top: 32px; padding: 8px 30px 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .ask-e + .last-e { margin-top: 24px; }
+:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .last-e { display: flex; align-items: center; gap: 14px; min-height: 56px; margin-top: 36px; padding: 8px 30px 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 :is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .last-e > span { margin-top: 0; }
-:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .wk7 { margin-top: 40px; }
-:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .wk7-h { display: flex; align-items: baseline; gap: 6px; font-size: 16px; line-height: 24px; }
+:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .wk7 { margin-top: 44px; }
+:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .wk7-h { display: flex; align-items: baseline; gap: 6px; font-size: 16px; line-height: 27px; }
 :is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .wk7-h .numeral { font-size: 22px; }
-:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .wk7-d { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 14px; }
+:is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .wk7-d { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 18px; }
 :is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .wk7-d::before { content: ""; position: absolute; left: 7.14%; right: 7.14%; top: 11px; height: 1px; background: var(--line-2); }   /* the week's time line, 一 to 日 */
 :is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .wk7-d li { position: relative; display: grid; grid-template-rows: 22px 20px; row-gap: 8px; place-items: center; font-size: 14px; line-height: 20px; color: var(--ink-2); }
 :is(.screen:is([data-id="today"],[data-id="today-dark"]),[data-copy="today"]) .wk7-d .dot { box-shadow: 0 0 0 3px var(--paper); }   /* a gap in the time line around each day */
@@ -281,42 +282,40 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .screen:is([data-id="plus"],[data-id="plus-dark"]) .acts svg.ic { width: 26px; height: 26px; stroke-width: 1.5; color: var(--acc-ink); }
 .screen:is([data-id="plus"],[data-id="plus-dark"]) .cancel { display: block; width: calc(100% + 32px); min-height: 60px; margin: 0 -16px; border-top: 8px solid var(--panel-2); font-size: 17px; line-height: 24px; text-align: center; color: var(--ink); }
 
-/* ---------- 3 log (Afterimage Ledger): hairlines, no boxes; each set's balls drawn as a dot field, made filled, missed hollow.
+/* ---------- 3 log (Afterimage Ledger): hairlines, no boxes; each set on one row (owner 12-10: no dot field under the sets).
    Scoped to keypad too: the keypad sheet sits over a copy of this page. ---------- */
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .mode { display: flex; gap: 18px; border-bottom: 1px solid var(--line); }
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .mode button { position: relative; height: 44px; padding: 0 5px; font-size: 17px; line-height: 24px; color: var(--ink-2); }
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .mode .on { font-weight: 600; color: var(--ink); }
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .mode .on::after { content: ""; position: absolute; left: 5px; right: 5px; bottom: -1px; height: 2px; border-radius: 1px; background: var(--acc); }
-.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .when { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .when-t { flex: 1; min-width: 0; font-size: 16px; line-height: 24px; }
+.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .when { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .when-t { flex: 1; min-width: 0; font-size: 16px; line-height: 27px; }
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .when .lbl { letter-spacing: .04em; }
-.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .jot { position: relative; margin-top: 4px; min-height: 56px; font-size: 16px; line-height: 28px; }
+.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .jot { position: relative; margin-top: 8px; min-height: 56px; font-size: 16px; line-height: 28px; }
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .jot::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 27px, var(--line) 27px 28px); pointer-events: none; }   /* ruled like a notebook */
-.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .sect { margin-top: 18px; }
+.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .sect { margin-top: 28px; }
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .cols, .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .sets li { display: grid; grid-template-columns: 64px 64px 64px 1fr 44px; column-gap: 10px; }
-.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .cols { margin-top: 6px; font-size: 14px; line-height: 20px; color: var(--ink-3); }
+.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .cols { margin-top: 10px; font-size: 14px; line-height: 20px; color: var(--ink-3); }
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .cols span:first-child { grid-column: 2; }
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .cols span:last-child { text-align: right; }
-.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .sets li { align-items: center; padding: 8px 0 12px; }
+.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .sets li { align-items: center; padding: 12px 0; }
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .sets li + li { border-top: 1px solid var(--line); }
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .kind { height: 48px; border-radius: 12px; background: none; box-shadow: inset 0 0 0 1px var(--line-2); text-align: center; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--acc-ink); }
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .val { height: 48px; padding: 0; border-radius: 0; background: none; box-shadow: inset 0 -1px 0 var(--line-2); text-align: left; font: 600 22px/48px var(--serif); color: var(--ink); }
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .pct { text-align: right; font-size: 16px; line-height: 24px; color: var(--ink-2); }
 .screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .more { display: flex; align-items: center; justify-content: flex-end; height: 48px; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--ink-2); }
-.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .sets .dots { grid-column: 2 / -1; margin-top: 6px; --cols: 40; --pitch: 6px; }
-.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .adds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.screen:is([data-id="log"],[data-id="log-dark"],[data-id="keypad"],[data-id="keypad-dark"]) .adds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
 
-/* ---------- 4 keypad (Afterimage Ledger): the typed count drawn as dots, serif digits on a hairline grid, 确定 the one solid key.
+/* ---------- 4 keypad (Afterimage Ledger): serif digits on a hairline grid, no dot field (owner 12-10: none in 随手记), 确定 the one solid key.
    The sheet's top edge falls just below the 正手 row of the page underneath, whose 球数 field stays lit above the scrim. ---------- */
 .screen:is([data-id="keypad"],[data-id="keypad-dark"]) .under .val[aria-label="正手球数"] { position: relative; z-index: 4; margin-left: -8px; padding-left: 8px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 2px var(--acc); }
 .screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp { padding: 8px 16px 38px; }
 .screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp .grab { margin-bottom: 10px; }
-.screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp-now { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: end; padding: 0 8px 14px; }
+.screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp-now { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: end; padding: 0 8px 26px; }
 .screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp-now p { grid-column: 1; font-size: 16px; line-height: 24px; color: var(--ink-2); }
-.screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp-now .dots { grid-column: 1; grid-row: 2; justify-self: start; margin: 6px 0 8px; --cols: 40; --pitch: 5px; }
-.screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp-now output { grid-column: 2; grid-row: 1 / 3; font-size: 30px; line-height: 38px; color: var(--ink); }
+.screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp-now output { grid-column: 2; font-size: 30px; line-height: 38px; color: var(--ink); }
 .screen:is([data-id="keypad"],[data-id="keypad-dark"]) .caret { display: inline-block; width: 2px; height: 26px; margin-left: 3px; border-radius: 1px; background: var(--acc); vertical-align: -3px; }
-.screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+.screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 24px; }
 .screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp-quick button { height: 44px; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line-2); text-align: center; font: 600 17px/26px var(--serif); color: var(--ink-2); }
 .screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp-quick .on { background: var(--acc-soft); box-shadow: inset 0 0 0 1.5px var(--acc); font-weight: 600; color: var(--acc-ink); }
 .screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); }   /* the 1px gaps are the hairlines */
@@ -325,18 +324,18 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .screen:is([data-id="keypad"],[data-id="keypad-dark"]) .kp-keys .ok { background: var(--acc); font: 600 18px/26px var(--sans); letter-spacing: .1em; color: var(--on-acc); }
 
 /* ---------- 5 voice (Afterimage Ledger): the words as heard, then what was understood on one line, its 200 balls drawn as the
-   随手记 dot field; grey until 进球数 is known, then made fill and missed stay hollow ---------- */
-.screen:is([data-id="voice"],[data-id="voice-dark"]) .page > .sect:first-child { margin-top: 10px; }
-.screen:is([data-id="voice"],[data-id="voice-dark"]) .said { margin-top: 12px; font-size: 17px; line-height: 28px; }
-.screen:is([data-id="voice"],[data-id="voice-dark"]) .said + .sect { margin-top: 34px; }
-.screen:is([data-id="voice"],[data-id="voice-dark"]) .what { margin-top: 12px; font: 600 20px/28px var(--serif); letter-spacing: .04em; }
-.screen:is([data-id="voice"],[data-id="voice-dark"]) .drawn { display: flex; margin-top: 8px; }
+   今天 dot field; grey until 进球数 is known, then made fill and missed stay hollow ---------- */
+.screen:is([data-id="voice"],[data-id="voice-dark"]) .page > .sect:first-child { margin-top: 14px; }
+.screen:is([data-id="voice"],[data-id="voice-dark"]) .said { margin-top: 14px; font-size: 17px; line-height: 29px; }
+.screen:is([data-id="voice"],[data-id="voice-dark"]) .said + .sect { margin-top: 36px; }
+.screen:is([data-id="voice"],[data-id="voice-dark"]) .what { margin-top: 14px; font: 600 20px/28px var(--serif); letter-spacing: .04em; }
+.screen:is([data-id="voice"],[data-id="voice-dark"]) .drawn { display: flex; margin-top: 12px; }
 .screen:is([data-id="voice"],[data-id="voice-dark"]) .drawn .dots { align-self: center; margin-right: auto; --cols: 40; --pitch: 6px; color: var(--ink-3); }
 .screen:is([data-id="voice"],[data-id="voice-dark"]) .what .num { font-size: 24px; }
-.screen:is([data-id="voice"],[data-id="voice-dark"]) .ledger { margin-top: 14px; border-top: 1px solid var(--line); }
-.screen:is([data-id="voice"],[data-id="voice-dark"]) .miss { padding: 14px 30px 14px 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--acc-ink); }
+.screen:is([data-id="voice"],[data-id="voice-dark"]) .ledger { margin-top: 20px; border-top: 1px solid var(--line); }
+.screen:is([data-id="voice"],[data-id="voice-dark"]) .miss { padding: 16px 30px 16px 0; font-size: 16px; line-height: 27px; font-weight: 600; color: var(--acc-ink); }
 .screen:is([data-id="voice"],[data-id="voice-dark"]) .miss .chev { color: inherit; }
-.screen:is([data-id="voice"],[data-id="voice-dark"]) .two { margin-top: 24px; }
+.screen:is([data-id="voice"],[data-id="voice-dark"]) .two { margin-top: 32px; }
 .screen:is([data-id="voice"],[data-id="voice-dark"]) .talk-dock { flex: none; padding: 0 20px 42px; }
 .screen:is([data-id="voice"],[data-id="voice-dark"]) .talk { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; border-radius: 16px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: .12em; }
 .screen:is([data-id="voice"],[data-id="voice-dark"]) .talk svg.ic { width: 22px; height: 22px; stroke-width: 1.6; color: var(--acc-ink); }
@@ -352,10 +351,10 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .screen:is([data-id="calendar"],[data-id="calendar-dark"]) .mcal .dot.lv1 { --d: 8px; }
 .screen:is([data-id="calendar"],[data-id="calendar-dark"]) .mcal .dot.lv2 { --d: 11px; }
 .screen:is([data-id="calendar"],[data-id="calendar-dark"]) .mcal .dot.ring, .screen:is([data-id="calendar"],[data-id="calendar-dark"]) .mcal .dot.today { --d: 11px; }
-.screen:is([data-id="calendar"],[data-id="calendar-dark"]) .mtot { display: flex; align-items: center; gap: 14px; min-height: 56px; margin-top: 18px; padding: 8px 30px 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.screen:is([data-id="calendar"],[data-id="calendar-dark"]) .mtot { display: flex; align-items: center; gap: 14px; min-height: 56px; margin-top: 24px; padding: 8px 30px 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .screen:is([data-id="calendar"],[data-id="calendar-dark"]) .mtot > span { margin-top: 0; }
-.screen:is([data-id="calendar"],[data-id="calendar-dark"]) .mtot + .sect { margin-top: 22px; }
-.screen:is([data-id="calendar"],[data-id="calendar-dark"]) .fh-trail { display: block; margin-top: 2px; overflow: visible; }
+.screen:is([data-id="calendar"],[data-id="calendar-dark"]) .mtot + .sect { margin-top: 32px; }
+.screen:is([data-id="calendar"],[data-id="calendar-dark"]) .fh-trail { display: block; margin-top: 8px; overflow: visible; }
 .screen:is([data-id="calendar"],[data-id="calendar-dark"]) .fh-trail .axis { fill: none; stroke: var(--line-2); stroke-width: 1px; }
 .screen:is([data-id="calendar"],[data-id="calendar-dark"]) .fh-trail .pts { fill: var(--acc); }
 .screen:is([data-id="calendar"],[data-id="calendar-dark"]) .fh-trail .last-pt { stroke: var(--paper); stroke-width: 2px; }
@@ -364,17 +363,17 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .screen:is([data-id="calendar"],[data-id="calendar-dark"]) .fh-trail .x { color: var(--ink-3); }
 
 /* ---------- 7 tech (Afterimage Ledger, 12-09): your problems as ledger rows, the 13 categories as a ruled grid of thin afterimage glyphs ---------- */
-.screen:is([data-id="tech"],[data-id="tech-dark"]) .find { display: flex; align-items: center; gap: 10px; height: 48px; margin-top: 14px; padding: 0 16px; border-radius: 24px; box-shadow: inset 0 0 0 1px var(--line-2); font-size: 16px; color: var(--ink-3); }
+.screen:is([data-id="tech"],[data-id="tech-dark"]) .find { display: flex; align-items: center; gap: 10px; height: 48px; margin-top: 16px; padding: 0 16px; border-radius: 24px; box-shadow: inset 0 0 0 1px var(--line-2); font-size: 16px; color: var(--ink-3); }
 .screen:is([data-id="tech"],[data-id="tech-dark"]) .find svg.ic { width: 22px; height: 22px; color: var(--ink-2); }
-.screen:is([data-id="tech"],[data-id="tech-dark"]) .sect { margin-top: 28px; }
+.screen:is([data-id="tech"],[data-id="tech-dark"]) .sect { margin-top: 32px; }
 .screen:is([data-id="tech"],[data-id="tech-dark"]) .mine { margin-top: 4px; }
-.screen:is([data-id="tech"],[data-id="tech-dark"]) .mine p { display: flex; align-items: center; min-height: 32px; font-size: 17px; line-height: 24px; }
+.screen:is([data-id="tech"],[data-id="tech-dark"]) .mine p { display: flex; align-items: center; min-height: 32px; font-size: 17px; line-height: 28px; }
 .screen:is([data-id="tech"],[data-id="tech-dark"]) .mine .learn { margin-left: auto; }
 /* nine strokes span 4 of 12 columns, the last four span 3; a hairline under each row but the last, no boxes */
 .screen:is([data-id="tech"],[data-id="tech-dark"]) .cats { display: grid; grid-template-columns: repeat(12, 1fr); margin-top: 4px; }
 .screen:is([data-id="tech"],[data-id="tech-dark"]) .cats li { grid-column: span 4; border-bottom: 1px solid var(--line); }
 .screen:is([data-id="tech"],[data-id="tech-dark"]) .cats li:nth-child(n+10) { grid-column: span 3; border-bottom: 0; }   /* the tab bar closes the grid */
-.screen:is([data-id="tech"],[data-id="tech-dark"]) .cats a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 82px; font-size: 16px; line-height: 22px; font-weight: 500; }
+.screen:is([data-id="tech"],[data-id="tech-dark"]) .cats a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 76px; font-size: 16px; line-height: 22px; font-weight: 500; }
 .screen:is([data-id="tech"],[data-id="tech-dark"]) .glyph { width: 54px; height: 36px; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .screen:is([data-id="tech"],[data-id="tech-dark"]) .glyph .gt { stroke: var(--acc); stroke-width: 1.3px; }   /* the trace */
 .screen:is([data-id="tech"],[data-id="tech-dark"]) .glyph .gl { stroke: var(--ink); stroke-opacity: .3; stroke-width: 1px; }   /* ground, net, court */
@@ -384,7 +383,6 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .screen:is([data-id="tech"],[data-id="tech-dark"]) .glyph .go { stroke: var(--acc); stroke-width: 1.3px; }   /* a planned target, hollow */
 
 /* ---------- 8 wiki (Afterimage Ledger, 12-09): the motion as an afterimage, the cue as the one solid line, the text in hairline sections; a long capture ---------- */
-.screen:is([data-id="wiki"],[data-id="wiki-dark"]) { height: auto; }   /* the card scrolls on; the mock is as tall as its content */
 .screen:is([data-id="wiki"],[data-id="wiki-dark"]) .page { padding-bottom: 42px; }
 .screen:is([data-id="wiki"],[data-id="wiki-dark"]) .page > h1 { font: 600 26px/36px var(--serif); letter-spacing: .04em; }
 .screen:is([data-id="wiki"],[data-id="wiki-dark"]) .afterimage { display: block; margin-top: 6px; }
@@ -400,58 +398,52 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .screen:is([data-id="wiki"],[data-id="wiki-dark"]) .fig { position: absolute; left: 55.3px; top: 33.8px; width: 239.4px; height: 186.2px; overflow: visible; }
 .screen:is([data-id="wiki"],[data-id="wiki-dark"]) .pose { position: absolute; left: 77.06px; top: 40.83px; width: 195.89px; height: 173.47px; }
 .screen:is([data-id="wiki"],[data-id="wiki-dark"]) .flip[aria-pressed="true"] ~ .fig { transform: scaleX(-1); }
-.screen:is([data-id="wiki"],[data-id="wiki-dark"]) figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 10px; }
+.screen:is([data-id="wiki"],[data-id="wiki-dark"]) figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 14px; }
 .screen:is([data-id="wiki"],[data-id="wiki-dark"]) figcaption b { flex-basis: 100%; margin-top: 2px; font-size: 24px; line-height: 34px; letter-spacing: .03em; }
-.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .part { margin-top: 28px; }
+.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .part { margin-top: 36px; }
 .screen:is([data-id="wiki"],[data-id="wiki-dark"]) h2.sect { font-weight: 600; }
-.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .sect + p { margin-top: 8px; }
-.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .reps { display: flex; gap: 14px; margin-top: 10px; }
+.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .sect + p { margin-top: 10px; }
+.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .reps { display: flex; gap: 14px; margin-top: 12px; }
 .screen:is([data-id="wiki"],[data-id="wiki-dark"]) .reps .dots { --pitch: 8px; }
-.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .myths li { position: relative; margin-top: 8px; padding-left: 22px; }
-.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .myths .dot { position: absolute; left: 1px; top: 7px; }   /* hollow ink ring: a wrong idea */
-.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .drills li { padding: 10px 0 12px; }
+.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .myths li { position: relative; margin-top: 10px; padding-left: 22px; }
+.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .myths .dot { position: absolute; left: 1px; top: 9px; }   /* hollow ink ring: a wrong idea */
+.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .drills li { padding: 14px 0 16px; }
 .screen:is([data-id="wiki"],[data-id="wiki-dark"]) .drills li + li { border-top: 1px solid var(--line); }
 .screen:is([data-id="wiki"],[data-id="wiki-dark"]) .rel { border-bottom: 0; }
-.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .rel .entry { display: flex; align-items: center; min-height: 52px; font-size: 17px; }
-.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .refs { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; margin-top: 24px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .rel .entry { display: flex; align-items: center; min-height: 56px; font-size: 17px; }
+.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .refs { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; margin-top: 32px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--ink-2); }
 .screen:is([data-id="wiki"],[data-id="wiki-dark"]) .refs svg.ic { width: 20px; height: 20px; color: var(--ink-3); }
 /* the understanding layer (owner 12-09): 为什么 with one analogy, the 3D close-up, feel drills easy to hard and how right feels */
-.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .shot { margin-top: 10px; }
+.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .shot { margin-top: 12px; }
 .screen:is([data-id="wiki"],[data-id="wiki-dark"]) .shot figcaption { display: block; margin-top: 8px; }
-.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .ladder { margin-top: 14px; }
-.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .ladder + p { margin-top: 12px; }
+.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .ladder { margin-top: 16px; }
+.screen:is([data-id="wiki"],[data-id="wiki-dark"]) .ladder + p { margin-top: 16px; }
 
-/* ---------- 9 coach (Afterimage Ledger, 12-09): the diagnosis drawn as an afterimage, the plan as rings and one dot per ball; one reply line
-   (12-09 evening), the times and ball counts open in the plan detail ---------- */
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .chat { padding-top: 4px; }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .ask { align-self: flex-end; max-width: 300px; padding: 8px 16px; border-radius: 18px 18px 6px 18px; background: var(--bubble); line-height: 1.5; }
+/* ---------- 9 coach (Afterimage Ledger, 12-09): the diagnosis drawn as an afterimage, the plan as one dot per ball; one reply line
+   (12-09 evening); a plan row starts with its weekday, the dates, times and ball counts open in the plan detail (owner 12-10) ---------- */
+.screen:is([data-id="coach"],[data-id="coach-dark"]) .chat { padding-top: 8px; }
+.screen:is([data-id="coach"],[data-id="coach-dark"]) .ask { align-self: flex-end; max-width: 300px; padding: 10px 16px; border-radius: 18px 18px 6px 18px; background: var(--bubble); line-height: 1.7; }
 .screen:is([data-id="coach"],[data-id="coach-dark"],[data-id="coach-try"],[data-id="coach-try-dark"]) .av { display: inline-grid; vertical-align: top; margin-right: 8px; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: var(--acc); color: var(--on-acc); font-size: 14px; line-height: 24px; }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .reply { line-height: 1.5; }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .ask + .reply { margin-top: 8px; }
+.screen:is([data-id="coach"],[data-id="coach-dark"]) .reply { line-height: 1.7; }
+.screen:is([data-id="coach"],[data-id="coach-dark"]) .ask + .reply { margin-top: 14px; }
 .screen:is([data-id="coach"],[data-id="coach-dark"]) .reply .now { text-decoration: underline dashed var(--warn) 1px; text-underline-offset: 5px; }   /* the dashed 现在 path */
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .afterimage { margin: 8px 0 6px; padding: 2px 12px 2px 4px; }
+.screen:is([data-id="coach"],[data-id="coach-dark"]) .afterimage { margin: 12px 0 8px; padding: 6px 12px 6px 4px; }
 .screen:is([data-id="coach"],[data-id="coach-dark"]) .afterimage > svg { width: 110px; height: 86px; }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .more { display: flex; align-items: center; gap: 2px; margin-top: 2px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--acc-ink); }   /* the whole card opens the 难点卡 */
+.screen:is([data-id="coach"],[data-id="coach-dark"]) .more { display: flex; align-items: center; gap: 2px; margin-top: 6px; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--acc-ink); }   /* the whole card opens the 难点卡 */
 .screen:is([data-id="coach"],[data-id="coach-dark"]) .more svg.ic { width: 18px; height: 18px; }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .plan { margin-top: 10px; border-top: 1px solid var(--line); }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .plan-h { display: flex; align-items: center; justify-content: space-between; height: 36px; }
+.screen:is([data-id="coach"],[data-id="coach-dark"]) .plan { margin-top: 16px; border-top: 1px solid var(--line); }
+.screen:is([data-id="coach"],[data-id="coach-dark"]) .plan-h { display: flex; align-items: center; justify-content: space-between; height: 52px; }
 .screen:is([data-id="coach"],[data-id="coach-dark"]) .plan-h h3 { font: 600 18px/26px var(--serif); letter-spacing: .02em; }
 .screen:is([data-id="coach"],[data-id="coach-dark"]) .all { display: flex; align-items: center; gap: 4px; height: 44px; margin: -4px -6px -4px 0; padding-left: 10px; font-size: 15px; font-weight: 600; color: var(--acc-ink); }
 .screen:is([data-id="coach"],[data-id="coach-dark"]) .all svg.ic { width: 18px; height: 18px; }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .strip { display: grid; grid-template-columns: repeat(14, 1fr); }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .strip li { display: flex; flex-direction: column; align-items: center; font-size: 14px; line-height: 19px; color: var(--ink-3); }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .strip li:nth-child(8) { box-shadow: inset 1px 0 0 var(--line); }   /* the second week */
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .strip b { width: 22px; height: 22px; margin-top: 1px; display: grid; place-items: center; border-radius: 50%; font: 400 14px/22px var(--sans); color: var(--ink-2); }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .strip .pl b { box-shadow: inset 0 0 0 1.5px var(--acc); color: var(--ink); font-weight: 600; }   /* planned: a hollow ring */
 .screen:is([data-id="coach"],[data-id="coach-dark"]) .sess { margin-top: 4px; }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .sess li { display: grid; grid-template-columns: 48px 1fr; column-gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .sess .num { line-height: 22px; }
+.screen:is([data-id="coach"],[data-id="coach-dark"]) .sess li { display: grid; grid-template-columns: 48px 1fr; column-gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
 .screen:is([data-id="coach"],[data-id="coach-dark"]) .sess p { display: flex; align-items: center; gap: 6px; }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .sess p:first-child { font-size: 16px; line-height: 22px; font-weight: 500; }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .sess p + p { margin-top: 4px; }
+.screen:is([data-id="coach"],[data-id="coach-dark"]) .sess p:first-child { font-size: 16px; line-height: 27px; font-weight: 500; }
+.screen:is([data-id="coach"],[data-id="coach-dark"]) .sess p + p { margin-top: 6px; }
 .screen:is([data-id="coach"],[data-id="coach-dark"]) .sess .dots { --pitch: 4.4px; }
 .screen:is([data-id="coach"],[data-id="coach-dark"]) .net { flex: none; width: 34px; height: 17px; fill: none; stroke-width: 1.2px; stroke-linecap: round; }
-.screen:is([data-id="coach"],[data-id="coach-dark"]) .plan .btn { margin-top: 8px; height: 48px; }
+.screen:is([data-id="coach"],[data-id="coach-dark"]) .plan .btn { margin-top: 16px; height: 48px; }
 /* the composer sits clear of the raised ＋ (circle top 728, ring 722) */
 .composer { flex: none; padding: 8px 20px 44px; }
 .input { height: 50px; display: flex; align-items: center; gap: 8px; padding: 0 3px; border-radius: 25px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); }
@@ -462,13 +454,13 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 
 /* ---------- 17 coach-try (owner 12-09): 讲 → 试 → 问感受. The coach's lines hang off the 教 mark; under them the 3D close-up, the
    minute done, the quick replies (the one picked is filled) and the one primary button. The answer picks the next words or drill. ---------- */
-.screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .chat { padding-top: 8px; }
-.screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .reply { padding-left: 32px; text-indent: -32px; line-height: 1.5; }
+.screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .chat { padding-top: 6px; }
+.screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .reply { padding-left: 32px; text-indent: -32px; line-height: 1.7; }
 .screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .reply .av { text-indent: 0; }
-.screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .chat > :not(.reply) { margin: 10px 0 0 32px; }
+.screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .chat > :not(.reply) { margin: 12px 0 0 32px; }
 .screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .chat > * + .reply { margin-top: 20px; }
 .screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .chat > .btn { width: auto; }
-.screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .done { display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .done { display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 26px; color: var(--ink-2); }
 .screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .done svg.ic { width: 18px; height: 18px; color: var(--acc-ink); }
 .screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .quick { display: flex; gap: 8px; }
 .screen:is([data-id="coach-try"],[data-id="coach-try-dark"]) .quick button { flex: 1; height: 44px; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line-2); text-align: center; font-size: 16px; line-height: 24px; color: var(--ink); }
@@ -478,53 +470,58 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 /* ---------- 18 plan (owner 12-09): the plan detail, opened from a plan row on 问教练. Feel drills easy to hard (the step the player is
    on filled); the 4 sessions on a rail of planned rings with their times and ball counts, each followed by 练完问感受 (a small hollow
    dot, the answer goes into 技术现状); one line on the knee. ---------- */
-.screen:is([data-id="plan"],[data-id="plan-dark"]) .page > .sect:first-child { margin-top: 12px; }
-.screen:is([data-id="plan"],[data-id="plan-dark"]) .ladder { margin-top: 14px; }
-.screen:is([data-id="plan"],[data-id="plan-dark"]) .ladder + .sect { margin-top: 28px; }
-.screen:is([data-id="plan"],[data-id="plan-dark"]) .runs { margin-top: 14px; }
-.screen:is([data-id="plan"],[data-id="plan-dark"]) .runs li { position: relative; padding: 0 0 14px 28px; }
+.screen:is([data-id="plan"],[data-id="plan-dark"]) .page > .sect:first-child { margin-top: 16px; }
+.screen:is([data-id="plan"],[data-id="plan-dark"]) .ladder { margin-top: 16px; }
+.screen:is([data-id="plan"],[data-id="plan-dark"]) .ladder + .sect { margin-top: 36px; }
+.screen:is([data-id="plan"],[data-id="plan-dark"]) .runs { margin-top: 18px; }
+.screen:is([data-id="plan"],[data-id="plan-dark"]) .runs li { position: relative; padding: 0 0 22px 28px; }
 .screen:is([data-id="plan"],[data-id="plan-dark"]) .runs li::before { content: ""; position: absolute; left: 5.5px; top: 6px; bottom: -6px; width: 1px; background: var(--line-2); }   /* the rail */
-.screen:is([data-id="plan"],[data-id="plan-dark"]) .runs li:last-child::before { bottom: 22px; }
-.screen:is([data-id="plan"],[data-id="plan-dark"]) .when { position: relative; font-size: 15px; line-height: 22px; color: var(--ink-2); }
-.screen:is([data-id="plan"],[data-id="plan-dark"]) .when::before { content: ""; position: absolute; left: -28px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--acc); }   /* planned: a hollow ring */
+.screen:is([data-id="plan"],[data-id="plan-dark"]) .runs li:last-child::before { bottom: 30px; }
+.screen:is([data-id="plan"],[data-id="plan-dark"]) .when { position: relative; font-size: 15px; line-height: 26px; color: var(--ink-2); }
+.screen:is([data-id="plan"],[data-id="plan-dark"]) .when::before { content: ""; position: absolute; left: -28px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--acc); }   /* planned: a hollow ring */
 .screen:is([data-id="plan"],[data-id="plan-dark"]) .when .num { margin-right: 8px; font-size: 16px; color: var(--ink); }
-.screen:is([data-id="plan"],[data-id="plan-dark"]) .what { margin-top: 2px; font-size: 16px; line-height: 24px; font-weight: 500; }
-.screen:is([data-id="plan"],[data-id="plan-dark"]) .feel { position: relative; margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.screen:is([data-id="plan"],[data-id="plan-dark"]) .what { margin-top: 4px; font-size: 16px; line-height: 27px; font-weight: 500; }
+.screen:is([data-id="plan"],[data-id="plan-dark"]) .feel { position: relative; margin-top: 6px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
 .screen:is([data-id="plan"],[data-id="plan-dark"]) .feel::before { content: ""; position: absolute; left: -25px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink-3); }   /* then how it felt */
-.screen:is([data-id="plan"],[data-id="plan-dark"]) .note { margin-top: 4px; }
+.screen:is([data-id="plan"],[data-id="plan-dark"]) .note { margin-top: 8px; }
 
 /* ---------- 10 memory (Afterimage Ledger, 12-09): who, a dot per training day, then one line per block, its label on the left (12-09
-   evening); 训练条件和偏好, 最近更新 and 身体 moved to 设置 ---------- */
+   evening); 训练条件和偏好, 最近更新 and 身体 moved to 设置. Who = five cells split by hairlines, a green bold label over each
+   value; the whole row opens the details (owner 12-10) ---------- */
 .screen:is([data-id="memory"],[data-id="memory-dark"]) .gear { position: relative; }
 .screen:is([data-id="memory"],[data-id="memory-dark"]) .gear::after { content: ""; position: absolute; top: 7px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 2px var(--paper); }   /* 2 recent updates wait in 设置 */
-.screen:is([data-id="memory"],[data-id="memory-dark"]) .me { padding: 0 30px 6px 0; }
-.screen:is([data-id="memory"],[data-id="memory-dark"]) .ledger .entry { padding: 8px 30px 8px 0; }
-.screen:is([data-id="memory"],[data-id="memory-dark"]) .freq { padding: 4px 0 10px; }
-.screen:is([data-id="memory"],[data-id="memory-dark"]) .freq-h { display: flex; align-items: baseline; gap: 6px; font-size: 16px; line-height: 24px; }
+.screen:is([data-id="memory"],[data-id="memory-dark"]) .me { padding: 6px 0 16px; border-bottom: 1px solid var(--line); }
+.screen:is([data-id="memory"],[data-id="memory-dark"]) .me dl { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; }
+.screen:is([data-id="memory"],[data-id="memory-dark"]) .me div + div { box-shadow: inset 1px 0 0 var(--line); }
+.screen:is([data-id="memory"],[data-id="memory-dark"]) .me dt { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--acc-ink); }
+.screen:is([data-id="memory"],[data-id="memory-dark"]) .me dd { margin-top: 6px; font-size: 16px; line-height: 24px; white-space: nowrap; }
+.screen:is([data-id="memory"],[data-id="memory-dark"]) .ledger .entry { padding: 14px 30px 14px 0; }
+.screen:is([data-id="memory"],[data-id="memory-dark"]) .freq { padding: 16px 0 18px; }
+.screen:is([data-id="memory"],[data-id="memory-dark"]) .freq-h { display: flex; align-items: baseline; gap: 6px; font-size: 16px; line-height: 27px; }
 .screen:is([data-id="memory"],[data-id="memory-dark"]) .freq-h .numeral { font-size: 22px; }
 .screen:is([data-id="memory"],[data-id="memory-dark"]) .mcards .entry { display: grid; grid-template-columns: 64px 1fr; column-gap: 8px; align-items: baseline; padding-right: 26px; }   /* 发球 · 二发抛球太靠左 and its dots need 248 px */
 .screen:is([data-id="memory"],[data-id="memory-dark"]) .mcards .lbl + * { margin-top: 0; }
-.screen:is([data-id="memory"],[data-id="memory-dark"]) .ln + .ln { margin-top: 6px; }
-.screen:is([data-id="memory"],[data-id="memory-dark"]) .dotcal { margin-top: 8px; }
-.screen:is([data-id="memory"],[data-id="memory-dark"]) .dc-key { margin-top: 6px; }
-.screen:is([data-id="memory"],[data-id="memory-dark"]) .ln { display: flex; align-items: center; gap: 10px; font-size: 16px; line-height: 24px; }
+.screen:is([data-id="memory"],[data-id="memory-dark"]) .ln + .ln { margin-top: 10px; }
+.screen:is([data-id="memory"],[data-id="memory-dark"]) .dotcal { margin-top: 12px; }
+.screen:is([data-id="memory"],[data-id="memory-dark"]) .dc-key { margin-top: 10px; }
+.screen:is([data-id="memory"],[data-id="memory-dark"]) .ln { display: flex; align-items: center; gap: 10px; font-size: 16px; line-height: 27px; }
 .screen:is([data-id="memory"],[data-id="memory-dark"]) .ln .learn { margin-left: auto; }
 .screen:is([data-id="memory"],[data-id="memory-dark"]) .ln small { font-size: 14px; color: var(--ink-2); }
 
 /* ---------- 15 memory-detail (Afterimage Ledger, 12-09): 正手 and 发球 as hairline ledgers; the confirmed cue over the afterimage is the one solid moment, the progress a time-tick trail ---------- */
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .page { padding-top: 2px; }
-.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .st-h { display: flex; align-items: center; height: 44px; border-bottom: 1px solid var(--line); font: 600 24px/32px var(--serif); letter-spacing: .06em; }
+.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .st-h { display: flex; align-items: center; height: 52px; border-bottom: 1px solid var(--line); font: 600 24px/32px var(--serif); letter-spacing: .06em; }
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .st-h .learn { margin-left: auto; font-family: var(--sans); font-weight: 400; letter-spacing: 0; }
-.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .rows + .st-h { margin-top: 18px; }
-.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .rows > li { display: grid; grid-template-columns: 72px 1fr; align-items: baseline; padding: 9px 0; }
-.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .rows p { font-size: 16px; line-height: 24px; }
-.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .rows .lbl { line-height: 24px; }
+.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .rows + .st-h { margin-top: 28px; }
+.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .rows > li { display: grid; grid-template-columns: 72px 1fr; align-items: baseline; padding: 14px 0; }
+.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .rows p { font-size: 16px; line-height: 27px; }
+.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .rows .lbl { line-height: 27px; }
 /* 依据: the training and the video analysis, two links on one row */
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .ev p { display: flex; flex-wrap: wrap; column-gap: 20px; }
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .ev a { display: inline-flex; align-items: center; gap: 2px; height: 44px; margin: -10px 0; font-weight: 600; color: var(--acc-ink); }
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .ev a svg.ic { width: 18px; height: 18px; }
 /* the cue: same figure as 问教练, a little larger, the cue on two lines */
-.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .afterimage { margin: 12px 0 2px; padding: 8px 14px 8px 4px; }
+.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .afterimage { margin: 16px 0 6px; padding: 8px 14px 8px 4px; }
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .afterimage > svg { width: 132px; height: 103px; }
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .afterimage .lbl { display: flex; align-items: center; gap: 10px; }
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .ok { display: inline-flex; align-items: center; gap: 2px; letter-spacing: 0; font-weight: 600; color: var(--acc-ink); }
@@ -532,12 +529,12 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .afterimage figcaption b { margin-top: 4px; font-size: 22px; line-height: 30px; }
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .afterimage .ai-key { margin-top: 4px; }
 /* 最近进展: faint = 4 weeks ago (as the oldest point on 日历), solid = today, a tick per week */
-.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .prog { display: block; width: 278px; height: 34px; margin-top: 6px; overflow: visible; }
+.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .prog { display: block; width: 278px; height: 34px; margin-top: 10px; overflow: visible; }
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .prog .wtick { fill: none; stroke: var(--acc); stroke-width: 1px; stroke-linecap: round; }
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .prog .p0 { fill: var(--acc); opacity: .35; }
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .prog .p1 { fill: var(--acc); }
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .rows .prog-k { display: flex; justify-content: space-between; font-size: 14px; line-height: 20px; color: var(--ink-3); }
-.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .dock .note { display: flex; align-items: center; min-height: 44px; margin-bottom: 12px; }   /* the whole note opens 设置, where 最近更新 can be undone */
+.screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .dock .note { display: flex; align-items: center; min-height: 44px; margin-bottom: 16px; }   /* the whole note opens 设置, where 最近更新 can be undone */
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .dock .note b { font-weight: 600; color: var(--acc-ink); white-space: nowrap; }
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .dock .note svg.ic { width: 16px; height: 16px; vertical-align: -3px; }
 .screen:is([data-id="memory-detail"],[data-id="memory-detail-dark"]) .dock .btn2 { width: 100%; }
@@ -577,15 +574,15 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .screen:is([data-id="confirm"],[data-id="confirm-dark"]) .cf-kind b { font: 600 24px/34px var(--serif); letter-spacing: .04em; }
 .screen:is([data-id="confirm"],[data-id="confirm-dark"]) .cf-fix { display: flex; align-items: center; gap: 6px; height: 44px; margin-right: -8px; padding: 0 8px; font-size: 16px; line-height: 22px; font-weight: 600; color: var(--acc-ink); }
 .screen:is([data-id="confirm"],[data-id="confirm-dark"]) .cf-fix svg.ic { width: 18px; height: 18px; }
-.screen:is([data-id="confirm"],[data-id="confirm-dark"]) .cf-fine { display: flex; gap: 8px; margin-top: 12px; font-size: 15px; line-height: 22px; color: var(--ink-2); }   /* the privacy promise keeps 15px */
-.screen:is([data-id="confirm"],[data-id="confirm-dark"]) .cf-fine svg.ic { width: 18px; height: 18px; margin-top: 2px; color: var(--acc-ink); }
+.screen:is([data-id="confirm"],[data-id="confirm-dark"]) .cf-fine { display: flex; gap: 8px; margin-top: 14px; font-size: 15px; line-height: 26px; color: var(--ink-2); }   /* the privacy promise keeps 15px */
+.screen:is([data-id="confirm"],[data-id="confirm-dark"]) .cf-fine svg.ic { width: 18px; height: 18px; margin-top: 4px; color: var(--acc-ink); }
 .screen:is([data-id="confirm"],[data-id="confirm-dark"]) .cfm .btn { margin-top: auto; }
 
 /* ---------- 13 video (Afterimage Ledger, 12-09): your keyframe and the standard side by side, the same size and facing; behind
    your silhouette the standard stands as a ghost (its racket shows where yours should be); the standard is the 3D figure turned to
    the clip's angle and held at the same phase, a still of the viewer (owner 12-09); the phases as a time ruler, the issues as
    one-line rows; what each is, its cue and drill open on a tap (12-09 evening). ---------- */
-.screen:is([data-id="video"],[data-id="video-dark"]) .vd-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.screen:is([data-id="video"],[data-id="video-dark"]) .vd-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
 .screen:is([data-id="video"],[data-id="video-dark"]) .vd-3d { display: block; width: 100%; height: auto; margin-top: 4px; border-radius: 12px; }
 .screen:is([data-id="video"],[data-id="video-dark"]) .vd-side svg { display: block; width: 100%; height: auto; aspect-ratio: 224 / 179.2; margin-top: 4px; overflow: visible; }
 .screen:is([data-id="video"],[data-id="video-dark"]) .kf-body { fill: var(--sil); }
@@ -594,7 +591,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .screen:is([data-id="video"],[data-id="video-dark"]) .kf-joint { fill: var(--paper); stroke: var(--bone); stroke-width: 1.9; }
 .screen:is([data-id="video"],[data-id="video-dark"]) .kf-line { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .screen:is([data-id="video"],[data-id="video-dark"]) .kf-warn { fill: none; stroke: var(--warn); stroke-width: 2.2; stroke-dasharray: 5 3.5; }
-.screen:is([data-id="video"],[data-id="video-dark"]) .vd-ruler { display: block; width: 100%; height: auto; aspect-ratio: 350 / 16; margin-top: 14px; overflow: visible; }
+.screen:is([data-id="video"],[data-id="video-dark"]) .vd-ruler { display: block; width: 100%; height: auto; aspect-ratio: 350 / 16; margin-top: 18px; overflow: visible; }
 .screen:is([data-id="video"],[data-id="video-dark"]) .vd-ruler path { fill: none; stroke-width: 1; }
 .screen:is([data-id="video"],[data-id="video-dark"]) .vd-ruler .done { stroke: var(--acc); }
 .screen:is([data-id="video"],[data-id="video-dark"]) .vd-ruler .next { stroke: var(--line-2); }
@@ -603,25 +600,25 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .screen:is([data-id="video"],[data-id="video-dark"]) .vd-phases { display: grid; grid-template-columns: repeat(6, 1fr); margin-top: 4px; text-align: center; font-size: 14px; line-height: 20px; color: var(--ink-3); }
 .screen:is([data-id="video"],[data-id="video-dark"]) .vd-phases .done { color: var(--ink-2); }
 .screen:is([data-id="video"],[data-id="video-dark"]) .vd-phases .cur { color: var(--acc-ink); font-weight: 700; }
-.screen:is([data-id="video"],[data-id="video-dark"]) .vd-sect { margin-top: 22px; }
-.screen:is([data-id="video"],[data-id="video-dark"]) .vd-issues .entry { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.screen:is([data-id="video"],[data-id="video-dark"]) .vd-sect { margin-top: 32px; }
+.screen:is([data-id="video"],[data-id="video-dark"]) .vd-issues .entry { display: flex; align-items: center; gap: 12px; min-height: 56px; }
 .screen:is([data-id="video"],[data-id="video-dark"]) .vd-issues li + li { border-top: 1px solid var(--line); }
 .screen:is([data-id="video"],[data-id="video-dark"]) .vd-issues .numeral { font-size: 20px; line-height: 28px; color: var(--ink-2); }
 .screen:is([data-id="video"],[data-id="video-dark"]) .vd-issues h3 { margin-top: 0; font-size: 17px; line-height: 28px; font-weight: 700; }
-.screen:is([data-id="video"],[data-id="video-dark"]) .save { flex: none; padding: 12px 20px 40px; border-top: 1px solid var(--line); }
+.screen:is([data-id="video"],[data-id="video-dark"]) .save { flex: none; padding: 16px 20px 40px; border-top: 1px solid var(--line); }
 .screen:is([data-id="video"],[data-id="video-dark"]) .two .btn2 { background: none; }   /* 只看不存: a thin outline only */
 
 /* ---------- 14 settings (Afterimage Ledger, 12-09): hairline rows, no boxes; 档案 (训练条件和偏好, 最近更新, moved from 我的档案) comes first ---------- */
-.screen:is([data-id="settings"],[data-id="settings-dark"]) .page { padding-top: 4px; }
+.screen:is([data-id="settings"],[data-id="settings-dark"]) .page { padding: 4px 20px 42px; }   /* a long page: room above the home bar */
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .sect + * { margin-top: 2px; }
-.screen:is([data-id="settings"],[data-id="settings-dark"]) * + .sect, .screen:is([data-id="settings"],[data-id="settings-dark"]) :is(.rows, .mdl) + .rows { margin-top: 16px; }
-.screen:is([data-id="settings"],[data-id="settings-dark"]) .rows .entry { padding: 9px 30px 9px 0; }
-.screen:is([data-id="settings"],[data-id="settings-dark"]) .kv { display: flex; align-items: center; gap: 12px; min-height: 46px; }
+.screen:is([data-id="settings"],[data-id="settings-dark"]) * + .sect, .screen:is([data-id="settings"],[data-id="settings-dark"]) :is(.rows, .mdl) + .rows { margin-top: 28px; }
+.screen:is([data-id="settings"],[data-id="settings-dark"]) .rows .entry { padding: 14px 30px 14px 0; }
+.screen:is([data-id="settings"],[data-id="settings-dark"]) .kv { display: flex; align-items: center; gap: 12px; min-height: 56px; }
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .rows .entry.kv { padding-top: 0; padding-bottom: 0; }
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .kv > * + * { margin-top: 0; }
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .rows .entry > .chev { margin-top: -10px; }   /* the shared .entry value, which .kv > * + * undoes */
-.screen:is([data-id="settings"],[data-id="settings-dark"]) .t { font-size: 16px; line-height: 24px; }
-.screen:is([data-id="settings"],[data-id="settings-dark"]) .v { margin-left: auto; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.screen:is([data-id="settings"],[data-id="settings-dark"]) .t { font-size: 16px; line-height: 27px; }
+.screen:is([data-id="settings"],[data-id="settings-dark"]) .v { margin-left: auto; font-size: 15px; line-height: 26px; color: var(--ink-2); }
 /* 训练条件和偏好: the week drawn, the free evenings as hollow rings (as the coach's planned days) */
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .days { display: inline-grid; grid-template-columns: repeat(7, 22px); }
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .days i { width: 22px; height: 22px; border-radius: 50%; font-style: normal; text-align: center; font-size: 14px; line-height: 22px; color: var(--ink-3); }
@@ -632,7 +629,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .upd .dot + .dot { margin-right: 4px; }
 /* 外观: three radio dots; the prototype toggles .on and aria-checked on these .seg3 buttons */
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .seg3 { display: flex; height: auto; margin: 0 -8px 0 auto; padding: 0; border-radius: 0; background: none; }
-.screen:is([data-id="settings"],[data-id="settings-dark"]) .seg3 button { display: inline-flex; align-items: center; gap: 7px; height: 46px; padding: 0 8px; border-radius: 0; background: none; box-shadow: none; font-size: 16px; line-height: 22px; font-weight: 400; color: var(--ink-2); }
+.screen:is([data-id="settings"],[data-id="settings-dark"]) .seg3 button { display: inline-flex; align-items: center; gap: 7px; height: 56px; padding: 0 8px; border-radius: 0; background: none; box-shadow: none; font-size: 16px; line-height: 22px; font-weight: 400; color: var(--ink-2); }
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .seg3 button::before { content: ""; flex: none; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .seg3 .on { background: none; box-shadow: none; color: var(--ink); font-weight: 600; }
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .seg3 .on::before { background: var(--acc); box-shadow: inset 0 0 0 1.5px var(--acc), inset 0 0 0 4px var(--paper); }
@@ -640,7 +637,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .mdl { display: grid; grid-template-columns: 1fr 1fr; }
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .mdl li { border-bottom: 1px solid var(--line); }
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .mdl .w { grid-column: 1 / -1; }
-.screen:is([data-id="settings"],[data-id="settings-dark"]) .mdl a { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.screen:is([data-id="settings"],[data-id="settings-dark"]) .mdl a { display: flex; align-items: center; gap: 8px; min-height: 56px; }
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .mdl .l a { padding-right: 12px; box-shadow: inset -1px 0 0 var(--line); }
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .mdl .l + li a { padding-left: 12px; }
 .screen:is([data-id="settings"],[data-id="settings-dark"]) .mdl b { font-size: 16px; line-height: 22px; font-weight: 500; }
@@ -660,7 +657,8 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 .screen:is([data-id="hand"],[data-id="hand-dark"]) .hands { display: block; margin-top: 36px; border-top: 1px solid var(--line); }
 .screen:is([data-id="hand"],[data-id="hand-dark"]) .hands .entry { width: 100%; height: 64px; padding: 0 30px 0 2px; border-radius: 0; background: none; box-shadow: none; text-align: left; font-size: 20px; line-height: 64px; font-weight: 600; letter-spacing: .04em; }
 .screen:is([data-id="hand"],[data-id="hand-dark"]) .hands .chev { right: 0; }
-.screen:is([data-id="hand"],[data-id="hand-dark"]) .hand-note { margin-top: 24px; }
+.screen:is([data-id="hand"],[data-id="hand-dark"]) .hand-note { margin-top: 28px; }
+.screen:is([data-id="hand"],[data-id="hand-dark"]) .hand-note p + p { margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -705,7 +703,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
     <p class="bd-eyebrow">设计稿 v3 · 第 0 步定稿</p>
     <h1>随挥笔记 · AfterSwing</h1>
     <p class="bd-line">所有人用同一套简化界面：每页只放一个主按钮，每块只留一行标题加一个图，时间、地点、球数说明和第二行补充都点开才看，常填的内容沿用上次。浅色用 A 球场页边，深色用原 C 方向的配色，两套同一份结构，只换颜色；App 默认跟随手机系统，也可以在设置里固定。</p>
-    <p class="bd-type">正文 Noto Sans SC 16px，行高 1.55 · 页面大标题和大数字约 30px，用 Noto Serif SC · 最小字号 14px · 点击区域至少 44×44，主按钮高 50 · 字号跟随手机系统设置</p>
+    <p class="bd-type">正文 Noto Sans SC 16px，行高 1.7 · 页面大标题和大数字约 30px，用 Noto Serif SC · 最小字号 14px · 点击区域至少 44×44，主按钮高 50 · 字号跟随手机系统设置</p>
   </header>
 
   <section class="block">
@@ -735,7 +733,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="hd"><h1>今天</h1><p class="hd-date"><span class="num">12</span> 月 <span class="num">6</span> 日</p></header>
   <div class="page">
-    <!-- the one solid moment: the session in progress on one line, a dot per ball recorded (made filled, missed hollow, as on 随手记),
+    <!-- the one solid moment: the session in progress on one line, a dot per ball recorded (made filled, missed hollow),
          one block per group with only its name under it; the start time and the counts open on a tap (owner 12-09 evening) -->
     <article class="card cur-card">
       <div class="cur-live"><h2>对拉 + 发球练习</h2><span class="live-on">训练中</span></div>
@@ -793,9 +791,9 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
     <p class="sect">练习组</p>
     <p class="cols"><span>球数</span><span>进球数</span><span>成功率</span></p>
     <ul class="sets">
-      <li><button class="kind">正手</button><button class="val" aria-label="正手球数">200</button><button class="val" aria-label="正手进球数">148</button><span class="pct">74%</span><button class="more">更多</button><span class="dots" data-dots="200" data-hit="148"></span></li>
-      <li><button class="kind">反手</button><button class="val" aria-label="反手球数">80</button><button class="val" aria-label="反手进球数">55</button><span class="pct">69%</span><button class="more">更多</button><span class="dots" data-dots="80" data-hit="55"></span></li>
-      <li><button class="kind">发球</button><button class="val" aria-label="发球球数">60</button><button class="val" aria-label="发球进球数">41</button><span class="pct">68%</span><button class="more">更多</button><span class="dots" data-dots="60" data-hit="41"></span></li>
+      <li><button class="kind">正手</button><button class="val" aria-label="正手球数">200</button><button class="val" aria-label="正手进球数">148</button><span class="pct">74%</span><button class="more">更多</button></li>
+      <li><button class="kind">反手</button><button class="val" aria-label="反手球数">80</button><button class="val" aria-label="反手进球数">55</button><span class="pct">69%</span><button class="more">更多</button></li>
+      <li><button class="kind">发球</button><button class="val" aria-label="发球球数">60</button><button class="val" aria-label="发球进球数">41</button><span class="pct">68%</span><button class="more">更多</button></li>
     </ul>
     <div class="adds"><button class="btn2"><svg class="ic"><use href="#i-plus"/></svg>记一组</button><button class="btn2"><svg class="ic"><use href="#i-copy"/></svg>复制上一组</button></div>
   </div>
@@ -810,7 +808,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
   <div class="scrim"></div>
   <div class="sheet kp" role="dialog" aria-label="输入球数">
     <i class="grab" aria-hidden="true"></i>
-    <div class="kp-now"><p>正手 · 球数</p><span class="dots" data-dots="200"></span><output class="numeral">200<i class="caret"></i></output></div>
+    <div class="kp-now"><p>正手 · 球数</p><output class="numeral">200<i class="caret"></i></output></div>
     <div class="kp-quick"><button>50</button><button>100</button><button>150</button><button class="on">200</button></div>
     <div class="kp-keys">
       <button>1</button><button>2</button><button>3</button>
@@ -1028,10 +1026,9 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
     </figure>
     <article class="plan">
       <header class="plan-h"><h3>两周正手计划</h3><a class="all"><span class="num">4</span>次训练<svg class="ic"><use href="#i-chev-r"/></svg></a></header>
-      <ol class="strip" aria-label="12 月 7 日到 20 日，排了 4 次"><li><span>一</span><b>7</b></li><li><span>二</span><b>8</b></li><li class="pl"><span>三</span><b>9</b></li><li><span>四</span><b>10</b></li><li><span>五</span><b>11</b></li><li class="pl"><span>六</span><b>12</b></li><li><span>日</span><b>13</b></li><li><span>一</span><b>14</b></li><li><span>二</span><b>15</b></li><li class="pl"><span>三</span><b>16</b></li><li><span>四</span><b>17</b></li><li><span>五</span><b>18</b></li><li class="pl"><span>六</span><b>19</b></li><li><span>日</span><b>20</b></li></ol>
       <ul class="sess">
-        <li><b class="num">12-09</b><div><p>影子挥拍 + 喂球</p><p role="img" aria-label="60 球"><span class="dots" data-dots="60" style="--cols:20"></span></p></div></li>
-        <li><b class="num">12-12</b><div><p>对拉 · 过网一拍高<svg class="net" viewBox="0 0 34 17" aria-hidden="true"><path d="M1 15.5H33" style="stroke:var(--line-2)"/><path d="M17 15.5V9.6" style="stroke:var(--ink-2)"/><path d="M2.5 10.5Q17 -1 31.5 15.5" style="stroke:var(--acc)"/><path d="M19.6 9.6V4.9M18.4 9.6H20.8M18.4 4.9H20.8" style="stroke:var(--ink-3)"/></svg></p><p role="img" aria-label="200 球"><span class="dots" data-dots="200"></span></p></div></li>
+        <li><b>周三</b><div><p>影子挥拍 + 喂球</p><p role="img" aria-label="60 球"><span class="dots" data-dots="60" style="--cols:20"></span></p></div></li>
+        <li><b>周六</b><div><p>对拉 · 过网一拍高<svg class="net" viewBox="0 0 34 17" aria-hidden="true"><path d="M1 15.5H33" style="stroke:var(--line-2)"/><path d="M17 15.5V9.6" style="stroke:var(--ink-2)"/><path d="M2.5 10.5Q17 -1 31.5 15.5" style="stroke:var(--acc)"/><path d="M19.6 9.6V4.9M18.4 9.6H20.8M18.4 4.9H20.8" style="stroke:var(--ink-3)"/></svg></p><p role="img" aria-label="200 球"><span class="dots" data-dots="200"></span></p></div></li>
       </ul>
       <button class="btn"><svg class="ic"><use href="#i-calplus"/></svg>排进日历</button>
     </article>
@@ -1059,7 +1056,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="hd"><h1>我的档案</h1><button class="icon-btn gear" aria-label="设置，有 2 条最近更新" style="margin-right:-10px"><svg class="ic" style="width:26px;height:26px"><use href="#i-gear"/></svg></button></header>
   <div class="page">
-    <a class="entry me"><p>右手持拍 · 双手反拍 · 半西方式握拍</p><svg class="ic chev"><use href="#i-chev-r"/></svg></a>
+    <a class="entry me"><dl><div><dt>持拍手</dt><dd>右手</dd></div><div><dt>反拍</dt><dd>双手反拍</dd></div><div><dt>握拍</dt><dd>半西方</dd></div><div><dt>NTRP</dt><dd class="num">4.0</dd></div><div><dt>球龄</dt><dd><span class="num">4</span> 年</dd></div></dl></a>
     <ul class="ledger mcards">
       <li class="freq">
         <p class="freq-h">近 20 周练了<span class="numeral">40</span>次</p>
@@ -1070,7 +1067,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
       </li>
       <li><a class="entry"><p class="lbl">技术现状</p><div><p class="ln">正手 · 拍头掉得早<span class="learn" data-step="2"><i></i><i></i><i></i>懂了</span></p><p class="ln">发球 · 二发抛球太靠左<span class="learn" data-step="1"><i></i><i></i><i></i>没懂</span></p></div><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
       <li><a class="entry"><p class="lbl">目标</p><p class="ln">正手对拉到 80%<span class="pline" style="--now:74%;--goal:80%"></span><small>现在 74%</small></p><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
-      <li><a class="entry"><p class="lbl">比赛</p><p class="ln"><span class="form" aria-label="近 5 场，从早到近：胜 负 胜 负 胜"><i class="dot"></i><i class="dot off"></i><i class="dot"></i><i class="dot off"></i><i class="dot"></i></span>3 胜 2 负</p><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
+      <li><a class="entry"><p class="lbl">正式比赛</p><p class="ln"><span class="form" aria-label="近 5 场，从早到近：胜 负 胜 负 胜"><i class="dot"></i><i class="dot off"></i><i class="dot"></i><i class="dot off"></i><i class="dot"></i></span>3 胜 2 负</p><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>
     </ul>
   </div>
   <nav class="tabs">
@@ -1192,7 +1189,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 
 <!-- ===================== 14 settings ===================== -->
 <figure class="dev"><figcaption><span class="num">14</span>设置<small>settings</small></figcaption><div class="phone">
-<section class="screen" data-id="settings">
+<section class="screen long" data-id="settings">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回我的"><svg class="ic"><use href="#i-chev-l"/></svg></button><h1>设置</h1></header>
   <div class="page">
@@ -1231,7 +1228,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
 
 <!-- ===================== 15 memory-detail ===================== -->
 <figure class="dev"><figcaption><span class="num">15</span>档案详情 · 技术现状<small>memory-detail</small></figcaption><div class="phone">
-<section class="screen" data-id="memory-detail">
+<section class="screen long" data-id="memory-detail">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回我的档案"><svg class="ic"><use href="#i-chev-l"/></svg></button><h1>技术现状</h1></header>
   <div class="page">
@@ -1287,7 +1284,10 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
       <li><button class="entry">右手<svg class="ic chev"><use href="#i-chev-r"/></svg></button></li>
       <li><button class="entry">左手<svg class="ic chev"><use href="#i-chev-r"/></svg></button></li>
     </ul>
-    <p class="note hand-note">以后可以在“我的档案”里改</p>
+    <div class="note hand-note">
+      <p>选左手的话，图里的小人也换成左手打，<br>提示里的左右也会对调</p>
+      <p>以后可以在“我的档案”里改</p>
+    </div>
   </div>
 </section>
 </div></figure>
@@ -1326,7 +1326,7 @@ svg.ic { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor
      player feels it); the 4 sessions with times and ball counts, the 新旧对比 and the 不转体打不到 sessions among them, each followed by
      练完问感受 (the answer goes into 技术现状); the knee line; 排进日历 the one primary button -->
 <figure class="dev"><figcaption><span class="num">18</span>计划详情<small>plan</small></figcaption><div class="phone">
-<section class="screen" data-id="plan">
+<section class="screen long" data-id="plan">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><h1>两周正手计划</h1></header>
   <div class="page">

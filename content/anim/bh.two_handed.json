@@ -1,0 +1,88 @@
+{
+  "view": "side",
+  "mirrored": true,
+  "duration_ms": 2500,
+  "phases": [
+    {
+      "name": "ready", "label": "准备", "t": 0,
+      "pose": {
+        "root": [-3, 88], "turn": { "pelvis": 0, "torso": 0 },
+        "angles": { "torso": 72, "head": 82, "upper_arm_r": 272, "forearm_r": 5, "hand_r": 20, "racket": 35, "upper_arm_l": 300, "forearm_l": 0 },
+        "racket_view": [1, 1], "feet": { "r": [0, 0], "l": [6, 0] }, "hold_l": -11, "layer": { "r": 1, "l": 0 }
+      },
+      "ball": [650, 40]
+    },
+    {
+      "name": "turn_mid", "label": "转体", "t": 0.1, "inbetween": true,
+      "pose": {
+        "root": [-3.5, 87], "turn": { "pelvis": 16, "torso": 35 },
+        "angles": { "torso": 77, "head": 83, "upper_arm_r": 274, "forearm_r": -5, "hand_r": 15, "racket": 90, "upper_arm_l": 265, "forearm_l": 0 },
+        "racket_view": [0.5, 0.85], "feet": { "r": [-14, 0], "l": [6, 0] }, "hold_l": -11, "layer": { "r": 1, "l": 0 }
+      },
+      "ball": [550, 45]
+    },
+    {
+      "name": "unit_turn", "label": "转体", "t": 0.2, "highlight": ["torso", "racket"],
+      "pose": {
+        "root": [-5, 85], "turn": { "pelvis": 40, "torso": 85 },
+        "angles": { "torso": 84, "head": 84, "upper_arm_r": 280, "forearm_r": -30, "hand_r": 0, "racket": 145, "upper_arm_l": 220, "forearm_l": 0 },
+        "racket_view": [0.9, 0.8], "feet": { "r": [-14, 0], "l": [6, 0] }, "hold_l": -11, "layer": { "r": 1, "l": 1 }
+      },
+      "ball": [450, 50]
+    },
+    {
+      "name": "takeback", "label": "引拍", "t": 0.3, "inbetween": true,
+      "pose": {
+        "root": [-6, 83], "turn": { "pelvis": 53, "torso": 107 },
+        "angles": { "torso": 87, "head": 85, "upper_arm_r": 325, "forearm_r": -105, "hand_r": -130, "racket": 152, "upper_arm_l": 206, "forearm_l": 0 },
+        "racket_view": [0.93, 0.82], "feet": { "r": [-14, 0], "l": [42, 0] }, "hold_l": -11, "layer": { "r": 1, "l": 1 }
+      },
+      "ball": [355, 56]
+    },
+    {
+      "name": "backswing", "label": "引拍", "t": 0.4, "highlight": ["racket"],
+      "pose": {
+        "root": [-7, 81], "turn": { "pelvis": 60, "torso": 118 },
+        "angles": { "torso": 88, "head": 86, "upper_arm_r": 295, "forearm_r": -160, "hand_r": -195, "racket": 160, "upper_arm_l": 200, "forearm_l": 0 },
+        "racket_view": [0.95, 0.85], "feet": { "r": [-14, 0], "l": [42, 0] }, "hold_l": -11, "layer": { "r": 1, "l": 1 }
+      },
+      "ball": [260, 62]
+    },
+    {
+      "name": "forward", "label": "前挥", "t": 0.53, "highlight": ["racket"],
+      "pose": {
+        "root": [3, 79], "turn": { "pelvis": 35, "torso": 100 },
+        "angles": { "torso": 86, "head": 84, "upper_arm_r": 300, "forearm_r": -135, "hand_r": -150, "racket": 222, "upper_arm_l": 200, "forearm_l": 0 },
+        "racket_view": [0.9, 0.75], "feet": { "r": [-14, 0], "l": [42, 0] }, "hold_l": -11, "layer": { "r": 1, "l": 1 }
+      },
+      "ball": [165, 80]
+    },
+    {
+      "name": "contact", "label": "击球", "t": 0.62, "highlight": ["racket"],
+      "pose": {
+        "root": [14, 83], "turn": { "pelvis": 15, "torso": 35 },
+        "angles": { "torso": 80, "head": 72, "upper_arm_r": 305, "forearm_r": -30, "hand_r": -15, "racket": 175, "upper_arm_l": 270, "forearm_l": 0 },
+        "racket_view": [-0.45, 1], "feet": { "r": [-12.6, 3], "l": [42, 0] }, "hold_l": -11, "layer": { "r": 1, "l": 1 }
+      },
+      "ball": [84, 94]
+    },
+    {
+      "name": "follow", "label": "随挥", "t": 0.78, "highlight": ["racket"],
+      "pose": {
+        "root": [19, 88], "turn": { "pelvis": 0, "torso": -15 },
+        "angles": { "torso": 84, "head": 78, "upper_arm_r": 320, "forearm_r": 160, "hand_r": 150, "racket": 330, "upper_arm_l": 250, "forearm_l": 0 },
+        "racket_view": [-0.85, 0.6], "feet": { "r": [-5.2, 10], "l": [42, 0] }, "hold_l": -11, "layer": { "r": 1, "l": 0 }
+      },
+      "ball": [330, 175]
+    },
+    {
+      "name": "recover", "label": "还原", "t": 1, "fade_ms": 150,
+      "pose": {
+        "root": [-3, 88], "turn": { "pelvis": 0, "torso": 0 },
+        "angles": { "torso": 72, "head": 82, "upper_arm_r": 272, "forearm_r": 5, "hand_r": 20, "racket": 35, "upper_arm_l": 300, "forearm_l": 0 },
+        "racket_view": [1, 1], "feet": { "r": [0, 0], "l": [6, 0] }, "hold_l": -11, "layer": { "r": 1, "l": 0 }
+      },
+      "ball": [650, 300]
+    }
+  ]
+}
