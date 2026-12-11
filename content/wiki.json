@@ -1,5 +1,5 @@
 {
-  "hash": "798386d2baedb421",
+  "hash": "91257278fa78ee9a",
   "categories": {
     "bh": [
       {
@@ -11,7 +11,7 @@
         ],
         "anim": {
           "id": "bh.two_handed",
-          "phase": "turn_mid",
+          "phase": "unit_turn",
           "highlight": [
             "torso",
             "pelvis"
@@ -27,6 +27,10 @@
           "phases": [
             "ready",
             "backswing"
+          ],
+          "seconds": [
+            0,
+            1.4001
           ],
           "speed": 0.5,
           "caption": "右肩转到下巴底下，从对面能看到后背"
@@ -84,7 +88,7 @@
         ],
         "anim": {
           "id": "bh.two_handed",
-          "phase": "turn_mid",
+          "phase": "unit_turn",
           "highlight": [
             "torso",
             "foot_r",
@@ -102,6 +106,10 @@
           "phases": [
             "ready",
             "backswing"
+          ],
+          "seconds": [
+            0,
+            1.4001
           ],
           "speed": 0.5,
           "caption": "肩和拍子一起先转，脚再跟着调整"
@@ -185,6 +193,10 @@
             "forward",
             "contact"
           ],
+          "seconds": [
+            1.52,
+            1.6
+          ],
           "speed": 0.25,
           "caption": "在右脚斜前方碰球，两臂和身体之间留着空"
         },
@@ -247,7 +259,7 @@
         ],
         "anim": {
           "id": "bh.two_handed",
-          "phase": "takeback",
+          "phase": "backswing",
           "highlight": [
             "upper_arm_l",
             "forearm_l",
@@ -271,6 +283,10 @@
           "phases": [
             "unit_turn",
             "backswing"
+          ],
+          "seconds": [
+            0.8,
+            1.4001
           ],
           "speed": 0.5,
           "caption": "两臂微弯架在身前，拍子没有缩进怀里"
@@ -333,7 +349,7 @@
         ],
         "anim": {
           "id": "bh.two_handed",
-          "phase": "takeback",
+          "phase": "backswing",
           "highlight": [
             "racket",
             "upper_arm_l",
@@ -353,6 +369,10 @@
           "phases": [
             "unit_turn",
             "forward"
+          ],
+          "seconds": [
+            0.8,
+            1.52
           ],
           "speed": 0.5,
           "caption": "拍子是跟着转体到身后的，手没有单独往上举"
@@ -438,6 +458,10 @@
             "forward",
             "follow"
           ],
+          "seconds": [
+            1.52,
+            1.8499
+          ],
           "speed": 0.5,
           "caption": "左手推着拍子朝目标走，右手贴着跟上"
         },
@@ -520,6 +544,10 @@
             "backswing",
             "contact"
           ],
+          "seconds": [
+            1.4001,
+            1.6
+          ],
           "speed": 0.5,
           "caption": "左腿先蹬、髋先转，手臂最后才跟上"
         },
@@ -582,7 +610,7 @@
         ],
         "anim": {
           "id": "bh.two_handed",
-          "phase": "takeback",
+          "phase": "backswing",
           "highlight": [
             "racket",
             "upper_arm_l",
@@ -600,6 +628,10 @@
           "phases": [
             "backswing",
             "follow"
+          ],
+          "seconds": [
+            1.4001,
+            1.8499
           ],
           "speed": 0.5,
           "caption": "拍头先沉到球下面，再一口气往前上方挥过球"
@@ -677,6 +709,10 @@
             "contact",
             "follow"
           ],
+          "seconds": [
+            1.6,
+            1.8499
+          ],
           "speed": 0.25,
           "caption": "碰球后左臂继续朝目标伸，拍子最后才收到右肩"
         },
@@ -748,6 +784,10 @@
           "phases": [
             "backswing",
             "contact"
+          ],
+          "seconds": [
+            1.4001,
+            1.6
           ],
           "speed": 0.25,
           "caption": "拍头随着蹬转自然沉下去，接着就往前，中间不停"
@@ -834,6 +874,10 @@
             "backswing",
             "follow"
           ],
+          "seconds": [
+            1.4001,
+            1.8499
+          ],
           "speed": 0.5,
           "caption": "重心从左腿移到右腿，击球时上身往前压，不往后仰"
         },
@@ -912,6 +956,10 @@
             "unit_turn",
             "contact"
           ],
+          "seconds": [
+            0.4,
+            1.11
+          ],
           "speed": 0.5,
           "caption": "左手扶着拍喉转身，击球时拍面是竖直的"
         },
@@ -986,6 +1034,10 @@
           "phases": [
             "ready",
             "forward"
+          ],
+          "seconds": [
+            0,
+            1.05
           ],
           "speed": 0.5,
           "caption": "左手托着拍喉一路转到身后，前挥开始才松开"
@@ -1062,6 +1114,10 @@
             "forward",
             "follow"
           ],
+          "seconds": [
+            1.05,
+            1.45
+          ],
           "speed": 0.5,
           "caption": "击球前后左手往后打开、右手往前送，两边拉开"
         },
@@ -1129,6 +1185,10 @@
           "phases": [
             "forward",
             "contact"
+          ],
+          "seconds": [
+            1.05,
+            1.11
           ],
           "speed": 0.25,
           "caption": "击球时右臂伸直，在身体前面碰球"
@@ -1206,6 +1266,10 @@
             "backswing",
             "contact"
           ],
+          "seconds": [
+            0.8799,
+            1.11
+          ],
           "speed": 0.5,
           "caption": "在身前、腰到胸的高度击球最顺，高球就退到让它落回这里"
         },
@@ -1274,6 +1338,10 @@
             "forward",
             "follow"
           ],
+          "seconds": [
+            1.52,
+            1.8499
+          ],
           "speed": 0.5,
           "caption": "拍头从球下面往前上方走，碰球后继续往上送"
         },
@@ -1336,7 +1404,7 @@
         ],
         "anim": {
           "id": "bh.two_handed",
-          "phase": "takeback",
+          "phase": "backswing",
           "highlight": [
             "thigh_r",
             "shin_r",
@@ -1358,6 +1426,10 @@
           "phases": [
             "unit_turn",
             "contact"
+          ],
+          "seconds": [
+            0.8,
+            1.6
           ],
           "speed": 0.5,
           "caption": "看头：击球时不往上站"
@@ -1414,7 +1486,7 @@
         ],
         "anim": {
           "id": "bh.two_handed",
-          "phase": "takeback",
+          "phase": "backswing",
           "highlight": [
             "upper_arm_l",
             "forearm_l",
@@ -1434,6 +1506,10 @@
           "phases": [
             "backswing",
             "contact"
+          ],
+          "seconds": [
+            1.4001,
+            1.6
           ],
           "speed": 0.5,
           "caption": "击球时上身往前压，重心往前走，不往后仰"
@@ -1507,6 +1583,10 @@
             "forward",
             "follow"
           ],
+          "seconds": [
+            0.97,
+            1.32
+          ],
           "speed": 0.5,
           "caption": "拍头由低往高刷球，碰球后往前送到右肩"
         },
@@ -1569,6 +1649,10 @@
           "phases": [
             "forward",
             "follow"
+          ],
+          "seconds": [
+            0.97,
+            1.32
           ],
           "speed": 0.5,
           "caption": "由低往高刷，让球过网就往下坠"
@@ -1648,6 +1732,10 @@
             "unit_turn",
             "recover"
           ],
+          "seconds": [
+            0.6201,
+            3
+          ],
           "speed": 0.5,
           "caption": "先转身再跑，把球托高送深，打完马上往回跑"
         },
@@ -1725,6 +1813,10 @@
             "unit_turn",
             "contact"
           ],
+          "seconds": [
+            0.6201,
+            1.3899
+          ],
           "speed": 0.5,
           "caption": "跑过去时一直按双反准备，够得着就两手把球托高"
         },
@@ -1798,6 +1890,10 @@
             "backswing",
             "forward"
           ],
+          "seconds": [
+            1.1,
+            1.35
+          ],
           "speed": 0.25,
           "caption": "看拍头：肩往前转之前，它一直高过手腕"
         },
@@ -1862,6 +1958,10 @@
           "phases": [
             "ready",
             "backswing"
+          ],
+          "seconds": [
+            0,
+            1.1
           ],
           "speed": 0.5,
           "caption": "肩膀转到侧对球网，球拍是被身体带到后面的"
@@ -1935,6 +2035,10 @@
           "phases": [
             "forward",
             "contact"
+          ],
+          "seconds": [
+            1.35,
+            1.55
           ],
           "speed": 0.25,
           "caption": "球在前脚斜前方被打到，胳膊和身体之间留出一拳多"
@@ -2012,6 +2116,10 @@
             "unit_turn",
             "backswing"
           ],
+          "seconds": [
+            0.5,
+            1.1
+          ],
           "speed": 0.5,
           "caption": "转完肩，拍子停在身体侧后方，不再往背后甩"
         },
@@ -2084,6 +2192,10 @@
             "ready",
             "backswing"
           ],
+          "seconds": [
+            0,
+            1.1
+          ],
           "speed": 0.5,
           "caption": "看清来球就转身，球落地前拍子已经到位"
         },
@@ -2153,6 +2265,10 @@
           "phases": [
             "unit_turn",
             "contact"
+          ],
+          "seconds": [
+            0.5,
+            1.55
           ],
           "speed": 0.5,
           "caption": "拍子在高处等，一落下就一路挥出去"
@@ -2227,6 +2343,10 @@
           "phases": [
             "backswing",
             "follow"
+          ],
+          "seconds": [
+            1.1,
+            1.9
           ],
           "speed": 0.5,
           "caption": "左手先指着来球，前挥时收回胸前"
@@ -2307,6 +2427,10 @@
             "backswing",
             "contact"
           ],
+          "seconds": [
+            1.1,
+            1.55
+          ],
           "speed": 0.25,
           "caption": "后脚先蹬，髋带着肩转，手臂最后才到"
         },
@@ -2378,6 +2502,10 @@
           "phases": [
             "backswing",
             "contact"
+          ],
+          "seconds": [
+            1.1,
+            1.55
           ],
           "speed": 0.25,
           "caption": "髋先转开，肩晚一点才跟上"
@@ -2451,6 +2579,10 @@
             "forward",
             "follow"
           ],
+          "seconds": [
+            1.35,
+            1.9
+          ],
           "speed": 0.25,
           "caption": "手腕放松，拍头是被甩出去的，不是掰出去的"
         },
@@ -2521,6 +2653,10 @@
           "phases": [
             "forward",
             "follow"
+          ],
+          "seconds": [
+            1.35,
+            1.9
           ],
           "speed": 0.25,
           "caption": "拍头先落在手后面，击球时一下超过手"
@@ -2594,6 +2730,10 @@
             "forward",
             "contact"
           ],
+          "seconds": [
+            1.35,
+            1.55
+          ],
           "speed": 0.25,
           "caption": "手腕向后折，拍柄底端先对着来球，快到击球才转过来"
         },
@@ -2663,6 +2803,10 @@
           "phases": [
             "contact",
             "follow"
+          ],
+          "seconds": [
+            1.55,
+            1.9
           ],
           "speed": 0.5,
           "caption": "拍子先朝目标往前送一段，再顺势收到左肩"
@@ -2735,6 +2879,10 @@
           "phases": [
             "contact",
             "follow"
+          ],
+          "seconds": [
+            1.55,
+            1.9
           ],
           "speed": 0.5,
           "caption": "重心移到前脚，后脚跟抬起，胸口对着目标"
@@ -2813,6 +2961,10 @@
             "ready",
             "follow"
           ],
+          "seconds": [
+            0,
+            1.9
+          ],
           "speed": 0.5,
           "caption": "看头：击球前后高度不变"
         },
@@ -2883,6 +3035,10 @@
           "phases": [
             "backswing",
             "contact"
+          ],
+          "seconds": [
+            1.1,
+            1.55
           ],
           "speed": 0.5,
           "caption": "看拍子：平着往前挥，不往下扣"
@@ -2955,6 +3111,10 @@
             "forward",
             "follow"
           ],
+          "seconds": [
+            1.35,
+            1.9
+          ],
           "speed": 0.25,
           "caption": "拍头从球下面往上刷，小臂像汽车雨刷一样翻过去"
         },
@@ -3024,6 +3184,10 @@
             "forward",
             "follow"
           ],
+          "seconds": [
+            1.43,
+            1.6699
+          ],
           "speed": 0.25,
           "caption": "拍面在击球区朝目标多走一段，再顺势收拍"
         },
@@ -3088,6 +3252,10 @@
             "ready",
             "backswing"
           ],
+          "seconds": [
+            0,
+            1.2701
+          ],
           "speed": 0.5,
           "caption": "先转身，再侧步绕过去，脚落稳时拍子已经架好"
         },
@@ -3150,6 +3318,10 @@
           "phases": [
             "backswing",
             "follow"
+          ],
+          "seconds": [
+            1.2701,
+            1.7299
           ],
           "speed": 0.5,
           "caption": "打反斜线碰球的左侧，拍子和胸口朝目标送"
@@ -3221,6 +3393,10 @@
             "forward",
             "follow"
           ],
+          "seconds": [
+            1.0399,
+            1.39
+          ],
           "speed": 0.25,
           "caption": "从球下面往上刷，让球一过网就往下坠"
         },
@@ -3285,6 +3461,10 @@
           "phases": [
             "backswing",
             "recover"
+          ],
+          "seconds": [
+            1.3401,
+            2.75
           ],
           "speed": 0.5,
           "caption": "站稳往高往深打，打完马上往回走"
@@ -3358,6 +3538,10 @@
             "contact",
             "recover"
           ],
+          "seconds": [
+            1.8199,
+            2.75
+          ],
           "speed": 0.5,
           "caption": "外侧的右腿踩住刹车，再一蹬回到中间"
         },
@@ -3422,11 +3606,15 @@
             "hand_l"
           ],
           "phases": [
-            "ready",
+            "catch",
             "trophy"
           ],
+          "seconds": [
+            1.04,
+            2.54
+          ],
           "speed": 0.5,
-          "caption": "抛球手伸直往上送，球在眼睛高度离手"
+          "caption": "先看手接住弹回来的球；接稳后再伸臂上送，不用手腕把球甩起来"
         },
         "related": [
           "sv-02",
@@ -3508,6 +3696,10 @@
             "toss",
             "contact"
           ],
+          "seconds": [
+            2.27,
+            2.97
+          ],
           "speed": 0.5,
           "caption": "抛球手先贴着脸往上跟，拍子往上挥时它才往下收"
         },
@@ -3582,6 +3774,10 @@
           "phases": [
             "toss",
             "trophy"
+          ],
+          "seconds": [
+            2.27,
+            2.54
           ],
           "speed": 0.5,
           "caption": "平击的球在头顶 12 点，每次都在差不多同一处"
@@ -3658,6 +3854,10 @@
             "toss",
             "contact"
           ],
+          "seconds": [
+            2.14,
+            2.99
+          ],
           "speed": 0.5,
           "caption": "上旋的球在头顶稍偏左（11 点），不跑到左肩外面"
         },
@@ -3733,6 +3933,10 @@
           "phases": [
             "ready",
             "trophy"
+          ],
+          "seconds": [
+            1.4,
+            2.54
           ],
           "speed": 0.5,
           "caption": "前脚尖斜指右边网柱，蓄力时肩膀还侧着"
@@ -3816,6 +4020,10 @@
             "toss",
             "contact"
           ],
+          "seconds": [
+            2.27,
+            2.97
+          ],
           "speed": 0.5,
           "caption": "先抛后架，球快到最高点时拍子架好，顿一小下就往上挥"
         },
@@ -3894,6 +4102,10 @@
           "phases": [
             "trophy",
             "contact"
+          ],
+          "seconds": [
+            2.54,
+            2.97
           ],
           "speed": 0.5,
           "caption": "膝盖先弯，蹬地把人送上去，手臂最后才甩出来"
@@ -3976,6 +4188,10 @@
             "toss",
             "contact"
           ],
+          "seconds": [
+            2.25,
+            2.88
+          ],
           "speed": 0.5,
           "caption": "髋往场里顶，蹬起来人往前上方走，不往后坐"
         },
@@ -4055,8 +4271,12 @@
             "ready",
             "trophy"
           ],
+          "seconds": [
+            1.4,
+            2.39
+          ],
           "speed": 0.5,
-          "caption": "球离手往上走时，后脚才滑到前脚旁"
+          "caption": "先找前脚的鞋尖作参照，看后脚沿地面靠过来；两脚收窄后才一起蹬起"
         },
         "related": [
           "sv-06",
@@ -4134,6 +4354,10 @@
             "contact",
             "recover"
           ],
+          "seconds": [
+            2.97,
+            4.24
+          ],
           "speed": 0.5,
           "caption": "左脚落进场里撑住，身体立着，不往一边歪"
         },
@@ -4206,6 +4430,10 @@
           "phases": [
             "trophy",
             "contact"
+          ],
+          "seconds": [
+            2.54,
+            2.97
           ],
           "speed": 0.5,
           "caption": "菜刀式握拍，拍框先朝着球走，最后一刻拍面才转过来"
@@ -4282,6 +4510,10 @@
             "trophy",
             "drop"
           ],
+          "seconds": [
+            2.54,
+            2.87
+          ],
           "speed": 0.5,
           "caption": "架拍时肘和肩差不多高，拍头竖着朝上，手腕不往后翻"
         },
@@ -4356,6 +4588,10 @@
           "phases": [
             "trophy",
             "contact"
+          ],
+          "seconds": [
+            2.54,
+            2.97
           ],
           "speed": 0.25,
           "caption": "拍头顺着落到背后，不停顿就往上甩"
@@ -4435,6 +4671,10 @@
             "drop",
             "follow"
           ],
+          "seconds": [
+            2.87,
+            3.35
+          ],
           "speed": 0.25,
           "caption": "小臂一拧，拍头赶过手腕，打完手心朝外"
         },
@@ -4511,6 +4751,10 @@
           "phases": [
             "trophy",
             "contact"
+          ],
+          "seconds": [
+            2.54,
+            2.97
           ],
           "speed": 0.5,
           "caption": "胸口朝上，人往上够到最高点才出手"
@@ -4590,6 +4834,10 @@
             "drop",
             "follow"
           ],
+          "seconds": [
+            2.96,
+            3.32
+          ],
           "speed": 0.25,
           "caption": "先吃住球的后面，再往右侧切过去，拍子收到左下"
         },
@@ -4665,6 +4913,10 @@
             "trophy",
             "follow"
           ],
+          "seconds": [
+            2.57,
+            3.32
+          ],
           "speed": 0.5,
           "caption": "蹬地转身，右肩送到球上，手臂跟着切过去"
         },
@@ -4719,7 +4971,7 @@
         ],
         "anim": {
           "id": "sv.kick",
-          "phase": "upswing",
+          "phase": "swing",
           "highlight": [
             "forearm_r",
             "racket"
@@ -4735,6 +4987,10 @@
           "phases": [
             "drop",
             "follow"
+          ],
+          "seconds": [
+            2.89,
+            3.06
           ],
           "speed": 0.25,
           "caption": "拍头先沉到最低，从球的左下往右上刷（7 点到 1 点）"
@@ -4814,6 +5070,10 @@
           "phases": [
             "trophy",
             "contact"
+          ],
+          "seconds": [
+            2.54,
+            2.99
           ],
           "speed": 0.5,
           "caption": "肩膀一直侧着、左肩高，拍子往上刷，不横着扫"
@@ -4899,6 +5159,10 @@
             "drop",
             "follow"
           ],
+          "seconds": [
+            2.89,
+            3.06
+          ],
           "speed": 0.5,
           "caption": "二发挥拍和一发一样快，只是更多往上刷"
         },
@@ -4983,6 +5247,10 @@
             "trophy",
             "follow"
           ],
+          "seconds": [
+            2.54,
+            3.35
+          ],
           "speed": 0.5,
           "caption": "一发和二发同样高、同样完整的动作，抛点只差一个钟点"
         },
@@ -5062,8 +5330,12 @@
             "run",
             "volley"
           ],
+          "seconds": [
+            3.41,
+            4.94
+          ],
           "speed": 0.5,
-          "caption": "对手挥拍时小跳一下分腿落地，看清来球再往前"
+          "caption": "先看跑动怎样变成低低的一跳，再看膝盖接住落地的重量，下一步才迎向球"
         },
         "related": [
           "sv-10",
@@ -5140,8 +5412,12 @@
             "split",
             "volley"
           ],
+          "seconds": [
+            4.19,
+            4.94
+          ],
           "speed": 0.5,
-          "caption": "拍面稍开往前推，低球靠腿蹲下去，不靠拍头往下掉"
+          "caption": "留意拍头还在手腕上方：脚往前送，拍子只送一小段，不甩腕去够球"
         },
         "related": [
           "sv-22"

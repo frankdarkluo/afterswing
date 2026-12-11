@@ -61,18 +61,20 @@ for (const f of readdirSync(new URL("content/wiki/", root)).filter((f) => /^[a-z
 
     let anim = null, closeup = null;
     const am = (kv["动画"] ?? "").match(/^([a-z]{2}\.[a-z_]+)@(\S+) 高亮 (.+?)(?:（对比：(.+)）)?$/);
-    const a = am && (json(`content/anim/${am[1]}.json`) ?? json(`content/anim3d/${am[1]}.json`));
+    const a = am && json(`content/anim3d/${am[1]}.json`);
     if (!am) bad(id, "「动画」要写成「动画编号@环节 高亮 部位、部位（对比：…）」");
     else if (!a) bad(id, `没有动画 ${am[1]}`);
     else anim = { id: am[1], phase: phase(id, "动画", a, am[2]), highlight: parts(id, am[3]), compare: am[4] ?? null };
 
     const c = (kv["3D 特写"] ?? "").split("｜").map((s) => s.trim());
-    const a3 = am && json(`content/anim3d/${am[1]}.json`);
     if (c.length !== 5 || !VIEWS.includes(c[0]) || !/^[\d.]+ 倍速$/.test(c[3]) || !c[4])
       bad(id, `「3D 特写」要写成「${VIEWS.join("/")}｜部位｜环节→环节｜0.5 倍速｜一句话」`);
-    else if (!a3) am && bad(id, `没有 3D 动画 ${am[1]}`); // a bad 动画 line is already reported
-    else closeup = { view: c[0], parts: parts(id, c[1]), phases: c[2].split("→").map((l) => phase(id, "3D 特写", a3, l)),
-      speed: parseFloat(c[3]), caption: c[4] };
+    else if (a) {
+      const phases = c[2].split("→").map((l) => phase(id, "3D 特写", a, l));
+      const seconds = phases.map((n) => +(a.phases.find((p: any) => p.name === n)?.t * a.duration_ms / 1000).toFixed(4));
+      if (seconds.length < 2 || !seconds.every((s, i) => Number.isFinite(s) && (!i || s > seconds[i - 1]))) bad(id, "特写起止环节要按动作先后排列");
+      closeup = { view: c[0], parts: parts(id, c[1]), phases, seconds, speed: parseFloat(c[3]), caption: c[4] };
+    }
 
     const rv = (kv["审核"] ?? "").match(/^(?:(待审)|已审 (\d{4}-\d{2}-\d{2})|存疑：(.+))$/);
     if (!rv) bad(id, "「审核」只能是「待审」「已审 YYYY-MM-DD」或「存疑：问题」");

@@ -1,0 +1,63 @@
+// Offline 2D artwork. Orthographic projection and unlit fills keep the palm, wrist and
+// occlusion exactly on the rig without baking the 3D court, perspective or lighting.
+import { Box3, CircleGeometry, Color, Mesh, MeshBasicMaterial, OrthographicCamera, Scene, SphereGeometry, Vector3, WebGLRenderer } from "../docs/design/v3/viewer3d/vendor/three.module.min.js";
+import { Figure, Outline, gripOf, outlined, themeColors } from "../docs/design/v3/viewer3d/figure.js";
+import { JOINTS, Motion, NECK, Rig } from "../docs/design/v3/viewer3d/rig.js";
+
+export function flatTake(anim, style) {
+  const rig = new Rig(anim), m = new Motion(anim), f = new Figure(rig, style, gripOf(anim, anim.id));
+  const scene = new Scene(), gl = new WebGLRenderer({ alpha: true, antialias: true }), outline = new Outline();
+  gl.setSize(384, 384);
+  scene.add(f.group);
+  const ball = outlined(new Mesh(new SphereGeometry(4.2, 16, 12), new MeshBasicMaterial()), 254);
+  scene.add(ball);
+  const floor = new CircleGeometry(1, 24).rotateX(-Math.PI / 2);
+  const shadows = [15, 15, 5].map((r) => {
+    const disk = new Mesh(floor, new MeshBasicMaterial({ transparent: true, depthWrite: false }));
+    disk.scale.set(r, 1, r); scene.add(disk); return disk;
+  });
+  const cam = new OrthographicCamera(-1, 1, 1, -1, 1, 4000), B = rig.bones;
+  const left = (anim.side_view ?? (anim.id.startsWith("bh.") ? "left" : "right")) === "left";
+  const back = new Vector3(anim.id.startsWith("sv.") ? 0.35 : 0.9, 0.07, left ? -1 : 1).normalize();
+  const right = new Vector3().crossVectors(cam.up, back).normalize(), up = new Vector3().crossVectors(back, right);
+  const pos = (t) => { const p = m.at(t); rig.pose(p); return p; };
+  const keys = [...anim.phases, ...anim.frames.samples.map((s, i) => ({ t: (anim.frames.t0 ?? 0) + i * 1000 / (anim.frames.fps * anim.duration_ms), hand_l: s.hand_l }))].filter((s) => s.hand_l).sort((a, b) => a.t - b.t);
+  const track = anim.id === "sv.serve_volley"; // this take runs several metres toward the net
+  const origin = (p) => track ? p.root.clone().setY(0) : new Vector3();
+  const bounds = new Box3(), contact = anim.phases.find((p) => p.name === "contact");
+  for (let i = 0; i <= 160; i++) {
+    const t = i / 160, p = pos(t), o = origin(p), points = JOINTS.map((n) => rig.at(n, 0, 0, 0));
+    points.push(rig.at("head", 0, B.head[1] - NECK + style.head.r, 0), rig.at("racket", 0, -B.racket - B.face[0], 0));
+    points.push(rig.at("foot_r", 15, -7, 0), rig.at("foot_l", 15, -7, 0));
+    if (anim.ball_spec?.toss && t < contact.t && p.ball) points.push(p.ball.clone());
+    for (const q of points) { q.sub(o); bounds.expandByPoint(new Vector3(q.dot(right), q.dot(up), 0)); }
+  }
+  const c = bounds.getCenter(new Vector3()), size = bounds.getSize(new Vector3()), half = Math.max(size.x, size.y) / 2 + 19;
+  Object.assign(cam, { left: -half, right: half, top: half, bottom: -half }); cam.updateProjectionMatrix();
+  const centre = right.clone().multiplyScalar(c.x).addScaledVector(up, c.y);
+  const flat = Object.fromEntries(Object.keys(f.mats).map((k) => [k, new MeshBasicMaterial()]));
+  f.group.traverse((o) => { const k = Object.keys(flat).find((k) => f.mats[k] === o.material); if (k) o.material = flat[k]; });
+  let ink;
+  return {
+    theme(name) {
+      const colors = themeColors(style, name); f.setColors(colors);
+      for (const k of Object.keys(flat)) flat[k].color.copy(f.mats[k].color);
+      ink = new Color(colors.ink); ball.material.color.set(colors.ball);
+      for (const disk of shadows) disk.material.color.set(name === "dark" ? "#b3c2b6" : "#374e42");
+    },
+    frame(t, background) {
+      const p = pos(t);
+      f.setFreeHand(keys.findLast((s) => s.t <= t + 1e-6)?.hand_l ?? "relaxed"); f.update();
+      ball.visible = !!p.ball;
+      if (p.ball) ball.position.copy(p.ball);
+      [rig.at("foot_l", 5, -6.5, 0), rig.at("foot_r", 5, -6.5, 0), p.ball].forEach((q, i) => {
+        const disk = shadows[i]; disk.visible = !!q && q.y < (i === 2 ? 110 : 50);
+        if (disk.visible) { disk.position.copy(q).setY(0); disk.material.opacity = 0.4 * (1 - Math.min(1, q.y / (i === 2 ? 110 : 50))); }
+      });
+      const target = origin(p).add(centre); cam.position.copy(target).addScaledVector(back, 1600); cam.lookAt(target);
+      scene.background = background ? new Color(background) : null;
+      gl.render(scene, cam); outline.render(gl, scene, cam, ink);
+      return gl.domElement.toDataURL(background ? "image/jpeg" : "image/png", 0.92).split(",")[1];
+    },
+  };
+}

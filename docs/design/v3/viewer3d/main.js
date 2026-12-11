@@ -9,6 +9,7 @@ import { Fade, Figure, Outline, gripOf, outlined, themeColors } from "./figure.j
 import { Orbit } from "./orbit.js";
 import { JOINTS, Motion, NECK, Rig } from "./rig.js";
 import { Stage } from "./stage.js";
+import "../flat-player.js";
 
 const ROOT = "../../../../";
 const SPEEDS = [0.25, 0.5, 1];
@@ -26,9 +27,7 @@ const THEMES = {
   light: { bg: "#f3f2ea", ground: "#e9e9de", line: "#c3cab7", net: "#475a4d", accent: "#2e5c45", racketTrail: "#e0603f", ballTrail: "#6f7d0c", blob: 0.16, ghost: "#b3261e" },
   dark: { bg: "#0d1210", ground: "#141b18", line: "#36443c", net: "#a9b3ab", accent: "#c8f03c", racketTrail: "#ff7a59", ballTrail: "#d7f541", blob: 0.55, ghost: "#ff5c7a" },
 };
-// 2D fallback pictures: the forehand's are the pose and card files cards.html uses, the others their phase cards.
-const FLAT = { "fh.topspin": { ready: "pose-fh-ready", unit_turn: "cards/fh-turn", backswing: "pose-fh-backswing-plain", forward: "cards/fh-forward", contact: "pose-fh-contact", follow: "pose-fh-follow" } };
-const flatImg = (id, phase) => `${ROOT}content/figure/flat/${FLAT[id]?.[phase] ?? `phases/${id}-${phase}`}-${S.theme}.svg`;
+const flatImg = (id, phase) => `../flat/${id}-${phase}-${S.theme}.png`;
 // Toss clock pictures of the 2D serves by brush, and the hour each shows; a serve whose clock matches none gets its hour in
 // words only.
 const CLOCKS = { flat: 12, kick: 11, slice: 1 };
@@ -133,8 +132,26 @@ function fit() {
     }
     return v.divideScalar(sum);
   });
-  pts.forEach((p, i) => p.forEach((v) => box.expandByPoint(v.sub(cur.path[i]))));
-  box.min.y = 0;
+  if (cur.clip) {
+    // Fit the whole passage relative to the moving pelvis. Don't chase the wrist frame
+    // by frame: the learner needs to see it move against the body.
+    const { start, end, parts } = cur.clip;
+    for (let i = 0; i <= 48; i++) {
+      const t = start + (end - start) * i / 48, x = t * N, j = Math.min(N - 1, Math.floor(x));
+      const origin = v1.lerpVectors(cur.path[j], cur.path[j + 1], x - j);
+      rig.pose(motion.at(t));
+      for (const n of parts) {
+        const points = n === "torso" ? ["pelvis", "neck", "upper_arm_l", "upper_arm_r"] : [n];
+        for (const joint of points) box.expandByPoint(rig.at(joint, 0, 0, 0).sub(origin));
+        if (n === "racket") box.expandByPoint(rig.at(n, 0, -B.racket - B.face[0], 0).sub(origin));
+        if (n === "head") box.expandByPoint(rig.at(n, 0, B.head[1] - NECK, 0).sub(origin));
+      }
+    }
+    box.expandByScalar(22);
+  } else {
+    pts.forEach((p, i) => p.forEach((v) => box.expandByPoint(v.sub(cur.path[i]))));
+    box.min.y = 0;
+  }
   const c = box.getCenter(new Vector3()), size = box.getSize(new Vector3()), w = Math.max(size.x, size.z), h = size.y * 1.45;
   const vf = Math.tan((camera.fov * Math.PI) / 360);
   for (const p of cur.path) p.add(v1.set(c.x, c.y - size.y * 0.05, c.z));
@@ -159,6 +176,7 @@ function tracks() {
 }
 
 async function show(id) {
+  if (id !== S.id) for (const key of ["phase", "until", "parts"]) query.delete(key);
   S.id = id;
   const row = index.find((r) => r.id === id);
   $("pick-cat").textContent = row?.category ?? "";
@@ -196,9 +214,18 @@ async function show(id) {
   orbit.zoom = orbit.zoomTo = 1; // a new stroke starts framed on the player
   Object.assign(S, { t: 0, playing: true, held: -1, phase: -1, rest: null });
   cur.hit = anim.opponent_hit === undefined ? null : cur.motion.at(anim.opponent_hit).ball?.clone(); // the opponent's strike
+  const start = cur.motion.phases.find((p) => p.name === query.get("phase"));
+  const end = anim.phases.find((p) => p.name === query.get("until"));
+  const parts = (query.get("parts") ?? "").split(",").filter((n) => JOINTS.includes(n) || n === "torso" || n === "racket");
+  if (start && end && end.t > start.t && parts.length) {
+    cur.clip = { start: start.t, end: end.t, parts };
+    S.t = start.t;
+  }
+  $("whole").hidden = !cur.clip;
   fit();
   const v = [...$("views").children].find((b) => b.classList.contains("on"))?.value;
   if (v) orbit.go(...viewOf(v));
+  if (cur.clip) orbit.tick(1); // start the lesson in its prescribed view, not mid-orbit
   tracks();
   stage.trails.racket.visible = gripOf(anim, id) !== "none"; // footwork without a racket
   $("phases").replaceChildren(...cur.motion.phases.map((p, i) => el("button", { textContent: p.label, onclick: () => hold(i) })));
@@ -212,10 +239,22 @@ async function show(id) {
 }
 
 function hold(i) {
+  const t = cur.motion.phases[i].t;
+  if (cur.clip && (t < cur.clip.start || t > cur.clip.end)) leaveClip();
   Object.assign(S, { t: cur.motion.phases[i].t, playing: false, held: i, phase: -1, rest: null });
   syncPlay();
   dirty = true;
 }
+
+function leaveClip() {
+  cur.clip = null;
+  $("whole").hidden = true;
+  for (const key of ["phase", "until", "parts"]) query.delete(key);
+  history.replaceState(null, "", `?${query}`);
+  fit();
+  dirty = true;
+}
+$("whole").onclick = () => { leaveClip(); Object.assign(S, { t: 0, playing: true, rest: null, held: -1 }); syncPlay(); };
 
 function syncPlay() {
   $("play").firstElementChild.innerHTML = `<use href="#i-${S.playing ? "pause" : "play"}"/>`;
@@ -379,14 +418,14 @@ function frame(now) {
   last = now;
   if (!cur || S.flat) return;
   if (S.playing) {
-    const ms = cur.anim.duration_ms, end = HOLD[0] + 2 * FADE + HOLD[1];
+    const ms = cur.anim.duration_ms, end = HOLD[0] + 2 * FADE + HOLD[1], lo = cur.clip?.start ?? 0, hi = cur.clip?.end ?? 1;
     if (S.rest === null) { // the cycle plays to its end, then the replay starts (with what is left of the frame)
       S.t += (dt * S.speed * 1000) / ms;
-      if (S.t >= 1) (S.rest = ((S.t - 1) * ms) / S.speed), (S.t = 1);
+      if (S.t >= hi) (S.rest = ((S.t - hi) * ms) / S.speed), (S.t = hi);
     } else {
       S.rest += dt * 1000;
-      if (S.rest >= HOLD[0] + FADE) S.t = 0; // the restart, unseen
-      if (S.rest >= end) (S.t = ((S.rest - end) * S.speed) / ms), (S.rest = null);
+      if (S.rest >= HOLD[0] + FADE) S.t = lo; // the restart, unseen
+      if (S.rest >= end) (S.t = lo + ((S.rest - end) * S.speed) / ms), (S.rest = null);
     }
     watch(dt);
   }
@@ -404,8 +443,8 @@ function fallback(reason) {
 async function renderFlat() {
   const id = S.id, anim = await loadAnim(id);
   if (id !== S.id) return;
-  const note = { nowebgl: "这台手机的浏览器显示不了 3D，先看分解图。", slow: "这台手机播 3D 太卡，先看分解图。" }[S.flat];
-  const cards = anim.phases.filter((p) => !p.fade_ms).map((p, i) => el("li", {},
+  const note = { nowebgl: "这台设备不支持 3D，可播放 2D 动画或逐张看分解图。", slow: "已切换为 2D，可播放动画或逐张看分解图。" }[S.flat];
+  const cards = anim.phases.filter((p) => !p.fade_ms).map((p, i) => el("li", { id: `phase-${p.name}` },
     el("img", { src: flatImg(id, p.name), alt: p.label, className: S.mirror ? "mirror" : "", onerror: (e) => e.target.remove() }), // no 2D card: words only
     el("h3", {}, el("span", { textContent: i + 1 }), p.label), el("p", { textContent: lr(p.cue ?? "") })));
   if (anim.clock) {
@@ -414,7 +453,19 @@ async function renderFlat() {
       el("p", { textContent: `抛球在 ${h} 点（从身后看）` })));
   }
   const head = note ? [el("p", {}, note, ...(S.flat === "slow" ? [el("button", { textContent: "仍然看 3D", onclick: () => (query.set("3d", ""), (location.search = query)) })] : []))] : [];
-  $("flat").replaceChildren(...head, el("ol", {}, ...cards));
+  const player = el("flat-player", {});
+  player.setAttribute("src", `../flat/${id}-${S.theme}.mp4`);
+  player.setAttribute("poster", flatImg(id, anim.phases[0].name));
+  player.setAttribute("label", anim.label); player.setAttribute("speed", S.speed);
+  player.toggleAttribute("mirror", S.mirror);
+  const lo = anim.phases.find((p) => p.name === query.get("phase")), hi = anim.phases.find((p) => p.name === query.get("until"));
+  if (lo && hi && lo.t < hi.t) {
+    player.setAttribute("begin", lo.t * anim.duration_ms / 1000);
+    player.setAttribute("end", hi.t * anim.duration_ms / 1000);
+    player.setAttribute("poster", flatImg(id, lo.name));
+  }
+  const full = el("a", { textContent: "返回 3D 观摩", href: `?3d&stroke=${id}${S.mirror ? "&mirror=1" : ""}` });
+  $("flat").replaceChildren(...head, player, ...(S.flat === "asked" ? [full] : []), el("ol", {}, ...cards));
   $("flat").hidden = false;
   $("msg").hidden = true;
 }
@@ -455,18 +506,25 @@ $("views").onclick = (e) => {
   orbit.go(...viewOf(v));
   markView(v);
 };
-$("flip").onclick = () => {
-  S.mirror = !S.mirror;
+function setMirror(on) {
+  S.mirror = on;
   $("flip").setAttribute("aria-pressed", S.mirror);
   $("view").classList.toggle("mirror", S.mirror);
   $("bars").classList.toggle("mirror", S.mirror);
   if (orbit) orbit.flip = S.mirror;
   S.phase = -1;
   syncClock();
-  if (S.flat) renderFlat();
+  if (S.flat) {
+    $("flat").querySelector("flat-player")?.toggleAttribute("mirror", on);
+    for (const img of $("flat").querySelectorAll("img")) img.classList.toggle("mirror", on);
+  }
   dirty = true;
-};
+}
+$("flip").onclick = () => setMirror(!S.mirror);
 $("more").onclick = () => {
+  const flat = new URLSearchParams(query);
+  flat.delete("3d"); flat.set("2d", ""); flat.set("mirror", S.mirror ? "1" : "0"); flat.set("speed", S.speed);
+  $("open-flat").href = `?${flat}`;
   $("menu").hidden = !$("menu").hidden;
   $("more").setAttribute("aria-expanded", !$("menu").hidden);
 };
@@ -492,7 +550,10 @@ $("auto").onchange = (e) => orbit && (orbit.auto = e.target.checked);
 globalThis.viewer3d = { S, get orbit() { return orbit; }, get gl() { return gl; }, get cur() { return cur; }, draw: () => cur && (aim(), orbit.tick(0), draw()) };
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 applyTheme();
-markView("back"); // the default view (owner, 12-09): from behind the player, looking where he looks, at 0.5x
+markView(Object.hasOwn(VIEWS, query.get("view")) ? query.get("view") : "back");
+const speed = Number(query.get("speed"));
+if (SPEEDS.includes(speed)) S.speed = speed;
+$("speed").textContent = `${S.speed}×`;
 (async () => {
   try {
     style = await getJSON(`${ROOT}content/figure/flat/style.json`);
@@ -502,13 +563,21 @@ markView("back"); // the default view (owner, 12-09): from behind the player, lo
   }
   index = await getJSON(`${ROOT}content/anim3d/index.json`).catch(() => []);
   S.id = query.get("stroke") || index[0]?.id || S.id;
-  const webgl2 = !!document.createElement("canvas").getContext("webgl2");
-  if (query.has("2d") || !webgl2) return fallback(webgl2 ? "asked" : "nowebgl");
+  setMirror(query.get("mirror") === "1");
+  const webgl2 = !query.has("2d") && !!document.createElement("canvas").getContext("webgl2");
+  if (query.has("2d") || !webgl2) {
+    await fallback(query.has("2d") ? "asked" : "nowebgl");
+    if (query.has("phase") && !query.has("until")) $(`phase-${query.get("phase")}`)?.scrollIntoView({ block: "start" });
+    return;
+  }
   initGL();
+  orbit.flip = S.mirror;
   applyColors();
   resize();
   await show(S.id);
-  $("hint").hidden = false;
+  const i = cur?.motion.phases.findIndex((p) => p.name === query.get("phase")) ?? -1;
+  if (i >= 0 && !cur.clip) hold(i);
+  $("hint").hidden = i >= 0;
   setTimeout(() => ($("hint").hidden = true), 6000);
   requestAnimationFrame(frame);
 })();

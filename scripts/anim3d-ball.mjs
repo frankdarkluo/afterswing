@@ -12,7 +12,8 @@
 // (singles sidelines +-411.5). y is the height above the court.
 //   toss    serves: { release: cycle time the ball leaves the free hand (omit: the time at which the toss velocity
 //           best matches the hand's), hold: [x, y, z] the ball in hand_l's frame (default [0, -7, 6]) }. In the hand
-//           until release, then a free flight without spin to the first hit.
+//           until release, except for an optional preparatory bounce: [let go, floor, catch] in cycle time.
+//           After the toss release it flies without spin to the first hit.
 //   hits    [{ phase, in, out }] in time order, one per contact; phase: the name of the contact phase.
 //     in    the incoming ball from the opponent's strike (none on a serve's first hit, which takes the toss):
 //           from    [x, y, z] the opponent's contact point;
@@ -192,7 +193,21 @@ export function build(anim, id) {
       let best = S.toss.release != null ? toss(S.toss.release) : null;
       for (let tr = 0.05; !best || (S.toss.release == null && tr < tc - 0.4 / D); tr += 0.005 / D) { const c = toss(tr); if (!best || c.off < best.off) best = c; }
       const { tr, sol, go, hv } = best, f = go(sol.x);
-      segs.push({ t0: 0, t1: tr, at: (t) => pt(t, "hand_l", ...hold).map((c) => c * 100) });
+      const hand = (t) => pt(t, "hand_l", ...hold).map((c) => c * 100);
+      const prep = S.toss.bounce; // release, floor contact and catch, in cycle time
+      if (prep) {
+        const [a, b, c] = prep;
+        if (!(0 < a && a < b && b < c && c < tr)) throw Error("invalid preparatory bounce times");
+        const A = hand(a), C = hand(c);
+        const flight = (t) => {
+          const u = (t - a) / (c - a), h = t <= b ? A[1] : C[1], end = t <= b ? a : c;
+          // A short gravity arc on either side of the floor impact. Horizontal drift is continuous.
+          const v = (t - b) / (end - b);
+          return [A[0] + (C[0] - A[0]) * u, BALL_R + v * (h - BALL_R) + 50 * G * D * D * (t - b) * (end - t), A[2] + (C[2] - A[2]) * u];
+        };
+        segs.push({ t0: 0, t1: a, at: hand }, { t0: a, t1: b, at: flight }, { t0: b, t1: c, at: flight });
+      }
+      segs.push({ t0: prep?.[2] ?? 0, t1: tr, at: hand });
       inc = { t0: tr, f, end: f.pts.at(-1) };
       Object.assign(rep, { release: +tr.toFixed(4), toss_kmh: km(sol.x), hand_kmh: km(hv), toss_vs_hand_kmh: km(add(sol.x, hv, -1)), apex: Math.round(Math.max(...f.pts.map((s) => s.p[1])) * 100), miss: +(sol.e * 100).toFixed(1) });
     } else {

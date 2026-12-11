@@ -73,6 +73,7 @@ export class Rig {
   constructor(anim) {
     const off = restOffsets(anim.bones, anim.rest);
     this.bones = { ...BONES, ...anim.bones };
+    this.tossHold = anim.ball_spec?.toss?.hold;
     this.root = new Object3D();
     this.j = {};
     for (const n of JOINTS) {
@@ -87,6 +88,8 @@ export class Rig {
     this.axes = axesQuat(anim.racket_axes);
   }
   pose(p) {
+    this.ball = p.ball;
+    this.eyeYaw = p.eyeYaw ?? 0; this.eyePitch = p.eyePitch ?? 0;
     this.j.pelvis.position.copy(p.root);
     for (const n of JOINTS) this.j[n].quaternion.copy(p.rot[n]);
     this.racket.quaternion.copy(p.racket).multiply(this.axes);
@@ -115,6 +118,42 @@ function around(ks, t) {
   return [ks[i], ks[i + 1], clamp((t - ks[i].t) / (ks[i + 1].t - ks[i].t || 1), 0, 1)];
 }
 
+// Sample the look correction once per take. Eyes can catch a change of direction quickly;
+// the heavier head must not snap at a ball bounce. No playback-history state (scrubbing is reversible).
+function lookTrack(motion, rig) {
+  const n = Math.ceil(motion.ms / 10);
+  const raw = Array.from({ length: n + 1 }, (_, i) => {
+    const p = motion.at(i / n);
+    if (!p.gaze) return [0, 0, 0, 0];
+    rig.pose(p);
+    // Share the turn between the head and eyes. Limit the correction relative to the captured
+    // pose; never swivel backwards to chase a nearby ball the player has already struck.
+    const head = rig.j.head, local = head.worldToLocal(p.gaze.clone());
+    local.y -= rig.bones.head[1] - NECK;
+    local.normalize();
+    const court = new Vector3(1, 0, 0).applyQuaternion(head.getWorldQuaternion(new Quaternion()).invert());
+    local.lerp(court, p.courtWeight).normalize();
+    const yaw = Math.atan2(-local.z, Math.max(0.25, local.x)), pitch = Math.asin(clamp(local.y, -1, 1));
+    // When the racket or either wrist passes the cap, retain the authored neck clearance
+    // and use the eyes instead of leaning the head into the swing.
+    const centre = rig.at("head", 0, rig.bones.head[1] - NECK, 0);
+    const gap = Math.min(...["hand_l", "hand_r", "forearm_l", "forearm_r"].map((n) => rig.at(n, 0, 0, 0).distanceTo(centre)),
+      rig.at("racket", 0, -rig.bones.racket, 0).distanceTo(centre));
+    const room = clamp((gap - 34) / 26, 0, 1), share = room * room * (3 - 2 * room);
+    const hy = share * clamp(yaw * 0.72, -0.62, 0.62), hp = share * clamp(pitch * 0.72, -0.46, 0.55);
+    return [hy, hp, yaw, pitch];
+  });
+  return raw.map((v, i) => v.map((_, k) => {
+    let sum = 0, weight = 0;
+    for (let j = -6; j <= 6; j++) {
+      const w = Math.exp(-0.5 * (j / (k < 2 ? 3 : 1.3)) ** 2);
+      sum += w * raw[clamp(i + j, 0, n)][k]; weight += w;
+    }
+    return sum / weight;
+  }));
+}
+const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), turn = new Quaternion();
+
 export class Motion {
   // Phases and frames are keys of one timeline (at a phase's t the pose is exactly the phase's), split into three
   // tracks so frames without racket or ball take those from the phases: the body (slerp per joint, the shorter way, so
@@ -132,7 +171,14 @@ export class Motion {
     this.body = keys(all, (s) => { const p = s.pose ?? s; return { root: vec(p.root), rot: Object.fromEntries(JOINTS.map((n) => [n, quat(p.rot?.[n])])) }; });
     this.rackets = keys(all, (s) => s.racket && quat(s.racket));
     this.balls = keys(all, (s) => (s.ball === undefined ? undefined : s.ball && vec(s.ball)));
+    this.firstBall = this.balls.find((k) => k.v);
+    this.hits = (anim.ball_spec?.hits ?? []).flatMap((h) => {
+      const p = this.phases.find((p) => p.name === h.phase);
+      return p?.ball ? [{ t: p.t, point: vec(p.ball), incoming: h.in?.t }] : [];
+    });
+    this.ms = anim.duration_ms;
     this.out = blank();
+    if (this.firstBall) this.look = lookTrack(this, new Rig(anim));
   }
   // Phase chip nearest to t.
   phaseAt(t) {
@@ -146,6 +192,16 @@ export class Motion {
     if (this.rackets.length) { const [p, q, w] = around(this.rackets, t); out.racket.slerpQuaternions(p.v, q.v, w); }
     const [p, q, w] = this.balls.length ? around(this.balls, t) : [{}, {}, 0];
     out.ball = p.v && q.v ? (out.ball ?? new Vector3()).lerpVectors(p.v, q.v, w) : null;
+    const hit = this.hits.findLast((h, i) => t >= h.t && !(this.hits[i + 1]?.incoming <= t));
+    out.gaze = hit?.point ?? out.ball ?? (this.firstBall && t <= this.firstBall.t + 1e-8 ? this.firstBall.v : null);
+    const u1 = hit ? clamp(((t - hit.t) * this.ms - 70) / 180, 0, 1) : 0;
+    out.courtWeight = u1 * u1 * (3 - 2 * u1);
+    if (this.look) {
+      const x = clamp(t, 0, 1) * (this.look.length - 1), i = Math.min(Math.floor(x), this.look.length - 2);
+      const [hy, hp, yaw, pitch] = this.look[i].map((v, k) => v + (this.look[i + 1][k] - v) * (x - i));
+      out.rot.head.multiply(turn.setFromAxisAngle(Y, hy)).multiply(turn.setFromAxisAngle(Z, hp));
+      out.eyeYaw = clamp(yaw - hy, -0.70, 0.70); out.eyePitch = clamp(pitch - hp, -0.55, 0.55);
+    }
     return out;
   }
 }

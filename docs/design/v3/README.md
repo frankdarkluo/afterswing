@@ -12,6 +12,7 @@
 | 名字和图标（浅底、深底各一版） | `png/brand-board.png`，图标源文件在 `icons/` |
 | 小人画风：扁平卡通，以及转体对比 | `png/figures-board.png` |
 | 视觉语言"残影账本"的两张样板（问教练、我的，12-09 业主定），各页都照它改过（12-09 晚又按"每块一行"减了字，字体回到改版前） | `explore/afterimage-ledger.png`、`explore/afterimage-ledger-2.png`，理念写在 `explore/afterimage-ledger.md` |
+| 字体试印场：真实「问教练 / 我的档案」四列对照，含两组定制中英字标和计分数字；仅供选择 | [打开比较](explore/type-lab/index.html) |
 | 卡通卡片：分解图、对错对比、双反、步法、体能、战术板、心理；12-07 加了单手反拍和平击、侧旋、上旋三种发球的分解图（换掉原来的平台式发球页；发球页下面放大抛球钟面），还有上旋发球切到"动画"的样子（钟面在"镜像"下面）；浅色和深色各 12 页，同一种动作排在一起。"镜像"按钮在分解图、对错对比、步法和动画上，战术板、体能、心理没有 | `png/cards-board.png`，单页是 `png/cards-card-<卡片>.png` |
 | 3D 截图：难点卡和教练对话里的 3D 特写、视频分析结果里的同角度对比（12-09），截自 `viewer3d/`，怎么截写在 `spec.md` 的"文件约定" | `stills/`，浅色、深色各一张 |
 | 正手上旋动画（只在本地，不进 git） | 仓库根目录 `.review/` 下的 `fh.topspin-flat-{light,dark}.gif`（正确动作）、`fh.topspin-compare-flat-{light,dark}.gif`（正确 vs 转体不足）、`fh.topspin-phases-flat-{light,dark}.png`（分解图） |
@@ -30,7 +31,9 @@
 4. 也可以直接打开某一页：`prototype.html#fh` 是正手名单（`#bh`、`#sv` 同理），`prototype.html#sv-06` 是某一张卡（编号见 md 文件）。这样打开的卡，左上返回先回名单，再回技术。
 5. 审完把意见告诉我们：哪几张过了、存疑怎么定、哪里要改。我们改 md 文件（过了的"审核"写成"已审 日期"），再跑 `node scripts/wiki-build.ts`；推送以后重新打开原型就是新内容，原型本身不用改。
 
-卡片的版式见 `spec.md` 第 8 页最后一段。3D 特写现在只有拍头掉得早有截图，别的卡是一个"点开看 3D 动作"的框。点开进 3D 观摩页，链接里带着卡上写的镜头、倍速和环节，3D 页接上以后就会照着转；从 3D 页按浏览器返回，卡片停在原来的位置。
+69 张难点卡的「播放 2D 动画」直接播放该难点的起止环节。点下面的 3D 特写图，镜头框住指定部位，仅循环这一段；点「结束特写，看完整动作」回到全身。只传 `phase` 的旧链接仍停在指定环节。镜像会带入特写，浏览器返回可回原卡。
+
+45 个动作的 2D 成片和分解图放在 `flat/`，采用同一动作的正交投影、无光照平涂和细描边。打开 `viewer3d/?2d&stroke=sv.pinpoint` 可在没有 WebGL 的设备上看。`stills/phases/` 则是 3D 观摩页的持拍侧截图，不是 2D 成片。
 
 ## 定下来的方向
 
@@ -49,13 +52,16 @@
 ```bash
 docs/design/v3/render.sh app.html brand.html figures.html cards.html           # 设计稿 → png/，同时检查对比度
 export PATH=${OT_TOOLS:-../tools}/node/bin:$PATH                               # OT_TOOLS 默认是仓库旁边的 tools 目录
+node scripts/anim3d-check.mjs --all                                            # 检查动作、球拍和球路
+node scripts/anim3d-stills.cjs                                                 # 45 个动作的 3D 分解图和 69 张卡的特写；可追加动作 ID 只重截该动作
+node scripts/anim3d-stills.cjs --flat                                          # 浅深两套 2D MP4 和透明 PNG；需要 ffmpeg，可追加动作 ID
 node scripts/figure-pose.ts                                                    # 静态小人 → content/figure/flat/
 node scripts/card-poses.ts                                                     # 卡片小人 → content/figure/flat/cards/（在 figure-pose 之后跑）
 node scripts/tactics-board.ts                                                  # 战术板 → content/figure/tactics/
 node scripts/phase-cards.ts sv.flat                                            # 分解图小人和发球钟面 → content/figure/flat/phases/（sv.slice、sv.kick、bh.one_handed 同样跑）
 node scripts/anim-gif.ts fh.topspin                                            # 动画 → .review/
 node scripts/anim-gif.ts fh.topspin --variant turn_short
-node --test packages/core/src/anim/                                            # 动画引擎测试
+node --test --test-isolation=none scripts/motion-teaching.test.mjs packages/core/src/anim/*.test.ts                                            # 动画引擎测试
 ```
 
 `render.sh` 和动画脚本默认从仓库旁边的 `tools` 目录取 Node、Chromium 和字体。放在别处时，用环境变量 `OT_TOOLS` 指定。

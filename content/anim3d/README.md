@@ -84,10 +84,11 @@ Changed or made by hand in every file (no racket, ball or finger markers exist i
 
 - Retargeting: rotations applied to the viewer's own bone lengths (root scaled by the leg-length ratio), legs
   re-solved with two-bone IK so planted feet stay put (a raised heel pivots on the toe), heading, court position
-  and phase frames chosen by hand, and every loop blends back to the first pose (`fade_ms`). Motion keeps real time,
+  and phase frames chosen by hand. The viewer holds the finish, fades out, and returns to the start while invisible.
+  Motion keeps real time,
   except `fh.topspin`, the upper body of `sl.approach`, and the lobs and drop shots, which are time-warped onto
   their phase times.
-- Racket (every file but the footwork, which has none): its direction and face keyed by hand at the phase frames
+- Racket (all strokes, including the five footwork drills): its direction and face keyed by hand at the phase frames
   and interpolated between them, held with the file's named `grip`. The forearm turn (pronation, supination) and
   wrist bend are solved to hold those keys; they are modelled, not measured. At contact the ball sits on the centre
   of the strings of the hitting face (checked from behind, the side, above and the front). Racket-to-forearm angles
@@ -107,18 +108,23 @@ Changed or made by hand in every file (no racket, ball or finger markers exist i
 - Strokes the dataset does not contain (slices, lobs, drop shots, passing shots, the blocked return, the half
   volley, the drop volley, the backhand overhead) are adapted from the closest captured stroke using coaching
   knowledge; the table and each file's `source` say which.
-- Ball: a hand-drawn 3D path per stroke (incoming, bounce, contact on the strings, outgoing), not simulated.
+- Ball: the 40 hitting strokes use `scripts/anim3d-ball.mjs` to simulate the incoming ball, contact and outgoing flight
+  from `ball_spec`. The five footwork drills have no ball.
 - `fh.topspin.json` variant `turn_short` (转体不足): made from the forehand by turning the pelvis and chest back
   only 40 % as far and letting the racket arm swing back on its own; it is a constructed mistake, not a capture.
 - Phase names, labels and cues follow the project's 2D keyframes (`content/anim/`) where a 2D version exists and
   were written in the same style for the rest; they are shared under CC BY-SA 3.0 with the motion.
+
+## Teaching edits (2026-12-10)
+
+The five serve takes begin with one authored left-hand dribble: push, floor impact, catch, then the original toss. `ball_spec.toss.bounce` gives the three event times; take duration, dense keys, toss release and the second incoming ball of serve-and-volley are on the extended timeline. The pinpoint rear foot starts farther back and closes toward the planted front foot. The split-step drill adds 3 cm of clearance near the top, not an extra jump at landing. The volley and drop-shot edits retain the measured impact while shaping the support arm and finish. The head and pupils follow the incoming ball, hold the contact area briefly, then turn toward the other court. These are authored teaching demonstrations, not captures of named professional players.
 
 ## Format
 
 Full field list: the header of `docs/design/v3/viewer3d/rig.js`. In short (cm; x toward the net, y up, z to the
 player's right; skeleton `afterswing-3d-v1`, 19 joints, rest pose standing with arms hanging):
 
-- `duration_ms`, `bones`, `racket_axes`, `grip` ("none" in the footwork: no racket), `court`, optional `side_view`
+- `duration_ms`, `bones`, `racket_axes`, `grip` (all five footwork strokes carry a racket), `court`, optional `side_view`
   and `clock` (serve toss).
 - `phases`: `{ name, label, t (0..1), cue, pose: { root, rot: { joint: quaternion local to the parent } }, racket
   (quaternion relative to the racket hand), ball, hand_l? }`; the last phase carries `fade_ms`.

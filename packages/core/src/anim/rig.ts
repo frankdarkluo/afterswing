@@ -156,11 +156,22 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
     const pts = [at(hem, a - 90, rs * 0.86), ...Array.from({ length: 9 }, (_, j) => at(sh, a - 90 - 22.5 * j, rs)), at(hem, a + 90, rs * 0.86)];
     return group(poly(pts, 0.3, C.shirt[i], `upper_arm_${side}`));
   };
+  const skin = C.skin[0];
   const arm = (side: "r" | "l", sh: Vec, el: Vec, wr: Vec, hand: Vec, i: 0 | 1) =>
-    group(seg(sh, el, W.arm, C.skin[i], `upper_arm_${side}`), seg(el, wr, W.arm, C.skin[i], `forearm_${side}`),
-      // the racket hand's fist is drawn after the racket so it wraps the handle
-      (side === "r") !== rl ? seg(wr, hand, W.arm, C.skin[i], `hand_${side}`) : dot(hand, W.hand, C.skin[i], `hand_${side}`))
+    group(seg(sh, el, W.arm, skin, `upper_arm_${side}`), seg(el, wr, W.arm, skin, `forearm_${side}`),
+      seg(wr, hand, W.arm * 0.8, skin, `hand_${side}`))
     + sleeve(side, sh, el, i);
+  const open = (wr: Vec, angle: number) => {
+    const tip = (along: number, across: number) => add(at(wr, angle, along), dir(angle + 90), across);
+    return group(seg(wr, tip(6, 0), 7.8, skin), seg(tip(3, 2), tip(8, 6), 2.8, skin),
+      ...[11, 13, 14, 13].map((len, j) => seg(tip(6, (j - 1.5) * 1.8), tip(len, (j - 1.5) * 2.8), 2.1, skin)));
+  };
+  // An oblique palm with a thumb crossing the shaft, rather than a ball on the wrist.
+  const fist = (g: Vec, side: number) => {
+    const axis = dir(A.racket + (pose.racket_view[0] < 0 ? 180 : 0)), cross = dir(angle([0, 0], axis) + 90);
+    const pt = (a: number, b: number) => add(add(g, axis, a), cross, b * side);
+    return group(seg(pt(-3, -1), pt(3, 1.5), 7, skin), seg(pt(3.8, -2.7), pt(0.7, 3.2), 3.2, skin));
+  };
 
   // Racket in its own frame: k shortens the shaft (negative once it has turned past the camera axis), f narrows the face.
   const [k, f] = pose.racket_view, ru = dir(A.racket), rv = dir(A.racket + 90);
@@ -183,10 +194,10 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
     out.push(stroke(rim, C.frame, W.frame));
     return out.join("");
   };
-  const armR = () => rl ? arm("r", shR, elR, wrR, handR, 0) : butt() + arm("r", shR, elR, wrR, grip, 0) + racket()
-    + (hold ? group(dot(handL, W.hand, C.skin[1], "hand_l")) : "") + group(dot(grip, W.hand, C.skin[0], "hand_r"));
-  const armL = () => !rl ? arm("l", shL, elL, wrL, handL, 1)
-    : butt() + arm("l", shL, elL, wrL, gripL, 1) + racket() + group(dot(gripL, W.hand, C.skin[1], "hand_l"));
+  const armR = () => rl ? arm("r", shR, elR, wrR, handR, 0) + open(wrR, A.forearm_r) : butt() + arm("r", shR, elR, wrR, grip, 0) + racket()
+    + (hold ? fist(handL, -1) : "") + fist(grip, 1);
+  const armL = () => !rl ? arm("l", shL, elL, wrL, handL, 1) + (hold ? "" : open(wrL, A.hand_l ?? A.forearm_l))
+    : butt() + arm("l", shL, elL, wrL, gripL, 1) + racket() + fist(gripL, -1);
 
   // Legs: thigh and shin (the thigh's butt end at the hip stays inside the shorts, the shin's round cap closes the knee);
   // the sneaker pivots on its toe as the heel lifts.
@@ -195,7 +206,7 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
     // shoe about the sole's front corner (17.5, g).
     const a = ankle(side), g = 0.5 + lw - BONES.ankle, beta = shoeTilt(pose.feet[side][1], g);
     const S = (x: number, y: number): Vec => add(add(a, dir(-beta / RAD), x), dir(90 - beta / RAD), y);
-    return group(seg(hip, kn, W.leg, C.skin[i], `thigh_${side}`, true), seg(kn, a, W.leg, C.skin[i], `shin_${side}`))
+    return group(seg(hip, kn, W.leg, skin, `thigh_${side}`, true), seg(kn, a, W.leg, skin, `shin_${side}`))
       + group(poly([S(-5, g + 1.1), S(-5.6, 1.2), S(1.5, 2.4), S(7, -1.4), S(13, -2.6), S(16.4, g + 2.1), S(16, g + 1.1)], 1.6, C.shoe[i], `foot_${side}`))
       + group(poly([S(-6.4, g), S(17.5, g), S(17.6, g + 1.2), S(-6.6, g + 1.4)], 0.5, C.sole));
   };
@@ -239,12 +250,14 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
   const ha = (deg: number, s = 1) => hp(s * Math.cos(deg * RAD), s * Math.sin(deg * RAD));
   const arc = (a0: number, a1: number, s = 1, m = 16) => Array.from({ length: m + 1 }, (_, j) => ha(a0 + ((a1 - a0) * j) / m, s));
   const ear = hp(-0.2, -0.14), earArc = Array.from({ length: 9 }, (_, j) => add(ear, dir(tilt + 60 + 30 * j), 0.19 * R));
+  const eye = hp(0.62, -0.12), gaze = ball ? angle(eye, ball) : tilt;
+  const iris = at(eye, gaze, R * 0.052);
   const drawHead = () =>
     group(dot(head, 2 * R, C.skin[0], "head"), dot(hp(0.96, -0.18), 0.3 * R, C.skin[0]))
     + group(poly([...arc(194, 242, 0.99, 8), hp(-0.5, -0.52), hp(-0.68, -0.14)], 0.5, C.hair))
     + (lw ? stroke(earArc, st.ink, lw * 0.8) : `<circle cx="${X(ear)}" cy="${Y(ear)}" r="${n(0.17 * R)}" fill="${C.skin[1]}"/>`)
     + group(poly([...arc(8, 196, 1.04), hp(0.1, 0.1)], 0.6, C.cap), poly([ha(14, 1.0), hp(1.6, 0.1), hp(1.58, -0.03), ha(3, 0.98)], 0.8, C.brim))
-    + `<circle cx="${X(hp(0.6, -0.1))}" cy="${Y(hp(0.6, -0.1))}" r="${n(0.11 * R)}" fill="${C.face}"/>`;
+    + group(dot(eye, R * 0.30, C.trim), dot(iris, R * 0.18, C.face));
 
   // Depth: the racket arm is in front of the body except when the follow-through wraps it over the left shoulder
   // (shoulders turned past the net and the forearm pointing back). It switches while the forearm is upright or

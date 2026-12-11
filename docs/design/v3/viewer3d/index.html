@@ -84,8 +84,8 @@ header { flex: none; padding: max(8px, env(safe-area-inset-top)) 10px 6px; }
 #msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink-2); }
 
 footer { position: relative; flex: none; padding: 6px 8px max(8px, env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
-#phases { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
-#phases button { min-height: 44px; border-radius: 12px; background: var(--panel-2); font-size: 15px; color: var(--ink-2); }
+#phases { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; gap: 4px; }
+#phases button { min-height: 44px; min-width: 44px; padding: 0 6px; white-space: nowrap; border-radius: 12px; background: var(--panel-2); font-size: 15px; color: var(--ink-2); }
 #phases .on { background: var(--acc-soft); color: var(--acc-ink); font-weight: 600; }
 #phases .on.held { background: var(--acc); color: var(--on-acc); }
 .row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
@@ -109,6 +109,10 @@ footer { position: relative; flex: none; padding: 6px 8px max(8px, env(safe-area
 #flat > p { margin-bottom: 10px; font-size: 15px; color: var(--ink-2); }
 #flat > p button { margin-left: 6px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: var(--panel-2); color: var(--acc-ink); font-weight: 600; }
 #flat ol { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#flat flat-player { display: grid; justify-items: center; margin-bottom: 12px; }
+#flat video { width: min(100%, 384px); aspect-ratio: 1; }
+#flat flat-player[mirror] video { transform: scaleX(-1); }
+#flat flat-player button, #whole, #open-flat, #flat > a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--acc-ink); font-weight: 600; }
 #flat li { padding: 8px 10px 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
 #flat img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
 #flat h3 { margin-top: 4px; font-size: 16px; }
@@ -148,6 +152,7 @@ body.flat #view, body.flat #cue, body.flat #net, body.flat #com, body.flat #hint
   <div id="flat" hidden></div>
 </main>
 <footer>
+  <button id="whole" hidden>结束特写，看完整动作</button>
   <div id="phases" aria-label="环节"></div>
   <div class="row">
     <button id="play" aria-label="暂停"><svg><use href="#i-pause"/></svg></button>
@@ -157,7 +162,8 @@ body.flat #view, body.flat #cue, body.flat #net, body.flat #com, body.flat #hint
     </div>
     <button id="more" aria-expanded="false">更多</button>
   </div>
-  <div id="menu" hidden>
+<div id="menu" hidden>
+    <a id="open-flat" href="?2d">看 2D 动画和分解图</a>
     <label><span>对比错误动作<small id="ghost-note">虚影是“转体不足”</small></span><input type="checkbox" id="ghost"></label>
     <label><span>自动旋转<small>镜头慢慢绕着转</small></span><input type="checkbox" id="auto"></label>
   </div>

@@ -287,8 +287,16 @@ export class Figure {
     head.add(brim);
     add(brim, new CylinderGeometry(0.8 * R, 0.8 * R, 1.6, 18, 1, false, 0, Math.PI).scale(1.375, 1, 1), "brim");
     detail(head, new SphereGeometry(1.012 * R, 16, 6, -Math.PI / 2, Math.PI, 1.72, 0.72), "hair", headId);
+    this.eyes = [];
     for (const k of [-1, 1]) {
-      detail(head, new SphereGeometry(0.11 * R, 8, 6).translate(...new Vector3(0.82, -0.08, 0.55 * k).normalize().multiplyScalar(0.96 * R).toArray()), "face", headId);
+      if (!ghost) {
+        const eye = new Group();
+        eye.position.set(0.88, -0.11, k * 0.47).normalize().multiplyScalar(0.98 * R);
+        head.add(eye);
+        detail(eye, new SphereGeometry(0.11 * R, 12, 8), "trim", headId);
+        detail(eye, new SphereGeometry(0.067 * R, 10, 8).translate(0.088 * R, 0, 0), "face", headId);
+        this.eyes.push(eye);
+      }
       detail(head, new SphereGeometry(0.17 * R, 8, 6).translate(-0.1 * R, -0.14 * R, 0.97 * R * k), "skin");
     }
     detail(head, new SphereGeometry(0.15 * R, 8, 6).translate(0.96 * R, -0.18 * R, 0), "skin");
@@ -391,6 +399,7 @@ export class Figure {
   // Per frame, after rig.pose(): wrists, the wristband's mark and the free hand.
   update() {
     const rig = this.rig, v = new Vector3(), w = new Vector3(), x = new Vector3(), q = new Quaternion(), m = new Matrix4(), hold = this.holds[this.free];
+    for (const eye of this.eyes) eye.rotation.set(0, rig.eyeYaw, rig.eyePitch, "YZX");
     let held = !!hold;
     for (const [s, h] of [["r", this.hands.r], ["l", hold]]) {
       if (!h) continue;
@@ -411,8 +420,10 @@ export class Figure {
       const up = new Vector3().subVectors(el, sh).normalize(), fore = x.setFromMatrixPosition(rig.j.hand_l.matrixWorld).sub(el).normalize();
       const shaft = { a: rig.at("racket", 0, 8, 0), b: rig.at("racket", 0, -33, 0) }, apart = gap(rig.at("hand_l", 0, -5, 0), shaft);
       const raised = ease(up.angleTo(v.set(0, -1, 0).transformDirection(rig.j.chest.matrixWorld)), 30 * D, 65 * D);
-      const k = raised * (1 - ease(up.angleTo(fore), 45 * D, 100 * D)) * ease(apart, 10, 22);
-      for (const o of this.opening) o.morphTargetInfluences[0] = k;
+      // A bent elbow is not a closed fist. Keep a natural spread even as the free arm folds in.
+      const k = 0.65 + 0.35 * raised * (1 - ease(up.angleTo(fore), 45 * D, 100 * D)) * ease(apart, 10, 22);
+      const release = rig.ball && rig.tossHold ? ease(rig.at("hand_l", ...rig.tossHold).distanceTo(rig.ball), 2, 14) : 1;
+      for (const o of this.opening) o.morphTargetInfluences[0] = 0.18 + (k - 0.18) * release;
     }
     for (const h of Object.values(this.holds)) h.link.visible = h.lgeo.visible = held && h === hold;
     if (this.band) { // the back of the hand turned by the forearm's twist only (the racket in the forearm's frame, split
@@ -444,8 +455,8 @@ export class Figure {
 // that width in cm, passes a slope threshold (zoom-independent). The ink's alpha follows how many samples hit, which
 // antialiases the lines even where the browser gives no MSAA.
 const EDGE_FRAG = `
-uniform sampler2D tId, tDepth; uniform vec2 px; uniform float r, near, far, cmpx; uniform vec3 ink; varying vec2 vUv;
-float lin(vec2 o) { float d = texture2D(tDepth, vUv + o * px).r; return near * far / (far - d * (far - near)); }
+uniform sampler2D tId, tDepth; uniform vec2 px; uniform float r, near, far, cmpx; uniform bool ortho; uniform vec3 ink; varying vec2 vUv;
+float lin(vec2 o) { float d = texture2D(tDepth, vUv + o * px).r; return ortho ? mix(near, far, d) : near * far / (far - d * (far - near)); }
 float id(vec2 o) { return texture2D(tId, vUv + o * px).r; }
 void main() {
   float c = id(vec2(0.0)), zc = lin(vec2(0.0)), n = 0.0, lap = 0.0;
@@ -460,7 +471,7 @@ void main() {
     vec2 d = dirs[k] * r;
     lap = max(lap, abs(lin(d) + lin(-d) - 2.0 * zc));
   }
-  float a = max(clamp(n / 3.0, 0.0, 1.0), smoothstep(3.0, 6.0, lap / (zc * cmpx * r)));
+  float a = max(clamp(n / 3.0, 0.0, 1.0), smoothstep(3.0, 6.0, lap / ((ortho ? 1.0 : zc) * cmpx * r)));
   if (a < 0.01) discard;
   gl_FragColor = vec4(ink, a);
   #include <colorspace_fragment>
@@ -472,7 +483,7 @@ export class Outline {
   constructor() {
     this.target = new WebGLRenderTarget(1, 1, { depthTexture: new DepthTexture(1, 1), minFilter: NearestFilter, magFilter: NearestFilter });
     this.mat = new ShaderMaterial({
-      uniforms: { tId: { value: this.target.texture }, tDepth: { value: this.target.depthTexture }, px: { value: new Vector2() }, r: { value: 1 }, near: { value: 1 }, far: { value: 2 }, cmpx: { value: 1 }, ink: { value: null } },
+      uniforms: { tId: { value: this.target.texture }, tDepth: { value: this.target.depthTexture }, px: { value: new Vector2() }, r: { value: 1 }, near: { value: 1 }, far: { value: 2 }, cmpx: { value: 1 }, ortho: { value: false }, ink: { value: null } },
       vertexShader: SCREEN_VERT, fragmentShader: EDGE_FRAG, transparent: true, depthTest: false, depthWrite: false,
     });
     this.scene = new Scene().add(Object.assign(new Mesh(TRI, this.mat), { frustumCulled: false }));
@@ -498,8 +509,9 @@ export class Outline {
     this.swapped.length = 0;
     const u = this.mat.uniforms;
     u.px.value.set(1 / size.x, 1 / size.y);
-    u.r.value = 1.8 * pr;
-    u.cmpx.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / size.y; // cm per pixel at 1 cm depth
+    u.ortho.value = !!camera.isOrthographicCamera;
+    u.r.value = (u.ortho.value ? 1.2 : 1.8) * pr;
+    u.cmpx.value = (u.ortho.value ? camera.top - camera.bottom : 2 * Math.tan((camera.fov * Math.PI) / 360)) / size.y;
     u.near.value = camera.near;
     u.far.value = camera.far;
     u.ink.value = ink;

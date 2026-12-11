@@ -127,7 +127,7 @@ const interp = (prof, y) => { // profile radius at height y
   return y1 === y0 ? Math.max(r0, r1) : r0 + ((r1 - r0) * (y - y0)) / (y1 - y0);
 };
 // Signed distance (cm, negative inside, approximate for the lathes and discs) of a local point to a shape.
-function sdf(s, q) {
+export function sdf(s, q) {
   if (s.sphere) return q.distanceTo(V(s.sphere)) - s.r;
   if (s.cap) return segDist(q, V(s.cap[0]), V(s.cap[1])) - s.r;
   if (s.lathe) {
@@ -141,7 +141,7 @@ function sdf(s, q) {
   }
   if (s.brim) { // a flat half ellipse in front of the face, tilted 0.08 down (figure.js)
     const { c, a, b, h } = s.brim, d = q.clone().sub(V(c)).applyAxisAngle(V([0, 0, 1]), 0.08);
-    if (d.x < 0) return Math.hypot(d.x, Math.max(Math.abs(d.y) - h, 0));
+    if (d.x < 0) return Math.hypot(d.x, Math.max(Math.abs(d.y) - h, 0), Math.max(Math.abs(d.z) - b, 0)); // finite cut edge, not an infinite strip
     const rho = Math.hypot(d.x / a, d.z / b);
     return rho <= 1 ? Math.abs(d.y) - h : Math.max(Math.abs(d.y) - h, (rho - 1) * Math.min(a, b));
   }
@@ -167,6 +167,8 @@ export function check(anim, id) {
   let model = null;
   try { model = spec ? build(anim, id) : null; } catch (e) { model = { error: e.message }; }
   const rel = model?.hits?.[0]?.release;
+  const prep = spec?.toss?.bounce;
+  const dribbling = (t, pad = 0) => prep && t > prep[0] + pad / D && t < prep[2] - pad / D;
   const F = { clip: [], jitter: [], racket: [], ball: [], info: {} }, clip = (kind, what, depth, t) => F.clip.push({ kind, what, depth: r1(depth), t: r3(t) });
   const inv = {}, M = new Matrix4(), tmp = new Vector3();
   const local = (node, p) => tmp.copy(p).applyMatrix4(inv[node]);
@@ -177,7 +179,7 @@ export function check(anim, id) {
     for (const j of JOINTS) inv[j] = (inv[j] ?? new Matrix4()).copy(rig.j[j].matrixWorld).invert();
     inv.racket = (inv.racket ?? new Matrix4()).copy(rig.racket.matrixWorld).invert();
     pos.push(JOINTS.map((j) => new Vector3().setFromMatrixPosition(rig.j[j].matrixWorld)));
-    quat.push(JOINTS.map((j) => p.rot[j].clone()));
+    quat.push(JOINTS.map((j) => rig.j[j].quaternion.clone())); // includes the head's ball-tracking rotation
     rq.push(p.racket.clone());
     head.push(rig.at("racket", 0, -B.racket, 0));
     balls.push(p.ball && p.ball.clone());
@@ -223,7 +225,7 @@ export function check(anim, id) {
     const b = balls[i];
     if (b) {
       if (b.y < BALL_R - 0.5) F.ball.push({ kind: "below", what: `${r1(BALL_R - b.y)}cm in court`, t: r3(t) });
-      const tossing = rel != null && t < rel + 0.03 / D;
+      const tossing = rel != null && t < rel + 0.03 / D && !dribbling(t, 0.03);
       for (const part of parts) {
         if (tossing && (part.name === "hand_l" || part.name === "forearm_l")) continue;
         if (part.node === "racket" && !hasRacket) continue;
@@ -311,7 +313,7 @@ export function check(anim, id) {
     for (let i = 1; i < n - 1; i++) {
       const [a, b, c] = [balls[i - 1], balls[i], balls[i + 1]];
       if (a && b && a.distanceTo(b) / (dt * 100) > TOL.jump && !events.some((e) => Math.abs(e - ts[i]) * D < 0.03)) { F.ball.push({ kind: "jump", what: `jumps ${Math.round(a.distanceTo(b))}cm/5ms`, t: r3(ts[i]) }); break; }
-      if (a && b && c && !(rel != null && ts[i] < rel + 0.03 / D) && !events.some((e) => Math.abs(e - ts[i]) * D < 0.03) && c.clone().add(a).sub(b).sub(b).length() / (dt * dt * 100) > 200) { F.ball.push({ kind: "jump", what: "kink between events", t: r3(ts[i]) }); break; }
+      if (a && b && c && (rel == null || ts[i] >= rel + 0.03 / D || dribbling(ts[i], 0.03)) && !events.some((e) => Math.abs(e - ts[i]) * D < 0.03) && c.clone().add(a).sub(b).sub(b).length() / (dt * dt * 100) > 200) { F.ball.push({ kind: "jump", what: "kink between events", t: r3(ts[i]) }); break; }
     }
     for (const h of model.hits) {
       const tc = h.tc, b = anim.phases.find((p) => p.name === h.phase).ball;
@@ -319,7 +321,18 @@ export function check(anim, id) {
       const Hc = rig.at("racket", 0, -B.racket, 0), off = b ? V(b).sub(Hc) : null, nrm = V(h.n), along = off && off.dot(nrm), side = off && off.clone().addScaledVector(nrm, -along).length();
       if (!b || side > TOL.strings || Math.abs(along - BALL_R) > 1.5) F.ball.push({ kind: "contact", what: b ? `at contact ${r1(side)}cm from strings centre, ${r1(along)}cm off face` : "no ball at contact", t: r3(tc) });
       if (h.release != null) {
+        if (prep) {
+          const [a, b, c] = prep, sample = (t) => m.at(t).ball?.y;
+          if (Math.abs((sample(b) ?? Infinity) - BALL_R) > 0.5 ||
+              !(sample(a) > sample(a + 0.02 / D) && sample(c) > sample(c - 0.02 / D)))
+            F.ball.push({ kind: "bounce", what: "prep ball must leave downward, touch court and return upward" });
+          const down = (b - a) * D, up = (c - b) * D;
+          const impact = (sample(a) - BALL_R) / down + 490.5 * down, rebound = (sample(c) - BALL_R) / up + 490.5 * up;
+          if (!(Math.abs(rebound / impact - 0.81) < 0.025))
+            F.ball.push({ kind: "bounce", what: "prep rebound inconsistent with hard-court restitution" });
+        }
         for (let i = 0; ts[i] < h.release; i++) {
+          if (dribbling(ts[i])) continue;
           rig.pose(m.at(ts[i]));
           const d = balls[i] ? balls[i].distanceTo(rig.at("hand_l", ...(spec.toss.hold ?? [0, -7, 6]))) : Infinity;
           if (d > 2) { F.ball.push({ kind: "toss", what: `${d === Infinity ? "missing" : r1(d) + "cm"} from tossing hand`, t: r3(ts[i]) }); break; }

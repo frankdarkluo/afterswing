@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { test } from "node:test";
+import { Motion, Rig } from "../docs/design/v3/viewer3d/rig.js";
+import { Figure, gripOf } from "../docs/design/v3/viewer3d/figure.js";
+import { BALL_R } from "./anim3d-ball.mjs";
+import { sdf } from "./anim3d-check.mjs";
+import { Vector3 } from "../docs/design/v3/viewer3d/vendor/three.module.min.js";
+
+test("the cap brim ends at the sides but still collides at its cut edge", () => {
+  const brim = { brim: { c: [0, 0, 0], a: 20.9, b: 15.2, h: 0.8 } };
+  assert.ok(sdf(brim, new Vector3(-0.2, 0, 43.75)) > 28);
+  assert.ok(sdf(brim, new Vector3(-0.2, 0, 0)) < 0.3);
+  assert.ok(sdf(brim, new Vector3(3, 0, 1)) < 0);
+});
+
+const take = (id) => JSON.parse(fs.readFileSync(new URL(`../content/anim3d/${id}.json`, import.meta.url)));
+test("the volley support wrist is within 5 cm of the throat hand's heel when letting go or returning", () => {
+  const style = JSON.parse(fs.readFileSync(new URL("../content/figure/flat/style.json", import.meta.url)));
+  for (const id of ["vo.forehand", "vo.backhand", "vo.drop_volley", "vo.half_volley"]) {
+    const a = take(id), m = new Motion(a), rig = new Rig(a);
+    const fig = new Figure(rig, style, gripOf(a, id), { color: 0, opacity: 0.5 });
+    const keys = [...a.phases.filter((p) => !p.fade_ms), ...a.frames.samples.map((s, i) => ({
+      t: (a.frames.t0 ?? 0) + i * 1000 / (a.frames.fps * a.duration_ms), hand_l: s.hand_l,
+    }))].filter((k) => k.hand_l).sort((a, b) => a.t - b.t);
+    let changes = 0;
+    for (let i = 1; i < keys.length; i++) {
+      if (keys[i].hand_l === keys[i - 1].hand_l) continue;
+      rig.pose(m.at(keys[i].t));
+      const heel = fig.holds.throat.heel.clone().applyMatrix4(rig.racket.matrixWorld);
+      assert.ok(rig.at("hand_l", 0, 0, 0).distanceTo(heel) < 5, `${id} @ ${keys[i].t}`);
+      changes++;
+    }
+    assert.ok(changes > 0, id);
+  }
+});
+test("each serve dribbles once, catches, then tosses the same ball", () => {
+  for (const { id } of take("index").filter(({ id }) => id.startsWith("sv."))) {
+    const anim = take(id), m = new Motion(anim), rig = new Rig(anim), toss = anim.ball_spec.toss;
+    const [a, b, c] = toss.bounce, y = (t) => m.at(t).ball.y;
+    assert.ok(0 < a && a < b && b < c && c < toss.release, id);
+    for (const t of [0, a, c, (c + toss.release) / 2]) {
+      const p = m.at(t); rig.pose(p);
+      assert.ok(p.ball.distanceTo(rig.at("hand_l", ...toss.hold)) < 2, id);
+    }
+    assert.ok(Math.abs(y(b) - BALL_R) < 0.1);
+    for (let i = 1; i <= 25; i++) {
+      assert.ok(y(a + (b - a) * (i - 1) / 25) > y(a + (b - a) * i / 25));
+      assert.ok(y(b + (c - b) * (i - 1) / 25) < y(b + (c - b) * i / 25));
+    }
+  }
+});
+
+test("pinpoint rear foot closes the stance; split step clears the floor and lands", () => {
+  function feet(id, names) {
+    const a = take(id), m = new Motion(a), rig = new Rig(a);
+    return names.map((name) => {
+      rig.pose(m.at(m.phases.find((p) => p.name === name).t));
+      return ["l", "r"].map((s) => rig.at(`foot_${s}`, 5.5, -6.5, 0));
+    });
+  }
+  const [[l, r], [l1, r1]] = feet("sv.pinpoint", ["ready", "trophy"]);
+  assert.ok(r1.x - r.x > 30 && Math.abs(l1.x - l.x) < 6);
+  assert.ok(l.x - r.x > 40 && l1.x - r1.x < 16);
+  const [load, hop, land] = feet("fw.split_step", ["load", "hop", "land"]);
+  for (let s = 0; s < 2; s++) assert.ok(hop[s].y > Math.max(load[s].y, land[s].y) + 10);
+});
+
+test("gaze stays on contact, releases toward the court, reacquires the volley even when scrubbing backwards", () => {
+  const a = take("sv.serve_volley"), m = new Motion(a);
+  for (const name of ["volley", "contact"]) {
+    const t = m.phases.find((p) => p.name === name).t, dt = 1 / a.duration_ms;
+    assert.equal(m.at(t + 300 * dt).courtWeight, 1);
+    const held = m.at(t + 50 * dt);
+    assert.equal(held.courtWeight, 0);
+    assert.ok(held.gaze.distanceTo(m.at(t).ball) < 0.01);
+    const before = m.at(t - 20 * dt);
+    assert.equal(before.gaze, before.ball);
+    assert.equal(before.courtWeight, 0);
+  }
+  assert.equal(new Motion(take("fw.split_step")).at(0.5).gaze, null);
+});
