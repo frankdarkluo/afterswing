@@ -186,6 +186,10 @@ function show(e) {
   const handFilm = $("stage").querySelector(".hand-film:not([hidden])");
   if (handFilm && el !== $("stage").firstElementChild) handFilm.pause();
   $("stage").replaceChildren(el);
+  // Referrers omit the hash; a viewer link opened in a new tab still needs its source screen.
+  for (const link of document.querySelectorAll('#stage a[href*="viewer3d/"], #pages a[href*="viewer3d/"]')) {
+    const url = new URL(link.href); url.searchParams.set("from", id); link.href = url.href;
+  }
   document.documentElement.dataset.theme = dark ? "dark" : "";      // the menu uses the design's colour tokens
   document.documentElement.style.background = getComputedStyle(el).backgroundColor;
   for (const b of $("menu").querySelectorAll("button")) b.classList.toggle("on", b.value === theme || b.value === id);
@@ -248,7 +252,7 @@ const lead = (s) => esc(s).replace(/^(怎么知道做对了)：|(打个比方)�
 const mark = ({ status }) => (status === "已审" ? "" : `<span class="rv${status === "存疑" ? " doubt" : ""}">${status}</span>`);
 const head = (sub, tail = "") => `<div class="sb"></div><header class="nav"><button class="icon-btn" aria-label="返回" data-go="back"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="sub">${sub}</p>${tail}</header>`;
 const rows = (items) => `<ul class="ledger rel">${items.map(([to, text, tail = ""]) => `<li><a class="entry" data-go="${to}"><p>${text}</p>${tail}<svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>`).join("")}</ul>`;
-const part = (title, body, note) => `<section class="part"><h2 class="sect">${title}${note ? `<span>${note}</span>` : ""}</h2>${body}</section>`;
+const part = (title, body) => `<section class="part"><h2 class="sect">${title}</h2>${body}</section>`;
 const takes = {};
 function wireStudy(s,p,theme) {
   const box = s.querySelector(".phase-compare"); if (!box) return;
@@ -287,7 +291,7 @@ function card(p) {
     `<figure class="afterimage"><div class="stage ${c}"><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button>` +
     `<flat-player src="flat/${p.anim.id}-light.mp4" poster="flat/${p.anim.id}-${p.anim.phase}-light.png" label="${esc(p.name)}" begin="${shot.seconds[0]}" end="${shot.seconds.at(-1)}" speed="${shot.speed}"></flat-player></div>` +
     `<figcaption><p class="lbl">口令</p><b>${esc(p.cue)}</b></figcaption></figure>` +
-    `<details class="phase-compare"><summary>看这个难点的 2D 分解图</summary><div></div><a href="viewer3d/?2d&amp;stroke=${p.anim.id}&amp;focus=${p.anim.phase}">看完整动作的全部阶段 ›</a></details>` +
+    `<details class="phase-compare"><summary>看这个难点的 2D 分解图</summary><div></div><a href="viewer3d/?2d&amp;stroke=${p.anim.id}&amp;focus=${p.anim.phase}">${p.anim.id.startsWith("sv.") ? "看这项发球的技术重点" : "看完整动作的全部阶段"} ›</a></details>` +
     part("怎么回事", `<p>${esc(s.表现 + s.原因)}</p>`) +
     part("为什么", `<p>${lead(s.为什么)}</p>`) +
     part("3D 特写", p.id === "fh-07" ? `<figure class="shot hand-study"><div class="hand-steps">
@@ -298,11 +302,11 @@ function card(p) {
       <figcaption>${esc(shot.caption)}</figcaption></figure>` : `<figure class="shot"><a class="closeup" href="${viewer}">` +
       `<img src="${still}-light.png" alt="${esc(p.name)}：${esc(shot.view)}特写">` +
       `<svg class="play" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25"/><path d="M21 16.5v19l15-9.5Z"/></svg></a>` +
-      `<figcaption>${esc(shot.caption)}</figcaption></figure>`, `${p.id === "fh-07" ? "左前方" : shot.view} · ${shot.speed} 倍速`) +
+      `<figcaption>${esc(shot.caption)}</figcaption></figure>`) +
     part("体感小练习", `<ul class="drills">${feel.filter(step).map((l) => `<li><p>${esc(l)}</p></li>`).join("")}</ul>` +
       feel.filter((l) => !step(l)).map((l) => `<p>${lead(l)}</p>`).join("")) +
     part("怎么改", lines("怎么改").filter((l) => l !== "场上口令：" + p.cue).map((l) => `<p>${lead(l)}</p>`).join("")) +   // the cue heads the card already
-    part("自己怎么查", `<p>${esc(s.视频里看哪)}</p>`) +
+    part("怎么查", `<p>${esc(s.视频里看哪)}</p>`) +
     part("常见误区", `<ul class="myths">${lines("常见误区").map((l) => `<li><i class="dot off"></i>${esc(l.replace(/^- /, ""))}</li>`).join("")}</ul>`) +
     part("相关难点", rows(p.related.map((r) => [r, (r.startsWith(c) ? "" : cats[r.slice(0, 2)] + " · ") + esc(point[r].name)]))) +
     `<button class="refs" aria-expanded="false">参考资料（${p.refs.length}）<svg class="ic"><use href="#i-chev-d"/></svg></button><ul class="ledger" hidden>` +

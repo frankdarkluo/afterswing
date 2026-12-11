@@ -5,7 +5,7 @@ import { Motion, Rig } from "../docs/design/v3/viewer3d/rig.js";
 import { Figure, gripOf } from "../docs/design/v3/viewer3d/figure.js";
 import { BALL_R } from "./anim3d-ball.mjs";
 import { sdf } from "./anim3d-check.mjs";
-import { Vector3 } from "../docs/design/v3/viewer3d/vendor/three.module.min.js";
+import { Quaternion, Vector3 } from "../docs/design/v3/viewer3d/vendor/three.module.min.js";
 
 test("the cap brim ends at the sides but still collides at its cut edge", () => {
   const brim = { brim: { c: [0, 0, 0], a: 20.9, b: 15.2, h: 0.8 } };
@@ -15,6 +15,67 @@ test("the cap brim ends at the sides but still collides at its cut edge", () => 
 });
 
 const take = (id) => JSON.parse(fs.readFileSync(new URL(`../content/anim3d/${id}.json`, import.meta.url)));
+// Bounds here describe the illustrated takes, not targets for a player's joint angles or reach.
+test("pinpoint serve: carry the bent racket arm up during the gather, drop, then reach to contact", () => {
+  const a = take("sv.pinpoint"), m = new Motion(a), rig = new Rig(a);
+  const t = Object.fromEntries(m.phases.map(p => [p.name, p.t]));
+  const arm = time => {
+    rig.pose(m.at(time));
+    const s = rig.at("upper_arm_r",0,0,0), e = rig.at("forearm_r",0,0,0), w = rig.at("hand_r",0,0,0);
+    const tip = rig.at("racket",0,-rig.bones.racket-rig.bones.face[0],0);
+    return { elbow: e.y-s.y, wrist: w.y-s.y, shaft: tip.y-w.y,
+      bend: s.clone().sub(e).angleTo(w.clone().sub(e))*180/Math.PI, toss: rig.at("hand_l",0,0,0).y };
+  };
+  for (let ms=t.slide*a.duration_ms; ms<=t.trophy*a.duration_ms; ms+=10) {
+    const f = arm(ms/a.duration_ms);
+    assert.ok(f.elbow > -13 && f.wrist > 10 && f.shaft > 40 && f.bend < 110, `low or prematurely straight arm @ ${ms}`);
+  }
+  const load=arm(t.trophy), drop=arm(t.drop), hit=arm(t.contact);
+  assert.ok(drop.shaft < -35 && load.toss > drop.toss + 20);
+  assert.ok(hit.wrist > 50 && hit.bend > 165 && hit.bend < 176);
+});
+test("each serve gathers the ball with a moving racket and lands on the front foot before the rear leg comes through", () => {
+  for (const { id } of take("index").filter(({ id }) => id.startsWith("sv."))) {
+    const a = take(id), m = new Motion(a), rig = new Rig(a);
+    const phase = name => m.phases.find(p => p.name === name).t;
+    rig.pose(m.at(phase("catch")));
+    const hand = rig.at("hand_r", 0, 0, 0);
+    rig.pose(m.at(phase("ready")));
+    assert.ok(hand.distanceTo(rig.at("hand_r", 0, 0, 0)) > 2.5, id);
+    assert.ok(rig.at("hand_l", ...a.ball_spec.toss.hold).distanceTo(rig.at("racket", 0, -23, 0)) < 18, id);
+    rig.pose(m.at(phase("landing")));
+    const left = rig.at("foot_l", 4, -6, 0), right = rig.at("foot_r", 4, -6, 0);
+    assert.ok(left.x > a.court.baseline && left.y < 9 && right.y > left.y + 32, id);
+    assert.ok(right.x < rig.at("shin_r", 0, 0, 0).x - 14, id);
+    assert.ok(rig.at("neck", 0, 0, 0).x > rig.at("pelvis", 0, 0, 0).x + 7, id);
+  }
+});
+test("first volley: the body comes forward; the racket settles relative to the forearm", () => {
+  const a = take("sv.serve_volley"), m = new Motion(a), rig = new Rig(a);
+  const hit = m.phases.find(p => p.name === "volley").t;
+  const faceInForearm = ms => {
+    rig.pose(m.at(hit + ms / a.duration_ms));
+    return rig.j.forearm_r.getWorldQuaternion(new Quaternion()).invert().multiply(rig.racket.getWorldQuaternion(new Quaternion()));
+  };
+  rig.pose(m.at(hit));
+  assert.ok(rig.at("neck", 0, 0, 0).x > rig.at("pelvis", 0, 0, 0).x + 5);
+  assert.ok(faceInForearm(160).angleTo(faceInForearm(300)) < 1 * Math.PI / 180);
+});
+test("both run-around forehands extend without losing their respective lines; slices travel through rather than bounce up", () => {
+  for (const id of ["fh.run_around_ii", "fh.run_around_io", "sl.forehand", "sl.backhand"]) {
+    const a = take(id), m = new Motion(a), rig = new Rig(a), hit = m.phases.find(p => p.name === "contact").t;
+    rig.pose(m.at(hit));
+    if (id.startsWith("fh.")) {
+      assert.ok(rig.at("hand_r", 0, 0, 0).distanceTo(rig.at("upper_arm_r", 0, 0, 0)) > 47, id);
+      assert.equal(Math.sign(a.ball_spec.hits[0].out.target[1]), id.endsWith("_ii") ? -1 : 1);
+    } else {
+      const start = rig.at("racket", 0, -rig.bones.racket, 0);
+      rig.pose(m.at(m.phases.find(p => p.name === "through").t));
+      const travel = rig.at("racket", 0, -rig.bones.racket, 0).sub(start);
+      assert.ok(travel.x > 40 && travel.y < 3 && travel.y > -20, id);
+    }
+  }
+});
 test("topspin forehand: the open wrist follows the forearm and settles in front of the left flank", () => {
   const a = take("fh.topspin");
   for (const variant of [undefined, "turn_short"]) {

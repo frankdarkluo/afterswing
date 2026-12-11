@@ -3,11 +3,27 @@ import {test} from 'node:test';
 import fs from 'node:fs';
 import {Stage} from '../docs/design/v3/viewer3d/stage.js';
 import {Motion} from '../docs/design/v3/viewer3d/rig.js';
-import {studyFor} from '../docs/design/v3/viewer3d/study.js';
+import {pointLabel, studyFor} from '../docs/design/v3/viewer3d/study.js';
 import {layout} from '../docs/design/v3/issue-map/layout.js';
 import {Group, Mesh, Vector3} from '../docs/design/v3/viewer3d/vendor/three.module.min.js';
 const read = id => JSON.parse(fs.readFileSync(new URL(`../content/anim3d/${id}.json`,import.meta.url)));
 const index = read('index');
+test('serve preparation stays in motion but not in the teaching controls or numbered cards',()=>{
+  const cards=fs.readFileSync(new URL('../docs/design/v3/cards.html',import.meta.url),'utf8');
+  for(const {id} of index){
+    const a=read(id), full=new Motion(a).phases, stops=full.filter(p=>pointLabel(id,p));
+    if(!id.startsWith('sv.')) {assert.equal(stops.length,full.length,id);continue;}
+    assert.deepEqual(full.slice(0,4).map(p=>p.name),['dribble','bounce','catch','ready']);
+    assert.ok(stops.length>=3 && stops.every(p=>p.t>full[3].t),id);
+    if(id==='sv.pinpoint') assert.equal(stops[0].name,'slide');
+    if(id==='sv.serve_volley') assert.ok(stops.some(p=>p.name==='split')&&stops.some(p=>p.name==='volley'));
+    if(['sv.flat','sv.kick','sv.slice'].includes(id)){
+      const rows=cards.split('\n').filter(l=>l.includes('<li class="ph">')&&l.includes(`src="flat/${id}-`));
+      assert.equal(rows.length,stops.length,id);
+      stops.forEach((p,i)=>assert.ok(rows[i].includes(`${id}-${p.name}-light.png`)&&rows[i].includes(`>${i+1}</span>${pointLabel(id,p)}</h3>`),`${id} ${p.name}`));
+    }
+  }
+});
 test('all published teaching phases and declared insets exist in both themes',()=>{
   for(const {id} of index){
     const phases = read(id).phases.filter(p=>!p.fade_ms).map(p=>p.name), details = Object.keys(studyFor(id));

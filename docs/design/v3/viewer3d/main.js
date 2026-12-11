@@ -9,7 +9,7 @@ import { Fade, Figure, Outline, gripOf, outlined, themeColors } from "./figure.j
 import { Orbit } from "./orbit.js";
 import { JOINTS, Motion, NECK, Rig } from "./rig.js";
 import { Stage } from "./stage.js";
-import { studyFor } from "./study.js";
+import { pointLabel, studyFor } from "./study.js";
 import "../flat-player.js";
 
 const ROOT = "../../../../";
@@ -42,6 +42,24 @@ const POINTS = [["head", 0, 15, 0, 0.081], ...["l", "r"].flatMap((s) => [[`hand_
 
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
+const backLink = $("viewer-back"), cardURL = new URL(backLink.href);
+cardURL.hash = query.get("from") || "tech";
+const source = document.referrer && new URL(document.referrer);
+if (source && ["prototype.html", "app.html", "cards.html"].some(file => new URL("../" + file, location.href).href === source.origin + source.pathname)) {
+  history.replaceState({ ...history.state, viewerBack: source.pathname === cardURL.pathname ? cardURL.href : source.href }, "");
+}
+backLink.href = history.state?.viewerBack || cardURL.href;
+const plainClick = e => !e.button && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+backLink.onclick = e => {
+  if (plainClick(e) && history.state?.viewerBack && (window.navigation?.canGoBack ?? (history.length > 1))) {
+    e.preventDefault(); history.back();
+  }
+};
+// 2D and 3D are two modes of this viewer, not new steps between the user and the source card.
+function switchMode(url) { history.replaceState(history.state, "", url); location.reload(); }
+function modeLink(e) {
+  if (plainClick(e)) { e.preventDefault(); switchMode(e.currentTarget.href); }
+}
 const S = { id: "fh.topspin", t: 0, playing: true, speed: 0.5, mirror: false, ghost: false, theme: "light", held: -1, flat: null, phase: -1, rest: null }; // rest: ms into the replay
 // Mirror: a left-hander's version swaps 左 and 右 in the cues; words like 左右交替 keep their order.
 const lr = (s) => (S.mirror ? s.replace(/左右|[左右]/g, (m) => (m === "左右" ? m : m === "左" ? "右" : "左")) : s);
@@ -184,7 +202,7 @@ async function show(id) {
   $("pick-cat").hidden = !row;
   $("pick-name").textContent = row?.label ?? id;
   query.set("stroke", id);
-  history.replaceState(null, "", `?${query}`); // a reload, or 仍然看 3D, keeps the stroke
+  history.replaceState(history.state, "", `?${query}`); // a reload, or 仍然看 3D, keeps the stroke
   let anim;
   try {
     anim = await loadAnim(id);
@@ -230,11 +248,16 @@ async function show(id) {
   if (cur.clip) orbit.tick(1); // start the lesson in its prescribed view, not mid-orbit
   tracks();
   stage.trails.racket.visible = gripOf(anim, id) !== "none"; // footwork without a racket
-  $("phases").replaceChildren(...cur.motion.phases.map((p, i) => el("button", { textContent: p.label, onclick: () => hold(i) })));
+  $("phases").replaceChildren(...cur.motion.phases.flatMap((p, i) => {
+    const label = pointLabel(id, p);
+    return label ? [el("button", { textContent: label, value: String(i), onclick: () => hold(i) })] : [];
+  }));
+  $("phases").scrollLeft = 0;
   $("ghost").closest("label").hidden = !cur.ghost;
   $("ghost-note").textContent = cur.ghost ? `虚影是“${cur.ghost.label}”` : "";
   $("msg").hidden = true;
-  $("cue").hidden = $("net").hidden = $("com").hidden = false;
+  $("net").hidden = $("com").hidden = false;
+  syncCue(cur.motion.phaseAt(S.t));
   syncPlay();
   syncClock();
   dirty = true;
@@ -252,7 +275,7 @@ function leaveClip() {
   cur.clip = null;
   $("whole").hidden = true;
   for (const key of ["phase", "until", "parts"]) query.delete(key);
-  history.replaceState(null, "", `?${query}`);
+  history.replaceState(history.state, "", `?${query}`);
   fit();
   dirty = true;
 }
@@ -264,11 +287,16 @@ function syncPlay() {
 }
 
 function syncCue(i) {
-  const p = cur.motion.phases[i];
-  $("cue").firstElementChild.replaceChildren(el("b", { textContent: p.label }), lr(p.cue ?? ""));
+  const p = cur.motion.phases[i], label = pointLabel(cur.anim.id, p);
+  $("cue").hidden = !label && !cur.clip;
+  $("cue").firstElementChild.replaceChildren(el("b", { textContent: label ?? p.label }), lr(p.cue ?? ""));
   const g = $("cue").lastElementChild;
   g.hidden = !(S.ghost && cur.ghost);
-  [...$("phases").children].forEach((b, j) => (b.classList.toggle("on", j === i), b.classList.toggle("held", j === S.held)));
+  for (const b of $("phases").children) {
+    b.classList.toggle("on", Number(b.value) === i);
+    b.classList.toggle("held", Number(b.value) === S.held);
+    b.setAttribute("aria-pressed", String(Number(b.value) === S.held));
+  }
 }
 
 // Toss clock of a serve, seen from behind: the 2D clock picture, mirrored for a left-hander (hour h becomes 12 - h).
@@ -444,7 +472,8 @@ function fallback(reason) {
 let studyState = {};
 function phaseStudy(id, phases, player) {
   if (studyState.id !== id) studyState = { id, phase: query.get("focus") ?? query.get("phase"), video: query.get("mode") === "video" };
-  const rail = el("nav", { className: "study-rail", ariaLabel: "选择动作阶段" });
+  const serve = id.startsWith("sv.");
+  const rail = el("nav", { className: "study-rail", ariaLabel: serve ? "选择发球技术重点" : "选择动作阶段" });
   const pic = el("img", {}), inset = el("img", {}), cap = el("small", {}), detail = el("button", { type:"button", className:"study-detail" }, inset, cap);
   const name = el("strong", {}), cue = el("p", {}), panel = el("section", { className: "study-panel" },
     name, el("div", { className: "study-figures" }, pic, detail), cue, rail);
@@ -452,7 +481,7 @@ function phaseStudy(id, phases, player) {
     const p = phases[i], label = studyFor(id)[p.name];
     panel.classList.remove("enlarged"); detail.setAttribute("aria-expanded", "false");
     studyState.phase = p.name;
-    name.textContent = `第 ${i+1} / ${phases.length} 阶段 · ${p.label}`;
+    name.textContent = serve ? `重点 ${i+1} / ${phases.length} · ${p.label}` : `第 ${i+1} / ${phases.length} 阶段 · ${p.label}`;
     cue.textContent = lr(p.cue || ""); pic.src = flatImg(id, p.name); pic.alt = `${p.label} · 全身姿态`;
     pic.classList.toggle("mirror", S.mirror); detail.hidden = !label;
     if (label) { inset.src = flatImg(id, `${p.name}-detail`); inset.alt = lr(label); cap.textContent = `${lr(label)} · 同帧放大`; inset.classList.toggle("mirror", S.mirror); }
@@ -486,7 +515,7 @@ async function renderFlat() {
     cards.push(el("li", { className: "clock" }, ...(src ? [el("img", { src, alt: "抛球钟面", className: S.mirror ? "mirror" : "" })] : []),
       el("p", { textContent: `抛球在 ${h} 点（从身后看）` })));
   }
-  const head = note ? [el("p", {}, note, ...(S.flat === "slow" ? [el("button", { textContent: "仍然看 3D", onclick: () => (query.set("3d", ""), (location.search = query)) })] : []))] : [];
+  const head = note ? [el("p", {}, note, ...(S.flat === "slow" ? [el("button", { textContent: "仍然看 3D", onclick: () => (query.set("3d", ""), switchMode(`?${query}`)) })] : []))] : [];
   const player = el("flat-player", {});
   player.setAttribute("src", `../flat/${id}-${S.theme}.mp4`);
   player.setAttribute("poster", flatImg(id, anim.phases[0].name));
@@ -499,8 +528,11 @@ async function renderFlat() {
     player.setAttribute("end", hi.t * anim.duration_ms / 1000);
     player.setAttribute("poster", flatImg(id, lo.name));
   }
-  const full = el("a", { textContent: "返回 3D 观摩", href: `?3d&stroke=${id}${S.mirror ? "&mirror=1" : ""}` });
-  const art = phaseStudy(id, anim.phases.filter(p => !p.fade_ms), player);
+  const full = el("a", { textContent: "返回 3D 观摩", href: `?3d&stroke=${id}${S.mirror ? "&mirror=1" : ""}${query.has("from") ? "&from="+encodeURIComponent(query.get("from")) : ""}`, onclick: modeLink });
+  const art = phaseStudy(id, anim.phases.flatMap(p => {
+    const label = pointLabel(id, p);
+    return label ? [{...p, label}] : [];
+  }), player);
   $("flat").replaceChildren(...head, ...art, ...(S.flat === "asked" ? [full] : []), ...(cards.length ? [el("ol", {}, ...cards)] : []));
   $("flat").hidden = false;
   $("msg").hidden = true;
@@ -521,6 +553,7 @@ function closeSheet() {
 }
 
 // Controls
+$("open-flat").onclick = modeLink;
 $("pick").onclick = () => openSheet(index.find((r) => r.id === S.id)?.category ?? index[0]?.category);
 $("sheet-close").onclick = closeSheet;
 $("sheet").onclick = (e) => e.target === e.currentTarget && closeSheet(); // the dimmed page around the sheet
@@ -617,7 +650,7 @@ $("speed").textContent = `${S.speed}×`;
   resize();
   await show(S.id);
   const i = cur?.motion.phases.findIndex((p) => p.name === query.get("phase")) ?? -1;
-  if (i >= 0 && !cur.clip) hold(i);
+  if (i >= 0 && !cur.clip) hold(pointLabel(S.id, cur.motion.phases[i]) ? i : cur.motion.phases.findIndex(p => pointLabel(S.id, p)));
   $("hint").hidden = i >= 0;
   setTimeout(() => ($("hint").hidden = true), 6000);
   requestAnimationFrame(frame);

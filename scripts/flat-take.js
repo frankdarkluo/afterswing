@@ -58,19 +58,29 @@ export function flatTake(anim, style) {
       let target = origin(p).add(centre), direction = back, extent = half;
       if (detailPhase) {
         const feet = footDetail(anim.id, detailPhase);
+        const showReach = detailPhase === "extend" || detailPhase === "volley_settle";
+        const serveArm = anim.id === "sv.pinpoint" && (detailPhase === "trophy" || detailPhase === "contact");
         const points = feet ? [rig.at("foot_l", 8,-4,0), rig.at("foot_r", 8,-4,0)] :
           [rig.at("hand_r",0,-6,0), rig.at("hand_l",0,-6,0), rig.at("racket",0,-20,0)];
         if (feet) points.push(points[0].clone().setY(0));
+        if (detailPhase === "landing") points.push(rig.at("pelvis",0,6,0), rig.at("shin_r",0,0,0));
+        if (detailPhase === "through" || showReach)
+          points.splice(0,points.length,rig.at("upper_arm_r",0,0,0),rig.at("forearm_r",0,0,0),rig.at("hand_r",0,-6,0),rig.at("racket",0,-B.racket,0));
+        if (showReach) points.push(rig.at("racket",0,-B.racket-B.face[0],0));
         if (["contact","volley"].includes(detailPhase) && anim.id !== "bh.two_handed" && p.ball) {
           points[1] = p.ball; // impact inset: hitting heel and strings, not the distant counterbalancing arm
           if (anim.id === "vo.half_volley") points.push(p.ball.clone().setY(0));
         }
         if (detailPhase === "catch" && p.ball) points.splice(0,points.length,rig.at("hand_l",0,-6,0),p.ball);
+        if (serveArm) points.splice(0,points.length,rig.at("upper_arm_l",0,0,0),rig.at("upper_arm_r",0,0,0),
+          rig.at("forearm_r",0,0,0),rig.at("hand_r",0,0,0),rig.at("racket",0,-B.racket-B.face[0],0));
         if (anim.id === "fh.topspin" && detailPhase === "follow") points.splice(0,points.length,rig.at("forearm_l",0,0,0),rig.at("hand_l",0,-9,0),rig.at("pelvis",0,5,-12));
         const box = new Box3().setFromPoints(points);
         target = box.getCenter(new Vector3());
         extent = Math.max(19, ...points.map(q => q.distanceTo(target))) + (feet ? 14 : 9);
         direction = new Vector3(1, feet ? .12 : .23, anim.id === "bh.two_handed" || anim.id === "vo.backhand" ? -1 : .65).normalize();
+        if (detailPhase === "landing" || detailPhase === "through") direction.set(.22,.09,anim.id === "sl.backhand" ? -1 : 1).normalize();
+        if (showReach || serveArm) direction.set(serveArm && detailPhase === "contact" ? .62 : .12,.15,1).normalize();
       }
       Object.assign(cam, { left: -extent, right: extent, top: extent, bottom: -extent }); cam.updateProjectionMatrix();
       cam.position.copy(target).addScaledVector(direction, 1600); cam.lookAt(target);
