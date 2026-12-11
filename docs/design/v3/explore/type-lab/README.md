@@ -1,8 +1,8 @@
 # 字体试印场 · 设计试样
 
-**当前偏好（2026-12-11）**：以「问教练」「我的档案」的 B「发球线」为标题方向，保留得意黑原生的前倾；正文和密集资料行保持 Noto Sans SC。中英字标「随挥笔记 / AfterSwing」和数字均偏好 M1「底线手记」（含 `15–40`、`4.0`），不混用 M2 的斜杠零。这是下一版打样的依据，不代表已经批准全站换字或上线。
+**已选用（2026-12-11）**：手机原型用 B「发球线」的得意黑短标题、直立 Noto Sans SC 正文；中英字标、比分和档位数字用 M1「底线手记」，0 不加斜杠。实际页面：[问教练](../../prototype.html#coach) / [我的档案](../../prototype.html#memory)。同站发布的字体与许可见 [`type/`](../../type/)。
 
-直接打开 [并排比较](index.html)，或打开两张固定图版：[问教练](compare-coach.png) / [我的档案](compare-memory.png)。[字标和数字](compare-marks.png) 单独选。截图内底部导航、对话、运动示意图、训练日历皆取自本仓库 `app.html`；不是借图重做的样机。四列都用了原页的文案、纸色、字号、行距、页面宽度以及正文黑体。浅深色各 8 张。没有给线上正文或标题加载新字体。
+直接打开 [并排比较](index.html)，或打开两张固定图版：[问教练](compare-coach.png) / [我的档案](compare-memory.png)。[字标和数字](compare-marks.png) 单独选。截图内底部导航、对话、运动示意图、训练日历皆取自本仓库 `app.html`；不是借图重做的样机。四列都用了原页的文案、纸色、字号、行距、页面宽度以及正文黑体。浅深色各 8 张。这些图版保留当时的对照。
 
 | 标题方向 | 实际字体 | 最适合比较的位置 | 取舍 |
 |---|---|---|---|
@@ -23,7 +23,7 @@
 - 得意黑：[atelierAnchor 官方 v2.0.1 发布包](https://github.com/atelier-anchor/smiley-sans/releases/tag/v2.0.1)、[该版本许可证，含保留名称](https://github.com/atelier-anchor/smiley-sans/blob/v2.0.1/LICENSE)。
 - 站酷庆科黄油体：[官方分发和 OFL](https://github.com/google/fonts/tree/main/ofl/zcoolqingkehuangyou)，版权归 The ZCOOL QingKe HuangYou Project Authors。
 
-用项目的字体环境（Noto Sans SC、Noto Serif SC、Inter）启动 Playwright。`render.cjs` 仅读取原设计页并在截图会话中注册候选字，按「Noto Sans SC 800 静态实例、得意黑、庆科黄油体」顺序提供三个本地 TTF。参数也接受包含本页标题用字的测试子集；不要将这些字体复制进正式页面。需要安装的 Playwright 可由 `PLAYWRIGHT_MODULE` 指定，字体选择沿用 `render.sh` 的 `FONTCONFIG_FILE`。
+如需重现这些历史图版，在 `d8d2c38` 的工作树使用项目的字体环境（Noto Sans SC、Noto Serif SC、Inter）启动 Playwright。`render.cjs` 仅读取原设计页并在截图会话中注册候选字，按「Noto Sans SC 800 静态实例、得意黑、庆科黄油体」顺序提供三个本地 TTF。参数也接受包含本页标题用字的测试子集；这些测试子集不供正式页面使用。需要安装的 Playwright 可由 `PLAYWRIGHT_MODULE` 指定，字体选择沿用 `render.sh` 的 `FONTCONFIG_FILE`。
 
 ```sh
 node docs/design/v3/explore/type-lab/render.cjs /path/to/noto-800.ttf /path/to/SmileySans-Oblique.ttf /path/to/ZCOOLQingKeHuangYou-Regular.ttf

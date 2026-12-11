@@ -58,11 +58,12 @@ function start(points) {
       const edge=edges.find(e=>pair(e,selected,n.id));
       if (edge) {
         const li=document.createElement('li'), b=document.createElement('button'); b.textContent=n.label; b.onclick=pick;
-        li.append(b,edge.guess ? edge.from===selected?' · 我推测当前问题会影响它':' · 我推测它会影响当前问题' : ' · 技术卡列为相关'); list.append(li);
+        b.setAttribute('aria-label',`${n.label}，${edge.guess ? edge.from===selected?'推测的结果':'推测的原因' : '技术卡相关'}`);
+        li.append(b); list.append(li);
       }
     }
     const n=nodes.find(x=>x.id===selected), root=draft.roots.includes(n.id);
-    $('title').textContent=n.label; $('status').textContent=root?'可能根因（待验证）':'未标记为根因'; $('tech').href='../prototype.html#'+n.id;
+    $('title').textContent=n.label; $('tech').href='../prototype.html#'+n.id;
     $('note').value=draft.notes[n.id]||''; $('root').textContent=root?'取消根因标记':'标为可能根因';
     $('other').replaceChildren(...nodes.filter(o=>o!==n).map(o=>new Option(o.label,o.id))); updateToggle();
   }
@@ -70,7 +71,7 @@ function start(points) {
     const e=draft.guesses.find(e=>pair(e,selected,$('other').value));
     $('toggle').textContent=e?'移除这条推测':'添加我的推测';
   }
-  const changed=()=>{$('receipt').textContent='有未保存的修改。';};
+  const changed=()=>{$('receipt').textContent='';};
   $('other').onchange=updateToggle;
   $('toggle').onclick=()=>{
     const id=$('other').value, i=draft.guesses.findIndex(e=>pair(e,selected,id));

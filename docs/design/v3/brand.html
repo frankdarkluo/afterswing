@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>随挥笔记 · AfterSwing 名字与图标</title>
+<link rel="stylesheet" href="type/type.css">
 <style>
 /* Light half uses the direction A palette (paper), dark half the former C palette (see spec.md). */
 :root{
   --ink:#1e3228;--ink2:#475a4d;--line:#d8dbcd;--fill:#ecede3;--acc-ink:#2e5c45;
   --bg-d:#0d1210;--p2:#1c2521;--tx:#f2f5ef;--tx2:#a9b3ab;--hair-d:rgba(242,245,239,.16);
-  --font:Inter,"Noto Sans SC",sans-serif;
+  --font:var(--reading);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#ebebe8;color:var(--ink);font:400 14px/1.5 var(--font)}
@@ -37,7 +38,7 @@ img,svg{display:block}
 .nm h1{font-size:40px;line-height:46px;font-weight:700;letter-spacing:.04em}
 .py{margin-top:4px;font-size:15px;line-height:22px;color:var(--ink2)}
 .py i{font-style:normal;margin:0 6px}
-.py b{font-weight:600;color:var(--ink)}
+.py .wordmark{height:.92em}
 .mean{margin-top:8px;font-size:14px;line-height:22px;white-space:nowrap}
 .mean b{font-weight:600;color:var(--acc-ink)}
 /* 180 on the left; 120 over 60 on the right, with the theme name beside the 60. */
@@ -72,7 +73,7 @@ img,svg{display:block}
 <div id="board">
   <div class="bd-text">
     <p class="bd-kicker">名字与图标</p>
-    <h1 class="bd-title">随挥笔记 · AfterSwing</h1>
+    <h1 class="bd-title"><img class="wordmark" src="type/m1-zh.svg" alt="随挥笔记"> · <img class="wordmark" src="type/m1-en.svg" alt="AfterSwing"></h1>
     <ul class="bd-notes">
       <li><b>同名</b><span>App Store 中国区、美国区都没有同名 App；美国和欧盟商标库也没查到 AfterSwing（2026-12-07 检索）。</span></li>
       <li><b>商标</b><span>第 9、41、42 类的商标近似查询，还要在大陆网络下手动做。</span></li>
@@ -85,8 +86,8 @@ img,svg{display:block}
 <section class="screen" data-id="brand">
   <div class="lt">
     <header class="nm">
-      <h1>随挥笔记</h1>
-      <p class="py">suí huī bǐ jì<i>·</i><b>AfterSwing</b></p>
+      <h1><img class="wordmark" src="type/m1-zh.svg" alt="随挥笔记"></h1>
+      <p class="py">suí huī bǐ jì<i>·</i><img class="wordmark" src="type/m1-en.svg" alt="AfterSwing"></p>
       <p class="mean"><b>随挥</b>是击球后球拍顺势挥完的一段，<b>笔记</b>是训练日记。</p>
     </header>
     <div class="set">

@@ -1,0 +1,25 @@
+/* The display face already leans forward; don't slant it again. */
+@font-face {
+  font-family: "AS Serve";
+  src: url("smiley-oblique.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "AS Reading";
+  src: url("noto-sc-reading.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "AS Baseline";
+  src: url("m1-digits.woff2") format("woff2");
+  unicode-range: U+002D-002E, U+0030-0039, U+2013;
+  font-display: swap;
+}
+:root {
+  --reading: "AS Reading", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --headline: "AS Serve", var(--reading);
+  --digits: "AS Baseline", var(--reading);
+}
+.wordmark { height: 1em; width: auto; vertical-align: -.1em; }
+[data-theme="dark"] .wordmark { filter: brightness(0) invert(.95); }

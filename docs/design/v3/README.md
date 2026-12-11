@@ -12,7 +12,7 @@
 | 名字和图标（浅底、深底各一版） | `png/brand-board.png`，图标源文件在 `icons/` |
 | 小人画风：扁平卡通，以及转体对比 | `png/figures-board.png` |
 | 视觉语言"残影账本"的两张样板（问教练、我的，12-09 业主定），各页都照它改过（12-09 晚又按"每块一行"减了字，字体回到改版前） | `explore/afterimage-ledger.png`、`explore/afterimage-ledger-2.png`，理念写在 `explore/afterimage-ledger.md` |
-| 字体试印场：真实「问教练 / 我的档案」四列对照，含两组定制中英字标和计分数字；仅供选择 | [打开比较](explore/type-lab/index.html) |
+| 字体试印场：真实「问教练 / 我的档案」四列对照，保留两组定制中英字标和计分数字的原始对照；手机原型已采用 B 标题＋M1 字标和数字 | [打开比较](explore/type-lab/index.html) |
 | 卡通卡片：分解图、对错对比、双反、步法、体能、战术板、心理；12-07 加了单手反拍和平击、侧旋、上旋三种发球的分解图（换掉原来的平台式发球页；发球页下面放大抛球钟面），还有上旋发球切到"动画"的样子（钟面在"镜像"下面）；浅色和深色各 12 页，同一种动作排在一起。"镜像"按钮在分解图、对错对比、步法和动画上，战术板、体能、心理没有 | `png/cards-board.png`，单页是 `png/cards-card-<卡片>.png` |
 | 3D 截图：难点卡和教练对话里的 3D 特写、视频分析结果里的同角度对比（12-09），截自 `viewer3d/`，怎么截写在 `spec.md` 的"文件约定" | `stills/`，浅色、深色各一张 |
 | 正手上旋动画（只在本地，不进 git） | 仓库根目录 `.review/` 下的 `fh.topspin-flat-{light,dark}.gif`（正确动作）、`fh.topspin-compare-flat-{light,dark}.gif`（正确 vs 转体不足）、`fh.topspin-phases-flat-{light,dark}.png`（分解图） |
