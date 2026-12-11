@@ -31,6 +31,13 @@ customElements.define("flat-player", class extends HTMLElement {
       this.running = true; b.textContent = "暂停"; play(); this.raf = requestAnimationFrame(tick);
     };
     this.append(v, b);
+    if (this.hasAttribute("rates")) {
+      const speed = document.createElement("button");
+      const label = () => { speed.textContent = `速度 · ${v.playbackRate}×`; };
+      speed.type = "button";
+      speed.onclick = () => { v.defaultPlaybackRate = v.playbackRate = v.playbackRate === 1 ? 0.5 : 1; label(); };
+      label(); this.append(speed);
+    }
   }
   stop() {
     cancelAnimationFrame(this.raf); this.running = false; this.rest = null;

@@ -15,6 +15,25 @@ test("the cap brim ends at the sides but still collides at its cut edge", () => 
 });
 
 const take = (id) => JSON.parse(fs.readFileSync(new URL(`../content/anim3d/${id}.json`, import.meta.url)));
+test("topspin forehand: the open wrist follows the forearm and settles in front of the left flank", () => {
+  const a = take("fh.topspin");
+  for (const variant of [undefined, "turn_short"]) {
+    const m = new Motion(a, variant), rig = new Rig(a);
+    const times = Object.fromEntries(m.phases.map(p => [p.name, p.t]));
+    const wrist = t => { rig.pose(m.at(t)); return rig.j.chest.worldToLocal(rig.at("hand_l", 0, 0, 0)); };
+    const reach = wrist(times.backswing), hit = wrist(times.contact), finish = wrist(times.follow);
+    // Chest-local centimetres; this take shows a non-catching finish, not a rule for every forehand.
+    assert.ok(reach.x > hit.x + 15 && hit.y > finish.y + 15);
+    assert.ok(finish.x > 0 && finish.z < -rig.bones.shoulder && finish.y < -10);
+    for (let t = times.backswing; t < 1; t += 0.005) {
+      rig.pose(m.at(t));
+      const w = rig.at("hand_l", 0, 0, 0), e = rig.at("forearm_l", 0, 0, 0);
+      assert.ok(w.clone().sub(e).angleTo(rig.at("hand_l", 0, -8, 0).sub(w)) < Math.PI / 8,
+        `free palm breaks away from forearm @ ${t}`);
+    }
+    assert.ok(wrist(0.85).distanceTo(wrist(1)) < 3, "no second swing after the arm has settled");
+  }
+});
 test("the volley support wrist is within 5 cm of the throat hand's heel when letting go or returning", () => {
   const style = JSON.parse(fs.readFileSync(new URL("../content/figure/flat/style.json", import.meta.url)));
   for (const id of ["vo.forehand", "vo.backhand", "vo.drop_volley", "vo.half_volley"]) {
@@ -32,6 +51,22 @@ test("the volley support wrist is within 5 cm of the throat hand's heel when let
       changes++;
     }
     assert.ok(changes > 0, id);
+  }
+});
+test("the forehand volley settles both hands; the half volley still lifts through the bounce", () => {
+  for (const id of ["vo.forehand","vo.half_volley"]) {
+    const a=take(id), m=new Motion(a), rig=new Rig(a), hit=m.phases.find(p=>p.name==="contact").t;
+    const wrist=(side,ms)=>{
+      rig.pose(m.at(hit+ms/a.duration_ms));
+      return rig.j.chest.worldToLocal(rig.at(`hand_${side}`,0,0,0));
+    };
+    if (id==="vo.forehand") {
+      assert.ok(wrist("r",80).distanceTo(wrist("r",200))<2.5);
+      assert.ok(wrist("l",80).distanceTo(wrist("l",200))<8);
+    } else {
+      assert.ok(wrist("r",160).y>wrist("r",0).y+1.5);
+      assert.ok(wrist("r",0).distanceTo(wrist("r",120))>5);
+    }
   }
 });
 test("each serve dribbles once, catches, then tosses the same ball", () => {

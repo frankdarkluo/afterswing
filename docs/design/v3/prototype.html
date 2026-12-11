@@ -42,6 +42,22 @@ body { background: none; }                                     /* the page colou
 #phone flat-player[mirror] video { transform: scaleX(-1); }
 #phone flat-player button { position: absolute; top: 0; left: 0; min-height: 44px; padding: 0 8px; color: var(--acc-ink); font-size: 15px; }
 #phone flat-player { display: block; height: 100%; }
+#phone .hand-steps { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+#phone .hand-steps img { display: block; width: 100%; height: auto; border-radius: 12px; }
+#phone .hand-steps b { display: block; margin-top: 5px; font-size: 15px; color: var(--ink); }
+#phone .hand-film { display: block; width: 100%; aspect-ratio: 16/9; border-radius: 12px; }
+#phone .hand-study [hidden] { display: none; }
+#phone .hand-study.mirrored :is(img,video) { transform: scaleX(-1); }
+#phone .phase-compare { padding: 8px 14px; border-radius: 14px; background: var(--panel-2); }
+#phone .phase-compare summary, #phone .phase-compare > a { min-height: 44px; align-content: center; cursor: pointer; color: var(--acc-ink); }
+#phone .phase-compare > div { display: flex; gap: 5px; }
+#phone .phase-compare figure { flex: 1; min-width: 0; margin: 0; }
+#phone .phase-compare img { width: 100%; }
+#phone .phase-compare figcaption { font-size: 15px; }
+#phone .phase-compare > a { display: inline-block; }
+#phone .hand-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+#phone .hand-controls :is(button,a) { display: inline-flex; min-height: 44px; align-items: center; color: var(--acc-ink); font-size: 15px; }
+#phone .hand-controls button { border-radius: 24px; padding: 0 15px; background: var(--acc-soft); font-weight: 600; }
 #phone .dyn .stage.sv { height: 280px; }                      /* 发球 280 (spec.md 8): the toss reaches high */
 #phone .dyn .part > p + p, #phone .dyn .drills + p { margin-top: 10px; }
 /* 搜正手 (owner 12-10): a compact search field right of a category's title, filtering its list as you type (build() below) */
@@ -134,7 +150,10 @@ const store = (k, v) => { try { return v === undefined ? localStorage.getItem(KE
 let theme = store("theme") || "auto";
 
 const byId = (id) => screens[id] || build(id);       // the 技术 lists and cards are built when first opened
-const current = () => (byId(location.hash.slice(1)) ? location.hash.slice(1) : "today");
+const current = () => {
+  const id = location.hash === "#wiki" && point["fh-01"] ? "fh-01" : location.hash.slice(1);
+  return byId(id) ? id : "today";
+};
 // Each history entry keeps where its screen was left (state.y): going back returns there (a long list), also when the page
 // reloads on the way back from the 3D viewer (pagehide below)
 const keepY = () => history.replaceState({ ...history.state, y: scrollY }, "");
@@ -163,6 +182,8 @@ function show(e) {
   const el = (dark && screens[id + "-dark"]) || screens[id];
   if (!el) return;                                   // app.html not loaded yet
   el.querySelectorAll(".info").forEach((n) => n.remove());   // a sheet left open when this screen was swapped out
+  const handFilm = $("stage").querySelector(".hand-film:not([hidden])");
+  if (handFilm && el !== $("stage").firstElementChild) handFilm.pause();
   $("stage").replaceChildren(el);
   document.documentElement.dataset.theme = dark ? "dark" : "";      // the menu uses the design's colour tokens
   document.documentElement.style.background = getComputedStyle(el).backgroundColor;
@@ -207,9 +228,11 @@ const flip = (b) => {                                // 镜像 flips the figure,
     const on = b.getAttribute("aria-pressed") !== "true", page = b.closest(".page");
     b.setAttribute("aria-pressed", on);
     b.closest(".stage").querySelector("flat-player")?.toggleAttribute("mirror", on);
+    page.querySelector(".hand-study")?.classList.toggle("mirrored", on);
     for (const img of [...b.closest(".stage").querySelectorAll("img"), ...page.querySelectorAll(".closeup img")]) img.style.transform = on ? "scaleX(-1)" : "";
     // the 3D viewer is asked for the mirrored stroke too (it has its own 镜像 button until it reads ?mirror)
-    page.querySelectorAll(".closeup").forEach((a) => (a.href = on ? a.href + "&mirror=1" : a.href.replace("&mirror=1", "")));
+    page.querySelectorAll("a.closeup, .hand-controls a, .phase-compare a").forEach((a) => {const u=new URL(a.href); u.searchParams.set("mirror", on ? "1" : "0"); a.href=u.href;});
+    page.querySelectorAll(".phase-compare img").forEach(img => img.style.transform = on ? "scaleX(-1)" : "");
     mirrorText(page);
   };
 };
@@ -225,6 +248,26 @@ const mark = ({ status }) => (status === "已审" ? "" : `<span class="rv${statu
 const head = (sub, tail = "") => `<div class="sb"></div><header class="nav"><button class="icon-btn" aria-label="返回" data-go="back"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="sub">${sub}</p>${tail}</header>`;
 const rows = (items) => `<ul class="ledger rel">${items.map(([to, text, tail = ""]) => `<li><a class="entry" data-go="${to}"><p>${text}</p>${tail}<svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>`).join("")}</ul>`;
 const part = (title, body, note) => `<section class="part"><h2 class="sect">${title}${note ? `<span>${note}</span>` : ""}</h2>${body}</section>`;
+const takes = {};
+function wireStudy(s,p,theme) {
+  const box = s.querySelector(".phase-compare"); if (!box) return;
+  box.ontoggle = async () => {
+    if (!box.open || box.dataset.ready) return;
+    const row=box.querySelector("div"), id=p.anim.id;
+    try {
+      const a=await (takes[id] ??= fetch(`${CONTENT}anim3d/${id}.json`).then(r => {if (!r.ok) throw Error(); return r.json();}));
+      const ps=a.phases.filter(k=>!k.fade_ms), wanted=new Set([...p.closeup.phases,p.anim.phase]);
+      if (wanted.delete("recover")) wanted.add(ps.at(-1).name);
+      const figures=ps.filter(k=>wanted.has(k.name)).map(k=>{
+        const f=document.createElement("figure"), img=new Image(), label=document.createElement("figcaption");
+        img.src=`flat/${id}-${k.name}-${theme}.png`; img.alt=k.label; label.textContent=k.label;
+        if(s.querySelector(".flip")?.getAttribute("aria-pressed")==="true") img.style.transform="scaleX(-1)";
+        f.append(img,label); return f;
+      });
+      row.replaceChildren(...figures); box.dataset.ready="1";
+    } catch {delete takes[id]; row.textContent="阶段图未载入，收起再打开可重试。";}
+  };
+}
 
 function list(c) {
   const ps = wiki[c], doubt = ps.filter((p) => p.review.status === "存疑").length;
@@ -234,6 +277,7 @@ function list(c) {
 }
 function card(p) {
   const c = p.id.slice(0, 2), s = p.sections, shot = p.closeup, still = p.id === "fh-01" ? "stills/fh-closeup" : `stills/wiki/${p.id}`, lines = (k) => s[k].split("\n");
+  const viewer = `viewer3d/?stroke=${p.anim.id}&amp;view=${VIEW[shot.view]}&amp;speed=${shot.speed}&amp;phase=${shot.phases[0]}&amp;until=${shot.phases.at(-1)}&amp;parts=${shot.parts.join(",")}`;
   const next = wiki[c][wiki[c].indexOf(p) + 1];
   const feel = lines("体感小练习"), step = (l) => /^\d/.test(l);
   // a point under several sub-labels (握拍太紧: 上旋 and 平击) belongs to the whole category, so the head names only that
@@ -242,12 +286,18 @@ function card(p) {
     `<figure class="afterimage"><div class="stage ${c}"><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button>` +
     `<flat-player src="flat/${p.anim.id}-light.mp4" poster="flat/${p.anim.id}-${p.anim.phase}-light.png" label="${esc(p.name)}" begin="${shot.seconds[0]}" end="${shot.seconds.at(-1)}" speed="${shot.speed}"></flat-player></div>` +
     `<figcaption><p class="lbl">口令</p><b>${esc(p.cue)}</b></figcaption></figure>` +
+    `<details class="phase-compare"><summary>看这个难点的 2D 分解图</summary><div></div><a href="viewer3d/?2d&amp;stroke=${p.anim.id}&amp;focus=${p.anim.phase}">看完整动作的全部阶段 ›</a></details>` +
     part("怎么回事", `<p>${esc(s.表现 + s.原因)}</p>`) +
     part("为什么", `<p>${lead(s.为什么)}</p>`) +
-    part("3D 特写", `<figure class="shot"><a class="closeup" href="viewer3d/?stroke=${p.anim.id}&amp;view=${VIEW[shot.view]}&amp;speed=${shot.speed}&amp;phase=${shot.phases[0]}&amp;until=${shot.phases.at(-1)}&amp;parts=${shot.parts.join(",")}">` +
+    part("3D 特写", p.id === "fh-07" ? `<figure class="shot hand-study"><div class="hand-steps">
+      <div><img src="${still}-reach-light.png" alt="引拍：左臂从肩向来球伸出，亮点标出手腕"><b>① 伸向来球</b></div>
+      <div><img src="${still}-fold-light.png" alt="随挥：左肘随转肩收拢，放松的手掌在左腰侧前方"><b>② 随转体收肘</b></div></div>
+      <video class="hand-film" hidden muted loop playsinline preload="none" src="${still}-loop-light.mp4" aria-label="非持拍手从伸出到收回的 3D 半速特写"></video>
+      <div class="hand-controls"><button type="button" aria-pressed="false">播放慢动作</button><a href="${viewer}">进入 3D 观摩 ›</a></div>
+      <figcaption>${esc(shot.caption)}</figcaption></figure>` : `<figure class="shot"><a class="closeup" href="${viewer}">` +
       `<img src="${still}-light.png" alt="${esc(p.name)}：${esc(shot.view)}特写">` +
       `<svg class="play" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25"/><path d="M21 16.5v19l15-9.5Z"/></svg></a>` +
-      `<figcaption>${esc(shot.caption)}</figcaption></figure>`, `${shot.view} · ${shot.speed} 倍速`) +
+      `<figcaption>${esc(shot.caption)}</figcaption></figure>`, `${p.id === "fh-07" ? "左前方" : shot.view} · ${shot.speed} 倍速`) +
     part("体感小练习", `<ul class="drills">${feel.filter(step).map((l) => `<li><p>${esc(l)}</p></li>`).join("")}</ul>` +
       feel.filter((l) => !step(l)).map((l) => `<p>${lead(l)}</p>`).join("")) +
     part("怎么改", lines("怎么改").filter((l) => l !== "场上口令：" + p.cue).map((l) => `<p>${lead(l)}</p>`).join("")) +   // the cue heads the card already
@@ -270,6 +320,22 @@ function build(id) {
     // 下一个 takes this card's place in the history, so back still returns to the list
     s.querySelectorAll("[data-next]").forEach((el) => { el.classList.add("tap"); el.onclick = () => { history.replaceState({ stack: history.state?.stack }, "", "#" + el.dataset.next); show(); }; });
     s.querySelectorAll(".flip").forEach(flip);
+    if (point[id]) wireStudy(s, point[id], t ? "dark" : "light");
+    const film = s.querySelector(".hand-film");
+    if (film) {
+      const steps = s.querySelector(".hand-steps"), btn = s.querySelector(".hand-controls button");
+      const showSteps = () => {
+        film.hidden = true; steps.hidden = false;
+        btn.textContent = "播放慢动作"; btn.setAttribute("aria-pressed", "false");
+      };
+      film.onpause = () => { if (film.paused) showSteps(); };
+      btn.onclick = () => {
+        if (!film.hidden) { film.pause(); showSteps(); return; }
+        steps.hidden = true; film.hidden = false; film.currentTime = 0;
+        btn.textContent = "停止 · 看两帧"; btn.setAttribute("aria-pressed", "true");
+        film.play().catch(() => { if (!film.hidden) { showSteps(); btn.textContent = "重试慢动作"; } });
+      };
+    }
     // 搜正手: the list keeps the points whose name, cue or symptom (表现) holds the words typed
     const find = s.querySelector(".find input");
     if (find) {

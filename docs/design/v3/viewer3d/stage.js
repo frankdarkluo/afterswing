@@ -43,9 +43,9 @@ class Track extends Curve {
 // Trail: a thin tube along a track, drawn only over the last `span` of cycle time before `head`, fading toward its tail.
 function trailMaterial() {
   return new ShaderMaterial({
-    uniforms: { color: { value: null }, head: { value: 0 }, span: { value: 0.2 }, t0: { value: 0 }, t1: { value: 1 } },
+    uniforms: { color: { value: null }, head: { value: 0 }, span: { value: 0.2 }, t0: { value: 0 }, t1: { value: 1 }, widen: {value:0} },
     transparent: true, depthWrite: false,
-    vertexShader: "uniform float t0, t1; varying float vt; void main() { vt = mix(t0, t1, uv.x); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    vertexShader: "uniform float t0, t1, widen; varying float vt; void main() { vt = mix(t0, t1, uv.x); gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * widen, 1.0); }",
     fragmentShader: "uniform vec3 color; uniform float head, span; varying float vt; void main() { float d = head - vt; if (d < 0.0 || d > span) discard; float a = 1.0 - d / span; gl_FragColor = vec4(color, 0.95 * a * a); \n#include <colorspace_fragment>\n}",
   });
 }
@@ -72,9 +72,8 @@ export class Stage {
     this.com = new Mesh(new CircleGeometry(7, 24).rotateX(-Math.PI / 2).translate(0, 0.8, 0), this.mMark);
     this.ball = new Group();
     this.ball.add(new Mesh(new SphereGeometry(4.2, 16, 12), this.mBall)); // its outline: main.js marks it for figure.js Outline
-    this.trails = { racket: new Mesh(new BufferGeometry(), trailMaterial()), ball: new Mesh(new BufferGeometry(), trailMaterial()) };
+    this.trails = { racket: new Mesh(new BufferGeometry(), trailMaterial()), ball: new Group() };
     this.trails.racket.material.uniforms.span.value = 0.22;
-    this.trails.ball.material.uniforms.span.value = 0.12;
     this.flash = new Mesh(new RingGeometry(0.8, 1, 40), this.mFlash);
     this.flash.renderOrder = 3;
     // what fades with the player at the loop (main.js hides it, with the figures, to draw the court alone)
@@ -107,25 +106,39 @@ export class Stage {
   }
 
   // Trails of one stroke from samples over the cycle: [{ t, racket: Vector3, ball: Vector3 | null }].
-  setTracks(samples) {
-    const build = (mesh, pts, t0, t1) => {
+  setTracks(samples, serveContact) {
+    const build = (mesh, pts, t0, t1, radius) => {
       mesh.geometry.dispose();
-      mesh.geometry = pts.length > 2 ? new TubeGeometry(new Track(pts), pts.length * 2, mesh === this.trails.ball ? 1.1 : 0.85, 5, false) : new BufferGeometry();
+      mesh.geometry = pts.length >= 2 ? new TubeGeometry(new Track(pts), pts.length * 2, radius, 5, false) : new BufferGeometry();
       mesh.material.uniforms.t0.value = t0;
       mesh.material.uniforms.t1.value = t1;
     };
-    build(this.trails.racket, samples.map((s) => s.racket), samples[0].t, samples[samples.length - 1].t);
-    const i = Math.max(samples.findIndex((s) => s.ball), 0); // the ball: its first unbroken run of samples
-    let k = i;
-    while (k < samples.length && samples[k].ball) k++;
-    build(this.trails.ball, samples.slice(i, k).map((s) => s.ball), samples[i].t, samples[Math.max(k - 1, i)].t);
+    build(this.trails.racket, samples.map((s) => s.racket), samples[0].t, samples.at(-1).t, 0.85);
+    const balls = this.trails.ball;
+    for (const mesh of balls.children) { mesh.geometry.dispose(); mesh.material.dispose(); }
+    balls.clear();
+    // Break at held/missing balls: a tube starting with a zero tangent has no usable cross-section.
+    // Do not connect a serve's flight to the later return in serve-and-volley.
+    const moves = j => samples[j-1].ball && samples[j].ball && samples[j-1].ball.distanceToSquared(samples[j].ball) > 1e-8;
+    for (let i = 1; i < samples.length;) {
+      if (!moves(i)) { i++; continue; }
+      const lo = i - 1, flight = serveContact != null && samples[i].t >= serveContact && samples[lo].t <= serveContact;
+      do { i++; } while (i < samples.length && moves(i) && !(samples[i-1].t < serveContact && samples[i].t >= serveContact));
+      const mesh = new Mesh(new BufferGeometry(), trailMaterial()), u = mesh.material.uniforms;
+      build(mesh, samples.slice(lo, i).map(s => s.ball), samples[lo].t, samples[i-1].t, flight ? 1.8 : 1.1);
+      u.span.value = flight ? 2 : 0.12; u.color.value = this.ballTrailColor;
+      balls.add(mesh);
+    }
   }
 
   // Per frame: cycle time, ball position (or null), centre of mass, the two foot centres (world, cm) and the cycle time
   // from which the racket rests (its trail stays as it was from there, so the finish holds with it).
-  update(t, ball, com, footA, footB, still = 1) {
+  update(t, ball, com, footA, footB, still = 1, zoom = 1) {
     this.trails.racket.material.uniforms.head.value = Math.min(t, still);
-    this.trails.ball.material.uniforms.head.value = t;
+    for (const mesh of this.trails.ball.children) {
+      const u = mesh.material.uniforms; u.head.value = t;
+      if (u.span.value > 1) u.widen.value = Math.max(0, zoom - 1) * 1.6; // keep the serve readable from the far baseline
+    }
     this.ball.visible = !!ball;
     if (ball) this.ball.position.copy(ball);
     this.blob.position.set(com.x, 0, com.z);
@@ -157,6 +170,7 @@ export class Stage {
     this.mBall.color.set(c.ball);
     this.mBlob.opacity = c.blob;
     this.trails.racket.material.uniforms.color.value = c.racketTrail;
-    this.trails.ball.material.uniforms.color.value = c.ballTrail;
+    this.ballTrailColor = c.ballTrail;
+    for (const mesh of this.trails.ball.children) mesh.material.uniforms.color.value = c.ballTrail;
   }
 }

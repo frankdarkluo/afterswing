@@ -33,7 +33,16 @@
 
 69 张难点卡的「播放 2D 动画」直接播放该难点的起止环节。点下面的 3D 特写图，镜头框住指定部位，仅循环这一段；点「结束特写，看完整动作」回到全身。只传 `phase` 的旧链接仍停在指定环节。镜像会带入特写，浏览器返回可回原卡。
 
+样卡 `prototype.html#fh-07`（左手闲着）在 3D 区例外：从球员左前方并排看引拍和随挥，画面保留腰线，腕上的亮点标出非持拍手。这个版本演示不接拍的收尾，不要求每次都把手收到腰旁。「播放慢动作」在卡内循环，「进入 3D 观摩」才跳转。其余卡保持原样。
+
 45 个动作的 2D 成片和分解图放在 `flat/`，采用同一动作的正交投影、无光照平涂和细描边。打开 `viewer3d/?2d&stroke=sv.pinpoint` 可在没有 WebGL 的设备上看。`stills/phases/` 则是 3D 观摩页的持拍侧截图，不是 2D 成片。
+
+### 手机分解图、球路与档案试样
+
+- `viewer3d/?2d&stroke=bh.two_handed&focus=contact`：点阶段看全身，点同帧局部放大。连续动画支持 1× / 0.5×；`mode=video` 直接打开动画。45 个动作有 293 个教学阶段、73 个局部观察点。还原淡出不是新的教学阶段。
+- 69 张动态难点卡可展开「看这个难点的 2D 分解图」对照关键帧，或跳完整阶段；「问教练」的难点入口指向实际技术卡，而非静态占位页。反例、热身和赛间流程保留示意属性；用户视频骨架不是标准示范。
+- 发球的球线在击球后随已走过的路径出现，保留到重播；「更多 → 看全场发球线路」可切远景。发球上网的回球与发球分别成段，不连过球不可见的间隔。
+- 我的档案 → [问题关系图](issue-map/) 是 6 节点的交互讨论稿，技术卡相关项、个人推测和候选根因分开表示。无需登录，不接个人档案数据。
 
 ## 定下来的方向
 
@@ -54,6 +63,8 @@ docs/design/v3/render.sh app.html brand.html figures.html cards.html           #
 export PATH=${OT_TOOLS:-../tools}/node/bin:$PATH                               # OT_TOOLS 默认是仓库旁边的 tools 目录
 node scripts/anim3d-check.mjs --all                                            # 检查动作、球拍和球路
 node scripts/anim3d-stills.cjs                                                 # 45 个动作的 3D 分解图和 69 张卡的特写；可追加动作 ID 只重截该动作
+node scripts/anim3d-stills.cjs --fh-07                                         # 只重建「左手闲着」样卡：同机位两帧、标出手腕的 0.5× 3D 片段
+node scripts/anim3d-stills.cjs --details                                       # 只生成 2D 同时刻局部图
 node scripts/anim3d-stills.cjs --flat                                          # 浅深两套 2D MP4 和透明 PNG；需要 ffmpeg，可追加动作 ID
 node scripts/figure-pose.ts                                                    # 静态小人 → content/figure/flat/
 node scripts/card-poses.ts                                                     # 卡片小人 → content/figure/flat/cards/（在 figure-pose 之后跑）
@@ -61,7 +72,7 @@ node scripts/tactics-board.ts                                                  #
 node scripts/phase-cards.ts sv.flat                                            # 分解图小人和发球钟面 → content/figure/flat/phases/（sv.slice、sv.kick、bh.one_handed 同样跑）
 node scripts/anim-gif.ts fh.topspin                                            # 动画 → .review/
 node scripts/anim-gif.ts fh.topspin --variant turn_short
-node --test --test-isolation=none scripts/motion-teaching.test.mjs packages/core/src/anim/*.test.ts                                            # 动画引擎测试
+node --test --test-isolation=none scripts/motion-teaching.test.mjs scripts/study-review.test.mjs packages/core/src/anim/*.test.ts                                            # 动画引擎测试
 ```
 
 `render.sh` 和动画脚本默认从仓库旁边的 `tools` 目录取 Node、Chromium 和字体。放在别处时，用环境变量 `OT_TOOLS` 指定。

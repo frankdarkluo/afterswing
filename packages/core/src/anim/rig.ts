@@ -163,14 +163,20 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
     + sleeve(side, sh, el, i);
   const open = (wr: Vec, angle: number) => {
     const tip = (along: number, across: number) => add(at(wr, angle, along), dir(angle + 90), across);
-    return group(seg(wr, tip(6, 0), 7.8, skin), seg(tip(3, 2), tip(8, 6), 2.8, skin),
-      ...[11, 13, 14, 13].map((len, j) => seg(tip(6, (j - 1.5) * 1.8), tip(len, (j - 1.5) * 2.8), 2.1, skin)));
+    return group(poly([tip(0,-2.4),tip(1,2.7),tip(6.7,3.8),tip(7.5,-2.8),tip(4,-3.6)],0.6,skin),
+      seg(tip(2.4,2),tip(5.1,5),2.9,skin), seg(tip(5.1,5),tip(8,5.7),2.4,skin),
+      ...[10.6,12.4,13.4,12.8].flatMap((len,j) => {
+        const k=j-1.5, knuckle=tip(6.5,k*1.9), bend=tip(len-2,k*2.7);
+        return [seg(knuckle,bend,2.3,skin),seg(bend,tip(len,k*2.7-0.8),1.9,skin)];
+      }));
   };
   // An oblique palm with a thumb crossing the shaft, rather than a ball on the wrist.
   const fist = (g: Vec, side: number) => {
     const axis = dir(A.racket + (pose.racket_view[0] < 0 ? 180 : 0)), cross = dir(angle([0, 0], axis) + 90);
     const pt = (a: number, b: number) => add(add(g, axis, a), cross, b * side);
-    return group(seg(pt(-3, -1), pt(3, 1.5), 7, skin), seg(pt(3.8, -2.7), pt(0.7, 3.2), 3.2, skin));
+    return group(seg(pt(-3,-.8),pt(3,1),6.2,skin),
+      ...[-2.9,-1,1,3].map(a=>seg(pt(a,2.1),pt(a+.9,-1.7),2.4,skin)),
+      seg(pt(3.6,-2.8),pt(.5,2.8),2.9,skin));
   };
 
   // Racket in its own frame: k shortens the shaft (negative once it has turned past the camera axis), f narrows the face.

@@ -9,6 +9,7 @@ import { Fade, Figure, Outline, gripOf, outlined, themeColors } from "./figure.j
 import { Orbit } from "./orbit.js";
 import { JOINTS, Motion, NECK, Rig } from "./rig.js";
 import { Stage } from "./stage.js";
+import { studyFor } from "./study.js";
 import "../flat-player.js";
 
 const ROOT = "../../../../";
@@ -88,7 +89,7 @@ function initGL() {
 }
 
 function figureFor(anim, ghost) {
-  const grip = gripOf(anim, S.id), key = (ghost ? "ghost" : "") + JSON.stringify([anim.bones, anim.rest, anim.racket_axes, grip]);
+  const grip = gripOf(anim, S.id), key = (ghost ? "ghost" : "") + JSON.stringify([anim.bones, anim.rest, anim.racket_axes, grip, anim.free_hand_rest_spread]);
   if (!figures[key]) {
     const rig = new Rig(anim), fig = new Figure(rig, style, grip, ghost && { color: THEMES[S.theme].ghost, opacity: 0.38 });
     figures[key] = { rig, fig };
@@ -171,7 +172,7 @@ function tracks() {
     rig.pose(p);
     out.push({ t, racket: rig.at("racket", 0, -rig.bones.racket, 0), ball: p.ball && p.ball.clone() });
   }
-  stage.setTracks(out);
+  stage.setTracks(out, cur.anim.ball_spec?.toss ? motion.phases.find(p => p.name === "contact")?.t : undefined);
   cur.still = out.findLast((s, i) => i && s.racket.distanceTo(out[i - 1].racket) > 0.05)?.t ?? 1; // the racket at rest from here
 }
 
@@ -222,6 +223,7 @@ async function show(id) {
     S.t = start.t;
   }
   $("whole").hidden = !cur.clip;
+  $("serve-wide").hidden = !anim.ball_spec?.toss;
   fit();
   const v = [...$("views").children].find((b) => b.classList.contains("on"))?.value;
   if (v) orbit.go(...viewOf(v));
@@ -323,7 +325,7 @@ function draw() {
   com.set(0, 0, 0);
   for (const [a, b, w] of SEGS) for (const n of [a, b]) com.addScaledVector(v1.setFromMatrixPosition(rig.j[n].matrixWorld), w / 2);
   for (const [n, x, y, z, w] of POINTS) com.addScaledVector(rig.at(n, x, y, z, v1), w);
-  stage.update(S.t, p.ball, com, rig.at("foot_l", 5.5, -6.5, 0, fa), rig.at("foot_r", 5.5, -6.5, 0, fb), cur.still);
+  stage.update(S.t, p.ball, com, rig.at("foot_l", 5.5, -6.5, 0, fa), rig.at("foot_r", 5.5, -6.5, 0, fb), cur.still, orbit.zoom);
   stage.setFlash(cur.hit, ((S.t - anim.opponent_hit) * anim.duration_ms) / FLASH, camera);
   // fog only past the whole court (so its far half reads like the near half), the far plane just past the fog
   let far = 0;
@@ -439,14 +441,46 @@ function fallback(reason) {
   return show(S.id);
 }
 
+let studyState = {};
+function phaseStudy(id, phases, player) {
+  if (studyState.id !== id) studyState = { id, phase: query.get("focus") ?? query.get("phase"), video: query.get("mode") === "video" };
+  const rail = el("nav", { className: "study-rail", ariaLabel: "选择动作阶段" });
+  const pic = el("img", {}), inset = el("img", {}), cap = el("small", {}), detail = el("button", { type:"button", className:"study-detail" }, inset, cap);
+  const name = el("strong", {}), cue = el("p", {}), panel = el("section", { className: "study-panel" },
+    name, el("div", { className: "study-figures" }, pic, detail), cue, rail);
+  const render = (i) => {
+    const p = phases[i], label = studyFor(id)[p.name];
+    panel.classList.remove("enlarged"); detail.setAttribute("aria-expanded", "false");
+    studyState.phase = p.name;
+    name.textContent = `第 ${i+1} / ${phases.length} 阶段 · ${p.label}`;
+    cue.textContent = lr(p.cue || ""); pic.src = flatImg(id, p.name); pic.alt = `${p.label} · 全身姿态`;
+    pic.classList.toggle("mirror", S.mirror); detail.hidden = !label;
+    if (label) { inset.src = flatImg(id, `${p.name}-detail`); inset.alt = lr(label); cap.textContent = `${lr(label)} · 同帧放大`; inset.classList.toggle("mirror", S.mirror); }
+    [...rail.children].forEach((b,j) => b.setAttribute("aria-pressed", i === j));
+  };
+  detail.onclick = () => {
+    const big = panel.classList.toggle("enlarged"); detail.setAttribute("aria-expanded", big);
+    cap.textContent = `${inset.alt} · ${big ? "返回全身" : "同帧放大"}`;
+  };
+  phases.forEach((p,i) => rail.append(el("button", {type:"button", textContent:`${i+1} ${p.label}`, onclick:() => render(i)})));
+  render(Math.max(0, phases.findIndex(p => p.name === studyState.phase)));
+  const modes = el("div", {className:"study-modes"});
+  const swap = video => {
+    studyState.video = video; panel.hidden = video; player.hidden = !video;
+    if (!video && player.running) player.stop();
+    [...modes.children].forEach((b,i) => b.setAttribute("aria-pressed", i === Number(video)));
+  };
+  for (const [i,text] of ["分解图","连续动画"].entries()) modes.append(el("button", {type:"button", textContent:text, onclick:()=>swap(!!i)}));
+  swap(studyState.video);
+  return [modes, panel, player];
+}
+
 // 2D fallback: the stroke's phase cards (and a serve's clock), mirrored like the 3D view.
 async function renderFlat() {
   const id = S.id, anim = await loadAnim(id);
   if (id !== S.id) return;
   const note = { nowebgl: "这台设备不支持 3D，可播放 2D 动画或逐张看分解图。", slow: "已切换为 2D，可播放动画或逐张看分解图。" }[S.flat];
-  const cards = anim.phases.filter((p) => !p.fade_ms).map((p, i) => el("li", { id: `phase-${p.name}` },
-    el("img", { src: flatImg(id, p.name), alt: p.label, className: S.mirror ? "mirror" : "", onerror: (e) => e.target.remove() }), // no 2D card: words only
-    el("h3", {}, el("span", { textContent: i + 1 }), p.label), el("p", { textContent: lr(p.cue ?? "") })));
+  const cards = [];
   if (anim.clock) {
     const h = S.mirror ? 12 - anim.clock.toss || 12 : anim.clock.toss, src = clockImg(anim.clock);
     cards.push(el("li", { className: "clock" }, ...(src ? [el("img", { src, alt: "抛球钟面", className: S.mirror ? "mirror" : "" })] : []),
@@ -457,6 +491,7 @@ async function renderFlat() {
   player.setAttribute("src", `../flat/${id}-${S.theme}.mp4`);
   player.setAttribute("poster", flatImg(id, anim.phases[0].name));
   player.setAttribute("label", anim.label); player.setAttribute("speed", S.speed);
+  player.setAttribute("rates", "");
   player.toggleAttribute("mirror", S.mirror);
   const lo = anim.phases.find((p) => p.name === query.get("phase")), hi = anim.phases.find((p) => p.name === query.get("until"));
   if (lo && hi && lo.t < hi.t) {
@@ -465,7 +500,8 @@ async function renderFlat() {
     player.setAttribute("poster", flatImg(id, lo.name));
   }
   const full = el("a", { textContent: "返回 3D 观摩", href: `?3d&stroke=${id}${S.mirror ? "&mirror=1" : ""}` });
-  $("flat").replaceChildren(...head, player, ...(S.flat === "asked" ? [full] : []), el("ol", {}, ...cards));
+  const art = phaseStudy(id, anim.phases.filter(p => !p.fade_ms), player);
+  $("flat").replaceChildren(...head, ...art, ...(S.flat === "asked" ? [full] : []), ...(cards.length ? [el("ol", {}, ...cards)] : []));
   $("flat").hidden = false;
   $("msg").hidden = true;
 }
@@ -515,8 +551,7 @@ function setMirror(on) {
   S.phase = -1;
   syncClock();
   if (S.flat) {
-    $("flat").querySelector("flat-player")?.toggleAttribute("mirror", on);
-    for (const img of $("flat").querySelectorAll("img")) img.classList.toggle("mirror", on);
+    renderFlat();
   }
   dirty = true;
 }
@@ -525,8 +560,15 @@ $("more").onclick = () => {
   const flat = new URLSearchParams(query);
   flat.delete("3d"); flat.set("2d", ""); flat.set("mirror", S.mirror ? "1" : "0"); flat.set("speed", S.speed);
   $("open-flat").href = `?${flat}`;
+  $("serve-wide").textContent = orbit.zoomTo > 3 ? "回到球员近景" : "看全场发球线路";
   $("menu").hidden = !$("menu").hidden;
   $("more").setAttribute("aria-expanded", !$("menu").hidden);
+};
+$("serve-wide").onclick = () => {
+  const wide = orbit.zoomTo <= 3;
+  orbit.go(wide ? -55 : -90, wide ? 38 : 8, wide ? 6 : 1);
+  markView(wide ? null : "back");
+  $("menu").hidden = true; $("more").setAttribute("aria-expanded", "false");
 };
 addEventListener("pointerdown", (e) => {
   if ($("menu").hidden || e.target.closest("#menu, #more")) return;
@@ -567,7 +609,6 @@ $("speed").textContent = `${S.speed}×`;
   const webgl2 = !query.has("2d") && !!document.createElement("canvas").getContext("webgl2");
   if (query.has("2d") || !webgl2) {
     await fallback(query.has("2d") ? "asked" : "nowebgl");
-    if (query.has("phase") && !query.has("until")) $(`phase-${query.get("phase")}`)?.scrollIntoView({ block: "start" });
     return;
   }
   initGL();

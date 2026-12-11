@@ -29,6 +29,7 @@
 //               throat, or on the handle just above the racket hand, palm behind the backhand face (a two-handed
 //               backhand) (drawn there when the left wrist is within 16 cm of it); holds until the next key that sets it.
 //               Default "relaxed".
+//   free_hand_rest_spread 0..1: relaxed finger spread when the free elbow folds, before opening on a reach.
 //   side_view   "left" | "right": where the 侧面 preset looks from (main.js; default left for bh.*, right otherwise). A
 //               stroke hit on the backhand side takes "left", so that view shows its racket side.
 //   court       { baseline, centre }: x of the baseline and z of the centre mark (main.js defaults: a serve 35 and -60,
@@ -73,6 +74,7 @@ export class Rig {
   constructor(anim) {
     const off = restOffsets(anim.bones, anim.rest);
     this.bones = { ...BONES, ...anim.bones };
+    this.freeHandRestSpread = anim.free_hand_rest_spread ?? 0.65;
     this.tossHold = anim.ball_spec?.toss?.hold;
     this.root = new Object3D();
     this.j = {};

@@ -421,7 +421,8 @@ export class Figure {
       const shaft = { a: rig.at("racket", 0, 8, 0), b: rig.at("racket", 0, -33, 0) }, apart = gap(rig.at("hand_l", 0, -5, 0), shaft);
       const raised = ease(up.angleTo(v.set(0, -1, 0).transformDirection(rig.j.chest.matrixWorld)), 30 * D, 65 * D);
       // A bent elbow is not a closed fist. Keep a natural spread even as the free arm folds in.
-      const k = 0.65 + 0.35 * raised * (1 - ease(up.angleTo(fore), 45 * D, 100 * D)) * ease(apart, 10, 22);
+      const rest = rig.freeHandRestSpread;
+      const k = rest + (1 - rest) * raised * (1 - ease(up.angleTo(fore), 45 * D, 100 * D)) * ease(apart, 10, 22);
       const release = rig.ball && rig.tossHold ? ease(rig.at("hand_l", ...rig.tossHold).distanceTo(rig.ball), 2, 14) : 1;
       for (const o of this.opening) o.morphTargetInfluences[0] = 0.18 + (k - 0.18) * release;
     }

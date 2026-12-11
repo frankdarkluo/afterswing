@@ -2,7 +2,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL, fileURLToPath } = require("node:url");
-const { spawn } = require("node:child_process");
+const { spawn, execFileSync } = require("node:child_process");
 const { once } = require("node:events");
 const root = path.resolve(__dirname, ".."), tools = process.env.OT_TOOLS || path.resolve(root, "../tools");
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= path.join(tools, "ms-playwright");
@@ -58,16 +58,21 @@ function capture({ phase, view, parts }) {
 }
 
 // --flat exports actual 2D media for devices without WebGL (also used by the technique cards).
-async function exportFlat(page, id) {
+async function exportFlat(page, id, onlyDetails) {
   const dir = path.join(root, "docs/design/v3/flat"); fs.mkdirSync(dir, { recursive: true });
-  const { phases, ms } = await page.evaluate(async () => {
+  const { phases, ms, details } = await page.evaluate(async () => {
     viewer3d.S.playing = false;
     const { flatTake } = await import("/scripts/flat-take.js"), { anim, motion } = viewer3d.cur;
     window.take = flatTake(anim, await (await fetch("/content/figure/flat/style.json")).json());
-    return { phases: motion.phases.map(({ t, name }) => ({ t, name })), ms: anim.duration_ms };
+    const { studyFor } = await import("/docs/design/v3/viewer3d/study.js");
+    return { phases: motion.phases.map(({ t, name }) => ({ t, name })), ms: anim.duration_ms, details: studyFor(anim.id) };
   });
   for (const theme of ["light", "dark"]) {
     await page.evaluate((theme) => take.theme(theme), theme);
+    for (const { t, name } of phases.filter(p => details[p.name])) {
+      fs.writeFileSync(path.join(dir, `${id}-${name}-detail-${theme}.png`), Buffer.from(await page.evaluate(([t,n]) => take.frame(t, null, n), [t,name]), "base64"));
+    }
+    if (onlyDetails) continue;
     for (const { t, name } of phases) fs.writeFileSync(path.join(dir, `${id}-${name}-${theme}.png`), Buffer.from(await page.evaluate((t) => take.frame(t), t), "base64"));
     const fps = 30, count = Math.ceil(ms * fps / 1000), bg = theme === "light" ? "#f3f2ea" : "#0d1210";
     const enc = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", String(fps), "-i", "pipe:0", "-c:v", "libx264", "-threads", "2", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", path.join(dir, `${id}-${theme}.mp4`)], { stdio: ["pipe", "ignore", "inherit"] });
@@ -80,17 +85,69 @@ async function exportFlat(page, id) {
     } finally { enc.stdin.end(); }
     if ((await done)[0] !== 0) throw Error(`could not encode ${id}`);
   }
-  console.log(`${id}: 2D × 2, ${phases.length} phases`);
+  console.log(`${id}: ${onlyDetails ? "detail frames only" : "2D × 2"}, ${Object.keys(details).length} insets per theme`);
+}
+
+// fh-07 pilot: real viewer pixels. Both stills share one crop, and the film never zooms
+// to chase the wrist. The small wrist mark is projected from the non-racket hand joint.
+async function exportSupportHand(page, dir) {
+  const card = wiki.find((p) => p.id === "fh-07"), shot = card.closeup;
+  for (const theme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.waitForFunction((theme) => viewer3d.S.theme === theme, theme);
+    const { stills, frames } = await page.evaluate((shot) => {
+      const v = viewer3d, { rig, anim, fig } = v.cur, src = v.gl.domElement, cam = v.orbit.camera;
+      const state = Object.assign(v.S, { playing: false, rest: null });
+      v.orbit.go(120, 12); // left-front three-quarter: the folded forearm stays visible against the shirt.
+      v.orbit.tick(1);
+      // Remove only the two trail meshes from this offline take: focus is the arm, not the racket path.
+      fig.group.parent.traverse((o) => { if (o.material?.uniforms?.span && o.material.uniforms.head) o.visible = false; });
+      const [start, end] = [shot.seconds[0], shot.seconds.at(-1)].map((s) => s * 1000 / anim.duration_ms);
+      const times = Array.from({ length: Math.round((end - start) * anim.duration_ms / 1000 * 30 / shot.speed) }, (_, i) => i);
+      const sample = (i) => start + (end - start) * i / (times.length - 1);
+      const xy = (joint, y = 0) => {
+        const q = rig.at(joint, 0, y, 0).project(cam);
+        return [(1 + q.x) * src.width / 2, (1 - q.y) * src.height / 2];
+      };
+      const draw = (t) => { state.t = t; v.draw(); };
+      const pts = [];
+      for (const i of times) {
+        draw(sample(i));
+        pts.push(xy("head", 34), xy("thigh_l"), xy("upper_arm_l"), xy("upper_arm_r"), xy("forearm_l"), xy("hand_l"), xy("hand_l", -17));
+      }
+      const X = pts.map((p) => p[0]), Y = pts.map((p) => p[1]), l = Math.min(...X), r = Math.max(...X), t = Math.min(...Y), b = Math.max(...Y);
+      const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+      function frame(at, square) {
+        draw(at);
+        const ratio = square ? 1 : 16 / 9, h = Math.max(b - t, (r - l) / ratio) * 1.15, w = h * ratio;
+        const left = (l + r - w) / 2, top = (t + b - h) / 2;
+        canvas.width = square ? 384 : 640; canvas.height = square ? 384 : 360;
+        ctx.fillStyle = state.theme === "light" ? "#f3f2ea" : "#141b18"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(src, left, top, w, h, 0, 0, canvas.width, canvas.height);
+        const [x, y] = xy("hand_l");
+        ctx.beginPath(); ctx.arc((x-left)*canvas.width/w, (y-top)*canvas.height/h, square ? 6.5 : 6, 0, Math.PI*2);
+        ctx.fillStyle = "#d4ef55"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#20372a"; ctx.stroke();
+        return canvas.toDataURL(square ? "image/png" : "image/jpeg", 0.94).split(",")[1];
+      }
+      return { stills: [frame(start, true), frame(end, true)], frames: times.map((i) => frame(sample(i), false)) };
+    }, shot);
+    const file = (name, ext) => path.join(dir, `fh-07-${name}-${theme}.${ext}`);
+    for (const [i, name] of ["reach", "fold"].entries()) fs.writeFileSync(file(name, "png"), Buffer.from(stills[i], "base64"));
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", "30", "-i", "pipe:0",
+      "-c:v", "libx264", "-threads", "2", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", file("loop", "mp4")],
+      { input: Buffer.concat(frames.map((s) => Buffer.from(s, "base64"))) });
+  }
 }
 
 (async () => {
-  const flat = process.argv.includes("--flat"), all = read("content/anim3d/index.json").map((r) => r.id), ids = process.argv.slice(2).filter((x) => x !== "--flat");
+  const pilot = process.argv[2] === "--fh-07";
+  const details = process.argv.includes("--details"), flat = details || process.argv.includes("--flat"), all = read("content/anim3d/index.json").map((r) => r.id), ids = pilot ? [wiki.find((p) => p.id === "fh-07").anim.id] : process.argv.slice(2).filter((x) => x !== "--flat" && x !== "--details");
   if (ids.some((id) => !all.includes(id))) throw Error("unknown stroke ID");
   const dir = path.join(root, "docs/design/v3/stills");
   for (const sub of ["phases", "wiki"]) fs.mkdirSync(path.join(dir, sub), { recursive: true });
   const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   try {
-    const page = await browser.newPage({ viewport: { width: 760, height: 740 } });
+    const page = await browser.newPage({ viewport: { width: 760, height: 740 }, deviceScaleFactor: pilot ? 2 : 1 });
     // Route only this local checkout; capture never depends on a deployed or running server.
     await page.route("**/*", async (route) => {
       const u = new URL(route.request().url());
@@ -102,7 +159,8 @@ async function exportFlat(page, id) {
     for (const id of ids.length ? ids : all) {
       await page.goto(`${base}/docs/design/v3/viewer3d/index.html?3d&stroke=${id}`);
       await page.waitForFunction((id) => globalThis.viewer3d?.cur?.anim.id === id, id);
-      if (flat) { await exportFlat(page, id); continue; }
+      if (pilot) { await exportSupportHand(page, path.join(dir, "wiki")); continue; }
+      if (flat) { await exportFlat(page, id, details); continue; }
       const items = (await page.evaluate(() => viewer3d.cur.motion.phases.map((p) => p.name)))
         .map((phase) => ({ phase, view: "side", name: `phases/${id}-${phase}` }));
       for (const p of wiki.filter((p) => p.anim.id === id)) items.push({

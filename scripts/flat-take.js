@@ -3,6 +3,7 @@
 import { Box3, CircleGeometry, Color, Mesh, MeshBasicMaterial, OrthographicCamera, Scene, SphereGeometry, Vector3, WebGLRenderer } from "../docs/design/v3/viewer3d/vendor/three.module.min.js";
 import { Figure, Outline, gripOf, outlined, themeColors } from "../docs/design/v3/viewer3d/figure.js";
 import { JOINTS, Motion, NECK, Rig } from "../docs/design/v3/viewer3d/rig.js";
+import { footDetail } from "../docs/design/v3/viewer3d/study.js";
 
 export function flatTake(anim, style) {
   const rig = new Rig(anim), m = new Motion(anim), f = new Figure(rig, style, gripOf(anim, anim.id));
@@ -45,7 +46,7 @@ export function flatTake(anim, style) {
       ink = new Color(colors.ink); ball.material.color.set(colors.ball);
       for (const disk of shadows) disk.material.color.set(name === "dark" ? "#b3c2b6" : "#374e42");
     },
-    frame(t, background) {
+    frame(t, background, detailPhase) {
       const p = pos(t);
       f.setFreeHand(keys.findLast((s) => s.t <= t + 1e-6)?.hand_l ?? "relaxed"); f.update();
       ball.visible = !!p.ball;
@@ -54,7 +55,25 @@ export function flatTake(anim, style) {
         const disk = shadows[i]; disk.visible = !!q && q.y < (i === 2 ? 110 : 50);
         if (disk.visible) { disk.position.copy(q).setY(0); disk.material.opacity = 0.4 * (1 - Math.min(1, q.y / (i === 2 ? 110 : 50))); }
       });
-      const target = origin(p).add(centre); cam.position.copy(target).addScaledVector(back, 1600); cam.lookAt(target);
+      let target = origin(p).add(centre), direction = back, extent = half;
+      if (detailPhase) {
+        const feet = footDetail(anim.id, detailPhase);
+        const points = feet ? [rig.at("foot_l", 8,-4,0), rig.at("foot_r", 8,-4,0)] :
+          [rig.at("hand_r",0,-6,0), rig.at("hand_l",0,-6,0), rig.at("racket",0,-20,0)];
+        if (feet) points.push(points[0].clone().setY(0));
+        if (["contact","volley"].includes(detailPhase) && anim.id !== "bh.two_handed" && p.ball) {
+          points[1] = p.ball; // impact inset: hitting heel and strings, not the distant counterbalancing arm
+          if (anim.id === "vo.half_volley") points.push(p.ball.clone().setY(0));
+        }
+        if (detailPhase === "catch" && p.ball) points.splice(0,points.length,rig.at("hand_l",0,-6,0),p.ball);
+        if (anim.id === "fh.topspin" && detailPhase === "follow") points.splice(0,points.length,rig.at("forearm_l",0,0,0),rig.at("hand_l",0,-9,0),rig.at("pelvis",0,5,-12));
+        const box = new Box3().setFromPoints(points);
+        target = box.getCenter(new Vector3());
+        extent = Math.max(19, ...points.map(q => q.distanceTo(target))) + (feet ? 14 : 9);
+        direction = new Vector3(1, feet ? .12 : .23, anim.id === "bh.two_handed" || anim.id === "vo.backhand" ? -1 : .65).normalize();
+      }
+      Object.assign(cam, { left: -extent, right: extent, top: extent, bottom: -extent }); cam.updateProjectionMatrix();
+      cam.position.copy(target).addScaledVector(direction, 1600); cam.lookAt(target);
       scene.background = background ? new Color(background) : null;
       gl.render(scene, cam); outline.render(gl, scene, cam, ink);
       return gl.domElement.toDataURL(background ? "image/jpeg" : "image/png", 0.92).split(",")[1];

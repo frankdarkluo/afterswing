@@ -271,7 +271,7 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
   <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">正手 › 上旋</p></header>
   <div class="page">
     <div class="tt"><h1 class="title">击球点偏后</h1><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button></div>
-    <div class="cmp">
+    <div class="cmp" aria-label="技术正误示意对比">
       <figure><p class="tag"><svg class="ic"><use href="#i-check"/></svg>正确</p><span class="fig"><img src="../../../content/figure/flat/cards/fh-contact-good-light.svg" alt="正确：球在前脚前面"></span><figcaption>球在前脚前面</figcaption></figure>
       <figure><p class="tag bad"><svg class="ic"><use href="#i-close"/></svg>偏后</p><span class="fig"><img src="../../../content/figure/flat/cards/fh-contact-late-light.svg" alt="偏后：球在身体旁边"></span><figcaption>球在身体旁边</figcaption></figure>
     </div>
@@ -462,7 +462,7 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">体能 › 热身</p></header>
   <div class="page">
-    <h1 class="title">弓步转体</h1>
+    <h1 class="title">弓步转体</h1><p class="crumb">热身动作示意</p>
     <p class="dose">左右交替，各<span class="numeral">5</span>次 · 做<span class="numeral">2</span>组</p>
     <p class="reps"><span class="dots" data-dots="10"></span><span class="dots" data-dots="10"></span></p>
     <ol class="strip">
@@ -514,7 +514,7 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
   <header class="nav"><button class="icon-btn" aria-label="返回"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="crumb">心理</p></header>
   <div class="page">
-    <h1 class="title">分与分之间</h1>
+    <h1 class="title">分与分之间</h1><p class="crumb">赛间流程示意</p>
     <ol class="rows">
       <li><div><h3><span class="no">1</span>走回底线</h3><p class="cue">放下上一分</p></div><span class="fig"><img src="../../../content/figure/flat/cards/mt-walk-light.svg" alt="走回底线"></span></li>
       <li><div><h3><span class="no">2</span>理理拍线</h3><p class="cue">让心静下来</p></div><span class="fig"><img src="../../../content/figure/flat/cards/mt-strings-light.svg" alt="理拍线"></span></li>
@@ -551,9 +551,9 @@ for (const dev of document.querySelectorAll("#light-phones > .dev")) {
   darkRow.append(copy);
 }
 // The film tab opens the same take as this strip, in the chosen handedness.
-for (const tab of document.querySelectorAll(".sw button:first-child")) {
+for (const tab of document.querySelectorAll(".sw button")) {
   const page = tab.closest(".page"), id = page.querySelector("img[src^='flat/']")?.getAttribute("src").slice(5).split("-")[0];
-  if (id) tab.onclick = () => { location.href = `viewer3d/?2d&stroke=${id}&mirror=${page.querySelector(".flip")?.getAttribute("aria-pressed") === "true" ? 1 : 0}`; };
+  if (id) tab.onclick = () => { location.href = `viewer3d/?2d&stroke=${id}&mode=${tab.textContent.trim()==="动画"?"video":"study"}&mirror=${page.querySelector(".flip")?.getAttribute("aria-pressed") === "true" ? 1 : 0}`; };
 }
 // 2. 镜像 (owner 12-10): the figures and toss clocks flip, and the text with them (mirror.js); the mock is drawn unflipped
 for (const b of document.querySelectorAll(".flip")) b.onclick = () => {

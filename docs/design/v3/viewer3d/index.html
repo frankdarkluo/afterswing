@@ -112,7 +112,7 @@ footer { position: relative; flex: none; padding: 6px 8px max(8px, env(safe-area
 #flat flat-player { display: grid; justify-items: center; margin-bottom: 12px; }
 #flat video { width: min(100%, 384px); aspect-ratio: 1; }
 #flat flat-player[mirror] video { transform: scaleX(-1); }
-#flat flat-player button, #whole, #open-flat, #flat > a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--acc-ink); font-weight: 600; }
+#flat flat-player button, #whole, #open-flat, #serve-wide, #flat > a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--acc-ink); font-weight: 600; }
 #flat li { padding: 8px 10px 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
 #flat img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
 #flat h3 { margin-top: 4px; font-size: 16px; }
@@ -120,6 +120,20 @@ footer { position: relative; flex: none; padding: 6px 8px max(8px, env(safe-area
 #flat li p { font-size: 15px; color: var(--ink-2); }
 #flat .clock { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
 #flat .clock img { width: 92px; flex: none; }
+#flat .study-panel, #flat .study-modes { max-width: 520px; margin: 0 auto 10px; }
+#flat .study-panel { padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+#flat .study-panel > strong { font-size: 15px; color: var(--acc-ink); }
+#flat .study-panel > p { font-size: 17px; margin: 8px 0; }
+.study-figures { display: flex; align-items: center; }
+#flat .study-figures > img { flex: 1; min-width: 0; width: 0; max-height: 340px; }
+#flat .study-detail { width: 34%; margin: 0; padding: 4px; background: var(--panel-2); border-radius: 10px; }
+#flat .study-panel.enlarged .study-detail { width: 100%; }
+#flat .study-panel.enlarged .study-figures > img { display: none; }
+.study-detail small { display: block; text-align: center; }
+.study-rail, .study-modes { display: flex; flex-wrap: wrap; gap: 4px; }
+.study-rail button, .study-modes button { min-height: 44px; padding: 0 9px; border-radius: 10px; background: var(--panel-2); color: var(--ink-2); }
+.study-rail [aria-pressed=true], .study-modes [aria-pressed=true] { background: var(--acc-soft); color: var(--acc-ink); font-weight: 700; }
+#flat [hidden] { display: none; }
 body.flat #view, body.flat #cue, body.flat #net, body.flat #com, body.flat #hint, body.flat #clock, body.flat footer { display: none; }
 .mirror { transform: scaleX(-1); }
 </style>
@@ -164,6 +178,7 @@ body.flat #view, body.flat #cue, body.flat #net, body.flat #com, body.flat #hint
   </div>
 <div id="menu" hidden>
     <a id="open-flat" href="?2d">看 2D 动画和分解图</a>
+    <button id="serve-wide" type="button" hidden>看全场发球线路</button>
     <label><span>对比错误动作<small id="ghost-note">虚影是“转体不足”</small></span><input type="checkbox" id="ghost"></label>
     <label><span>自动旋转<small>镜头慢慢绕着转</small></span><input type="checkbox" id="auto"></label>
   </div>
