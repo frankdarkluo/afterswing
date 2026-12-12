@@ -23,25 +23,25 @@
 
 ## 在手机上审难点卡
 
-正手、反手、发球的难点卡（`content/wiki/fh.md`、`bh.md`、`sv.md`）可以在原型里翻着审：
+难点卡来自 `content/wiki/` 下的分类 Markdown，可以在原型里翻着审：
 
 1. 手机打开原型，点底部"教练"，再点上面的"技术"。
-2. 点正手、反手或发球，看到这一类的难点名单（标题右边的搜索框可以按名字或症状筛），右边标着"待审"或"存疑"；其余 10 类显示"即将推出"。
+2. 打开任一分类，按名字或症状筛难点，右边标着「待审」或「存疑」。单双打路线、球场热身、药球和分间重置的代表卡可逐步播放、暂停或回看，不借击球动作占位。
 3. 点一个难点打开难点卡。存疑的卡在标题下面写着要问你的问题，可以先看这几张（名单顶上写着有几张）。返回时名单停在原来的位置。卡片最底下的"下一个"直接翻到同一类的下一张，返回仍回名单。
 4. 也可以直接打开某一页：`prototype.html#fh` 是正手名单（`#bh`、`#sv` 同理），`prototype.html#sv-06` 是某一张卡（编号见 md 文件）。这样打开的卡，左上返回先回名单，再回技术。
 5. 审完把意见告诉我们：哪几张过了、存疑怎么定、哪里要改。我们改 md 文件（过了的"审核"写成"已审 日期"），再跑 `node scripts/wiki-build.ts`；推送以后重新打开原型就是新内容，原型本身不用改。
 
-69 张难点卡的「播放 2D 动画」直接播放该难点的起止环节。点下面的 3D 特写图，镜头框住指定部位，仅循环这一段。左上角「返回」回到刚才的难点卡或教练对话；底部「结束特写，看完整动作」留在观摩页，改看全身。只传 `phase` 的旧链接仍停在指定环节。镜像会带入特写。
+全部技术的 13 栏都有可搜索的名单。已有相应素材的难点卡能播放该难点的 2D 片段、展开同源分解图或进入 3D 特写。缺封面不阻断 2D；没有匹配动作就标待补，不借别的动作占位。左上角「返回」回到原卡或原对话，底部「结束特写，看完整动作」只切换播放范围。
 
 样卡 `prototype.html#fh-07`（左手闲着）在 3D 区例外：从球员左前方并排看引拍和随挥，画面保留腰线，腕上的亮点标出非持拍手。这个版本演示不接拍的收尾，不要求每次都把手收到腰旁。「播放慢动作」在卡内循环，「进入 3D 观摩」才跳转。其余卡保持原样。
 
-45 个动作的 2D 成片和分解图放在 `flat/`，采用同一动作的正交投影、无光照平涂和细描边。打开 `viewer3d/?2d&stroke=sv.pinpoint` 可在没有 WebGL 的设备上看。`stills/phases/` 则是 3D 观摩页的持拍侧截图，不是 2D 成片。
+`flat/` 里的 2D 成片和分解图取自 `content/anim3d/index.json` 中的动作，采用同一动作的正交投影、无光照平涂和细描边。打开 `viewer3d/?2d&stroke=sv.pinpoint` 可在没有 WebGL 的设备上看。`stills/phases/` 是 3D 阶段截图，不是 2D 成片。
 
 ### 手机分解图、球路与档案试样
 
-- `viewer3d/?2d&stroke=bh.two_handed&focus=contact`：点阶段看全身，点同帧局部放大。连续动画支持 1× / 0.5×；`mode=video` 直接打开动画。45 个动作共保留 303 个阶段的原始姿态和 92 个局部观察点，不代表每个姿态都要做成按钮。还原淡出不单列。
+- `viewer3d/?2d&stroke=bh.two_handed&focus=contact`：点阶段看全身，点同帧局部放大。连续动画支持 1× / 0.5×；`mode=video` 直接打开动画。原始阶段不一定是教学按钮，还原淡出不单列。
 - 发球从颠球开始完整播放；3D 按钮和 2D 分解图只列该项发球的技术重点。上步式看后脚并步，发球上网看落地跟进和第一截。颠球、落地弹起、接回和普通准备只负责衔接，不单列。
-- 69 张动态难点卡可展开「看这个难点的 2D 分解图」对照关键帧，或跳完整阶段；「问教练」的难点入口指向实际技术卡，而非静态占位页。反例、热身和赛间流程保留示意属性；用户视频骨架不是标准示范。
+- 「问教练」的难点入口指向实际技术卡。影片、阶段图与卡片封面的可用性在构建时分别核对；分解图只加载存在的教学帧。用户视频骨架不是标准示范。
 - 发球有单独的「前脚承重」同帧侧面特写；发球上网在第一截后还有「短送收稳」。两种侧身正手在击球和随挥之间单列线路延伸，两种切削单列「切穿延伸」。这些教学帧取自成片的实际采样。
 - 发球的球线在击球后随已走过的路径出现，保留到重播；「更多 → 看全场发球线路」可切远景。发球上网的回球与发球分别成段，不连过球不可见的间隔。
 - 我的档案 → [问题关系图](issue-map/) 是 6 节点的交互讨论稿，技术卡相关项、个人推测和候选根因分开表示。无需登录，不接个人档案数据。
@@ -64,17 +64,19 @@
 docs/design/v3/render.sh app.html brand.html figures.html cards.html           # 设计稿 → png/，同时检查对比度
 export PATH=${OT_TOOLS:-../tools}/node/bin:$PATH                               # OT_TOOLS 默认是仓库旁边的 tools 目录
 node scripts/anim3d-check.mjs --all                                            # 检查动作、球拍和球路
-node scripts/anim3d-stills.cjs                                                 # 45 个动作的 3D 分解图和 69 张卡的特写；可追加动作 ID 只重截该动作
+node scripts/anim3d-stills.cjs                                                 # 3D 阶段图和已绑定的卡片特写；可追加动作 ID
 node scripts/anim3d-stills.cjs --fh-07                                         # 只重建「左手闲着」样卡：同机位两帧、标出手腕的 0.5× 3D 片段
 node scripts/anim3d-stills.cjs --details                                       # 只生成 2D 同时刻局部图
 node scripts/anim3d-stills.cjs --flat                                          # 浅深两套 2D MP4 和透明 PNG；需要 ffmpeg，可追加动作 ID
 node scripts/figure-pose.ts                                                    # 静态小人 → content/figure/flat/
 node scripts/card-poses.ts                                                     # 卡片小人 → content/figure/flat/cards/（在 figure-pose 之后跑）
 node scripts/tactics-board.ts                                                  # 战术板 → content/figure/tactics/
+node scripts/training-films.cjs                                                # 体能卡的独立 3D 影片
+node scripts/wiki-build.ts                                                     # 素材就绪后重新生成卡片清单
 node scripts/phase-cards.ts sv.flat                                            # 分解图小人和发球钟面 → content/figure/flat/phases/（sv.slice、sv.kick、bh.one_handed 同样跑）
 node scripts/anim-gif.ts fh.topspin                                            # 动画 → .review/
 node scripts/anim-gif.ts fh.topspin --variant turn_short
-node --test --test-isolation=none scripts/motion-teaching.test.mjs scripts/study-review.test.mjs packages/core/src/anim/*.test.ts                                            # 动画引擎测试
+node --test --test-isolation=none scripts/*.test.mjs packages/core/src/anim/*.test.ts  # 动作、教学镜头和卡片数据回归
 ```
 
 `render.sh` 和动画脚本默认从仓库旁边的 `tools` 目录取 Node、Chromium 和字体。放在别处时，用环境变量 `OT_TOOLS` 指定。

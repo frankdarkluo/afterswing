@@ -1,5 +1,5 @@
 {
-  "hash": "12cd7858fccf4f39",
+  "hash": "9bc436e912564c99",
   "categories": {
     "bh": [
       {
@@ -1863,6 +1863,336 @@
         ]
       }
     ],
+    "dr": [
+      {
+        "id": "dr-01",
+        "name": "准备动作太早暴露",
+        "tags": [
+          "dr.forehand",
+          "dr.backhand"
+        ],
+        "anim": {
+          "id": "dr.forehand",
+          "phase": "unit_turn",
+          "highlight": [
+            "torso",
+            "racket"
+          ],
+          "compare": "过早亮出放小球动作"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "torso",
+            "racket"
+          ],
+          "phases": [
+            "ready",
+            "backswing"
+          ],
+          "seconds": [
+            0,
+            1.0921
+          ],
+          "speed": 0.5,
+          "caption": "看准备阶段是否仍与正常底线击球保持相近轮廓"
+        },
+        "related": [
+          "dr-02",
+          "dr-05"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "放小球伪装程度依球员正常动作而异，需专项来源复核"
+        },
+        "cue": "先像正常球，再变短",
+        "sections": {
+          "表现": "自己还没碰球，对手已经开始往前冲，放得再短也很难奏效。",
+          "原因": "看到机会后过早改变握拍、拍面或身体节奏，让意图提前暴露。",
+          "怎么改": "先保持与正常底线击球相近的准备节奏，到更接近击球时再完成放小球需要的拍面处理。\n场上口令：先像正常球，再变短",
+          "为什么": "对手主要靠你的早期线索启动。打个比方：魔术的关键不是最后动作多快，而是前面别提前告诉观众答案。",
+          "体感小练习": "1. 影子挥拍随机做普通球或放小球，让搭档猜。\n2. 搭档喂慢球，击球前尽量保持相同准备。\n怎么知道做对了：搭档更难在击球前判断你是否放小球。",
+          "视频里看哪": "从对面拍，看准备和引拍阶段普通球与放小球的差异出现得有多早。",
+          "常见误区": "- 为伪装而强行做完整大挥拍，反而来不及控制触球。\n- 只顾骗对手，忽略自己是否真正到位。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- Tennis Grip Pressure Guidelines For All Strokes — Feel Tennis — https://www.feeltennis.net/grip-pressure/"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "Tennis Grip Pressure Guidelines For All Strokes",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/grip-pressure/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dr-02",
+        "name": "只减速，没有稳定拍面",
+        "tags": [
+          "dr.forehand",
+          "dr.backhand"
+        ],
+        "anim": {
+          "id": "dr.forehand",
+          "phase": "contact",
+          "highlight": [
+            "hand_r",
+            "racket"
+          ],
+          "compare": "临时松手减速"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "forward",
+            "contact"
+          ],
+          "seconds": [
+            1.3518,
+            1.5079
+          ],
+          "speed": 0.25,
+          "caption": "看减小出球速度时拍面是否仍稳定通过接触区"
+        },
+        "related": [
+          "dr-01",
+          "dr-03"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "需专项复核放小球触球、旋转和握拍压力的具体关系"
+        },
+        "cue": "动作小，拍面稳",
+        "sections": {
+          "表现": "想把球放短时突然把动作刹住，球不是挂网就是弹得很高。",
+          "原因": "把“短”简单理解为碰球前突然减速，没有维持可重复的拍面。",
+          "怎么改": "先让拍面稳定，再通过更小的动作和合适的触球控制出球，而不是最后一刻完全泄力。\n场上口令：动作小，拍面稳",
+          "为什么": "短球同样需要方向控制。打个比方：轻轻把杯子放到桌上也要托稳，不是到桌边突然松手。",
+          "体感小练习": "1. 从发球线内轻放目标区，先只追求低过网。\n2. 逐步后退，同时保持相似拍面和节奏。\n怎么知道做对了：球速变慢后，过网高度和左右方向仍然可重复。",
+          "视频里看哪": "从侧面拍击球前后，看手腕和拍面有没有突然变化。",
+          "常见误区": "- 通过完全放松握拍让球“自己掉过去”。\n- 为了稳定把手腕和前臂全部锁死。",
+          "参考": "- Tennis Grip Pressure Guidelines For All Strokes — Feel Tennis — https://www.feeltennis.net/grip-pressure/\n- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+        },
+        "refs": [
+          {
+            "title": "Tennis Grip Pressure Guidelines For All Strokes",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/grip-pressure/"
+            ]
+          },
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dr-03",
+        "name": "击球点太靠后",
+        "tags": [
+          "dr.forehand",
+          "dr.backhand"
+        ],
+        "anim": {
+          "id": "dr.forehand",
+          "phase": "contact",
+          "highlight": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "compare": "击球点太靠后"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "forward",
+            "contact"
+          ],
+          "seconds": [
+            1.3518,
+            1.5079
+          ],
+          "speed": 0.25,
+          "caption": "看球是否在身体前方进入拍面并留下控制空间"
+        },
+        "related": [
+          "dr-02",
+          "dr-04"
+        ],
+        "review": {
+          "status": "待审"
+        },
+        "cue": "先到位，再放短",
+        "sections": {
+          "表现": "球进到身体旁边才处理，只能临时翻拍面，短球忽长忽短。",
+          "原因": "识别和移动晚，没有给细腻触球留下空间。",
+          "怎么改": "有时间先用脚找距离，在身体侧前方舒服的位置触球。已经失衡或需要伸手去够，就不强放。\n场上口令：先到位，再放短",
+          "为什么": "前方有空间，手臂和拍面才有可控的接触区。打个比方：在身前轻放一个物品比在身体侧后方更容易对准位置。",
+          "体感小练习": "1. 在身前设触球标志，影子动作停住检查。\n2. 搭档喂慢球，只有真正到位的球才允许放短。\n怎么知道做对了：击球时身体仍平衡，不需要用手腕临时救方向。",
+          "视频里看哪": "从侧面停在接触帧，看球相对躯干的位置。",
+          "常见误区": "- 为了抢前点伸手去够球。\n- 任何短球都硬放，不管自己是否到位。",
+          "参考": "- Tennis Skills, Techniques and Tactics: Drop Shot — LTA — https://www.lta.org.uk/4ab8ae/siteassets/roles/further-education/units-12-and-07-tennis-skills-techniques-and-tactics.pdf#page=4\n- Learning to Hit Drop Shots — Tennis Whisperer — https://www.tenniswhisperer.com/home/teaching/learn-to-play-series/learning-to-hit-drop-shots/"
+        },
+        "refs": [
+          {
+            "title": "Tennis Skills, Techniques and Tactics: Drop Shot",
+            "author": "LTA",
+            "links": [
+              "https://www.lta.org.uk/4ab8ae/siteassets/roles/further-education/units-12-and-07-tennis-skills-techniques-and-tactics.pdf#page=4"
+            ]
+          },
+          {
+            "title": "Learning to Hit Drop Shots",
+            "author": "Tennis Whisperer",
+            "links": [
+              "https://www.tenniswhisperer.com/home/teaching/learn-to-play-series/learning-to-hit-drop-shots/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dr-04",
+        "name": "球过网太高、落点太深",
+        "tags": [
+          "dr.forehand",
+          "dr.backhand"
+        ],
+        "anim": {
+          "id": "dr.forehand",
+          "phase": "net_cross",
+          "highlight": [
+            "racket"
+          ],
+          "compare": null
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "torso",
+            "racket",
+            "ball"
+          ],
+          "phases": [
+            "contact",
+            "net_cross",
+            "first_bounce"
+          ],
+          "seconds": [
+            1.5079,
+            2.4124,
+            2.6982
+          ],
+          "speed": 0.5,
+          "caption": "侧面跟完整条出球线：球底越过网带、第一跳在对面前场。这个落点不是每一球的指标。"
+        },
+        "related": [
+          "dr-02",
+          "dr-03",
+          "dr-05"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "理想过网高度与落点依站位、旋转和对手位置变化，需专项审核"
+        },
+        "cue": "低过网，落前场",
+        "sections": {
+          "表现": "名义上是放小球，但球越过网后仍往后飘，对手轻松追到并进攻。",
+          "原因": "对距离和出球速度没有目标，只想着“轻一点”，但没有同时控制弧线和落点。",
+          "怎么改": "先用更大的安全目标区练习，让球低弧线过网并落在前场，再逐渐缩小目标。\n场上口令：低过网，落前场",
+          "为什么": "有效放小球取决于对手要跑多远以及球弹起后的时间。打个比方：把钥匙轻放在桌边和放在桌子中央，对方要走的距离完全不同。",
+          "体感小练习": "1. 在发球区前半段设大目标，连续命中。\n2. 命中稳定后再要求更靠近球网和边线，但不追求贴线。\n怎么知道做对了：球落在前场并保持较低弹跳，同时失误率没有明显升高。",
+          "视频里看哪": "从侧后方同时拍到球网和落点，观察过网高度与第一次落地位置。",
+          "常见误区": "- 一开始就追求擦网和贴线。\n- 只追求短，球却高高浮过网。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- Tennis Grip Pressure Guidelines For All Strokes — Feel Tennis — https://www.feeltennis.net/grip-pressure/"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "Tennis Grip Pressure Guidelines For All Strokes",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/grip-pressure/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dr-05",
+        "name": "对手已经站前面还硬放",
+        "tags": [
+          "dr.forehand",
+          "dr.backhand",
+          "tc.baseline"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "dr-01",
+          "dr-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "放小球选择涉及具体场上位置与对手移动能力，需战术专项审核"
+        },
+        "cue": "先看人，再放短",
+        "sections": {
+          "表现": "对手已经站在底线内甚至提前向前，自己仍照计划放小球，反而把球送到对手脚下。",
+          "原因": "只关注自己的击球意图，没有重新读取对手位置。",
+          "怎么改": "准备击球前看一眼对手的前后位置；对手已经明显靠前时，优先重新评估深球或其他空当。\n场上口令：先看人，再放短",
+          "为什么": "放小球的价值来自让对手向前跑。打个比方：门已经开着，就没必要再花力气找钥匙。",
+          "体感小练习": "1. 搭档随机站深或站前，击球前先喊“短”或“深”。\n2. 再加入移动中的对手，让选择发生在准备阶段。\n怎么知道做对了：放小球更多出现在对手真正离网较远的情景，而不是按预设机械使用。",
+          "视频里看哪": "从后方拍全场，把自己出手时对手的位置与最终选择一起看。",
+          "常见误区": "- 认为对手站深就一定应该放短。\n- 为了隐藏意图完全不观察对手。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- How to Crush Opponents With the Inside Out Forehand Tennis Strategy — Essential Tennis — https://www.essentialtennis.com/inside-out-forehand-tennis-strategy/"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "How to Crush Opponents With the Inside Out Forehand Tennis Strategy",
+            "author": "Essential Tennis",
+            "links": [
+              "https://www.essentialtennis.com/inside-out-forehand-tennis-strategy/"
+            ]
+          }
+        ]
+      }
+    ],
     "fh": [
       {
         "id": "fh-01",
@@ -3583,6 +3913,2388 @@
             "author": "Feel Tennis",
             "links": [
               "https://www.feeltennis.net/open-vs-neutral-forehand/"
+            ]
+          }
+        ]
+      }
+    ],
+    "ft": [
+      {
+        "id": "ft-01",
+        "name": "热身不足，开局才慢慢进入状态",
+        "tags": [
+          "ft.warmup"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "ft-02",
+          "ft-05"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "热身内容与时长应按训练强度和个人情况专项审核"
+        },
+        "cue": "先热起来，再提速度",
+        "sections": {
+          "表现": "刚上场前几局脚步、转体和击球节奏都慢，打一阵以后才感觉身体能跟上。",
+          "原因": "正式击球前没有逐步提高活动强度，也没有把网球需要的移动和挥拍节奏带起来。",
+          "怎么改": "把热身做成渐进过程：先一般活动，再加入移动和低强度网球动作，最后才接近当天训练速度。\n场上口令：先热起来，再提速度",
+          "为什么": "从静止直接进入高强度任务，动作和节奏没有过渡。打个比方：冷车先平稳启动，比一发动就一直踩到底更容易进入工作状态。",
+          "体感小练习": "1. 开练前完成一套固定的渐进热身流程。\n2. 记录第一次正式对拉前脚步和呼吸是否已经进入训练节奏。\n怎么知道做对了：正式训练第一组就能正常移动和击球，而不是靠前几局“继续热身”。",
+          "视频里看哪": "固定机位记录热身最后两分钟和正式训练第一组，比较脚步与动作速度。",
+          "常见误区": "- 热身只做静止动作，完全没有进入当天运动模式。\n- 一开始就把热身做成高强度体能测试。",
+          "参考": "- 打网球不可忽视的热身激活（跟练版） — 盖奥网球 — https://www.xiaohongshu.com/discovery/item/66ee6dd90000000027007068\n- Practicing Tennis At Home — Feel Tennis — https://www.feeltennis.net/practice-at-home/\n- Utilizing the Kinetic Chain to Increase Serve Velocity while Protecting the Shoulder — TennisPrehabLab — https://tennisprehablab.com/2019/05/24/serve-kinetic-chain/"
+        },
+        "refs": [
+          {
+            "title": "打网球不可忽视的热身激活（跟练版）",
+            "author": "盖奥网球",
+            "links": [
+              "https://www.xiaohongshu.com/discovery/item/66ee6dd90000000027007068"
+            ]
+          },
+          {
+            "title": "Practicing Tennis At Home",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/practice-at-home/"
+            ]
+          },
+          {
+            "title": "Utilizing the Kinetic Chain to Increase Serve Velocity while Protecting the Shoulder",
+            "author": "TennisPrehabLab",
+            "links": [
+              "https://tennisprehablab.com/2019/05/24/serve-kinetic-chain/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ft-02",
+        "name": "多拍以后脚步先散",
+        "tags": [
+          "ft.endurance",
+          "ft.speed_agility"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "ft-01",
+          "ft-03"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "耐力训练剂量和负荷需按个人基础专项制定"
+        },
+        "cue": "质量不散，再加一组",
+        "sections": {
+          "表现": "短回合移动正常，一旦连续多拍，垫步、第一步和回位先变慢，击球动作随后也变形。",
+          "原因": "在当前训练强度下，反复移动和恢复的能力不足，疲劳先从脚步质量表现出来。",
+          "怎么改": "训练时优先保持动作质量，再逐步增加连续回合或间歇组数；一旦脚步完全散掉，不用垃圾重复硬凑次数。\n场上口令：质量不散，再加一组",
+          "为什么": "体能训练要让可用能力增加，不是单纯累到不能动。打个比方：练字要在还能写清楚时增加页数，乱成一团后继续写只会重复乱字。",
+          "体感小练习": "1. 用固定时长的移动加击球组，记录哪一组开始明显失去垫步和恢复。\n2. 在保持质量的前提下逐周增加少量有效组数。\n怎么知道做对了：后段回合仍能维持与前段相近的准备和恢复节奏。",
+          "视频里看哪": "同一机位比较训练第一组和最后一组的脚步、站姿和恢复速度。",
+          "常见误区": "- 每次训练都做到动作完全崩掉才停。\n- 只增加总时间，不关注有效重复的质量。",
+          "参考": "- Practicing Tennis At Home — Feel Tennis — https://www.feeltennis.net/practice-at-home/\n- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+        },
+        "refs": [
+          {
+            "title": "Practicing Tennis At Home",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/practice-at-home/"
+            ]
+          },
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ft-03",
+        "name": "反复启动能力下降",
+        "tags": [
+          "ft.speed_agility",
+          "ft.endurance"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "ft-02",
+          "ft-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "启动训练剂量和恢复时间需按个人基础专项审核"
+        },
+        "cue": "每次第一步都清楚",
+        "sections": {
+          "表现": "单次冲刺并不慢，但连续几次启动后第一步越来越迟，恢复到准备位置也越来越拖。",
+          "原因": "可能是启动间的恢复不足。先比较同一练习的前后几次，不凭一组表现判断个人体能。",
+          "怎么改": "用短距离、明确方向的重复移动练习，组间保留足够恢复，让每次第一步仍然有质量。\n场上口令：每次第一步都清楚",
+          "为什么": "比赛需要反复产生可用速度，而不是只跑一次最快。打个比方：网球更像反复短促起步，不像一条直线只冲一次终点。",
+          "体感小练习": "1. 做左右短距离启动、停稳、回中，保持每次动作清楚。\n2. 记录每组后段是否开始拖步，再据此调整组长。\n怎么知道做对了：同一组后几次的第一步和刹车仍接近前几次。",
+          "视频里看哪": "从正面拍完整一组，比较第一次和最后一次启动及停稳姿势。",
+          "常见误区": "- 疲劳后仍追求更快而牺牲刹车控制。\n- 把长距离慢跑完全等同于网球反复启动能力。",
+          "参考": "- Physically Speaking: Get with the system — WTA — https://www.wtatennis.com/news/1415784/physically-speaking-get-with-the-system\n- The effect of recovery duration on running speed and stroke quality during intermittent training drills in elite tennis players — A. Ferrauti、B. M. Pluim、K. Weber — https://pubmed.ncbi.nlm.nih.gov/11311021/"
+        },
+        "refs": [
+          {
+            "title": "Physically Speaking: Get with the system",
+            "author": "WTA",
+            "links": [
+              "https://www.wtatennis.com/news/1415784/physically-speaking-get-with-the-system"
+            ]
+          },
+          {
+            "title": "The effect of recovery duration on running speed and stroke quality during intermittent training drills in elite tennis players",
+            "author": "A. Ferrauti、B. M. Pluim、K. Weber",
+            "links": [
+              "https://pubmed.ncbi.nlm.nih.gov/11311021/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ft-04",
+        "name": "减速后身体控制不住",
+        "tags": [
+          "ft.speed_agility",
+          "ft.strength_power"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "ft-03",
+          "ft-05"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "力量与减速训练应根据能力和伤病史个别化，本文不提供治疗建议"
+        },
+        "cue": "跑得到，也停得住",
+        "sections": {
+          "表现": "能追到球，但最后一步经常冲过位置；急停后上身大幅晃动，下一步恢复慢。",
+          "原因": "移动训练只强调到达速度，没有同步练习降低速度和重新建立平衡。",
+          "怎么改": "先用可控制的速度练习到位和停稳，再逐步提高移动速度；把“停得住”作为完成标准之一。\n场上口令：跑得到，也停得住",
+          "为什么": "网球移动的目标是到位后还能击球并继续下一拍。打个比方：车不只要加速性能，也必须在需要的位置刹得住。",
+          "体感小练习": "1. 先慢速移向标志物，在限定区域内减速，能主动走出下一步后再加速。\n2. 加入影子挥拍和回位；不要求实战击球后原地停两秒。\n怎么知道做对了：到达目标后不需要多跨几步救平衡，能直接进入下一动作。",
+          "视频里看哪": "从侧面或正面拍到位前后三步，观察重心和额外补步。",
+          "常见误区": "- 为了停稳突然锁死膝踝。\n- 还没掌握低速控制就直接做最大速度急停。",
+          "参考": "- Fix the Brakes: Focus on Deceleration Training for Tennis — International Tennis Performance Association — https://www.itpa-tennis.org/itpa-blog/fix-the-brakes-focus-on-deceleration-training-for-tennis\n- Tennis10s Manual: The Movement Cycle — 国际网球联合会 — https://s3.amazonaws.com/ustaassets/assets/935/15/tennis10s_manual_eng.pdf#page=29"
+        },
+        "refs": [
+          {
+            "title": "Fix the Brakes: Focus on Deceleration Training for Tennis",
+            "author": "International Tennis Performance Association",
+            "links": [
+              "https://www.itpa-tennis.org/itpa-blog/fix-the-brakes-focus-on-deceleration-training-for-tennis"
+            ]
+          },
+          {
+            "title": "Tennis10s Manual: The Movement Cycle",
+            "author": "国际网球联合会",
+            "links": [
+              "https://s3.amazonaws.com/ustaassets/assets/935/15/tennis10s_manual_eng.pdf#page=29"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ft-05",
+        "name": "训练负荷突然增加",
+        "tags": [
+          "ft.recovery",
+          "ft.injury_prevention"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "ft-01",
+          "ft-02"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "安全负荷变化需要结合个人训练史；出现持续疼痛或旧伤问题应交给合格医疗专业人员"
+        },
+        "cue": "一次只加一点",
+        "sections": {
+          "表现": "平时训练量较小，某周突然连续长时间打球或增加很多高强度组，之后恢复明显变差。",
+          "原因": "训练刺激变化太快，没有给身体足够时间适应新的总量或强度。",
+          "怎么改": "记录训练频率、时长和高强度内容，增加负荷时采用渐进原则；旧伤、持续疼痛或异常症状不靠技术卡自行诊断。\n场上口令：一次只加一点",
+          "为什么": "适应需要时间，突然改变太多因素很难判断身体对哪一部分反应不好。打个比方：调菜味一次只加一点，突然倒进很多调料就很难补救。",
+          "体感小练习": "1. 连续数周记录上场次数、时长和主观疲劳。\n2. 需要加量时只改变一个主要变量并观察恢复。\n怎么知道做对了：训练增加后仍能在下一次计划训练前恢复到正常状态；异常疼痛则停止自我试错并求助专业人员。",
+          "视频里看哪": "这类问题不靠单段击球录像判断；如需记录，只比较相同练习在不同训练阶段的动作质量变化。",
+          "常见误区": "- 把任何酸痛都当成正常适应。\n- 用一个固定百分比规则替代个人训练史和专业判断。",
+          "参考": "- Tennis Shoulder Pain: Causes, Prevention and Recovery — Claire Carter Tennis — https://www.clairecartertennis.com/tennis-shoulder-pain/\n- Utilizing the Kinetic Chain to Increase Serve Velocity while Protecting the Shoulder — TennisPrehabLab — https://tennisprehablab.com/2019/05/24/serve-kinetic-chain/"
+        },
+        "refs": [
+          {
+            "title": "Tennis Shoulder Pain: Causes, Prevention and Recovery",
+            "author": "Claire Carter Tennis",
+            "links": [
+              "https://www.clairecartertennis.com/tennis-shoulder-pain/"
+            ]
+          },
+          {
+            "title": "Utilizing the Kinetic Chain to Increase Serve Velocity while Protecting the Shoulder",
+            "author": "TennisPrehabLab",
+            "links": [
+              "https://tennisprehablab.com/2019/05/24/serve-kinetic-chain/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ft-06",
+        "name": "转体投药球时只有手在扔",
+        "tags": [
+          "ft.strength_power"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "ft-01",
+          "ft-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "示意是双手站姿侧投，对墙的距离、适合的球重和起步量需要现场教练按人确定"
+        },
+        "cue": "脚下带髋，球最后走",
+        "sections": {
+          "表现": "球还在身侧，手已经抢着往前推；球出手后，人向墙倒，得再跨一步才站得住。",
+          "原因": "双脚还没建立支撑，就用手臂抢先把球从髋旁移走，后面的转体追不上球。",
+          "怎么改": "侧对允许投掷的训练墙，两手抱住药球。先慢慢转向远离墙的一侧，再从脚下蹬转，让髋、胸带着球转回，最后双手送出。等球停稳再捡，不抢接反弹球。\n场上口令：脚下带髋，球最后走",
+          "为什么": "转髋是要带动手里的球，不是球已经扔完再摆一个收尾。打个比方：递一只箱子时，先转身面对接箱的人，手才有地方把箱子送出去。",
+          "体感小练习": "1. 先空手慢做。前脚站稳，后脚允许随髋转动；能在收势时平衡站住再拿球。\n2. 在教练确认球、墙面和回弹区适合后再试侧投；周围留空。动作一散就退回徒手，不按投得多远评分。\n怎么知道做对了：从斜前方看，髋开始转时球仍靠近身体，转向墙后球才离开双手；收势不用扑出去找平衡。",
+          "视频里看哪": "同时拍到两脚、髋、双手、球与墙。只对照蓄力、蹬转、出手三个事件，不用网球的拍面或过网标准来评判。",
+          "常见误区": "- 把这个双手体能练习模仿成单手正手挥拍。\n- 为了投得远一开始就选重球、锁死后脚，或憋着劲只拧腰。",
+          "参考": "- 跟练：优化网球正手动力链（末段为转体抛球，未示范投墙） — 盖奥网球 — https://www.xiaohongshu.com/discovery/item/67cd9e2d000000000602aea6\n- Utilizing Medicine Ball Throws for Rotational Power Development（Bilateral Parallel 站姿） — Andrew Rafferty / NHSSCA — https://nhssca.us/utilizing-medicine-ball-throws-for-rotational-power-development/"
+        },
+        "refs": [
+          {
+            "title": "跟练：优化网球正手动力链（末段为转体抛球，未示范投墙）",
+            "author": "盖奥网球",
+            "links": [
+              "https://www.xiaohongshu.com/discovery/item/67cd9e2d000000000602aea6"
+            ]
+          },
+          {
+            "title": "Utilizing Medicine Ball Throws for Rotational Power Development（Bilateral Parallel 站姿）",
+            "author": "Andrew Rafferty / NHSSCA",
+            "links": [
+              "https://nhssca.us/utilizing-medicine-ball-throws-for-rotational-power-development/"
+            ]
+          }
+        ]
+      }
+    ],
+    "fw": [
+      {
+        "id": "fw-01",
+        "name": "分腿垫步落地后不能马上启动",
+        "tags": [
+          "fw.split_step"
+        ],
+        "anim": {
+          "id": "fw.split_step",
+          "phase": "land",
+          "highlight": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "foot_r",
+            "foot_l",
+            "racket"
+          ],
+          "compare": "落地后停住"
+        },
+        "closeup": {
+          "view": "正面",
+          "parts": [
+            "torso",
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "foot_r",
+            "foot_l"
+          ],
+          "phases": [
+            "hop",
+            "land",
+            "step"
+          ],
+          "seconds": [
+            0.86,
+            1.06,
+            1.6907
+          ],
+          "speed": 0.5,
+          "caption": "看双脚落地后，身体怎样跟着第一步走出去"
+        },
+        "related": [
+          "fw-02",
+          "fw-03"
+        ],
+        "review": {
+          "status": "待审"
+        },
+        "cue": "落地就走",
+        "sections": {
+          "表现": "垫步动作做了，但落地后还要重新站一下才启动，总比来球慢半拍。",
+          "原因": "把垫步当成一个独立跳跃，没有把落地和下一步连接起来。",
+          "怎么改": "把目标改成“落地就能走”，小跳只要能落稳接上蹬地，不追求跳高。\n场上口令：落地就走",
+          "为什么": "垫步是为了让双腿重新获得向不同方向发力的机会。打个比方：像短跑起跑，准备姿势的价值在于下一瞬间能蹬出去。",
+          "体感小练习": "1. 无球做小跳落地，搭档随机指左右，落地马上启动。\n2. 加入慢喂球，只检查落地到第一步是否连续。\n怎么知道做对了：落地与第一步之间看不到明显停顿，也不需要先并脚重站。",
+          "视频里看哪": "从正面拍全身，看小跳、落地和第一步是否连成一个动作。",
+          "常见误区": "- 以为跳得越高越有准备感。\n- 只练垫步姿势，不练垫步后的方向判断。",
+          "参考": "- 做不好分腿垫步，你可以这样练 — 盖奥网球 — https://www.xiaohongshu.com/discovery/item/673df99e000000000202fa29\n- Timing Of The Split Step and Drills To Master It — Tomaz Mencinger（Feel Tennis） — https://www.feeltennis.net/split-step/"
+        },
+        "refs": [
+          {
+            "title": "做不好分腿垫步，你可以这样练",
+            "author": "盖奥网球",
+            "links": [
+              "https://www.xiaohongshu.com/discovery/item/673df99e000000000202fa29"
+            ]
+          },
+          {
+            "title": "Timing Of The Split Step and Drills To Master It",
+            "author": "Tomaz Mencinger（Feel Tennis）",
+            "links": [
+              "https://www.feeltennis.net/split-step/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fw-02",
+        "name": "启动第一步慢",
+        "tags": [
+          "fw.first_step"
+        ],
+        "anim": {
+          "id": "fw.first_step",
+          "phase": "pivot",
+          "highlight": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "foot_r",
+            "foot_l",
+            "racket"
+          ],
+          "compare": "落地后原地等"
+        },
+        "closeup": {
+          "view": "正面",
+          "parts": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "foot_r",
+            "foot_l"
+          ],
+          "phases": [
+            "land",
+            "out"
+          ],
+          "seconds": [
+            0.52,
+            1.1438
+          ],
+          "speed": 0.5,
+          "caption": "看落地后的转向和第一步是否直接朝来球建立移动"
+        },
+        "related": [
+          "fw-01",
+          "fw-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "第一步形式随来球距离和方向变化，需专项审核"
+        },
+        "cue": "第一步先出去",
+        "sections": {
+          "表现": "已经判断出球往哪里走，身体却还停在原地，第二三步才真正加速。",
+          "原因": "落地时重心没有为目标方向准备，或者先用很多小碎步才敢出发。",
+          "怎么改": "先练清楚判断后的第一下蹬地和转向，不追求一次跨很远，只追求方向明确且马上离开原位。\n场上口令：第一步先出去",
+          "为什么": "起动慢掉的不是一小步，而是整段追球时间。打个比方：绿灯亮后晚一秒起步，后面再猛踩油门也很难把那一秒拿回来。",
+          "体感小练习": "1. 从准备姿势出发，搭档随机指四个方向，只做第一步。\n2. 再加入两到三步冲刺和刹车。\n怎么知道做对了：指令出现后身体马上离开原位，第一步方向与目标一致。",
+          "视频里看哪": "从正面或俯视拍，看判断后脚和髋是否马上朝目标方向工作。",
+          "常见误区": "- 把第一步理解成必须跨得最大。\n- 只顾快，身体先扑出去而失去平衡。",
+          "参考": "- How To Hit Forehands On The Run — Feel Tennis — https://www.feeltennis.net/forehands-on-the-run/\n- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+        },
+        "refs": [
+          {
+            "title": "How To Hit Forehands On The Run",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/forehands-on-the-run/"
+            ]
+          },
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fw-03",
+        "name": "远距离移动还一直侧滑",
+        "tags": [
+          "fw.side_shuffle",
+          "fw.crossover"
+        ],
+        "anim": {
+          "id": "fw.crossover",
+          "phase": "cross",
+          "highlight": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "foot_r",
+            "foot_l",
+            "racket"
+          ],
+          "compare": "远距离仍只侧滑"
+        },
+        "closeup": {
+          "view": "正面",
+          "parts": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "foot_r",
+            "foot_l"
+          ],
+          "phases": [
+            "open",
+            "plant"
+          ],
+          "seconds": [
+            1.3432,
+            2.0806
+          ],
+          "speed": 0.5,
+          "caption": "看需要覆盖更大距离时如何进入交叉移动"
+        },
+        "related": [
+          "fw-01",
+          "fw-02"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "侧滑与交叉步的切换距离依情景和球员能力变化，需专项审核"
+        },
+        "cue": "远球先跑，近球再调",
+        "sections": {
+          "表现": "被拉到远处时还一直用小侧滑步，脚频率很快但覆盖距离不够。",
+          "原因": "熟悉侧滑后的正面姿态，却没有根据移动距离切换更高效的步法。",
+          "怎么改": "近距离调整继续用侧滑；需要快速覆盖更大距离时，允许身体转向并进入交叉或跑动，再在到位前重新调整。\n场上口令：远球先跑，近球再调",
+          "为什么": "不同步法解决不同距离。打个比方：停车时小幅挪车合适，赶路时不会一路只用停车速度。",
+          "体感小练习": "1. 设近远两个标志物，近点侧滑，远点交叉移动。\n2. 搭档随机喊近或远，返回后重新准备。\n怎么知道做对了：远点能更早到达，同时到位前还能重新减速调整。",
+          "视频里看哪": "从正面拍全场，看远距离时是否仍连续小侧滑而没有覆盖速度。",
+          "常见误区": "- 认为交叉步任何距离都更快。\n- 跑到球旁边以后不减速、不做最后调整。",
+          "参考": "- How To Hit Forehands On The Run — Feel Tennis — https://www.feeltennis.net/forehands-on-the-run/\n- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+        },
+        "refs": [
+          {
+            "title": "How To Hit Forehands On The Run",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/forehands-on-the-run/"
+            ]
+          },
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fw-04",
+        "name": "到球附近没有小步调整",
+        "tags": [
+          "fw.first_step",
+          "fw.side_shuffle"
+        ],
+        "anim": {
+          "id": "fw.adjust",
+          "phase": "adjust2",
+          "highlight": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "foot_r",
+            "foot_l"
+          ],
+          "compare": null
+        },
+        "closeup": {
+          "view": "背后",
+          "parts": [
+            "head",
+            "foot_r",
+            "foot_l",
+            "racket"
+          ],
+          "phases": [
+            "step2",
+            "adjust1",
+            "adjust2",
+            "set"
+          ],
+          "seconds": [
+            1.3534,
+            2.38,
+            2.63,
+            3.12
+          ],
+          "speed": 0.5,
+          "caption": "沿同一条边线追球：先跨出距离，接近来球后用连续较小的脚步定住间距。"
+        },
+        "related": [
+          "fw-02",
+          "fw-05"
+        ],
+        "review": {
+          "status": "待审"
+        },
+        "cue": "先赶到，再调准",
+        "sections": {
+          "表现": "前几步追球很快，最后却冲过位置，击球时挤住或伸手够球。",
+          "原因": "只关注“赶到球那里”，没有给击球距离和刹车留下最后调整。",
+          "怎么改": "快速覆盖大距离后，在接近击球区时缩小步幅，用最后几步把距离和重心调到可控位置。\n场上口令：先赶到，再调准",
+          "为什么": "移动的终点不是碰到球，而是到一个能好好击球的位置。打个比方：开车进停车位，前段可以快，最后一定要减速修正。",
+          "体感小练习": "1. 跑向标志物，最后两三步主动缩短并停稳。\n2. 加入慢喂球，到位后停一瞬再击球。\n怎么知道做对了：击球前不再明显冲过头，身体与球之间能留下稳定空间。",
+          "视频里看哪": "从后方拍全身，看最后几步是否仍和追球阶段一样大。",
+          "常见误区": "- 机械规定必须做固定数量的小碎步。\n- 太早开始碎步，导致远距离覆盖变慢。",
+          "参考": "- 步伐乱、移动差？？脚步你该这样做！ — 盖奥网球 — https://www.xiaohongshu.com/discovery/item/6a047df60000000038034748\n- Improve your footwork on court with four simple tips — Matt Smith（LTA） — https://www.lta.org.uk/advantage-home/content/improve-your-footwork-on-court-with-four-simple-tips/"
+        },
+        "refs": [
+          {
+            "title": "步伐乱、移动差？？脚步你该这样做！",
+            "author": "盖奥网球",
+            "links": [
+              "https://www.xiaohongshu.com/discovery/item/6a047df60000000038034748"
+            ]
+          },
+          {
+            "title": "Improve your footwork on court with four simple tips",
+            "author": "Matt Smith（LTA）",
+            "links": [
+              "https://www.lta.org.uk/advantage-home/content/improve-your-footwork-on-court-with-four-simple-tips/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fw-05",
+        "name": "击球后站着看球",
+        "tags": [
+          "fw.recovery"
+        ],
+        "anim": {
+          "id": "fw.recovery",
+          "phase": "back",
+          "highlight": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "foot_r",
+            "foot_l",
+            "racket"
+          ],
+          "compare": "收拍后原地停住"
+        },
+        "closeup": {
+          "view": "背后",
+          "parts": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "foot_r",
+            "foot_l"
+          ],
+          "phases": [
+            "finish",
+            "back",
+            "shuffle",
+            "land",
+            "go"
+          ],
+          "seconds": [
+            0,
+            0.2771,
+            0.6286,
+            1.2004,
+            1.739
+          ],
+          "speed": 0.5,
+          "caption": "收拍后移回，再从垫步落地走出下一步"
+        },
+        "related": [
+          "fw-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "恢复目标位置依自己的回球与对手位置变化，需战术专项审核"
+        },
+        "cue": "打完马上走",
+        "sections": {
+          "表现": "击球结束后先看自己的球飞，再开始回位，下一拍总像从静止状态重新追。",
+          "原因": "把击球结束当成动作结束，没有提前把恢复当成连续动作的一部分。",
+          "怎么改": "出球后马上重新平衡，根据自己的落点和对手位置开始恢复，不必机械回到球场几何中心。\n场上口令：打完马上走",
+          "为什么": "提前一步恢复能缩短下一拍需要覆盖的距离。打个比方：守门员扑完球会立刻起身重新站位，不会先欣赏刚才的扑救。",
+          "体感小练习": "1. 每次击球后强制完成两步恢复，再停止回合。\n2. 加入随机第二球，检查第一拍后的恢复是否帮助启动。\n怎么知道做对了：对手准备第二拍时，自己已经重新平衡并开始覆盖下一球。",
+          "视频里看哪": "从后方拍完整两拍，看收拍到恢复第一步之间有没有停顿。",
+          "常见误区": "- 每球都机械回到正中央。\n- 为了快回位，击球还没完成就提前逃离击球位置。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- How To Hit Forehands On The Run — Feel Tennis — https://www.feeltennis.net/forehands-on-the-run/"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "How To Hit Forehands On The Run",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/forehands-on-the-run/"
+            ]
+          }
+        ]
+      }
+    ],
+    "lb": [
+      {
+        "id": "lb-01",
+        "name": "只往上托，球有高度没深度",
+        "tags": [
+          "lb.defensive"
+        ],
+        "anim": {
+          "id": "lb.defensive_fh",
+          "phase": "forward",
+          "highlight": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "compare": "只往上托"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "forward",
+            "follow"
+          ],
+          "seconds": [
+            1.469,
+            1.846
+          ],
+          "speed": 0.25,
+          "caption": "看向上挥拍同时是否仍有足够向前延伸"
+        },
+        "related": [
+          "lb-02",
+          "lb-03"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "需逐条复核防守挑高专项来源后确认挥拍轨迹"
+        },
+        "cue": "往上也往前",
+        "sections": {
+          "表现": "球飞得很高，却总落在发球线附近，给对手轻松高压。",
+          "原因": "挥拍几乎只有向上分量，没有把球送向后场。",
+          "怎么改": "保持安全弧线的同时，让挥拍既向上也向前，目标先放到后场大区域。\n场上口令：往上也往前",
+          "为什么": "高度帮球越过对手，向前的速度决定深度。打个比方：扔纸飞机既要抬起机头，也得给它向前的速度。",
+          "体感小练习": "1. 从发球线附近轻打挑高，只求落到对面后半场。\n2. 逐步退到底线，保持相同深度目标。\n怎么知道做对了：球能越过网前人并稳定落到后场，而不是只高不深。",
+          "视频里看哪": "从侧面拍，观察击球到随挥阶段拍头是否同时向前移动。",
+          "常见误区": "- 为了深度把拍面完全打开去推球。\n- 一味增加高度，忘记落点。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- How “Lifting” The Ball Improves Consistency Of Your Groundstrokes — Feel Tennis — https://www.feeltennis.net/lifting-improves-consistency/"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "How “Lifting” The Ball Improves Consistency Of Your Groundstrokes",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/lifting-improves-consistency/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lb-02",
+        "name": "上旋挑高刷不起来",
+        "tags": [
+          "lb.topspin"
+        ],
+        "anim": {
+          "id": "lb.topspin_fh",
+          "phase": "forward",
+          "highlight": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "compare": "向上加速不足"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "backswing",
+            "follow"
+          ],
+          "seconds": [
+            1.37,
+            1.78
+          ],
+          "speed": 0.25,
+          "caption": "看拍头从球下方加速向上，同时继续穿过击球区"
+        },
+        "related": [
+          "lb-01",
+          "lb-04"
+        ],
+        "review": {
+          "status": "待审"
+        },
+        "cue": "从下面刷上去",
+        "sections": {
+          "表现": "想打上旋挑高时球要么像普通高球一样飘，要么用力一刷就下网。",
+          "原因": "挥拍速度和由低到高的路径没有配合，或为了“兜球”临时翻手腕。",
+          "怎么改": "先用正常上旋动作建立稳定接触，再逐渐增加向上的挥拍分量和安全弧线。\n场上口令：从下面刷上去",
+          "为什么": "上旋来自拍头经过击球区时的运动，不需要在接触点临时翻腕。打个比方：刷墙要让刷子沿墙面连续扫过，不是在一点突然拧一下。",
+          "体感小练习": "1. 先打高弧线普通上旋球。\n2. 再设一个更高的过网目标，同时要求球落入后场。\n怎么知道做对了：球高过网后仍有明显向下落的趋势，深度也可控。",
+          "视频里看哪": "从侧面看击球前后的拍头路径，检查是否连续由低向高。",
+          "常见误区": "- 用手腕突然兜球制造旋转。\n- 只追求转速，不管深度。",
+          "参考": "- Topspin Lob Drill — U.S. High School Tennis Association — https://ushsta.org/topspin-lob-drill/\n- Learning to Hit Lobs — Tennis Whisperer — https://www.tenniswhisperer.com/home/teaching/learn-to-play-series/learning-to-hit-lobs/"
+        },
+        "refs": [
+          {
+            "title": "Topspin Lob Drill",
+            "author": "U.S. High School Tennis Association",
+            "links": [
+              "https://ushsta.org/topspin-lob-drill/"
+            ]
+          },
+          {
+            "title": "Learning to Hit Lobs",
+            "author": "Tennis Whisperer",
+            "links": [
+              "https://www.tenniswhisperer.com/home/teaching/learn-to-play-series/learning-to-hit-lobs/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lb-03",
+        "name": "击球点太晚",
+        "tags": [
+          "lb.defensive",
+          "lb.topspin"
+        ],
+        "anim": {
+          "id": "lb.defensive_fh",
+          "phase": "contact",
+          "highlight": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "compare": "击球点太晚"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "forward",
+            "contact"
+          ],
+          "seconds": [
+            1.469,
+            1.56
+          ],
+          "speed": 0.25,
+          "caption": "看球是否在身体前方进入拍面"
+        },
+        "related": [
+          "lb-01",
+          "lb-04"
+        ],
+        "review": {
+          "status": "待审"
+        },
+        "cue": "先让出空间",
+        "sections": {
+          "表现": "来球已经把手肘挤住，挥拍没有空间，挑高的方向和深度都不稳定。",
+          "原因": "准备和移动太晚，没有给向上、向前的挥拍留下空间。",
+          "怎么改": "有时间就移到球的侧后方，在侧前方舒服的位置挑。被逼出场外时先争取回位时间，不硬够同一个击球点。\n场上口令：先让出空间",
+          "为什么": "身前有空间，拍头才能连续向上和向前通过。打个比方：把东西往高处抛，手在身前比夹在身体旁边更容易控制。",
+          "体感小练习": "1. 在身体前方设标志物，影子挥拍停在标志物上。\n2. 搭档慢喂左右球，先到位再挑高。\n怎么知道做对了：击球时手臂不被身体夹住，球的高度和方向更稳定。",
+          "视频里看哪": "从侧面停在击球帧，看球、手和躯干的相对位置。",
+          "常见误区": "- 用伸手够球代替脚步调整。\n- 把防守救球也要求成固定击点。",
+          "参考": "- The Offensive & Defensive Lob — Tanner Tennis — https://tannertennis.wixsite.com/coachb/lob\n- Learning to Hit Lobs — Tennis Whisperer — https://www.tenniswhisperer.com/home/teaching/learn-to-play-series/learning-to-hit-lobs/"
+        },
+        "refs": [
+          {
+            "title": "The Offensive & Defensive Lob",
+            "author": "Tanner Tennis",
+            "links": [
+              "https://tannertennis.wixsite.com/coachb/lob"
+            ]
+          },
+          {
+            "title": "Learning to Hit Lobs",
+            "author": "Tennis Whisperer",
+            "links": [
+              "https://www.tenniswhisperer.com/home/teaching/learn-to-play-series/learning-to-hit-lobs/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lb-04",
+        "name": "防守挑高和进攻挑高不分",
+        "tags": [
+          "lb.defensive",
+          "lb.topspin"
+        ],
+        "anim": {
+          "id": "lb.defensive_fh",
+          "phase": "contact",
+          "highlight": [
+            "racket",
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l"
+          ],
+          "compare": null
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "head",
+            "racket",
+            "foot_r",
+            "foot_l"
+          ],
+          "phases": [
+            "backswing",
+            "contact",
+            "follow"
+          ],
+          "seconds": [
+            1.274,
+            1.56,
+            1.846
+          ],
+          "speed": 0.5,
+          "caption": "防守示范：准备余地小，把球送高、争取回位时间；再看下方进攻示范。"
+        },
+        "related": [
+          "lb-02",
+          "lb-03",
+          "lb-05"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "攻防挑高选择取决于来球、位置和对手站位，需战术专项审核"
+        },
+        "cue": "先分稳还是攻",
+        "sections": {
+          "表现": "被压到场外仍强行刷很小的进攻窗口，或者明明有时间却只把球高高送回去。",
+          "原因": "没有先判断自己是否平衡、对手离网距离和可用空间。",
+          "怎么改": "击球前先分“稳”还是“攻”：失衡时优先高度和深度；到位、有空间时才考虑更主动的上旋挑高。\n场上口令：先分稳还是攻",
+          "为什么": "同一种球路在不同位置承担不同任务。打个比方：雨天开车先要稳住车，路况好才考虑更快地通过。",
+          "体感小练习": "1. 搭档随机喂舒服球和拉开球，击球前先喊“稳”或“攻”。\n2. 分别设置防守深区和进攻落点目标。\n怎么知道做对了：困难球的无谓失误减少，舒服球又不会全部变成纯防守。",
+          "视频里看哪": "从后方拍全场，把击球时的位置和平衡与最终选择一起看。",
+          "常见误区": "- 认为进攻挑高就是任何球都加速刷。\n- 防守挑高只求高，不求深。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- How To Hit Forehands On The Run — Feel Tennis — https://www.feeltennis.net/forehands-on-the-run/"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "How To Hit Forehands On The Run",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/forehands-on-the-run/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lb-05",
+        "name": "挑高以后停在原地",
+        "tags": [
+          "lb.defensive",
+          "lb.topspin"
+        ],
+        "anim": {
+          "id": "lb.recover_fh",
+          "phase": "cover",
+          "highlight": [
+            "torso",
+            "foot_r",
+            "foot_l"
+          ],
+          "compare": null
+        },
+        "closeup": {
+          "view": "背后",
+          "parts": [
+            "head",
+            "foot_r",
+            "foot_l",
+            "racket"
+          ],
+          "phases": [
+            "contact",
+            "follow",
+            "cover",
+            "guard",
+            "land"
+          ],
+          "seconds": [
+            1.55,
+            1.78,
+            2.58,
+            3.58,
+            4.19
+          ],
+          "speed": 1,
+          "caption": "球还在飞，脚已向空当补位；下一次落地时拍已回到身前。"
+        },
+        "related": [
+          "lb-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "挑高后的最佳恢复位置需按对手位置和单双打情景审核"
+        },
+        "cue": "挑完马上走",
+        "sections": {
+          "表现": "挑高已经越过对手，人却留在击球位置看球，下一拍仍然被动。",
+          "原因": "把“球越过去”当成回合结束，没有根据挑高质量安排下一步。",
+          "怎么改": "出球后马上识别对手是否能高压、后退追球或被迫转身，再恢复到能覆盖下一拍的位置。\n场上口令：挑完马上走",
+          "为什么": "挑高改变的是双方的位置关系，不会自动结束回合。打个比方：把球踢远以后还要重新站位，不能只看它飞。",
+          "体感小练习": "1. 每次挑高后强制完成两步恢复。\n2. 对手随机选择高压或后退回球，练下一次启动。\n怎么知道做对了：对手回第二球时已经重新平衡，不再停在上一拍收拍位置。",
+          "视频里看哪": "从后方拍全场，看击球后第一步启动时机。",
+          "常见误区": "- 每次挑高后都机械冲网。\n- 只看落点，不看对手是否仍有进攻机会。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- How to Master Serve and Volley Tennis: Strategy, Tips & Drills — UTR Sports — https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "How to Master Serve and Volley Tennis: Strategy, Tips & Drills",
+            "author": "UTR Sports",
+            "links": [
+              "https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills"
+            ]
+          }
+        ]
+      }
+    ],
+    "mt": [
+      {
+        "id": "mt-01",
+        "name": "连丢几分后急于一拍翻盘",
+        "tags": [
+          "mt.after_errors",
+          "mt.match_mindset"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "mt-02",
+          "mt-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "需运动心理专项来源复核后确认具体重置流程"
+        },
+        "cue": "只打这一分",
+        "sections": {
+          "表现": "刚连续丢分，下一分立刻加大风险，想用一个漂亮制胜把局面全部扳回来。",
+          "原因": "把上一分的结果带进下一分，目标从“打好这一分”变成“马上追回之前的损失”。",
+          "怎么改": "每分结束用固定的短流程切断上一分：确认结果、做一次简单重置，再给下一分一个具体战术目标。\n场上口令：只打这一分",
+          "为什么": "比分由一分一分累积，但上一分不能重打。打个比方：下棋走错一步以后，下一步要处理当前棋盘，而不是试图把上一手擦掉。",
+          "体感小练习": "1. 训练赛每分后强制做同一套短重置，再说出下一分目标。\n2. 故意从落后比分开始小局，仍只记录每分计划是否执行。\n怎么知道做对了：连续失分后下一分的选择不会突然比平时更冒险。",
+          "视频里看哪": "记录完整比分和分间时间，看连续失分后下一分是否明显加速准备或选择高风险球。",
+          "常见误区": "- 把重置理解成假装上一分没发生。\n- 用很长的自我分析拖慢比赛节奏。",
+          "参考": "- Struggling With Tennis Topspin Shots? 7 Mental Blocks That Hold You Back — Feel Tennis — https://www.feeltennis.net/struggling-with-topspin/\n- 一到比赛不敢发力？ — 盖奥网球 — https://www.xiaohongshu.com/explore/64775fde000000001303c94d"
+        },
+        "refs": [
+          {
+            "title": "Struggling With Tennis Topspin Shots? 7 Mental Blocks That Hold You Back",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/struggling-with-topspin/"
+            ]
+          },
+          {
+            "title": "一到比赛不敢发力？",
+            "author": "盖奥网球",
+            "links": [
+              "https://www.xiaohongshu.com/explore/64775fde000000001303c94d"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mt-02",
+        "name": "关键分突然缩手",
+        "tags": [
+          "mt.pressure",
+          "mt.confidence"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "mt-01",
+          "mt-03"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "关键分应维持何种风险水平与个人稳定球路有关，需运动心理与战术共同审核"
+        },
+        "cue": "照计划打一分",
+        "sections": {
+          "表现": "平分、破发点或抢七时突然只求把球碰进去，平时稳定的挥拍和球路也不敢使用。",
+          "原因": "注意力从执行计划转到“千万别失误”的结果控制，动作和选择因此变得陌生。",
+          "怎么改": "关键分前只保留一个可执行目标，例如发到大目标、先打稳定方向，不在击球过程中临时检查动作。\n场上口令：照计划打一分",
+          "为什么": "压力不会因为告诉自己“别紧张”就消失，但注意力可以回到下一件可执行的事。打个比方：走窄桥时一直想“别掉下去”不如看清下一步踩哪里。",
+          "体感小练习": "1. 平时练习直接从 30-30 或抢七比分开始。\n2. 每个关键分前说出一个战术目标，分后只检查是否执行。\n怎么知道做对了：关键分的准备节奏和基本球路与普通分更接近。",
+          "视频里看哪": "对比普通分和关键分的准备时长、站位与挥拍完整度，不只看输赢。",
+          "常见误区": "- 把“照常打”理解成关键分也必须追求最大风险。\n- 关键分前塞进多个技术口令。",
+          "参考": "- 一到比赛不敢发力？ — 盖奥网球 — https://www.xiaohongshu.com/explore/64775fde000000001303c94d\n- Struggling With Tennis Topspin Shots? 7 Mental Blocks That Hold You Back — Feel Tennis — https://www.feeltennis.net/struggling-with-topspin/"
+        },
+        "refs": [
+          {
+            "title": "一到比赛不敢发力？",
+            "author": "盖奥网球",
+            "links": [
+              "https://www.xiaohongshu.com/explore/64775fde000000001303c94d"
+            ]
+          },
+          {
+            "title": "Struggling With Tennis Topspin Shots? 7 Mental Blocks That Hold You Back",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/struggling-with-topspin/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mt-03",
+        "name": "二发怕双误，动作越做越小",
+        "tags": [
+          "mt.pressure",
+          "mt.confidence"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "mt-02",
+          "mt-05"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "二发心理策略应与个人真实二发技术和稳定率一起审核"
+        },
+        "cue": "打你的二发",
+        "sections": {
+          "表现": "一发失误以后明显犹豫，二发只想“别双误”，结果挥拍减速、动作和平时二发不同。",
+          "原因": "注意力被失误结果占满，没有回到自己已经训练过的二发目标和节奏。",
+          "怎么改": "二发前使用固定目标和固定准备流程，把注意力放在要执行的旋转、落点或节奏，而不是持续想象双误。\n场上口令：打你的二发",
+          "为什么": "“不要双误”只描述不想发生什么，没有告诉身体下一步要做什么。打个比方：导航只说“别走错路”没有用，还要给出下一条该走的路。",
+          "体感小练习": "1. 只练二发，每球开始前说出一个大目标区。\n2. 做带比分的“只有二发”小游戏，记录流程执行而不只记进球率。\n怎么知道做对了：压力比分下二发仍保持平时的准备节奏和明确目标。",
+          "视频里看哪": "比较普通二发和高压比分二发的准备节奏、挥拍连续性与落点意图。",
+          "常见误区": "- 把自信理解成二发也要发得和一发一样快。\n- 双误后立刻加入新的技术改动。",
+          "参考": "- How To Hit Reliable Second Serves Under Pressure — Feel Tennis — https://www.feeltennis.net/second-serves-under-pressure/\n- How To Develop Your Second Serve — PlayYourCourt — https://www.playyourcourt.com/news/how-develop-great-second-serve/"
+        },
+        "refs": [
+          {
+            "title": "How To Hit Reliable Second Serves Under Pressure",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/second-serves-under-pressure/"
+            ]
+          },
+          {
+            "title": "How To Develop Your Second Serve",
+            "author": "PlayYourCourt",
+            "links": [
+              "https://www.playyourcourt.com/news/how-develop-great-second-serve/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mt-04",
+        "name": "错一拍后一直想上一分",
+        "tags": [
+          "mt.after_errors",
+          "mt.focus"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "mt-01",
+          "mt-05"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "分间重置方法存在个体差异，需运动心理专项复核"
+        },
+        "cue": "上一分结束了",
+        "sections": {
+          "表现": "上一分失误以后直到下一分开始还在复盘动作，接发准备或发球例行程序也被打断。",
+          "原因": "把比赛中的分间时间当成技术分析时间，没有明确“复盘到此为止”的边界。",
+          "怎么改": "分结束后只允许一个简短结论，例如“下次留大目标”，随后把注意力转到比分、站位和下一分计划。\n场上口令：上一分结束了",
+          "为什么": "比赛中可用时间有限，过度分析会占掉下一分的准备。打个比方：开车错过一个路口后要看下一条路，不能一直回头看刚错过的出口。",
+          "体感小练习": "1. 训练赛每次失误后只允许一句复盘。\n2. 接着完成固定的呼吸、站位和下一分目标流程。\n怎么知道做对了：下一分开始前已经能说清当前比分和计划，而不是仍描述上一拍动作。",
+          "视频里看哪": "拍完整分间过程，看失误后是否出现明显更长停顿、动作检查或准备遗漏。",
+          "常见误区": "- 完全禁止复盘，导致同一战术错误反复出现。\n- 把短重置流程做成复杂仪式。",
+          "参考": "- Struggling With Tennis Topspin Shots? 7 Mental Blocks That Hold You Back — Feel Tennis — https://www.feeltennis.net/struggling-with-topspin/\n- 一到比赛不敢发力？ — 盖奥网球 — https://www.xiaohongshu.com/explore/64775fde000000001303c94d"
+        },
+        "refs": [
+          {
+            "title": "Struggling With Tennis Topspin Shots? 7 Mental Blocks That Hold You Back",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/struggling-with-topspin/"
+            ]
+          },
+          {
+            "title": "一到比赛不敢发力？",
+            "author": "盖奥网球",
+            "links": [
+              "https://www.xiaohongshu.com/explore/64775fde000000001303c94d"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mt-05",
+        "name": "发球或接发前没有固定计划",
+        "tags": [
+          "mt.between_points",
+          "mt.focus",
+          "mt.match_mindset"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "mt-03",
+          "mt-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "分前计划内容取决于个人技术与对手信息，需战术专项审核"
+        },
+        "cue": "开分前定一件事",
+        "sections": {
+          "表现": "站到底线才临时决定发哪里、接发怎么打，甚至球已经开始动作还在改变想法。",
+          "原因": "分间没有把信息收束成一个简单计划，注意力在多个选择之间来回跳。",
+          "怎么改": "每分开始前只确定最重要的一两个信息：大目标、第一拍意图或接发优先方向；动作开始后不再临时重写计划。\n场上口令：开分前定一件事",
+          "为什么": "简单计划减少最后一刻的选择负担。打个比方：出门前先决定目的地，上路后才不用每个路口重新讨论去哪。",
+          "体感小练习": "1. 每个发球前先说出发球大目标和第一拍意图。\n2. 每个接发前只保留一个优先目标，分后检查是否执行。\n怎么知道做对了：动作开始前已经有清楚目标，击球时不再明显犹豫改主意。",
+          "视频里看哪": "拍分间到开分的完整过程，检查准备是否稳定、计划是否在动作开始前完成。",
+          "常见误区": "- 一分前同时塞进太多技术和战术指令。\n- 把计划当成必须执行到底，不根据明显变化调整下一拍。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- How To Hit Reliable Second Serves Under Pressure — Feel Tennis — https://www.feeltennis.net/second-serves-under-pressure/"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "How To Hit Reliable Second Serves Under Pressure",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/second-serves-under-pressure/"
+            ]
+          }
+        ]
+      }
+    ],
+    "oh": [
+      {
+        "id": "oh-01",
+        "name": "后退时没有先侧身",
+        "tags": [
+          "oh.retreat",
+          "oh.standing"
+        ],
+        "anim": {
+          "id": "oh.retreat",
+          "phase": "turn",
+          "highlight": [
+            "torso",
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l"
+          ],
+          "compare": "正对球网后退"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "torso",
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l"
+          ],
+          "phases": [
+            "ready",
+            "retreat"
+          ],
+          "seconds": [
+            0,
+            0.49
+          ],
+          "speed": 0.5,
+          "caption": "看后退前是否先把身体转到侧向移动姿态"
+        },
+        "related": [
+          "oh-02",
+          "oh-03"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "需逐条复核高压专项来源后确认后退步法表述"
+        },
+        "cue": "先侧身，再后退",
+        "sections": {
+          "表现": "一看到高球就正对球网往后退，越退越乱，最后只能仰着身体碰球。",
+          "原因": "没有先转成便于后退和调整的侧身姿态。",
+          "怎么改": "先判断高球，马上侧身，再用交叉和调整步移动到球后方。\n场上口令：先侧身，再后退",
+          "为什么": "侧身后更容易快速移动，也更容易进入类似发球的击球准备。打个比方：下楼梯不会一直面朝侧墙挪，先把身体转到适合移动的方向更稳。",
+          "体感小练习": "1. 无球听口令做“侧身—后退—停稳”。\n2. 搭档抛高球，只移动到位不击球。\n怎么知道做对了：到位时身体仍平衡，能在球落下前留下调整空间。",
+          "视频里看哪": "从后方拍全身，看第一反应是侧身还是正面倒退。",
+          "常见误区": "- 为了侧身把头也转走，丢掉对球的观察。\n- 后退全程只用一种大步，不做最后调整。",
+          "参考": "- How To Watch The Ball In Tennis — Feel Tennis — https://www.feeltennis.net/watching-the-ball/\n- Tennis Serve Technique — MyTennisExpert — https://mytennisexpert.com/techniques/strokes/serve/"
+        },
+        "refs": [
+          {
+            "title": "How To Watch The Ball In Tennis",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/watching-the-ball/"
+            ]
+          },
+          {
+            "title": "Tennis Serve Technique",
+            "author": "MyTennisExpert",
+            "links": [
+              "https://mytennisexpert.com/techniques/strokes/serve/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oh-02",
+        "name": "非持拍手不参与定位",
+        "tags": [
+          "oh.standing",
+          "oh.retreat"
+        ],
+        "anim": {
+          "id": "oh.standing",
+          "phase": "point",
+          "highlight": [
+            "upper_arm_l",
+            "forearm_l",
+            "hand_l",
+            "torso"
+          ],
+          "compare": "非持拍手提前落下"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "upper_arm_l",
+            "forearm_l",
+            "hand_l",
+            "torso"
+          ],
+          "phases": [
+            "turn",
+            "point"
+          ],
+          "seconds": [
+            0.55,
+            0.9
+          ],
+          "speed": 0.5,
+          "caption": "看非持拍手在球下降时帮助保持侧身与空间判断"
+        },
+        "related": [
+          "oh-01",
+          "oh-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "需复核高压非持拍手专项教学来源"
+        },
+        "cue": "左手找球，右手再打",
+        "sections": {
+          "表现": "准备高压时两只手很快散开，身体容易提前打开，球的位置也判断不稳。",
+          "原因": "非持拍手过早掉下来，没有参与定位和平衡。",
+          "怎么改": "侧身后让非持拍手自然抬起帮助跟踪来球，接近挥拍时再配合身体打开。\n场上口令：左手找球，右手再打",
+          "为什么": "两侧手臂一起工作更容易保持姿态和空间感。打个比方：像用一只手指着要拿的高处物品，另一只手更容易找到位置。",
+          "体感小练习": "1. 不拿拍，抛高球后用非持拍手指向球的方向。\n2. 影子高压，保持非持拍手到开始上挥再自然收回。\n怎么知道做对了：准备阶段身体不急着正对球网，击球前仍能清楚判断球的位置。",
+          "视频里看哪": "从正面或斜前拍，看非持拍手抬起和落下的时机。",
+          "常见误区": "- 僵硬地用手指一直戳着球直到击球。\n- 只抬手臂，身体没有侧身。",
+          "参考": "- The Serve Tossing Arm Myth That's Ruining Your Power — Essential Tennis — https://www.essentialtennis.com/the-serve-tossing-arm-myth-thats-ruining-your-power/\n- How To Watch The Ball In Tennis — Feel Tennis — https://www.feeltennis.net/watching-the-ball/"
+        },
+        "refs": [
+          {
+            "title": "The Serve Tossing Arm Myth That's Ruining Your Power",
+            "author": "Essential Tennis",
+            "links": [
+              "https://www.essentialtennis.com/the-serve-tossing-arm-myth-thats-ruining-your-power/"
+            ]
+          },
+          {
+            "title": "How To Watch The Ball In Tennis",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/watching-the-ball/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oh-03",
+        "name": "击球点掉到头后",
+        "tags": [
+          "oh.standing",
+          "oh.retreat"
+        ],
+        "anim": {
+          "id": "oh.standing",
+          "phase": "contact",
+          "highlight": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "compare": "击球点落到头后"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "drop",
+            "contact"
+          ],
+          "seconds": [
+            1.26,
+            1.39
+          ],
+          "speed": 0.25,
+          "caption": "看接触点是否保持在身体可向前伸展的位置"
+        },
+        "related": [
+          "oh-01",
+          "oh-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "需逐条复核高压击球点专项来源"
+        },
+        "cue": "先到球后，再往前打",
+        "sections": {
+          "表现": "击球时身体向后弓，只能勉强把拍子甩到头后方，力量和方向都不稳。",
+          "原因": "移动不足或判断晚，没有先把自己放到球后面。",
+          "怎么改": "早点移动到位，宁可多留一个调整步，也不要等球越过身体才挥。\n场上口令：先到球后，再往前打",
+          "为什么": "人在球后方才能把挥拍方向和身体支撑一起送向球场。打个比方：扔球时球在身前最好发力，跑到脑后就只剩补救。",
+          "体感小练习": "1. 搭档抛高球，只移动并用非持拍手在合适位置接球。\n2. 再加入轻松高压，不追求速度。\n怎么知道做对了：击球时身体不后仰，落地后还能保持平衡。",
+          "视频里看哪": "从侧面停在击球帧，看球相对头和躯干的前后位置。",
+          "常见误区": "- 发现球在身后后还强行全力扣。\n- 为了“身前”而提前伸手够球。",
+          "参考": "- How To Watch The Ball In Tennis — Feel Tennis — https://www.feeltennis.net/watching-the-ball/\n- Tennis Serve Technique — MyTennisExpert — https://mytennisexpert.com/techniques/strokes/serve/"
+        },
+        "refs": [
+          {
+            "title": "How To Watch The Ball In Tennis",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/watching-the-ball/"
+            ]
+          },
+          {
+            "title": "Tennis Serve Technique",
+            "author": "MyTennisExpert",
+            "links": [
+              "https://mytennisexpert.com/techniques/strokes/serve/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oh-04",
+        "name": "只靠手臂砸球",
+        "tags": [
+          "oh.standing",
+          "oh.bounce"
+        ],
+        "anim": {
+          "id": "oh.standing",
+          "phase": "drop",
+          "highlight": [
+            "torso",
+            "racket"
+          ],
+          "compare": "只靠手臂"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "torso",
+            "racket"
+          ],
+          "phases": [
+            "point",
+            "contact"
+          ],
+          "seconds": [
+            0.9,
+            1.39
+          ],
+          "speed": 0.5,
+          "caption": "看身体和肩部的连续动作，不要只从肘部硬抡"
+        },
+        "related": [
+          "oh-02",
+          "oh-03"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "高压与发球动力链相似但并非完全相同，需专项审核"
+        },
+        "cue": "身体带着手臂打",
+        "sections": {
+          "表现": "看起来很用力，球却不重；连续打几次后肩臂先累，动作也越来越僵。",
+          "原因": "到位后没有利用身体转动和连续挥拍，只想靠手臂把球往下砸。",
+          "怎么改": "先保证到位和平衡，让身体、肩和手臂连续完成挥拍，速度来自整个动作而不是单独猛甩前臂。\n场上口令：身体带着手臂打",
+          "为什么": "多个环节顺序传力，比最后只靠手臂补速度更省力。打个比方：甩鞭子要从手柄一路传到鞭梢，不是只抖最后一截。",
+          "体感小练习": "1. 先做不追求力量的影子高压，保持动作连续。\n2. 近网轻抛高球，以七成力量连续完成 10 个。\n怎么知道做对了：不用刻意抡臂也能把球打深，击球后仍能平衡落地。",
+          "视频里看哪": "从侧面看肩、躯干和手臂的动作是否连续，有没有在准备后突然只剩手臂加速。",
+          "常见误区": "- 把连续发力等同于全身同时用最大力。\n- 为追求“掉拍头”主动把球拍压到背后。",
+          "参考": "- Utilizing the Kinetic Chain to Increase Serve Velocity while Protecting the Shoulder — TennisPrehabLab — https://tennisprehablab.com/2019/05/24/serve-kinetic-chain/\n- How to Improve Your Tennis Serve — Saviano Tennis — https://www.savianotennis.com/online/how-to-improve-your-tennis-serve"
+        },
+        "refs": [
+          {
+            "title": "Utilizing the Kinetic Chain to Increase Serve Velocity while Protecting the Shoulder",
+            "author": "TennisPrehabLab",
+            "links": [
+              "https://tennisprehablab.com/2019/05/24/serve-kinetic-chain/"
+            ]
+          },
+          {
+            "title": "How to Improve Your Tennis Serve",
+            "author": "Saviano Tennis",
+            "links": [
+              "https://www.savianotennis.com/online/how-to-improve-your-tennis-serve"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oh-05",
+        "name": "后退高压失衡还强打",
+        "tags": [
+          "oh.retreat"
+        ],
+        "anim": {
+          "id": "oh.retreat",
+          "phase": "land",
+          "highlight": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "torso"
+          ],
+          "compare": "失衡仍全力击球"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "torso"
+          ],
+          "phases": [
+            "jump",
+            "contact",
+            "land",
+            "follow"
+          ],
+          "seconds": [
+            1.08,
+            1.39,
+            1.54,
+            1.77
+          ],
+          "speed": 0.5,
+          "caption": "看击球和落地后能否重新控制身体"
+        },
+        "related": [
+          "oh-01",
+          "oh-03"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "何时改用更安全处理取决于来球和比赛情景，需战术审核"
+        },
+        "cue": "先站稳，再决定多大力",
+        "sections": {
+          "表现": "已经被高球逼得持续后退，身体明显失衡，仍每次都想全力把球扣死。",
+          "原因": "把所有高球都当作同一种进攻机会，没有根据到位程度调整目标。",
+          "怎么改": "先判断自己是否真正到位；失衡或球已到身后时降低风险，优先把球安全处理回去并恢复位置。\n场上口令：先站稳，再决定多大力",
+          "为什么": "身体没有支撑时，增加挥拍速度只会放大方向误差。打个比方：站在晃动的凳子上，先站稳比用更大力气做动作重要。",
+          "体感小练习": "1. 搭档随机抛深浅高球，先只喊“攻”或“稳”再击球。\n2. 深球只要求安全落入大目标区。\n怎么知道做对了：被逼退时失误减少，落地后仍能开始下一步恢复。",
+          "视频里看哪": "从侧后方拍，看接触前后的身体重心和落脚是否可控。",
+          "常见误区": "- 把“稳”理解成把球软送到对手最舒服的位置。\n- 已经失衡仍为了动作完整勉强起跳。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- How To Watch The Ball In Tennis — Feel Tennis — https://www.feeltennis.net/watching-the-ball/"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "How To Watch The Ball In Tennis",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/watching-the-ball/"
+            ]
+          }
+        ]
+      }
+    ],
+    "rt": [
+      {
+        "id": "rt-01",
+        "name": "接一发引拍过大",
+        "tags": [
+          "rt.first"
+        ],
+        "anim": {
+          "id": "rt.block",
+          "phase": "unit_turn",
+          "highlight": [
+            "torso",
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "compare": "接一发引拍过大"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "torso",
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "split",
+            "contact"
+          ],
+          "seconds": [
+            0.5299,
+            1.29
+          ],
+          "speed": 0.25,
+          "caption": "看转体后球拍保持紧凑，尽早回到身前"
+        },
+        "related": [
+          "rt-02",
+          "rt-03"
+        ],
+        "review": {
+          "status": "待审"
+        },
+        "cue": "快球小引拍",
+        "sections": {
+          "表现": "面对快一发时拍子还在往后走，球已经到了，结果常常打晚或只剩临时挡一下。",
+          "原因": "沿用了底线相持时较完整的后摆，没有根据来球速度缩短准备。",
+          "怎么改": "垫步后快速识别方向，用转体带出紧凑准备，把重点放在稳定拍面和身前接触。\n场上口令：快球小引拍",
+          "为什么": "来球越快，可用准备时间越短，同时来球本身已经带着速度。打个比方：接快速抛来的球，手先放到接球位置，比先把手甩到身后更来得及。",
+          "体感小练习": "1. 搭档近距离轻快喂球，只做转体和短挥。\n2. 逐步提高喂球速度，保持同样紧凑准备。\n怎么知道做对了：来球加快以后仍能在身体前方稳定碰到球，不需要临时翻腕救球。",
+          "视频里看哪": "从侧面拍，看垫步落地后拍头有没有大幅跑到身体后方。",
+          "常见误区": "- 把小引拍理解成完全不转体。\n- 为了借力把拍子僵死在身体前面。",
+          "参考": "- 2招，接发快球不再怕！ — 盖奥网球 — https://www.xiaohongshu.com/discovery/item/6a85b4bd000000000600654e\n- Developing the Return of the 1st Serve in Tennis — Harsh Mankad — https://tenicity.com/developing-the-return-of-the-1st-serve-in-tennis/"
+        },
+        "refs": [
+          {
+            "title": "2招，接发快球不再怕！",
+            "author": "盖奥网球",
+            "links": [
+              "https://www.xiaohongshu.com/discovery/item/6a85b4bd000000000600654e"
+            ]
+          },
+          {
+            "title": "Developing the Return of the 1st Serve in Tennis",
+            "author": "Harsh Mankad",
+            "links": [
+              "https://tenicity.com/developing-the-return-of-the-1st-serve-in-tennis/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rt-02",
+        "name": "分腿垫步时机跟不上发球",
+        "tags": [
+          "rt.first",
+          "rt.second"
+        ],
+        "anim": {
+          "id": "rt.forehand",
+          "phase": "split",
+          "highlight": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "racket"
+          ],
+          "compare": "垫步过早或过晚"
+        },
+        "closeup": {
+          "view": "正面",
+          "parts": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "racket"
+          ],
+          "phases": [
+            "ready",
+            "split",
+            "unit_turn"
+          ],
+          "seconds": [
+            0,
+            0.59,
+            0.8001
+          ],
+          "speed": 0.5,
+          "caption": "看垫步落地后能否立即向来球方向启动"
+        },
+        "related": [
+          "rt-01",
+          "rt-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "垫步精确时机需结合发球者动作和接发距离专项复核"
+        },
+        "cue": "落地就能走",
+        "sections": {
+          "表现": "要么太早落地后又站住，要么球已经过网还在空中，第一步总慢。",
+          "原因": "垫步按固定节拍做，没有根据发球者击球时点调整。",
+          "怎么改": "把目标放在落地后立刻能向球方向启动；练习时用发球者击球作为节奏参照，而不是自己默数。\n场上口令：落地就能走",
+          "为什么": "垫步的价值是给下一步建立可向两侧发力的准备。打个比方：短跑起跑要在枪响时能蹬出去，不是提前蹲完再等。",
+          "体感小练习": "1. 不接球，只观察发球者并完成垫步和第一步。\n2. 加入中速发球，落地后只要求第一步方向正确。\n怎么知道做对了：垫步落地与第一步之间没有明显停顿。",
+          "视频里看哪": "从正面拍全身，把发球者击球和接发者落地放在同一段录像里比较。",
+          "常见误区": "- 追求跳得高，反而延长腾空时间。\n- 只练垫步动作，不练落地后的第一步。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- How To Watch The Ball In Tennis — Feel Tennis — https://www.feeltennis.net/watching-the-ball/"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "How To Watch The Ball In Tennis",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/watching-the-ball/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rt-03",
+        "name": "接发击球点被挤到身体旁边",
+        "tags": [
+          "rt.first",
+          "rt.second"
+        ],
+        "anim": {
+          "id": "rt.forehand",
+          "phase": "contact",
+          "highlight": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "compare": "击球点太靠后"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "forward",
+            "contact"
+          ],
+          "seconds": [
+            1.2199,
+            1.34
+          ],
+          "speed": 0.25,
+          "caption": "看球是否在身体前方进入拍面"
+        },
+        "related": [
+          "rt-01",
+          "rt-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "需逐条复核接发击球点和不同旋转发球的调整"
+        },
+        "cue": "脚让开，身前接",
+        "sections": {
+          "表现": "来球贴近身体才开始碰拍，肘部收在身侧，方向容易失控。",
+          "原因": "识别晚、第一步没有腾出空间，或紧张时站死等球。",
+          "怎么改": "垫步后先用脚调整距离，再用紧凑动作在身体前方接触。\n场上口令：脚让开，身前接",
+          "为什么": "身体前方留出空间，拍面更容易稳定通过球。打个比方：接迎面递来的箱子，留在胸前接比让箱子撞到肩边更好控制。",
+          "体感小练习": "1. 搭档喂追身球，先只移动让开，不击球。\n2. 再加入短挥接发，目标放在球场中央大区域。\n怎么知道做对了：追身球也能腾出挥拍空间，击球时手臂不被躯干夹住。",
+          "视频里看哪": "从侧后方拍，检查垫步后的第一步和击球时球相对躯干的位置。",
+          "常见误区": "- 只靠上身闪球，脚仍钉在原地。\n- 为找身前点伸手够球，不调整距离。",
+          "参考": "- How To Watch The Ball In Tennis — Feel Tennis — https://www.feeltennis.net/watching-the-ball/\n- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+        },
+        "refs": [
+          {
+            "title": "How To Watch The Ball In Tennis",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/watching-the-ball/"
+            ]
+          },
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rt-04",
+        "name": "接二发仍完全被动",
+        "tags": [
+          "rt.second",
+          "rt.attack"
+        ],
+        "anim": {
+          "id": "rt.attack",
+          "phase": "unit_turn",
+          "highlight": [
+            "torso",
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "racket"
+          ],
+          "compare": "二发仍站着等"
+        },
+        "closeup": {
+          "view": "正面",
+          "parts": [
+            "torso",
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "racket"
+          ],
+          "phases": [
+            "split",
+            "contact"
+          ],
+          "seconds": [
+            0.5699,
+            1.49
+          ],
+          "speed": 0.5,
+          "caption": "看准备和站位如何让击球更主动，同时保持平衡"
+        },
+        "related": [
+          "rt-02",
+          "rt-05"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "二发站位和抢攻幅度需按对手球速旋转及自身能力专项审核"
+        },
+        "cue": "二发先想怎么主动",
+        "sections": {
+          "表现": "对方二发明显更慢，自己却仍站得很被动，只把球送回去，没有利用较多准备时间。",
+          "原因": "一发和二发使用完全相同的预案，没有根据来球质量调整站位和目的。",
+          "怎么改": "二发前先决定可接受的主动程度；在能保持平衡和命中率的前提下，给自己更多向前接触和完整准备的空间。\n场上口令：二发先想怎么主动",
+          "为什么": "较慢来球通常给了更多时间，决策也应随之变化。打个比方：同一条路，慢车和快车留给你并线的时间不同。",
+          "体感小练习": "1. 练习前先分别说出一发和二发的目标区。\n2. 对方交替发一二发，只根据质量决定“稳”或“攻”。\n怎么知道做对了：二发接发不再机械复制一发动作，同时主动后失误没有明显失控。",
+          "视频里看哪": "从后方拍，比较一发和二发时的站位、准备幅度和击球后的第一步。",
+          "常见误区": "- 把主动理解成每个二发都全力制胜。\n- 为抢攻站得过近，反而来不及处理旋转。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- How “Lifting” The Ball Improves Consistency Of Your Groundstrokes — Feel Tennis — https://www.feeltennis.net/lifting-improves-consistency/"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "How “Lifting” The Ball Improves Consistency Of Your Groundstrokes",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/lifting-improves-consistency/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rt-05",
+        "name": "接发后站着看球",
+        "tags": [
+          "rt.chip_charge",
+          "vo.approach"
+        ],
+        "anim": {
+          "id": "rt.chip_charge",
+          "phase": "approach",
+          "highlight": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "racket"
+          ],
+          "compare": "接发后停住"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "racket"
+          ],
+          "phases": [
+            "approach",
+            "split2"
+          ],
+          "seconds": [
+            1.7999,
+            2.32
+          ],
+          "speed": 0.5,
+          "caption": "这是接发上网：跟进后再垫步，准备对手的回球"
+        },
+        "related": [
+          "rt-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "接发后的具体恢复路线依单双打与回球方向变化，需战术专项审核"
+        },
+        "cue": "接完马上准备下一拍",
+        "sections": {
+          "表现": "接发本身已经进场，但人还留在击球姿态，对手下一拍一变向就来不及。",
+          "原因": "计划只做到“把发球接回去”，没有包含接发后的第一步。",
+          "怎么改": "击球前就知道接完以后大致去哪里；击球后立刻恢复平衡，并根据自己的回球方向准备下一拍。\n场上口令：接完马上准备下一拍",
+          "为什么": "接发是回合的第一拍，不是回合终点。打个比方：发完第一步棋后还要准备对手回应，不能只盯着刚走的棋子。",
+          "体感小练习": "1. 每次接发后强制完成恢复和准备姿态。\n2. 加入发球方随机第二拍，练接发后的第一次启动。\n怎么知道做对了：发球方第二拍出手时，自己已经重新处于可向两侧移动的状态。",
+          "视频里看哪": "从后方拍完整两拍，看接发结束到再次准备之间有没有停顿。",
+          "常见误区": "- 每个接发后都机械回到球场几何中心。\n- 接发得好就向前冲，不看回球质量。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- How to Master Serve and Volley Tennis: Strategy, Tips & Drills — UTR Sports — https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "How to Master Serve and Volley Tennis: Strategy, Tips & Drills",
+            "author": "UTR Sports",
+            "links": [
+              "https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills"
+            ]
+          }
+        ]
+      }
+    ],
+    "sl": [
+      {
+        "id": "sl-01",
+        "name": "拍面开得过大，球容易飘",
+        "tags": [
+          "sl.backhand",
+          "sl.forehand"
+        ],
+        "anim": {
+          "id": "sl.backhand",
+          "phase": "contact",
+          "highlight": [
+            "hand_r",
+            "racket"
+          ],
+          "compare": "拍面开得过大"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "forward",
+            "contact"
+          ],
+          "seconds": [
+            1.2301,
+            1.31
+          ],
+          "speed": 0.25,
+          "caption": "看击球前后拍面是否稳定，不要突然仰开"
+        },
+        "related": [
+          "sl-02",
+          "sl-03"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "需逐条复核切削专项来源后再确认拍面表述"
+        },
+        "cue": "开一点，别仰着铲",
+        "sections": {
+          "表现": "球一碰拍就往上飘，弧线高但不往前走，稍一用力又容易出界。",
+          "原因": "击球时拍面仰得太多，向前的速度被换成了向上的高度。",
+          "怎么改": "先把动作做小，让拍面保持稳定；感觉拍子既切过球，也把球送向前方。\n场上口令：开一点，别仰着铲",
+          "为什么": "切削需要开放拍面，但开放不等于把拍面朝天。打个比方：像用刀斜着削皮，不是拿铲子把球往天上铲。",
+          "体感小练习": "1. 对墙做慢速切削，先只求球低低过网。\n2. 搭档喂中速球，连续 10 个把球送过发球线。\n怎么知道做对了：球有下旋但弧线不过分抬高，落地后还能继续向前滑。",
+          "视频里看哪": "从侧面拍，停在击球前后，看拍面有没有突然仰开。",
+          "常见误区": "- 为了制造下旋把拍面开得越来越大。\n- 只看拍面，不管挥拍有没有继续向前。",
+          "参考": "- The Integrated Approach to the Backhand: The One-Handed Slice — Ron Waite — http://www.tennisserver.com/turbo/turbo_03_09.html\n- Types of Tennis Shots and Strokes Explained — Manos（Tennis Overload） — https://tennisoverload.com/types-of-tennis-shots-and-strokes-explained/"
+        },
+        "refs": [
+          {
+            "title": "The Integrated Approach to the Backhand: The One-Handed Slice",
+            "author": "Ron Waite",
+            "links": [
+              "http://www.tennisserver.com/turbo/turbo_03_09.html"
+            ]
+          },
+          {
+            "title": "Types of Tennis Shots and Strokes Explained",
+            "author": "Manos（Tennis Overload）",
+            "links": [
+              "https://tennisoverload.com/types-of-tennis-shots-and-strokes-explained/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sl-02",
+        "name": "只往下砍，没有向前送",
+        "tags": [
+          "sl.backhand",
+          "sl.forehand"
+        ],
+        "anim": {
+          "id": "sl.backhand",
+          "phase": "through",
+          "highlight": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "compare": "只往下砍"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "forward",
+            "contact",
+            "through"
+          ],
+          "seconds": [
+            1.2301,
+            1.31,
+            1.42
+          ],
+          "speed": 0.25,
+          "caption": "侧看触球前后：拍头降低，同时继续往前走"
+        },
+        "related": [
+          "sl-01",
+          "sl-04"
+        ],
+        "review": {
+          "status": "待审"
+        },
+        "cue": "切下去，还要送出去",
+        "sections": {
+          "表现": "下旋不少，但球总是短，拍子击球后很快掉到身体下面。",
+          "原因": "挥拍只有向下分量，没有把球送向前场。",
+          "怎么改": "从高处进入球以后继续向前穿过击球区，让击球后的拍头还有一段向目标方向的路。\n场上口令：切下去，还要送出去",
+          "为什么": "除了从高处切入，还要给拍头向前的路；下旋和深度并不是由一个方向单独决定的。打个比方：切一片面包，刀既往下也往前走，不能只往案板上剁。",
+          "体感小练习": "1. 影子挥拍，击球后停住，看拍头是否仍在身体前方。\n2. 喂球时把目标放在底线前一米，连续送深。\n怎么知道做对了：球带下旋，同时能稳定落到后场而不是只落在发球区。",
+          "视频里看哪": "从侧面拍，比较击球前后拍头的水平位移。",
+          "常见误区": "- 认为切削越向下砍旋转越足。\n- 为了送深直接把拍面关死。",
+          "参考": "- 带你切削“强”下旋 — 盖奥网球 — https://www.xiaohongshu.com/discovery/item/684c3d46000000000303ad9e\n- The Integrated Approach to the Backhand: The One-Handed Slice — Ron Waite — https://www.tennisserver.com/turbo/turbo_03_09.html"
+        },
+        "refs": [
+          {
+            "title": "带你切削“强”下旋",
+            "author": "盖奥网球",
+            "links": [
+              "https://www.xiaohongshu.com/discovery/item/684c3d46000000000303ad9e"
+            ]
+          },
+          {
+            "title": "The Integrated Approach to the Backhand: The One-Handed Slice",
+            "author": "Ron Waite",
+            "links": [
+              "https://www.tennisserver.com/turbo/turbo_03_09.html"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sl-03",
+        "name": "击球点太晚",
+        "tags": [
+          "sl.backhand",
+          "sl.forehand"
+        ],
+        "anim": {
+          "id": "sl.backhand",
+          "phase": "contact",
+          "highlight": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "compare": "击球点太晚"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "forward",
+            "contact"
+          ],
+          "seconds": [
+            1.2301,
+            1.31
+          ],
+          "speed": 0.25,
+          "caption": "看球是否在身体前方进入拍面"
+        },
+        "related": [
+          "sl-01",
+          "sl-05"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "需逐条复核切削专项来源后再确认"
+        },
+        "cue": "先到位，在身前切",
+        "sections": {
+          "表现": "球挤到身体旁边才碰拍，方向容易散，拍面也很难稳住。",
+          "原因": "准备晚、站得太近，或者等球进了身体才开始前挥。",
+          "怎么改": "更早完成转体和架拍，用脚把距离调出来，让球在身体前方进入拍面。\n场上口令：先到位，在身前切",
+          "为什么": "身前有空间，手臂和拍面才有连续向前的路。打个比方：在身前推门容易，门已经贴到肩边就很难控制。",
+          "体感小练习": "1. 在身体前方放标志物，影子挥拍每次停在标志物上。\n2. 慢喂球，只检查击球位置，不追求速度。\n怎么知道做对了：击球时手臂不被身体夹住，方向明显更容易控制。",
+          "视频里看哪": "从侧面停在击球帧，看球相对躯干的位置。",
+          "常见误区": "- 伸手去够前点而不移动脚步。\n- 发现晚了以后用手腕临时补拍面。",
+          "参考": "- The Integrated Approach to the Backhand: The One-Handed Slice — Ron Waite — http://www.tennisserver.com/turbo/turbo_03_09.html\n- How To Watch The Ball In Tennis — Feel Tennis — https://www.feeltennis.net/watching-the-ball/"
+        },
+        "refs": [
+          {
+            "title": "The Integrated Approach to the Backhand: The One-Handed Slice",
+            "author": "Ron Waite",
+            "links": [
+              "http://www.tennisserver.com/turbo/turbo_03_09.html"
+            ]
+          },
+          {
+            "title": "How To Watch The Ball In Tennis",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/watching-the-ball/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sl-04",
+        "name": "手腕松散，拍面不稳定",
+        "tags": [
+          "sl.backhand",
+          "sl.forehand"
+        ],
+        "anim": {
+          "id": "sl.backhand",
+          "phase": "contact",
+          "highlight": [
+            "hand_r",
+            "racket"
+          ],
+          "compare": "手腕翻动"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "backswing",
+            "contact"
+          ],
+          "seconds": [
+            1.08,
+            1.31
+          ],
+          "speed": 0.25,
+          "caption": "看手腕与拍面在进入击球区时是否安静"
+        },
+        "related": [
+          "sl-01",
+          "sl-02"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "需复核切削握拍与腕部专项来源"
+        },
+        "cue": "手腕安静，拍面一路稳",
+        "sections": {
+          "表现": "同样的挥拍，球有时飘、有时下网，拍面角度每次都不一样。",
+          "原因": "握拍忽松忽紧，或者在击球附近用手腕主动翻拍。",
+          "怎么改": "握拍保持有支撑但不僵硬，进入击球区后让前臂和拍子作为更稳定的整体通过。\n场上口令：手腕安静，拍面一路稳",
+          "为什么": "拍面在毫秒级的击球里稍微一翻，出球方向就会明显变化。打个比方：像拿托盘走路，手可以放松，但托盘不能突然翻。",
+          "体感小练习": "1. 影子挥拍，在击球位置停住三秒检查拍面。\n2. 近距离对拉切削，连续 10 球保持相似弧线。\n怎么知道做对了：连续球的高度和方向更接近，不需要临时翻腕救球。",
+          "视频里看哪": "从持拍侧或侧面看击球前后手腕角度和拍面变化。",
+          "常见误区": "- 把“稳定”理解成死死捏住拍柄。\n- 用快速翻腕刻意增加下旋。",
+          "参考": "- Tennis Grip Pressure Guidelines For All Strokes — Feel Tennis — https://www.feeltennis.net/grip-pressure/\n- The Integrated Approach to the Backhand: The One-Handed Slice — Ron Waite — http://www.tennisserver.com/turbo/turbo_03_09.html"
+        },
+        "refs": [
+          {
+            "title": "Tennis Grip Pressure Guidelines For All Strokes",
+            "author": "Feel Tennis",
+            "links": [
+              "https://www.feeltennis.net/grip-pressure/"
+            ]
+          },
+          {
+            "title": "The Integrated Approach to the Backhand: The One-Handed Slice",
+            "author": "Ron Waite",
+            "links": [
+              "http://www.tennisserver.com/turbo/turbo_03_09.html"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sl-05",
+        "name": "切削后站着看球",
+        "tags": [
+          "sl.approach",
+          "sl.backhand",
+          "sl.forehand"
+        ],
+        "anim": {
+          "id": "sl.approach",
+          "phase": "run",
+          "highlight": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "racket"
+          ],
+          "compare": "击球后停住"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "racket"
+          ],
+          "phases": [
+            "contact",
+            "step",
+            "run"
+          ],
+          "seconds": [
+            1.2301,
+            1.3,
+            1.6
+          ],
+          "speed": 0.5,
+          "caption": "看击球后是否立即进入下一步移动"
+        },
+        "related": [
+          "sl-03"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "切削后具体回位路线依来球与战术而变，需专项审核"
+        },
+        "cue": "切完马上走",
+        "sections": {
+          "表现": "切削本身打得不错，但击球后留在原地，下一拍总是慢半拍。",
+          "原因": "把击球当成动作终点，没有提前决定这球之后是回位还是继续上网。",
+          "怎么改": "击球前就选好下一步；普通相持及时回到合理覆盖位置，切削上网则把击球和前进连起来。\n场上口令：切完马上走",
+          "为什么": "对手不会等你欣赏上一拍。打个比方：过马路迈完第一步还得继续走，不能停在车道中间。",
+          "体感小练习": "1. 每次切削后强制做两步恢复，再准备下一球。\n2. 做“切削一球＋下一球”的连续喂球练习。\n怎么知道做对了：第二球来时已经重新平衡，而不是还在收拍位置。",
+          "视频里看哪": "从后方拍全身，记录击球后第一步启动的时机。",
+          "常见误区": "- 每次切削都机械冲网。\n- 只练击球，不练击球后的第一步。",
+          "参考": "- How to Master Serve and Volley Tennis: Strategy, Tips & Drills — UTR Sports — https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills\n- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+        },
+        "refs": [
+          {
+            "title": "How to Master Serve and Volley Tennis: Strategy, Tips & Drills",
+            "author": "UTR Sports",
+            "links": [
+              "https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills"
+            ]
+          },
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
             ]
           }
         ]
@@ -5467,6 +8179,3246 @@
           }
         ]
       }
+    ],
+    "tc": [
+      {
+        "id": "tc-01",
+        "name": "防守位还在硬抢攻",
+        "tags": [
+          "tc.baseline",
+          "tc.match_plan"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "tc-02",
+          "tc-03"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "攻防状态划分依来球、站位与个人能力变化，需战术专项审核"
+        },
+        "cue": "先稳住，再抢攻",
+        "sections": {
+          "表现": "已经被拉出场外或来球很重，仍每拍追求变线和制胜，失误往往发生在自己最被动的时候。",
+          "原因": "只按“想打什么球”做决定，没有先识别这一拍处于防守、中性还是进攻状态。",
+          "怎么改": "击球前先给当下状态一个简单判断：被动时先争取时间和深度，中性时建立优势，到位后再提高攻击性。\n场上口令：先稳住，再抢攻",
+          "为什么": "不同位置允许的风险不同。打个比方：车在弯道里先稳住方向，出了弯再加速，比在最不稳的时候踩到底更可靠。",
+          "体感小练习": "1. 搭档随机喂舒服球和拉开球，击球前喊“防、中、攻”。\n2. 防守球只给大目标，进攻球才允许变线。\n怎么知道做对了：被动位置的无谓送分减少，而且中性球还能逐步转成主动。",
+          "视频里看哪": "从后方拍全场，把失误时自己的站位、来球质量和目标方向一起复盘。",
+          "常见误区": "- 把防守理解成只把球软送回去。\n- 任何站在底线内的球都自动当作进攻球。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- How to Crush Opponents With the Inside Out Forehand Tennis Strategy — Essential Tennis — https://www.essentialtennis.com/inside-out-forehand-tennis-strategy/"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "How to Crush Opponents With the Inside Out Forehand Tennis Strategy",
+            "author": "Essential Tennis",
+            "links": [
+              "https://www.essentialtennis.com/inside-out-forehand-tennis-strategy/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tc-02",
+        "name": "过早变直线",
+        "tags": [
+          "tc.baseline",
+          "tc.match_plan"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "tc-01",
+          "tc-03"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "变线窗口取决于来球方向、站位和球员能力，需专项审核"
+        },
+        "cue": "先等好球，再变线",
+        "sections": {
+          "表现": "相持没建立优势就频繁改变方向，直线球看起来主动，实际常常先失误或留下大空当。",
+          "原因": "把“变线”本身当成进攻，没有评估来球质量和击球后的场地覆盖。",
+          "怎么改": "先用更高容错的方向建立稳定相持；真正到位、来球合适且变线后能承担下一拍时，再改变方向。\n场上口令：先等好球，再变线",
+          "为什么": "改变方向通常要求更好的时间和拍面控制，也可能打开自己的场地。打个比方：换车道前不仅看前方，还要确认换完以后有空间。",
+          "体感小练习": "1. 规定前三拍只打大斜线目标，第四拍以后才允许变线。\n2. 再取消固定拍数，只在自己喊“好球”时变线。\n怎么知道做对了：直线不再成为随机赌博，而更多出现在真正到位的球上。",
+          "视频里看哪": "从后方拍，检查每次变线前一拍的来球深浅和自己是否平衡。",
+          "常见误区": "- 把“不要过早变线”理解成永远不打直线。\n- 到了明显进攻球仍因为规则不敢改变方向。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- The Art of War: Striking the Sword to the Shield — Jeremy Maniago（TAG Tennis） — https://tagtennis.org/2019/09/08/inside-out-forehand-run-around-forehand-tag-coach-jeremy-maniago/"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "The Art of War: Striking the Sword to the Shield",
+            "author": "Jeremy Maniago（TAG Tennis）",
+            "links": [
+              "https://tagtennis.org/2019/09/08/inside-out-forehand-run-around-forehand-tag-coach-jeremy-maniago/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tc-03",
+        "name": "中性球没有建立下一拍优势",
+        "tags": [
+          "tc.baseline",
+          "tc.match_plan"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "tc-01",
+          "tc-02",
+          "tc-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "优势建立方式与对手弱点及自身稳定球路有关，需专项审核"
+        },
+        "cue": "这拍为下一拍服务",
+        "sections": {
+          "表现": "回合中不被动也不主动，每拍只是把球打回去，直到自己或对手随机失误。",
+          "原因": "没有给中性球一个目的，不知道是要压深、拉开角度还是争取下一拍更舒服的球。",
+          "怎么改": "赛前先选一两个自己稳定的建立优势方式，例如持续压深到大目标或优先打向对手较弱方向。\n场上口令：这拍为下一拍服务",
+          "为什么": "很多优势不是一拍形成的，而是连续让对手越来越难受。打个比方：下棋不是每一步都吃子，有些步是为了让下一步更有利。",
+          "体感小练习": "1. 设一个深区大目标，连续三拍先建立深度。\n2. 再加入“第三拍才能主动变线”的条件回合。\n怎么知道做对了：主动球更多来自前一两拍铺垫，而不是突然加力。",
+          "视频里看哪": "从高位或后方拍完整回合，看主动机会之前有没有连续球路铺垫。",
+          "常见误区": "- 把建立优势等同于每拍越来越大力。\n- 固定攻击一个方向而完全不看对手位置。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- How to Crush Opponents With the Inside Out Forehand Tennis Strategy — Essential Tennis — https://www.essentialtennis.com/inside-out-forehand-tennis-strategy/"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "How to Crush Opponents With the Inside Out Forehand Tennis Strategy",
+            "author": "Essential Tennis",
+            "links": [
+              "https://www.essentialtennis.com/inside-out-forehand-tennis-strategy/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tc-04",
+        "name": "短球出来后没有跟进",
+        "tags": [
+          "tc.net_approach",
+          "tc.baseline"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "tc-03",
+          "tc-05"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "短球后的最佳跟进取决于回球质量和对手位置，需专项审核"
+        },
+        "cue": "短球打完还要跟",
+        "sections": {
+          "表现": "已经把对手压出短球，自己打完进攻球却留在底线，下一拍又重新开始相持。",
+          "原因": "计划只做到进攻击球，没有把击球后的站位和结束回合方式连起来。",
+          "怎么改": "看到真正的短球时，出手前就决定击球后是否继续向前；回球质量足够时用站位压缩对手空间。\n场上口令：短球打完还要跟",
+          "为什么": "进攻球的价值不仅是速度，还包括让自己获得更有利的位置。打个比方：推开一扇门后还要走进去，停在门外就浪费了机会。",
+          "体感小练习": "1. 教练喂短球，第一拍只打大目标，击球后必须到指定前场位置。\n2. 加入对手第二拍，练进攻后第一次截击或高压选择。\n怎么知道做对了：短球后的下一拍更多在前场有准备地处理，而不是从底线重新追。",
+          "视频里看哪": "从后方拍全场，看短球击球后两三步是否继续改善站位。",
+          "常见误区": "- 每个稍短的球都强行冲网。\n- 只顾向前跑，进攻球本身没有质量。",
+          "参考": "- How to Master Serve and Volley Tennis: Strategy, Tips & Drills — UTR Sports — https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills\n- Serve and Volley: When It Still Works — Claire Carter Tennis — https://www.clairecartertennis.com/serve-and-volley/"
+        },
+        "refs": [
+          {
+            "title": "How to Master Serve and Volley Tennis: Strategy, Tips & Drills",
+            "author": "UTR Sports",
+            "links": [
+              "https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills"
+            ]
+          },
+          {
+            "title": "Serve and Volley: When It Still Works",
+            "author": "Claire Carter Tennis",
+            "links": [
+              "https://www.clairecartertennis.com/serve-and-volley/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tc-05",
+        "name": "双打两个人都抢中路或都让中路",
+        "tags": [
+          "tc.doubles"
+        ],
+        "anim": null,
+        "closeup": null,
+        "related": [
+          "tc-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "中路责任会随站位、球路和搭档约定变化，不能写成固定左右规则"
+        },
+        "cue": "中路先约定，再喊球",
+        "sections": {
+          "表现": "中路来球时两个人同时挥拍互相干扰，或者两人都以为对方会处理，让球直接穿过。",
+          "原因": "开分前没有约定常见中路球由谁优先，回合中也没有及时口头沟通。",
+          "怎么改": "搭档赛前明确基本责任和特殊情景；遇到模糊球及时用简短口令沟通，并在每分后修正约定。\n场上口令：中路先约定，再喊球",
+          "为什么": "双打覆盖依赖两个人共享同一个决定。打个比方：两个人抬桌子，最怕不是力气小，而是一个往左一个往右。",
+          "体感小练习": "1. 两人站位后由教练连续喂中路球，每球都必须提前喊“我”或“你”。\n2. 加入不同深浅和速度，分后马上复盘责任是否清楚。\n怎么知道做对了：中路球明显减少犹豫和抢拍，搭档知道下一球由谁接手。",
+          "视频里看哪": "从后方高位拍双打全场，记录中路球到来时两人的第一步和沟通。",
+          "常见误区": "- 用一条固定规则覆盖所有中路球。\n- 只讨论谁打球，不讨论另一人的补位。",
+          "参考": "- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/\n- How to Master Serve and Volley Tennis: Strategy, Tips & Drills — UTR Sports — https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills"
+        },
+        "refs": [
+          {
+            "title": "Tactics",
+            "author": "LTA",
+            "links": [
+              "https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/"
+            ]
+          },
+          {
+            "title": "How to Master Serve and Volley Tennis: Strategy, Tips & Drills",
+            "author": "UTR Sports",
+            "links": [
+              "https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills"
+            ]
+          }
+        ]
+      }
+    ],
+    "vo": [
+      {
+        "id": "vo-01",
+        "name": "引拍过大",
+        "tags": [
+          "vo.forehand",
+          "vo.backhand"
+        ],
+        "anim": {
+          "id": "vo.forehand",
+          "phase": "unit_turn",
+          "highlight": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "compare": "引拍过大"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "ready",
+            "unit_turn"
+          ],
+          "seconds": [
+            0,
+            0.5
+          ],
+          "speed": 0.5,
+          "caption": "看球拍随转肩完成紧凑准备，不往身后绕"
+        },
+        "related": [
+          "vo-02",
+          "vo-03"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "需逐条复核截击专项来源后再确认引拍幅度表述"
+        },
+        "cue": "转肩就够，不往后拉",
+        "sections": {
+          "表现": "来球一快就赶不上，拍子常从身体后面绕回来，击球点也容易被拖晚。",
+          "原因": "把截击做成缩短版底线抽球，转肩之后又主动把手臂往后拉。",
+          "怎么改": "看到来球先转肩，让拍头留在身体前侧，用紧凑动作迎住球。\n场上口令：转肩就够，不往后拉",
+          "为什么": "截击离对手更近，留给挥拍的时间更短。打个比方：接近身的球像接住迎面递来的物品，先把手放好，比先往后抡再接更稳。",
+          "体感小练习": "1. 靠墙做影子截击，让身后的墙限制大后摆。\n2. 搭档近距离轻喂，连续 10 球只做转肩和短送。\n怎么知道做对了：快一点的来球也能在身体前方碰到，拍头没有绕到背后。",
+          "视频里看哪": "从侧面拍，看准备到击球之间拍头有没有明显越过身体后缘。",
+          "常见误区": "- 为了增加力量又把动作越做越大。\n- 完全不转肩，只伸手碰球。",
+          "参考": "- How to Master Serve and Volley Tennis: Strategy, Tips & Drills — UTR Sports — https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills\n- Serve and Volley Tennis Lesson - The Complete Guide — Top Tennis Training — https://www.top-tennis-training.com/serve-and-volley-tennis-lesson-the-complete-guide/"
+        },
+        "refs": [
+          {
+            "title": "How to Master Serve and Volley Tennis: Strategy, Tips & Drills",
+            "author": "UTR Sports",
+            "links": [
+              "https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills"
+            ]
+          },
+          {
+            "title": "Serve and Volley Tennis Lesson - The Complete Guide",
+            "author": "Top Tennis Training",
+            "links": [
+              "https://www.top-tennis-training.com/serve-and-volley-tennis-lesson-the-complete-guide/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "vo-02",
+        "name": "击球点太靠后",
+        "tags": [
+          "vo.forehand",
+          "vo.backhand",
+          "vo.half_volley"
+        ],
+        "anim": {
+          "id": "vo.forehand",
+          "phase": "contact",
+          "highlight": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "compare": "击球点太靠后"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "upper_arm_r",
+            "forearm_r",
+            "hand_r",
+            "racket"
+          ],
+          "phases": [
+            "step",
+            "contact"
+          ],
+          "seconds": [
+            0.8499,
+            1.1
+          ],
+          "speed": 0.25,
+          "caption": "看球是否在身体前方进入拍面"
+        },
+        "related": [
+          "vo-01",
+          "vo-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "需逐条复核截击专项来源后再确认"
+        },
+        "cue": "脚去迎，身前碰",
+        "sections": {
+          "表现": "球已经到了身体旁边才碰拍，手肘被挤住，方向和深浅都不稳定。",
+          "原因": "准备晚、脚没有把身体送到合适距离，或者站着等球进入身体。",
+          "怎么改": "早点完成紧凑准备，同时向球移动，让拍面在身体前方遇到球。\n场上口令：脚去迎，身前碰",
+          "为什么": "在身体前方，拍面有支撑也有空间继续向目标送。打个比方：在胸前接住一个球比让它撞到肩边更容易控制。",
+          "体感小练习": "1. 在身前放标志物，影子截击每次在标志物上方停住。\n2. 搭档慢喂，先迈步再截击，连续 10 个。\n怎么知道做对了：击球时手臂不被躯干夹住，拍面能自然留在身体前方。",
+          "视频里看哪": "从侧面停在击球帧，看球、手和躯干的前后关系。",
+          "常见误区": "- 为了找前点只伸手，不移动身体。\n- 来不及以后用手腕翻拍救方向。",
+          "参考": "- How to Master Serve and Volley Tennis: Strategy, Tips & Drills — UTR Sports — https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills\n- Serve and Volley: When It Still Works — Claire Carter Tennis — https://www.clairecartertennis.com/serve-and-volley/"
+        },
+        "refs": [
+          {
+            "title": "How to Master Serve and Volley Tennis: Strategy, Tips & Drills",
+            "author": "UTR Sports",
+            "links": [
+              "https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills"
+            ]
+          },
+          {
+            "title": "Serve and Volley: When It Still Works",
+            "author": "Claire Carter Tennis",
+            "links": [
+              "https://www.clairecartertennis.com/serve-and-volley/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "vo-03",
+        "name": "手腕乱翻，拍面不稳",
+        "tags": [
+          "vo.forehand",
+          "vo.backhand",
+          "vo.drop_volley"
+        ],
+        "anim": {
+          "id": "vo.forehand",
+          "phase": "contact",
+          "highlight": [
+            "hand_r",
+            "racket"
+          ],
+          "compare": "击球附近翻腕"
+        },
+        "closeup": {
+          "view": "正面",
+          "parts": [
+            "hand_r",
+            "upper_arm_l",
+            "forearm_l",
+            "hand_l",
+            "racket"
+          ],
+          "phases": [
+            "step",
+            "contact",
+            "follow",
+            "settle"
+          ],
+          "seconds": [
+            0.8499,
+            1.1,
+            1.2599,
+            1.48
+          ],
+          "speed": 0.25,
+          "caption": "比较触球和短送之后：前臂带拍走，手腕不再单独补一下"
+        },
+        "related": [
+          "vo-01",
+          "vo-02"
+        ],
+        "review": {
+          "status": "待审"
+        },
+        "cue": "拍面稳住，别临时翻",
+        "sections": {
+          "表现": "同样的来球有时弹高、有时下网，拍面方向每次都不一样。",
+          "原因": "在接触球前后主动用手腕找方向，或者握拍忽松忽紧。",
+          "怎么改": "维持有支撑但不僵硬的握拍，让转肩、脚步和前臂一起稳定拍面。\n场上口令：拍面稳住，别临时翻",
+          "为什么": "截击借用来球速度较多，拍面小幅变化就会明显改变出球。打个比方：像拿托盘接东西，手可以放松，托盘不能突然翻。",
+          "体感小练习": "1. 影子截击后短送，收稳时看拍面；再连做一遍，不在触球时硬停。\n2. 近网轻喂，连续 10 球保持相似过网高度。\n怎么知道做对了：连续截击的方向和高度更一致，不需要临时翻腕修球。",
+          "视频里看哪": "把触球和短送结束两帧连着看：前臂已经收稳后，拍头有没有又翻一下？这段是右手球员的正手截击，左手离开拍喉后会逐渐分开帮助平衡，不必跟着右手一起停。",
+          "常见误区": "- 把稳定理解为把拍柄捏死。\n- 用翻腕去刻意制造角度。",
+          "参考": "- 网球拦网（截击）零基础教学 — 盖奥网球 — https://www.xiaohongshu.com/discovery/item/6414754c0000000012031275\n- Tennis Grip Pressure Guidelines For All Strokes — Tomaz Mencinger（Feel Tennis） — https://www.feeltennis.net/grip-pressure/"
+        },
+        "refs": [
+          {
+            "title": "网球拦网（截击）零基础教学",
+            "author": "盖奥网球",
+            "links": [
+              "https://www.xiaohongshu.com/discovery/item/6414754c0000000012031275"
+            ]
+          },
+          {
+            "title": "Tennis Grip Pressure Guidelines For All Strokes",
+            "author": "Tomaz Mencinger（Feel Tennis）",
+            "links": [
+              "https://www.feeltennis.net/grip-pressure/"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "vo-04",
+        "name": "脚停住等球",
+        "tags": [
+          "vo.forehand",
+          "vo.backhand",
+          "vo.approach"
+        ],
+        "anim": {
+          "id": "vo.forehand",
+          "phase": "step",
+          "highlight": [
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "racket"
+          ],
+          "compare": "原地等球"
+        },
+        "closeup": {
+          "view": "侧面",
+          "parts": [
+            "pelvis",
+            "thigh_r",
+            "shin_r",
+            "thigh_l",
+            "shin_l",
+            "foot_r",
+            "foot_l"
+          ],
+          "phases": [
+            "unit_turn",
+            "step",
+            "contact",
+            "settle"
+          ],
+          "seconds": [
+            0.5,
+            0.8499,
+            1.1,
+            1.48
+          ],
+          "speed": 0.5,
+          "caption": "看后腿：左脚迎上时右膝逐渐打开，击球后再屈膝跟步，不把膝盖蹬死"
+        },
+        "related": [
+          "vo-02",
+          "vo-05"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "截击具体步型随距离与来球变化，需专项审核"
+        },
+        "cue": "迎上去，后脚跟上",
+        "sections": {
+          "表现": "上网以后像钉在地上，伸手够近球；稍远一点或低一点的球就失去平衡。",
+          "原因": "把截击理解成纯手上动作，没有用脚调整距离和支撑身体。",
+          "怎么改": "这段是右手正手截击：右脚先给身体支撑，左脚向来球迈出；重心随左脚向前，右脚跟抬起再跟进。若来球快到身边，做小调整就够，不要为了踩出一步而错过击点。\n场上口令：迎上去，后脚跟上",
+          "为什么": "脚步负责把身体放到能稳定支撑拍面的地方。打个比方：伸手拿远处杯子前，先挪近一步总比探着身子更稳。",
+          "体感小练习": "1. 无球做左右移动加一步截击姿势。\n2. 请搭档在正手侧喂一近一远两球。近球小调，远球上步；各停在收势，检查能不能直接接下一球。换反手时重新判断，不照抄左右脚。\n怎么知道做对了：击球时身体仍平衡，不再大幅探身或后仰。",
+          "视频里看哪": "从持拍侧拍到髋和两只鞋。来回看左脚上步和拍面触球两帧：右膝有没有逐渐打开，还是身体还没迎上去，右脚已经往前收？再看短送，后腿应当能自然屈膝跟上，不必绷直停住。",
+          "常见误区": "- 把每个截击都强行套成同一种跨步。\n- 只追求大步，忽略最后的小调整。",
+          "参考": "- How to Master Serve and Volley Tennis: Strategy, Tips & Drills — UTR Sports — https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills\n- 如何打一个“脆爽”的拦网（45–46 秒正手上步示范） — 盖奥网球 — https://www.xiaohongshu.com/discovery/item/6867e50a0000000017037af3\n- Forehand Volley（Pete Sampras 高、低正手截击连续照片，第 5–8 页） — Nick Saviano / USTA — https://s3.amazonaws.com/ustaassets/assets/1/15/hp%20photo%20sequences%20-%20attacking%20netplay.pdf#page=5"
+        },
+        "refs": [
+          {
+            "title": "How to Master Serve and Volley Tennis: Strategy, Tips & Drills",
+            "author": "UTR Sports",
+            "links": [
+              "https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills"
+            ]
+          },
+          {
+            "title": "如何打一个“脆爽”的拦网（45–46 秒正手上步示范）",
+            "author": "盖奥网球",
+            "links": [
+              "https://www.xiaohongshu.com/discovery/item/6867e50a0000000017037af3"
+            ]
+          },
+          {
+            "title": "Forehand Volley（Pete Sampras 高、低正手截击连续照片，第 5–8 页）",
+            "author": "Nick Saviano / USTA",
+            "links": [
+              "https://s3.amazonaws.com/ustaassets/assets/1/15/hp%20photo%20sequences%20-%20attacking%20netplay.pdf#page=5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "vo-05",
+        "name": "第一截击后没有恢复",
+        "tags": [
+          "vo.approach",
+          "vo.forehand",
+          "vo.backhand"
+        ],
+        "anim": {
+          "id": "vo.first_recovery",
+          "phase": "guard",
+          "highlight": [
+            "torso",
+            "foot_r",
+            "foot_l",
+            "racket"
+          ],
+          "compare": null
+        },
+        "closeup": {
+          "view": "前斜",
+          "parts": [
+            "head",
+            "foot_r",
+            "foot_l",
+            "racket"
+          ],
+          "phases": [
+            "contact",
+            "settle",
+            "guard",
+            "hop",
+            "land"
+          ],
+          "seconds": [
+            1.1,
+            1.48,
+            2.19,
+            2.63,
+            2.8
+          ],
+          "speed": 0.5,
+          "caption": "第一截击后拍子回到身前；下一次分腿双脚重新落地，不是第一拍之前的垫步。"
+        },
+        "related": [
+          "vo-04"
+        ],
+        "review": {
+          "status": "存疑",
+          "question": "具体站位取决于来球与单双打情景，需战术专项审核"
+        },
+        "cue": "第一拍不是终点",
+        "sections": {
+          "表现": "第一拍截击完成后还停在收拍位置，对手一变线就来不及。",
+          "原因": "只计划了“上网和第一拍”，没有把第一截击后的恢复当作动作的一部分。",
+          "怎么改": "第一拍结束立刻重新平衡，继续随球调整位置，在对手击球附近恢复准备。\n场上口令：第一拍不是终点",
+          "为什么": "网前往往需要连续处理下一球。打个比方：守门员扑完一次球也得马上起身，不能躺着等第二次射门。",
+          "体感小练习": "1. 做“截击一球、恢复、再截击一球”的固定两球练习。\n2. 再加入随机左右第二球。\n怎么知道做对了：第二球来时已经重新面对来球并能向两侧启动。",
+          "视频里看哪": "从后方拍整个上网过程，看第一截击后是否马上重新移动。",
+          "常见误区": "- 第一拍打得好就继续盲目向网冲。\n- 截击后完全退回底线式准备位置。",
+          "参考": "- How to Master Serve and Volley Tennis: Strategy, Tips & Drills — UTR Sports — https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills\n- Serve and Volley: When It Still Works — Claire Carter Tennis — https://www.clairecartertennis.com/serve-and-volley/"
+        },
+        "refs": [
+          {
+            "title": "How to Master Serve and Volley Tennis: Strategy, Tips & Drills",
+            "author": "UTR Sports",
+            "links": [
+              "https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills"
+            ]
+          },
+          {
+            "title": "Serve and Volley: When It Still Works",
+            "author": "Claire Carter Tennis",
+            "links": [
+              "https://www.clairecartertennis.com/serve-and-volley/"
+            ]
+          }
+        ]
+      }
     ]
+  },
+  "media": {
+    "bh-01": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "ready",
+          "label": "准备"
+        },
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "backswing",
+          "label": "引拍"
+        }
+      ],
+      "cover": true
+    },
+    "bh-02": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "ready",
+          "label": "准备"
+        },
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "backswing",
+          "label": "引拍"
+        }
+      ],
+      "cover": true
+    },
+    "bh-03": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "bh-04": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "backswing",
+          "label": "引拍"
+        }
+      ],
+      "cover": true
+    },
+    "bh-05": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "forward",
+          "label": "前挥"
+        }
+      ],
+      "cover": true
+    },
+    "bh-06": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "bh-07": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "bh-08": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "bh-09": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "bh-10": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "bh-11": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "bh-12": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "bh-13": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "ready",
+          "label": "准备"
+        },
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "forward",
+          "label": "前挥"
+        }
+      ],
+      "cover": true
+    },
+    "bh-14": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "bh-15": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "bh-16": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "bh-17": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "bh-18": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "bh-19": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "bh-20": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "bh-21": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "bh-22": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "bh-23": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "dr-01": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "ready",
+          "label": "准备"
+        },
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "backswing",
+          "label": "引拍"
+        }
+      ],
+      "cover": true
+    },
+    "dr-02": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "dr-03": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "dr-04": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "flatId": "dr-04",
+      "full2d": true,
+      "frames": [
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "net_cross",
+          "label": "过网"
+        },
+        {
+          "name": "first_bounce",
+          "label": "第一落点"
+        }
+      ],
+      "cover": true
+    },
+    "dr-05": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "tactics/dr-read-depth-1",
+          "label": "先看人",
+          "cue": "同样有机会向前击球；先看对手是在底线后，还是已经往网前走。"
+        },
+        {
+          "asset": "tactics/dr-read-depth-2",
+          "label": "对手站深",
+          "cue": "你已站稳、对手离网远时，短球可以让对手跑最长的一段。"
+        },
+        {
+          "asset": "tactics/dr-read-depth-3",
+          "label": "对手已前压",
+          "cue": "短球就在他脚边。这个例子选他身后的深区，不是看到上网就只能打深。"
+        }
+      ]
+    },
+    "fh-01": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "forward",
+          "label": "前挥"
+        }
+      ],
+      "cover": true
+    },
+    "fh-02": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "ready",
+          "label": "准备"
+        },
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "backswing",
+          "label": "引拍"
+        }
+      ],
+      "cover": true
+    },
+    "fh-03": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "fh-04": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "backswing",
+          "label": "引拍"
+        }
+      ],
+      "cover": true
+    },
+    "fh-05": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "ready",
+          "label": "准备"
+        },
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "backswing",
+          "label": "引拍"
+        }
+      ],
+      "cover": true
+    },
+    "fh-06": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "fh-07": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "fh-08": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "fh-09": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "fh-10": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "fh-11": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "fh-12": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "fh-13": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "fh-14": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "fh-15": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "ready",
+          "label": "准备"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "fh-16": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "fh-17": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "fh-18": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "fh-19": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "ready",
+          "label": "准备"
+        },
+        {
+          "name": "run_around",
+          "label": "侧移"
+        },
+        {
+          "name": "backswing",
+          "label": "引拍"
+        }
+      ],
+      "cover": true
+    },
+    "fh-20": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "fh-21": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "fh-22": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "fh-23": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "ft-01": {
+      "state": "专项训练",
+      "shotState": "专项训练",
+      "video": false,
+      "poster": false,
+      "training": true,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "flat/cards/ft-lunge-1",
+          "label": "迈步站稳",
+          "cue": "先轻快走或慢跑热起来，再迈一个舒服的弓步；空间小就缩短步幅。"
+        },
+        {
+          "asset": "flat/cards/ft-lunge-2",
+          "label": "向前膝一侧转",
+          "cue": "脚掌站稳再温和转胸，不用手硬拧腰；换边重复，不追求最大幅度。"
+        },
+        {
+          "asset": "flat/cards/fw-split-land",
+          "label": "回到球场节奏",
+          "cue": "起身换上球拍，做低幅垫步，再进入轻松小场对拉。"
+        }
+      ]
+    },
+    "ft-02": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "flat/cards/ft-rally-arrive",
+          "label": "记住开局的站姿",
+          "cue": "用第一组作对照：垫步落地时膝盖有弹性，下一步还出得来。"
+        },
+        {
+          "asset": "flat/cards/ft-rally-play",
+          "label": "打一拍就回位",
+          "cue": "多拍中照样完成击球、回位；别把总拍数当作唯一目标。"
+        },
+        {
+          "asset": "flat/cards/ft-rally-back",
+          "label": "比一比后段",
+          "cue": "回到同一个标记，再看身下有没有支撑。后几拍已站不住或赶不上，就先休息，不硬凑次数。"
+        }
+      ]
+    },
+    "ft-03": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "flat/cards/ft-start-push",
+          "label": "从中点蹬出去",
+          "cue": "面向标志，从准备姿势朝一侧跨出第一步，别只在原地倒脚。"
+        },
+        {
+          "asset": "flat/cards/ft-start-set",
+          "label": "靠近标志收住",
+          "cue": "到标志旁减速，脚落在能支撑身体的位置，不用伸手摸线。"
+        },
+        {
+          "asset": "flat/cards/ft-start-return",
+          "label": "回中再出发",
+          "cue": "从外侧脚蹬回中点，再向另一侧启动。比较前后几次第一步；明显变慢先恢复。"
+        }
+      ]
+    },
+    "ft-04": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "flat/cards/ft-brake-in",
+          "label": "提前收步",
+          "cue": "朝标志移动，在到达它之前就开始缩短最后几步，不是一脚踩死。"
+        },
+        {
+          "asset": "flat/cards/ft-brake-load",
+          "label": "屈髋屈膝接住",
+          "cue": "前脚先贴地承重，膝盖有弯，臀部下沉；不要直腿冲过标志再补步。"
+        },
+        {
+          "asset": "flat/cards/ft-brake-out",
+          "label": "稳住就能走",
+          "cue": "从支撑脚蹬离标志，移回另一侧。能主动改变方向就够了，不要求原地僵住。"
+        }
+      ]
+    },
+    "ft-05": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "flat/cards/ft-load-record",
+          "label": "先记平常的一周",
+          "cue": "看日历上哪几天练、每次多久、哪次强度大。格子是一周的示例，不是规定频率。"
+        },
+        {
+          "asset": "flat/cards/ft-load-change",
+          "label": "只改一个量",
+          "cue": "图里只延长一次练习，场次不变；别在同一周又多上场又加时又加强度。"
+        },
+        {
+          "asset": "flat/cards/ft-load-check",
+          "label": "下次练前再看",
+          "cue": "复看训练记录，问自己是否恢复到平常状态。疲劳仍重就别再加；持续或异常疼痛请寻求专业评估。"
+        }
+      ]
+    },
+    "ft-06": {
+      "state": "专项训练",
+      "shotState": "专项训练",
+      "video": false,
+      "poster": false,
+      "training": true,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "flat/cards/ft-med-load",
+          "label": "双手抱球",
+          "cue": "侧对训练墙，屈髋屈膝，把球带到远离墙的一侧。先空手走一遍。"
+        },
+        {
+          "asset": "flat/cards/ft-med-turn",
+          "label": "脚下带髋",
+          "cue": "后脚随转，髋带着胸口转向墙。球先跟着身体，双手不抢跑。"
+        },
+        {
+          "asset": "flat/cards/ft-med-release",
+          "label": "双手送出",
+          "cue": "球离开双手后稳住，等球停再捡。回弹区要留空。"
+        }
+      ]
+    },
+    "fw-01": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "hop",
+          "label": "小跳"
+        },
+        {
+          "name": "land",
+          "label": "落地"
+        },
+        {
+          "name": "step",
+          "label": "出步"
+        }
+      ],
+      "cover": true
+    },
+    "fw-02": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "land",
+          "label": "落地"
+        },
+        {
+          "name": "pivot",
+          "label": "转身"
+        },
+        {
+          "name": "out",
+          "label": "到位"
+        }
+      ],
+      "cover": true
+    },
+    "fw-03": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "open",
+          "label": "开步"
+        },
+        {
+          "name": "cross",
+          "label": "交叉"
+        },
+        {
+          "name": "plant",
+          "label": "落脚"
+        }
+      ],
+      "cover": true
+    },
+    "fw-04": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "step2",
+          "label": "跨步"
+        },
+        {
+          "name": "adjust1",
+          "label": "收短第一步"
+        },
+        {
+          "name": "adjust2",
+          "label": "右脚再调"
+        },
+        {
+          "name": "set",
+          "label": "站到来球旁"
+        }
+      ],
+      "cover": true
+    },
+    "fw-05": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "finish",
+          "label": "收拍"
+        },
+        {
+          "name": "back",
+          "label": "回身"
+        },
+        {
+          "name": "shuffle",
+          "label": "侧滑"
+        },
+        {
+          "name": "land",
+          "label": "落地"
+        },
+        {
+          "name": "go",
+          "label": "出发"
+        }
+      ],
+      "cover": true
+    },
+    "lb-01": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "lb-02": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "lb-03": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "lb-04": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true,
+      "alternate": {
+        "id": "lb.topspin_fh",
+        "phases": [
+          "backswing",
+          "contact",
+          "follow"
+        ],
+        "seconds": [
+          1.37,
+          1.55,
+          1.78
+        ],
+        "cue": "进攻挑高：站稳再从球下方向前上方刷过，不能只比较拍面高低。",
+        "video": true,
+        "poster": true
+      },
+      "sequence": [
+        {
+          "asset": "tactics/lb-flight-pair",
+          "label": "先看两条出球线",
+          "cue": "同一侧面比例，从各自击点画到第一跳：一条争时间，另一条越过网前人后下坠。是这两次模拟，不是要练到指定高度。"
+        },
+        {
+          "asset": "tactics/lb-read-balance-1",
+          "label": "失位争时间",
+          "cue": "来球把你带出边线。先用高度争取回位时间，而不是抢一个很窄的窗口。"
+        },
+        {
+          "asset": "tactics/lb-read-balance-2",
+          "label": "站稳看网前",
+          "cue": "这次你有时间在底线内站稳；观察网前选手和他身后的深区。"
+        },
+        {
+          "asset": "tactics/lb-read-balance-3",
+          "label": "上旋越过对手",
+          "cue": "这是另一个情境：从对手够不到的一侧上方越过他。俯视只示落点，挥拍差别看同机位两段。"
+        }
+      ]
+    },
+    "lb-05": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        },
+        {
+          "name": "cover",
+          "label": "边看球边补位"
+        },
+        {
+          "name": "guard",
+          "label": "准备下一拍"
+        },
+        {
+          "name": "land",
+          "label": "落地准备"
+        }
+      ],
+      "cover": true,
+      "sequence": [
+        {
+          "asset": "tactics/lb-cover-space-1",
+          "label": "挑过网前人",
+          "cue": "网前人需要回头追球，你不必停在原地等第一跳。"
+        },
+        {
+          "asset": "tactics/lb-cover-space-2",
+          "label": "球仍在飞",
+          "cue": "对手往后追，你顺势向可防的空当补位，不要机械跑向正中。"
+        },
+        {
+          "asset": "tactics/lb-cover-space-3",
+          "label": "为下一拍落地",
+          "cue": "重新面对来球，分腿后可以向两边走；图示的是可能的场上位置。"
+        }
+      ]
+    },
+    "mt-01": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "flat/cards/mt-down-score",
+          "label": "承认当前比分",
+          "cue": "连丢两分，现在是 0–30。报出来就好，不给自己贴标签。"
+        },
+        {
+          "asset": "flat/cards/mt-breathe",
+          "label": "留一次呼气的时间",
+          "cue": "松开握拍手，慢慢呼气；不急着用下一拍把前两分一次追回来。"
+        },
+        {
+          "asset": "flat/cards/mt-reset-target",
+          "label": "只定下一球",
+          "cue": "站回底线，先选对方后场的一大片。下一球照这个目标打，不追边角。"
+        }
+      ]
+    },
+    "mt-02": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "flat/cards/mt-pressure-score",
+          "label": "带比分站好",
+          "cue": "练习从 30–30 开始。先站回平时的准备位置，感受一遍自己的节奏。"
+        },
+        {
+          "asset": "flat/cards/mt-pressure-target",
+          "label": "选熟悉的球路",
+          "cue": "只留一件熟悉的事，例如打深斜线；不用边挥拍边检查好几个动作。"
+        },
+        {
+          "asset": "flat/cards/mt-pressure-finish",
+          "label": "把这拍打完整",
+          "cue": "照平时的节奏打向选定区域。分后评的是有没有执行，不是这一球有没有赢。"
+        }
+      ]
+    },
+    "mt-03": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "flat/cards/mt-second-target",
+          "label": "给二发一个大目标",
+          "cue": "一发失误，先选发球区里面的一大片，不瞄线，也别只想着「别双误」。"
+        },
+        {
+          "asset": "flat/cards/mt-second-set",
+          "label": "做熟悉的准备",
+          "cue": "看一眼目标，再回到平时的持球、站位和呼吸节奏，不临时换动作。"
+        },
+        {
+          "asset": "flat/cards/mt-second-finish",
+          "label": "按原节奏完成",
+          "cue": "按平常练过的二发完成挥拍。看的是节奏和目标，不追一发的速度。"
+        }
+      ]
+    },
+    "mt-04": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "flat/cards/mt-walk",
+          "label": "离开上一分",
+          "cue": "转身走开几步，只描述发生的事，如「打长了」，不评价自己。"
+        },
+        {
+          "asset": "flat/cards/mt-breathe",
+          "label": "松开握拍手",
+          "cue": "慢慢呼气一次。还在想失误也没关系，先做这一件事。"
+        },
+        {
+          "asset": "flat/cards/mt-strings",
+          "label": "选一个目标",
+          "cue": "看一眼拍线，说出比分，再选下一分的一个落点。"
+        },
+        {
+          "asset": "flat/cards/mt-ready",
+          "label": "回到准备位置",
+          "cue": "站好，眼睛回到球和对手。无需在发球或接发前重新检查整套技术。"
+        }
+      ]
+    },
+    "mt-05": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "flat/cards/mt-plan-serve",
+          "label": "发球前先定方向",
+          "cue": "发球还没开始，就先选发球区的大目标，再想好回球合适时第一拍往哪打。"
+        },
+        {
+          "asset": "flat/cards/mt-plan-return",
+          "label": "接发只留一个优先项",
+          "cue": "换作接发，先选把球回到深中路的大目标；来球一出手就专心判断。"
+        },
+        {
+          "asset": "flat/cards/mt-plan-ready",
+          "label": "决定完再开始",
+          "cue": "站好，目光回到球和对手。等球来了再应对实际变化，不在挥到一半时重写计划。"
+        }
+      ]
+    },
+    "oh-01": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "ready",
+          "label": "准备"
+        },
+        {
+          "name": "turn",
+          "label": "侧身"
+        },
+        {
+          "name": "retreat",
+          "label": "后退"
+        }
+      ],
+      "cover": true
+    },
+    "oh-02": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "turn",
+          "label": "侧身"
+        },
+        {
+          "name": "point",
+          "label": "指球"
+        }
+      ],
+      "cover": true
+    },
+    "oh-03": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "drop",
+          "label": "挠背"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "oh-04": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "point",
+          "label": "指球"
+        },
+        {
+          "name": "drop",
+          "label": "挠背"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "oh-05": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "jump",
+          "label": "起跳"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "land",
+          "label": "落地"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "rt-01": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "split",
+          "label": "垫步"
+        },
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "rt-02": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "ready",
+          "label": "准备"
+        },
+        {
+          "name": "split",
+          "label": "垫步"
+        },
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        }
+      ],
+      "cover": true
+    },
+    "rt-03": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "rt-04": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "split",
+          "label": "垫步"
+        },
+        {
+          "name": "unit_turn",
+          "label": "转体"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "rt-05": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "approach",
+          "label": "上网"
+        },
+        {
+          "name": "split2",
+          "label": "垫步"
+        }
+      ],
+      "cover": true
+    },
+    "sl-01": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "sl-02": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "through",
+          "label": "切穿延伸"
+        }
+      ],
+      "cover": true
+    },
+    "sl-03": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "forward",
+          "label": "前挥"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "sl-04": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "backswing",
+          "label": "引拍"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "sl-05": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "step",
+          "label": "交叉步"
+        },
+        {
+          "name": "run",
+          "label": "上网"
+        }
+      ],
+      "cover": true
+    },
+    "sv-01": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "catch",
+          "label": "接回球"
+        },
+        {
+          "name": "toss",
+          "label": "抛球"
+        },
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        }
+      ],
+      "cover": true
+    },
+    "sv-02": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "toss",
+          "label": "抛球"
+        },
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "sv-03": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "toss",
+          "label": "抛球"
+        },
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        }
+      ],
+      "cover": true
+    },
+    "sv-04": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "toss",
+          "label": "抛球"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "sv-05": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "ready",
+          "label": "准备"
+        },
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        }
+      ],
+      "cover": true
+    },
+    "sv-06": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "toss",
+          "label": "抛球"
+        },
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "sv-07": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "sv-08": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "toss",
+          "label": "抛球"
+        },
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "sv-09": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "ready",
+          "label": "准备"
+        },
+        {
+          "name": "slide",
+          "label": "并步"
+        },
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        }
+      ],
+      "cover": true
+    },
+    "sv-10": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "sv-11": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "sv-12": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        },
+        {
+          "name": "drop",
+          "label": "挠背"
+        }
+      ],
+      "cover": true
+    },
+    "sv-13": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        },
+        {
+          "name": "drop",
+          "label": "挠背"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "sv-14": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "drop",
+          "label": "挠背"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "sv-15": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "sv-16": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "drop",
+          "label": "挠背"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "sv-17": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "sv-18": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "drop",
+          "label": "挠背"
+        },
+        {
+          "name": "swing",
+          "label": "上挥"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "sv-19": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "sv-20": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "drop",
+          "label": "挠背"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "sv-21": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "trophy",
+          "label": "蓄力"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        }
+      ],
+      "cover": true
+    },
+    "sv-22": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "run",
+          "label": "上网"
+        },
+        {
+          "name": "split",
+          "label": "垫步"
+        },
+        {
+          "name": "volley",
+          "label": "截击"
+        }
+      ],
+      "cover": true
+    },
+    "sv-23": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "split",
+          "label": "垫步"
+        },
+        {
+          "name": "volley",
+          "label": "截击"
+        }
+      ],
+      "cover": true
+    },
+    "tc-01": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "tactics/tc-defend-reset-1",
+          "label": "先解围",
+          "cue": "人在底线外侧、脚下还在追。这时先打深处的大目标，别硬找边线。"
+        },
+        {
+          "asset": "tactics/tc-defend-reset-2",
+          "label": "回到相持",
+          "cue": "球送出去，先回到能照顾下一拍的位置。对手回得深，就继续相持。"
+        },
+        {
+          "asset": "tactics/tc-defend-reset-3",
+          "label": "等机会再攻",
+          "cue": "这次对手回短，你已经进到底线内站好。再把球送向空出的一侧。"
+        }
+      ]
+    },
+    "tc-02": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "tactics/tc-change-line-1",
+          "label": "先守住斜线",
+          "cue": "你在底线附近，从大斜线开始，瞄准离边线有余量的区域。"
+        },
+        {
+          "asset": "tactics/tc-change-line-2",
+          "label": "深球不勉强变线",
+          "cue": "回球仍然又深又偏，你得移动着打。先斜线还回去，不急着赌直线。"
+        },
+        {
+          "asset": "tactics/tc-change-line-3",
+          "label": "站稳再打直线",
+          "cue": "下一次来球短，你能迎上去，对手仍在斜线另一头。这才是这张图的变线机会。"
+        }
+      ]
+    },
+    "tc-03": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "tactics/tc-neutral-wide-1",
+          "label": "先拉开",
+          "cue": "把斜线送进深处的大目标，先让对手移动，不急着一拍打死。"
+        },
+        {
+          "asset": "tactics/tc-neutral-wide-2",
+          "label": "读回球",
+          "cue": "对手到了边线外。这次回球短，你可以向前；回得深就重新相持。"
+        },
+        {
+          "asset": "tactics/tc-neutral-wide-3",
+          "label": "处理空当",
+          "cue": "站稳后打向另一侧，给边线留余量。看对手是否已补回，而非照图变线。"
+        }
+      ]
+    },
+    "tc-04": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "tactics/tc-short-follow-1",
+          "label": "认出短球",
+          "cue": "这球落在发球线内，先向前到球后面；不是见球就闷头冲网。"
+        },
+        {
+          "asset": "tactics/tc-short-follow-2",
+          "label": "边打边决定",
+          "cue": "你在前场站稳，把球送进对方深区。回球有质量，才接着向网前跟。"
+        },
+        {
+          "asset": "tactics/tc-short-follow-3",
+          "label": "跟进，再准备",
+          "cue": "沿击球方向跟近；对手要打时做垫步。看回球再决定截击还是后撤，不站原地看第一拍。"
+        }
+      ]
+    },
+    "tc-05": {
+      "state": "不适用",
+      "shotState": "不适用",
+      "video": false,
+      "poster": false,
+      "full2d": false,
+      "frames": [],
+      "cover": false,
+      "sequence": [
+        {
+          "asset": "tactics/tc-middle-call-1",
+          "label": "看中路",
+          "cue": "对手从底线打向两人之间。先看球的高度、方向，别一起伸拍。"
+        },
+        {
+          "asset": "tactics/tc-middle-call-2",
+          "label": "叫球接手",
+          "cue": "这一球网前搭档够得着，提前喊「我来」并处理。另一人让出挥拍空间。"
+        },
+        {
+          "asset": "tactics/tc-middle-call-3",
+          "label": "一起补位",
+          "cue": "没击球的人跟上，重新分好中路和外侧；够不着时用事先约定的另一种分工。"
+        }
+      ]
+    },
+    "vo-01": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "ready",
+          "label": "准备"
+        },
+        {
+          "name": "unit_turn",
+          "label": "转肩"
+        }
+      ],
+      "cover": true
+    },
+    "vo-02": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "step",
+          "label": "上步"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        }
+      ],
+      "cover": true
+    },
+    "vo-03": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "step",
+          "label": "上步"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "follow",
+          "label": "随挥"
+        },
+        {
+          "name": "settle",
+          "label": "短送收稳"
+        }
+      ],
+      "cover": true
+    },
+    "vo-04": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "unit_turn",
+          "label": "转肩"
+        },
+        {
+          "name": "step",
+          "label": "上步"
+        },
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "settle",
+          "label": "短送收稳"
+        }
+      ],
+      "cover": true
+    },
+    "vo-05": {
+      "state": "动作",
+      "shotState": null,
+      "video": true,
+      "poster": true,
+      "full2d": true,
+      "frames": [
+        {
+          "name": "contact",
+          "label": "击球"
+        },
+        {
+          "name": "settle",
+          "label": "短送收稳"
+        },
+        {
+          "name": "guard",
+          "label": "拍回身前"
+        },
+        {
+          "name": "hop",
+          "label": "再次垫步"
+        },
+        {
+          "name": "land",
+          "label": "落地再启动"
+        }
+      ],
+      "cover": true
+    }
   }
 }

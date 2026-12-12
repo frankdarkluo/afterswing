@@ -221,6 +221,9 @@ __marimo__/
 # Backend script output
 backend/tmp/
 
+# Local diagnostic exports, not app content
+/tmp/
+
 # Private application data and local deployment credentials
 .local/
 backend/data/wiki_index/

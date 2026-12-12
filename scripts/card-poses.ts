@@ -66,6 +66,10 @@ const shadow: Mark = (m, p) => `<ellipse cx="${r1((p.feet.r[0] + p.feet.l[0]) / 
 const turnArrow: Mark = (m) =>
   `<path d="M14 -66Q38 -70 47 -52" fill="none" stroke="${m.accent}" stroke-width="2.6" stroke-linecap="round"/>`
   + `<path d="M50.3 -45.5L41.6 -51.6L51.1 -55.8Z" fill="${m.accent}" stroke="${m.accent}" stroke-width="1" stroke-linejoin="round"/>`;
+// Gym drill, not a tennis ball. The sphere spans the two palms until release; the wall stays fixed.
+const medBall = (x: number, y: number): Mark => m =>
+  `<path d="M108 -173L108 -2" stroke="${m.guide}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="11.5" fill="#c77749" stroke="${m.guide}" stroke-width="1.5"/>`
+  + `<path d="M${x-4} ${y-10}Q${x+5} ${y} ${x-4} ${y+10}" fill="none" stroke="#573d33" stroke-width="1.8"/>`;
 
 // The forehand 转体 and 前挥 frames join the pose-fh-* cards of scripts/figure-pose.ts in the 分解图, so they take their crop.
 const fhBox = read("content/figure/flat/pose-fh-ready-light.svg").match(/viewBox="([^"]+)"/)![1].split(" ").map(Number);
@@ -73,7 +77,7 @@ const fhBox = read("content/figure/flat/pose-fh-ready-light.svg").match(/viewBox
 // ball: a position, or a number for a contact: that far toward the net from the racket face centre, so the ball
 // sits on the edge of the frame and stands out against the background.
 type Card = { name: string; pose: Pose; ball?: Vec | number; highlight?: string[]; under?: Mark; over?: Mark; eyes?: "closed" };
-const sets: { mirror?: boolean; crop?: { half: number; top: number }; cards: Card[] }[] = [
+const sets: { mirror?: boolean; fixed?: boolean; crop?: { half: number; top: number }; cards: Card[] }[] = [
   { cards: [ // 击球点偏后: a good forehand contact in front of the front foot and a late one beside the body, same stance and turn
     { name: "fh-contact-good", pose: phase("contact").pose, ball: phase("contact").ball, highlight: ["racket"], under: toeLine },
     { name: "fh-contact-late", pose: pose([15, 86], [-5, 8], [80, 70, 304.5, 221, 10, 185, 268, 272], [-0.2, 1], [0, 3], [40, 0]), ball: 6.5, highlight: ["racket"], under: toeLine },
@@ -93,6 +97,11 @@ const sets: { mirror?: boolean; crop?: { half: number; top: number }; cards: Car
   { cards: [ // warm-up lunge with a trunk rotation toward the front leg; hands on the hips, no racket (racket_view [0, 0] folds it under the fist)
     { name: "ft-lunge-1", pose: pose([0, 64], [0, 0], [90, 88, 235, 323, 330, 0, 240, 325], [0, 0], [50, 0], [-42, 12]) },
     { name: "ft-lunge-2", pose: pose([0, 64], [15, 85], [90, 88, 215, 322, 322, 0, 325, 218], [0, 0], [50, 0], [-42, 12]), over: turnArrow },
+  ] },
+  { fixed: true, cards: [
+    { name:"ft-med-load", pose:pose([-8,77],[46,70],[91,86,201,304,304,0,283,204],[0,0],[-36,0],[36,0],{layer:{l:1}}), over:medBall(-23,-90) },
+    { name:"ft-med-turn", pose:pose([2,81],[8,34],[86,85,232,338,338,0,330,242],[0,0],[-36,5],[36,0],{layer:{l:1}}), over:medBall(20,-98) },
+    { name:"ft-med-release", pose:pose([10,85],[-18,2],[85,84,282,11,11,0,311,16],[0,0],[-36,13],[36,0],{layer:{l:1}}), over:medBall(88,-117) },
   ] },
   { mirror: true, cards: [ // routine between points
     { name: "mt-walk", pose: pose([0, 90], [0, 0], [88, 90, 275, 285, 290, 300, 255, 260], [0.9, 0.5], [-20, 12], [16, 0]) },
@@ -127,6 +136,32 @@ function splitTop(st: Style, accent: string): string {
     + `<path d="M17 -28.3H22V28.3H17" fill="none" stroke="${accent}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
+// The cone is a fixed reference across a movement, not an instruction to touch the line.
+const cone: Mark = m => `<path d="M63 -2L70 -19L77 -2Z" fill="${m.accent}" stroke="${m.guide}" stroke-width="1.6"/><path d="M61 -2L80 -2" fill="none" stroke="${m.guide}" stroke-width="2"/>`;
+const origin: Mark = m => `<path d="M-60 -2L-30 -2" stroke="${m.guide}" stroke-width="3" stroke-linecap="round"/>`;
+const lane: Mark = (m,p) => origin(m,p) + cone(m,p);
+// Short ground ticks mark the braking area; progressively shorter gaps cue earlier braking.
+const brakeZone: Mark = (m,p) => cone(m,p) + `<path d="M-61 -3L-47 -3M-28 -3L-17 -3M-4 -3L5 -3M16 -8L16 -2L59 -2L59 -8" fill="none" stroke="${m.guide}" stroke-width="2" stroke-linecap="round"/>`;
+const runner = (root: Vec, turn: Vec, lean: number, arms: number[], r: number[], l: number[]) =>
+  pose(root, turn, [lean, 83, arms[0], arms[1], arms[1], 0, arms[2], arms[3]], [0,0], r, l);
+sets.push(
+  { fixed: true, cards: [
+    { name: "ft-rally-arrive", pose: {...ready2, feet:{r:[-44,3],l:[-13,2]}, root:[-26,83]}, under: origin },
+    { name: "ft-rally-play", pose: phase("contact").pose, ball: phase("contact").ball, under: origin },
+    { name: "ft-rally-back", pose: {...ready2, root:[-26,83], feet:{r:[-43,2],l:[-13,3]}}, under: origin },
+  ] },
+  { fixed: true, cards: [
+    { name: "ft-start-push", pose: runner([-36,78], [7,15], 63, [243,304,312,45], [-60,10], [-7,6,6]), under: lane },
+    { name: "ft-start-set", pose: runner([18,73], [8,14], 83, [281,11,245,296], [32,0], [-4,6]), under: lane },
+    { name: "ft-start-return", pose: runner([-10,79], [17,23], 103, [282,18,229,296], [13,10], [-29,1,7]), under: lane },
+  ] },
+  { fixed: true, cards: [
+    { name: "ft-brake-in", pose: runner([-26,85], [4,8], 70, [225,307,314,53], [-54,8], [-7,4,9]), under: brakeZone },
+    { name: "ft-brake-load", pose: runner([18,68], [10,21], 79, [285,23,248,298], [40,0], [-6,7]), under: brakeZone },
+    { name: "ft-brake-out", pose: runner([3,78], [14,22], 101, [286,21,222,286], [28,11], [-24,1,5]), under: brakeZone },
+  ] },
+);
+
 const dir = new URL("../content/figure/flat/cards/", import.meta.url);
 mkdirSync(dir, { recursive: true });
 // size: a default display size in px per unit for unscaled images (0.72 per cm: the forehand cards' scale)
@@ -150,15 +185,68 @@ for (const set of sets) {
   if (Math.max(...ext.map((b) => b[3])) > 0.05) throw new Error(`${set.cards[0].name}: figure reaches below the ground`);
   // the crop reaches as far left and right of the pelvis as the set's widest cards, so the pelvis keeps its place
   const m = 2, top = set.crop?.top ?? Math.min(...ext.map((b) => b[1])) - m;
-  const left = set.crop?.half ?? Math.max(...set.cards.map((c, i) => c.pose.root[0] - ext[i][0])) + m;
-  const right = set.crop?.half ?? Math.max(...set.cards.map((c, i) => ext[i][2] - c.pose.root[0])) + m;
+  const anchor = (c: Card) => set.fixed ? 0 : c.pose.root[0];
+  const left = set.crop?.half ?? Math.max(...set.cards.map((c, i) => anchor(c) - ext[i][0])) + m;
+  const right = set.crop?.half ?? Math.max(...set.cards.map((c, i) => ext[i][2] - anchor(c))) + m;
   set.cards.forEach((c, i) => {
-    if (ext[i][1] < top || c.pose.root[0] - ext[i][0] > left || ext[i][2] - c.pose.root[0] > right) throw new Error(`${c.name}: outside the crop`);
+    if (ext[i][1] < top || anchor(c) - ext[i][0] > left || ext[i][2] - anchor(c) > right) throw new Error(`${c.name}: outside the crop`);
   });
   for (const theme of Object.keys(base.themes))
-    set.cards.forEach((c) => write(`${c.name}-${theme}`, [c.pose.root[0] - left, top, left + right, -top].map(r1), draw(c, theme)));
+    set.cards.forEach((c) => write(`${c.name}-${theme}`, [anchor(c) - left, top, left + right, -top].map(r1), draw(c, theme)));
 }
 for (const theme of Object.keys(base.themes)) {
   const st = themed(base, theme);
   write(`fw-split-top-${theme}`, [-33, -33, 66, 66], splitTop(st, ringOf(st)), 1.5);
+}
+
+// A score or a chosen landing zone (not a diagnosis) next to the player. Keep the two
+// in separate columns, so the picture stays legible at the width of a phone.
+const serve: Anim = JSON.parse(read("content/anim/sv.kick.json"));
+const routine = sets.flatMap(s => s.cards).filter(c => c.name.startsWith("mt-"));
+const routinePose = (id: string) => routine.find(c => c.name === id)!.pose;
+const court = (type: "deep" | "cross" | "serve", ink: string, accent: string) => {
+  const [x,y,w,h] = type === "serve" ? [61,8,19,12] : type === "deep" ? [82,15,19,21] : [82,8,19,15];
+  return `<rect x="3" y="4" width="100" height="46" fill="none" stroke="${ink}" stroke-width="2"/>`
+    + `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${accent}" fill-opacity=".36" stroke="${ink}" stroke-dasharray="3 2"/>`
+    + `<path d="M3 9H103M3 45H103M24 9V45M81 9V45M24 27H81M53 1V53" fill="none" stroke="${ink}" stroke-width="1.6"/>`
+    + `<circle cx="3" cy="39" r="3" fill="${ink}"/>`;
+};
+const lessons: [string, Pose, string, string, Vec?][] = [
+  ["mt-down-score",routinePose("mt-walk"),"0–30","连丢两分"],
+  ["mt-reset-target",routinePose("mt-ready"),"deep","下一分 · 深区"],
+  ["mt-pressure-score",routinePose("mt-ready"),"30–30","关键分"],
+  ["mt-pressure-target",phase("unit_turn").pose,"cross","熟悉的斜线"],
+  ["mt-pressure-finish",phase("follow").pose,"cross","执行了计划？"],
+  ["mt-second-target",routinePose("mt-strings"),"serve","二发大目标"],
+  ["mt-second-set",serve.phases[0].pose,"二发","按平时节奏准备",serve.phases[0].ball ?? undefined],
+  ["mt-second-finish",serve.phases.find(p => p.name === "follow")!.pose,"serve","二发 · 完整收拍"],
+  ["mt-plan-serve",serve.phases[0].pose,"serve","发球 · 先选区",serve.phases[0].ball ?? undefined],
+  ["mt-plan-return",routinePose("mt-ready"),"deep","接发 · 深中路"],
+  ["mt-plan-ready",routinePose("mt-ready"),"1","只留一个目标"],
+];
+const label = (x: number,y: number,text: string,color: string,size = 15) => `<text x="${x}" y="${y}" fill="${color}" font-family="system-ui, sans-serif" font-size="${size}" text-anchor="middle">${text}</text>`;
+for (const theme of Object.keys(base.themes)) {
+  const st = themed(base,theme), ink = MARK[theme].guide, accent = ringOf(st);
+  for (const [id,p,visual,title,ball] of lessons) {
+    const fig = drawFigure(p,ball ?? null,st), [xmin,ymin,xmax] = extent(fig);
+    const scale = Math.min(140 / (xmax-xmin), 157 / -ymin);
+    const meta = visual === "serve" || visual === "deep" || visual === "cross" ? court(visual,ink,accent) : label(53,38,visual,ink,29);
+    write(`${id}-${theme}`, [0,0,295,177],
+      `<path d="M8 164H165" stroke="${MARK[theme].shadow}" stroke-width="1.3"/>` +
+      `<g transform="translate(${r1(84 - (xmin+xmax)*scale/2)} 164) scale(${scale})">${fig}</g>` +
+      `<g transform="translate(175 53)">${meta}${label(53,79,title,ink,14)}</g>`,1);
+  }
+  // The load lesson is a practice log, not a physical movement or a prescribed weekly dose.
+  for (const [i,name] of ["record","change","check"].entries()) {
+    const baseline = [0,1,0,1,0,1,0], color = MARK[theme].guide;
+    const cells = baseline.map((active,j) => {
+      const x = 30+j*38, h = active ? 28 : 0;
+      return label(x,48,"一二三四五六日"[j],color) + `<path d="M${x-12} 107H${x+12}" stroke="${color}" stroke-width="1.2"/>`
+        + (h ? `<rect x="${x-9}" y="${105-h}" width="18" height="${h}" rx="2" fill="${color}"/>` : "")
+        + (j===5 && i>0 ? `<rect x="${x-9}" y="63" width="18" height="12" rx="2" fill="none" stroke="${color}" stroke-width="1.8" stroke-dasharray="3 2"/>` : "")
+        + (j===6 && i===2 ? `<circle cx="${x}" cy="84" r="11" fill="none" stroke="${color}" stroke-width="1.6"/>` + label(x,89,"?",color) : "");
+    }).join("");
+    const caption = ["这一周 · 三次上场","场次不变 · 只延长一次","下次开练前 · 恢复了吗？"][i];
+    write(`ft-load-${name}-${theme}`, [0,0,290,170],cells + label(145,138,caption,color,16) + label(145,160,"时长示意，不是训练处方",color,12),1);
+  }
 }

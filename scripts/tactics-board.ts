@@ -18,6 +18,7 @@
 //            paths: check the render.
 //   zones    [x, y, w, h, label?]: soft target rectangles, the label centred in them.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { build, courtOf, COURT } from "./anim3d-ball.mjs";
 
 type Vec = [number, number];
 type Player = { side: string; at: Vec; ghost?: boolean; face?: Vec; label?: string; label_at?: Vec };
@@ -71,7 +72,7 @@ function player(p: Player, face: Vec, c: Theme): string {
     + `<path d="M0.1 -0.22Q0.62 -0.2 0.62 0Q0.62 0.2 0.1 0.22Z" fill="${k.brim}"/><circle r="0.33" fill="${k.cap}"/></g>`;
 }
 
-function board(b: Board, c: Theme): { svg: string; box: number[] } {
+function board(b: Board, c: Theme, firstBeat = 1): { svg: string; box: number[] } {
   const at = (i: number) => b.players[i]?.at ?? (() => { throw new Error(`no player ${i}`); })();
   const ys = [-POST - 0.26, POST + 0.26, ...b.players.flatMap((p) => [p.at[1] - R, p.at[1] + R]), ...(b.zones ?? []).flatMap(([, y, , h]) => [y, y + h])]; // what is drawn across the court, for the crop
   const lines = `M${-L} ${-D}H${L}V${D}H${-L}ZM${-L} ${-S}H${L}M${-L} ${S}H${L}` // doubles, singles sidelines
@@ -92,7 +93,7 @@ function board(b: Board, c: Theme): { svg: string; box: number[] } {
       head(s.to, k.end, 0.75, 0.38, c.ball));
     ys.push(s.to[1] - 0.5, s.to[1] + 0.5, p[1] - 1.1, p[1] + 1.1);
     // shortcut: numbers and labels are SVG text in the platform's fonts; draw them as paths if a renderer without fonts needs the boards.
-    return `<circle cx="${n(p[0])}" cy="${n(p[1])}" r="1.05" fill="${c.badge[0]}" stroke="${c.plate}" stroke-width="0.14"/>` + text(p, String(i + 1), c.badge[1], 700);
+    return `<circle cx="${n(p[0])}" cy="${n(p[1])}" r="1.05" fill="${c.badge[0]}" stroke="${c.plate}" stroke-width="0.14"/>` + text(p, String(i + firstBeat), c.badge[1], 700);
   });
   const face = (p: Player, i: number): Vec => p.face ?? b.shots?.find((s) => s.from === i)?.to ?? [0, p.at[1]];
   const order = b.players.map((p, i) => [p, i] as const).sort(([p], [q]) => Number(!!q.ghost) - Number(!!p.ghost)); // ghosts below
@@ -108,11 +109,30 @@ function board(b: Board, c: Theme): { svg: string; box: number[] } {
 }
 
 for (const file of readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "style.json")) {
-  const b: Board = read(file);
+  const b: Board | Board[] = read(file);
   for (const [theme, c] of Object.entries(style.themes)) {
-    const out = new URL(`${file.replace(/\.json$/, "")}-${theme}.svg`, dir), { svg, box } = board(b, c);
-    if (/undefined|NaN/.test(svg)) throw new Error(`${file} ${theme}: missing value`);
-    writeFileSync(out, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.map(n).join(" ")}" width="330" height="${Math.round((330 * box[3]) / box[2])}">${svg}</svg>\n`);
-    console.log(out.pathname);
+    (Array.isArray(b) ? b : [b]).forEach((frame, i) => {
+      const step = Array.isArray(b) ? `-${i + 1}` : "";
+      const out = new URL(`${file.replace(/\.json$/, "")}${step}-${theme}.svg`, dir), { svg, box } = board(frame, c, i + 1);
+      if (/undefined|NaN/.test(svg)) throw new Error(`${file} ${theme}: missing value`);
+      // Same full court throughout a sequence, even when a player moves outside a sideline.
+      const view = step ? VIEW : box;
+      writeFileSync(out, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view.map(n).join(" ")}" width="330" height="${Math.round((330 * view[3]) / view[2])}">${svg}</svg>\n`);
+      console.log(out.pathname);
+    });
   }
+}
+
+// Unlike the plan-view arrows, this side profile uses the two simulated flights, at the same scale.
+const lobProfiles = ["lb.defensive_fh","lb.topspin_fh"].map(id=>{
+  const a=read(`../../anim3d/${id}.json`), b=build(a,id), hit=b.hits[0], net=courtOf(a,id).baseline+COURT.half;
+  return Array.from({length:81},(_,i)=>{
+    const [x,y]=b.segs.at(-1).at(hit.tc+(hit.lands_t-hit.tc)*i/80);
+    return [(x-net)/100,y/100] as Vec;
+  });
+});
+const scale=Math.min(11,136/Math.max(...lobProfiles.flat().map(p=>p[1])));
+for (const [theme,c] of Object.entries(style.themes)) {
+  const paths=lobProfiles.map((curve,i)=>`<polyline points="${curve.map(([x,y])=>pt([165+x*scale,180-y*scale])).join(" ")}" fill="none" stroke="${i ? c.net : c.ink}" stroke-width="2.6" ${i?'stroke-dasharray="6 3"':''}/>`).join("");
+  writeFileSync(new URL(`lb-flight-pair-${theme}.svg`,dir),`<svg xmlns="http://www.w3.org/2000/svg" width="330" height="210" viewBox="0 0 330 210"><rect width="330" height="210" rx="8" fill="${c.surround}"/><path d="M22 180H308 M165 180v-${n(.914*scale)}" fill="none" stroke="${c.net}" stroke-width="2"/>${paths}<g ${SANS} font-size="15" fill="${c.ink}"><text x="20" y="24">实线：防守挑高</text><text x="178" y="24">虚线：上旋进攻</text><text x="165" y="201" text-anchor="middle">球网</text></g></svg>\n`);
 }

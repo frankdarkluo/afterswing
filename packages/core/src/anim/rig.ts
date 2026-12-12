@@ -200,7 +200,7 @@ export function drawFigure(pose: Pose, ball: Vec | null, st: Style, o: DrawOptio
     out.push(stroke(rim, C.frame, W.frame));
     return out.join("");
   };
-  const armR = () => rl ? arm("r", shR, elR, wrR, handR, 0) + open(wrR, A.forearm_r) : butt() + arm("r", shR, elR, wrR, grip, 0) + racket()
+  const armR = () => rl || (!k && !f) ? arm("r", shR, elR, wrR, handR, 0) + open(wrR, A.forearm_r) : butt() + arm("r", shR, elR, wrR, grip, 0) + racket()
     + (hold ? fist(handL, -1) : "") + fist(grip, 1);
   const armL = () => !rl ? arm("l", shL, elL, wrL, handL, 1) + (hold ? "" : open(wrL, A.hand_l ?? A.forearm_l))
     : butt() + arm("l", shL, elL, wrL, gripL, 1) + racket() + fist(gripL, -1);

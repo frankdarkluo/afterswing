@@ -18,7 +18,7 @@ const SPEEDS = [0.25, 0.5, 1];
 // out over FADE and, back at the start, in over FADE, and the start holds HOLD[1] before it plays. FLASH: the opponent's
 // strike ring, ms at 1x.
 const HOLD = [500, 300], FADE = 250, FLASH = 400;
-const VIEWS = { side: [0, 8], front: [90, 8], back: [-90, 8], top: [-90, 90] }; // [azimuth, elevation], orbit.js
+const VIEWS = { side: [0, 8], front: [90, 8], back: [-90, 8], front3q: [55, 13], top: [-90, 90] }; // [azimuth, elevation], orbit.js
 // The side view from the racket side: the player's left for a stroke hit on the backhand side (side_view "left", rig.js).
 const viewOf = (v) => (v === "side" && (cur?.anim.side_view ?? (S.id.startsWith("bh.") ? "left" : "right")) === "left" ? [180, 8] : VIEWS[v]);
 const GHOST_VIEW = [-90, 60]; // 对比错误动作: behind and high, where the forehand's two figures lie farthest apart on screen
@@ -114,17 +114,10 @@ function figureFor(anim, ghost) {
     scene.add(fig.group);
     applyColors();
   }
+  // The same continental-grip figure can switch between serving and volleying.
+  figures[key].rig.tossHold = anim.ball_spec?.toss?.hold;
   return figures[key];
 }
-
-// The free hand's hold over the cycle: hand_l ("relaxed" | "throat") of the phases and frames, each holding until the
-// next key that sets it (rig.js); [{ t, v }] sorted by t.
-function freeKeys(anim, src) {
-  const dt = src.frames ? 1000 / (src.frames.fps * anim.duration_ms) : 0;
-  return [...src.phases.map((p) => ({ t: p.t, v: p.hand_l })), ...(src.frames?.samples ?? []).map((s, i) => ({ t: (src.frames.t0 ?? 0) + i * dt, v: s.hand_l }))]
-    .filter((k) => k.v).sort((a, b) => a.t - b.t);
-}
-const freeAt = (keys, t) => keys.findLast((k) => k.t <= t + 1e-6)?.v ?? keys[0]?.v ?? "relaxed";
 
 // Framing on the player: the camera's target follows the pelvis over the ground, smoothed (a Gaussian of 0.2 s, so steps
 // do not shake it), shifted to the middle of the box that holds the player with the racket around that path; the distance
@@ -155,11 +148,19 @@ function fit() {
     // Fit the whole passage relative to the moving pelvis. Don't chase the wrist frame
     // by frame: the learner needs to see it move against the body.
     const { start, end, parts } = cur.clip;
+    // Keep the ground fixed in a footwork or ball-flight lesson. Following the hips hides the distance covered.
+    if (parts.includes("ball") || ["fw.adjust","lb.recover_fh"].includes(anim.id)) cur.path.forEach(v=>v.set(0,0,0));
     for (let i = 0; i <= 48; i++) {
       const t = start + (end - start) * i / 48, x = t * N, j = Math.min(N - 1, Math.floor(x));
       const origin = v1.lerpVectors(cur.path[j], cur.path[j + 1], x - j);
-      rig.pose(motion.at(t));
+      const pose = motion.at(t);
+      rig.pose(pose);
+      if (anim.id === "fw.adjust" && pose.ball?.distanceTo(pose.root) < 125) box.expandByPoint(pose.ball.clone().sub(origin));
       for (const n of parts) {
+        if (n === "ball") {
+          if (pose.ball) box.expandByPoint(pose.ball.clone().sub(origin));
+          continue;
+        }
         const points = n === "torso" ? ["pelvis", "neck", "upper_arm_l", "upper_arm_r"] : [n];
         for (const joint of points) box.expandByPoint(rig.at(joint, 0, 0, 0).sub(origin));
         if (n === "racket") box.expandByPoint(rig.at(n, 0, -B.racket - B.face[0], 0).sub(origin));
@@ -175,6 +176,8 @@ function fit() {
   const vf = Math.tan((camera.fov * Math.PI) / 360);
   for (const p of cur.path) p.add(v1.set(c.x, c.y - size.y * 0.05, c.z));
   orbit.dist = Math.max(h / 2 / vf, w / 2 / (vf * camera.aspect)) + 0.06 * w;
+  if (cur.clip?.parts.includes("ball")) orbit.dist += size.z * .55; // near hitter and far landing are at different depths
+  else if (cur.clip && anim.id === "fw.adjust") orbit.dist += size.x * .6;
 }
 // The camera's target at the current time, between the path's steps.
 function aim() {
@@ -217,8 +220,8 @@ async function show(id) {
   for (const f of Object.values(figures)) f.fig.group.visible = false;
   const main = figureFor(anim), variant = anim.variants?.turn_short;
   try {
-    cur = { anim, motion: new Motion(anim), free: freeKeys(anim, anim), ...main,
-      ghost: variant ? { motion: new Motion(anim, "turn_short"), free: freeKeys(anim, variant), label: variant.label, ...figureFor(anim, true) } : null };
+    cur = { anim, motion: new Motion(anim), ...main,
+      ghost: variant ? { motion: new Motion(anim, "turn_short"), label: variant.label, ...figureFor(anim, true) } : null };
   } catch (e) {
     console.error(`content/anim3d/${id}.json:`, e);
     cur = null;
@@ -235,7 +238,7 @@ async function show(id) {
   cur.hit = anim.opponent_hit === undefined ? null : cur.motion.at(anim.opponent_hit).ball?.clone(); // the opponent's strike
   const start = cur.motion.phases.find((p) => p.name === query.get("phase"));
   const end = anim.phases.find((p) => p.name === query.get("until"));
-  const parts = (query.get("parts") ?? "").split(",").filter((n) => JOINTS.includes(n) || n === "torso" || n === "racket");
+  const parts = (query.get("parts") ?? "").split(",").filter((n) => JOINTS.includes(n) || ["torso","racket","ball"].includes(n));
   if (start && end && end.t > start.t && parts.length) {
     cur.clip = { start: start.t, end: end.t, parts };
     S.t = start.t;
@@ -243,7 +246,7 @@ async function show(id) {
   $("whole").hidden = !cur.clip;
   $("serve-wide").hidden = !anim.ball_spec?.toss;
   fit();
-  const v = [...$("views").children].find((b) => b.classList.contains("on"))?.value;
+  const v = [...$("views").children].find((b) => b.classList.contains("on"))?.value ?? (query.get("view")==="front3q" ? "front3q" : null);
   if (v) orbit.go(...viewOf(v));
   if (cur.clip) orbit.tick(1); // start the lesson in its prescribed view, not mid-orbit
   tracks();
@@ -264,8 +267,13 @@ async function show(id) {
 }
 
 function hold(i) {
-  const t = cur.motion.phases[i].t;
+  const {t,frame} = cur.motion.phases[i];
   if (cur.clip && (t < cur.clip.start || t > cur.clip.end)) leaveClip();
+  if (!cur.clip && frame === "flight") {
+    const time = n => cur.motion.phases.find(p=>p.name===n).t;
+    cur.clip = {start:time("contact"),end:time("first_bounce"),parts:["torso","racket","ball"]};
+    $("whole").hidden = false; markView("side"); fit(); orbit.go(...viewOf("side")); orbit.tick(1);
+  }
   Object.assign(S, { t: cur.motion.phases[i].t, playing: false, held: i, phase: -1, rest: null });
   syncPlay();
   dirty = true;
@@ -348,7 +356,7 @@ function draw() {
   dirty = false;
   const { motion, rig, fig, ghost, anim } = cur, p = motion.at(S.t);
   rig.pose(p);
-  fig.setFreeHand(freeAt(cur.free, S.t));
+  fig.setFreeHand(motion.freeHandAt(S.t));
   fig.update();
   com.set(0, 0, 0);
   for (const [a, b, w] of SEGS) for (const n of [a, b]) com.addScaledVector(v1.setFromMatrixPosition(rig.j[n].matrixWorld), w / 2);
@@ -364,7 +372,7 @@ function draw() {
   camera.updateProjectionMatrix();
   if (ghost) {
     ghost.fig.group.visible = S.ghost;
-    if (S.ghost) ghost.rig.pose(ghost.motion.at(S.t)), ghost.fig.setFreeHand(freeAt(ghost.free, S.t)), ghost.fig.update();
+    if (S.ghost) ghost.rig.pose(ghost.motion.at(S.t)), ghost.fig.setFreeHand(ghost.motion.freeHandAt(S.t)), ghost.fig.update();
   }
   gl.render(scene, camera);
   // outlines, only over the figure (and the ball) on screen
@@ -470,7 +478,7 @@ function fallback(reason) {
 }
 
 let studyState = {};
-function phaseStudy(id, phases, player) {
+function phaseStudy(id, phases, player, flatId=id) {
   if (studyState.id !== id) studyState = { id, phase: query.get("focus") ?? query.get("phase"), video: query.get("mode") === "video" };
   const serve = id.startsWith("sv.");
   const rail = el("nav", { className: "study-rail", ariaLabel: serve ? "选择发球技术重点" : "选择动作阶段" });
@@ -478,11 +486,11 @@ function phaseStudy(id, phases, player) {
   const name = el("strong", {}), cue = el("p", {}), panel = el("section", { className: "study-panel" },
     name, el("div", { className: "study-figures" }, pic, detail), cue, rail);
   const render = (i) => {
-    const p = phases[i], label = studyFor(id)[p.name];
+    const p = phases[i], label = flatId===id && studyFor(id)[p.name];
     panel.classList.remove("enlarged"); detail.setAttribute("aria-expanded", "false");
     studyState.phase = p.name;
     name.textContent = serve ? `重点 ${i+1} / ${phases.length} · ${p.label}` : `第 ${i+1} / ${phases.length} 阶段 · ${p.label}`;
-    cue.textContent = lr(p.cue || ""); pic.src = flatImg(id, p.name); pic.alt = `${p.label} · 全身姿态`;
+    cue.textContent = lr(p.cue || ""); pic.src = flatImg(flatId, p.name); pic.alt = `${p.label} · ${flatId===id ? "全身姿态" : "球路"}`;
     pic.classList.toggle("mirror", S.mirror); detail.hidden = !label;
     if (label) { inset.src = flatImg(id, `${p.name}-detail`); inset.alt = lr(label); cap.textContent = `${lr(label)} · 同帧放大`; inset.classList.toggle("mirror", S.mirror); }
     [...rail.children].forEach((b,j) => b.setAttribute("aria-pressed", i === j));
@@ -517,22 +525,25 @@ async function renderFlat() {
   }
   const head = note ? [el("p", {}, note, ...(S.flat === "slow" ? [el("button", { textContent: "仍然看 3D", onclick: () => (query.set("3d", ""), switchMode(`?${query}`)) })] : []))] : [];
   const player = el("flat-player", {});
-  player.setAttribute("src", `../flat/${id}-${S.theme}.mp4`);
+  const lo = anim.phases.find((p) => p.name === query.get("phase")), hi = anim.phases.find((p) => p.name === query.get("until"));
+  const flat = query.get("flat"), flight = lo && hi?.frame==="flight" && /^[a-z]{2}-\d{2}$/.test(flat) && flat===query.get("from") && id===query.get("stroke");
+  const flatId = flight ? flat : id;
+  player.setAttribute("src", `../flat/${flatId}-${S.theme}.mp4`);
   player.setAttribute("poster", flatImg(id, anim.phases[0].name));
   player.setAttribute("label", anim.label); player.setAttribute("speed", S.speed);
   player.setAttribute("rates", "");
   player.toggleAttribute("mirror", S.mirror);
-  const lo = anim.phases.find((p) => p.name === query.get("phase")), hi = anim.phases.find((p) => p.name === query.get("until"));
   if (lo && hi && lo.t < hi.t) {
     player.setAttribute("begin", lo.t * anim.duration_ms / 1000);
     player.setAttribute("end", hi.t * anim.duration_ms / 1000);
-    player.setAttribute("poster", flatImg(id, lo.name));
+    player.setAttribute("poster", flatImg(flatId, lo.name));
   }
   const full = el("a", { textContent: "返回 3D 观摩", href: `?3d&stroke=${id}${S.mirror ? "&mirror=1" : ""}${query.has("from") ? "&from="+encodeURIComponent(query.get("from")) : ""}`, onclick: modeLink });
   const art = phaseStudy(id, anim.phases.flatMap(p => {
+    if (flight && p!==lo && !(p.frame==="flight" && p.t>=lo.t && p.t<=hi.t)) return [];
     const label = pointLabel(id, p);
     return label ? [{...p, label}] : [];
-  }), player);
+  }), player, flatId);
   $("flat").replaceChildren(...head, ...art, ...(S.flat === "asked" ? [full] : []), ...(cards.length ? [el("ol", {}, ...cards)] : []));
   $("flat").hidden = false;
   $("msg").hidden = true;

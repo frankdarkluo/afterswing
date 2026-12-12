@@ -1,4 +1,4 @@
-// Render the teaching stills with the viewer itself. Run from anywhere; optional arguments are stroke IDs.
+// Render with the viewer itself. Use --cards <card IDs> for covers only, --phases <stroke IDs> for phase stills only.
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL, fileURLToPath } = require("node:url");
@@ -9,7 +9,7 @@ process.env.PLAYWRIGHT_BROWSERS_PATH ??= path.join(tools, "ms-playwright");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.join(tools, "render/node_modules/playwright"));
 const read = (name) => JSON.parse(fs.readFileSync(path.join(root, name), "utf8"));
 const wiki = Object.values(read("content/wiki.json").categories).flat();
-const viewNames = { 正面: "front", 背后: "back", 侧面: "side", 俯视: "top" };
+const viewNames = { 正面: "front", 背后: "back", 前斜: "front3q", 侧面: "side", 俯视: "top" };
 const base = "http://afterswing.local", rootURL = pathToFileURL(root + path.sep);
 
 // This function runs in the page. Crop to the requested anatomical landmarks with room for the hoop and fingers.
@@ -18,7 +18,8 @@ function capture({ phase, view, parts }) {
   const W = source.width, H = source.height, p = motion.phases.find((p) => p.name === phase);
   if (!p) throw Error(`${anim.id}: missing phase ${phase}`);
   Object.assign(v.S, { t: p.t, rest: null, playing: false });
-  document.querySelector(`#views button[value="${view}"]`).click();
+  if (view === "front3q") orbit.go(55,13);
+  else document.querySelector(`#views button[value="${view}"]`).click();
   orbit.tick(1);
   orbit.zoom = orbit.zoomTo = 1;
   v.draw();
@@ -45,7 +46,10 @@ function capture({ phase, view, parts }) {
   const c = document.createElement("canvas"), side = Math.min(W, H);
   let crop = [(W - side) / 2, (H - side) / 2, side, side];
   c.width = c.height = 320;
-  if (parts) {
+  if (parts?.includes("ball")) {
+    // The viewer already framed the entire flight, not just this pose.
+    crop = [0, (H - W*9/16)/2, W, W*9/16]; c.width=512; c.height=288;
+  } else if (parts) {
     parts.forEach(include);
     const xs = pts.map(([x]) => x), ys = pts.map(([, y]) => y);
     const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
@@ -58,28 +62,33 @@ function capture({ phase, view, parts }) {
 }
 
 // --flat exports actual 2D media for devices without WebGL (also used by the technique cards).
-async function exportFlat(page, id, onlyDetails) {
+async function exportFlat(page, id, onlyDetails, flightCard) {
   const dir = path.join(root, "docs/design/v3/flat"); fs.mkdirSync(dir, { recursive: true });
-  const { phases, ms, details } = await page.evaluate(async () => {
+  const { phases, ms, details } = await page.evaluate(async (flight) => {
     viewer3d.S.playing = false;
     const { flatTake } = await import("/scripts/flat-take.js"), { anim, motion } = viewer3d.cur;
-    window.take = flatTake(anim, await (await fetch("/content/figure/flat/style.json")).json());
+    window.take = flatTake(anim, await (await fetch("/content/figure/flat/style.json")).json(), flight);
     const { studyFor } = await import("/docs/design/v3/viewer3d/study.js");
-    return { phases: motion.phases.map(({ t, name }) => ({ t, name })), ms: anim.duration_ms, details: studyFor(anim.id) };
-  });
+    return { phases: motion.phases.map(({ t, name }) => ({ t, name })), ms: anim.duration_ms, details: flight ? {} : studyFor(anim.id) };
+  }, !!flightCard);
+  if (flightCard) id = flightCard.id;
   for (const theme of ["light", "dark"]) {
     await page.evaluate((theme) => take.theme(theme), theme);
     for (const { t, name } of phases.filter(p => details[p.name])) {
       fs.writeFileSync(path.join(dir, `${id}-${name}-detail-${theme}.png`), Buffer.from(await page.evaluate(([t,n]) => take.frame(t, null, n), [t,name]), "base64"));
     }
     if (onlyDetails) continue;
-    for (const { t, name } of phases) fs.writeFileSync(path.join(dir, `${id}-${name}-${theme}.png`), Buffer.from(await page.evaluate((t) => take.frame(t), t), "base64"));
+    for (const { t, name } of phases.filter(p => !flightCard || flightCard.closeup.phases.includes(p.name))) {
+      const png = Buffer.from(await page.evaluate((t) => take.frame(t), t), "base64");
+      fs.writeFileSync(path.join(dir, `${id}-${name}-${theme}.png`), png);
+      if (flightCard && ["net_cross","first_bounce"].includes(name)) fs.writeFileSync(path.join(dir, `${flightCard.anim.id}-${name}-${theme}.png`), png);
+    }
     const fps = 30, count = Math.ceil(ms * fps / 1000), bg = theme === "light" ? "#f3f2ea" : "#0d1210";
     const enc = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", String(fps), "-i", "pipe:0", "-c:v", "libx264", "-threads", "2", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", path.join(dir, `${id}-${theme}.mp4`)], { stdio: ["pipe", "ignore", "inherit"] });
     const done = once(enc, "close");
     try {
       for (let i = 0; i < count; i += 12) {
-        const frames = await page.evaluate(([i, count, bg]) => Array.from({ length: Math.min(12, count - i) }, (_, j) => take.frame((i + j) / (count - 1), bg)), [i, count, bg]);
+        const frames = await page.evaluate(([i, count, bg, ms, fps]) => Array.from({ length: Math.min(12, count - i) }, (_, j) => take.frame((i+j)*1000/(fps*ms), bg)), [i,count,bg,ms,fps]);
         for (const img of frames) if (!enc.stdin.write(Buffer.from(img, "base64"))) await once(enc.stdin, "drain");
       }
     } finally { enc.stdin.end(); }
@@ -141,7 +150,14 @@ async function exportSupportHand(page, dir) {
 
 (async () => {
   const pilot = process.argv[2] === "--fh-07";
-  const details = process.argv.includes("--details"), flat = details || process.argv.includes("--flat"), all = read("content/anim3d/index.json").map((r) => r.id), ids = pilot ? [wiki.find((p) => p.id === "fh-07").anim.id] : process.argv.slice(2).filter((x) => x !== "--flat" && x !== "--details");
+  const cards = process.argv[2] === "--cards" ? process.argv.slice(3).map(id => {
+    const p = wiki.find(p => p.id === id);
+    if (!p?.closeup || !p.anim || id === "fh-07") throw Error(`No regular close-up: ${id}`);
+    return p;
+  }) : null;
+  if (cards && !cards.length) throw Error("--cards requires card IDs");
+  const phasesOnly = process.argv[2] === "--phases";
+  const details = process.argv.includes("--details"), flat = details || process.argv.includes("--flat"), all = read("content/anim3d/index.json").map((r) => r.id), ids = cards ? [...new Set(cards.map(p=>p.anim.id))] : pilot ? [wiki.find((p) => p.id === "fh-07").anim.id] : process.argv.slice(2).filter((x) => !["--flat","--details","--phases"].includes(x));
   if (ids.some((id) => !all.includes(id))) throw Error("unknown stroke ID");
   const dir = path.join(root, "docs/design/v3/stills");
   for (const sub of ["phases", "wiki"]) fs.mkdirSync(path.join(dir, sub), { recursive: true });
@@ -160,19 +176,29 @@ async function exportSupportHand(page, dir) {
       await page.goto(`${base}/docs/design/v3/viewer3d/index.html?3d&stroke=${id}`);
       await page.waitForFunction((id) => globalThis.viewer3d?.cur?.anim.id === id, id);
       if (pilot) { await exportSupportHand(page, path.join(dir, "wiki")); continue; }
-      if (flat) { await exportFlat(page, id, details); continue; }
-      const items = (await page.evaluate(() => viewer3d.cur.motion.phases.map((p) => p.name)))
-        .map((phase) => ({ phase, view: "side", name: `phases/${id}-${phase}` }));
-      for (const p of wiki.filter((p) => p.anim.id === id)) items.push({
-        phase: p.closeup.phases[0], view: viewNames[p.closeup.view], parts: p.closeup.parts,
+      if (flat) {
+        await exportFlat(page,id,details);
+        if (!details) for (const card of wiki.filter(c=>c.anim?.id===id && c.closeup?.parts.includes("ball"))) await exportFlat(page,id,false,card);
+        continue;
+      }
+      const flight = wiki.find(p=>p.anim?.id===id && p.closeup?.parts.includes("ball"))?.closeup;
+      const items = cards ? [] : (await page.evaluate(() => viewer3d.cur.motion.phases.map(({name,frame})=>({name,frame}))))
+        .map(({name,frame}) => ({ phase:name, view:"side", name:`phases/${id}-${name}`, parts:frame==="flight" ? flight?.parts : undefined }));
+      for (const p of (phasesOnly ? [] : cards ?? wiki).filter((p) => p.anim?.id === id && p.closeup)) items.push({
+        phase: !["fh","bh","sv"].includes(p.id.slice(0,2)) && p.closeup.phases.includes(p.anim.phase) ? p.anim.phase : p.closeup.phases[0], view: viewNames[p.closeup.view], parts: p.closeup.parts,
         name: p.id === "fh-01" ? "fh-closeup" : `wiki/${p.id}`,
       });
       for (const theme of ["light", "dark"]) {
         await page.emulateMedia({ colorScheme: theme });
         await page.waitForFunction((theme) => viewer3d.S.theme === theme, theme);
         for (const item of items) {
+          if (item.parts?.includes("ball")) {
+            await page.goto(`${base}/docs/design/v3/viewer3d/index.html?3d&stroke=${id}&phase=${flight.phases[0]}&until=${flight.phases.at(-1)}&parts=${item.parts.join(",")}&view=${item.view}`);
+            await page.waitForFunction(()=>window.viewer3d?.cur?.clip);
+          }
           const image = await page.evaluate(capture, item);
           fs.writeFileSync(path.join(dir, `${item.name}-${theme}.png`), Buffer.from(image, "base64"));
+          if (item.parts?.includes("ball")) await page.locator("#whole").click();
         }
       }
       console.log(`${id}: ${items.length * 2} stills`);

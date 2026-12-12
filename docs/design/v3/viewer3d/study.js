@@ -1,7 +1,10 @@
 // The export and the mobile page use the same teaching moments. Only phases present in the take are shown.
 const studies = {
+  "vo.first_recovery": { contact:"第一截击", guard:"拍回身前", land:"下一拍的支撑" },
+  "lb.recover_fh": { contact:"挑高击点", cover:"补位脚步", land:"回位垫步" },
+  "fw.adjust": { adjust1:"收短第一步", adjust2:"右脚再调", set:"到球旁站稳" },
   "bh.two_handed": { ready: "双手握柄", contact: "双手握柄" },
-  "vo.forehand": { ready: "扶拍", contact: "身前迎球" },
+  "vo.forehand": { ready: "扶拍", contact: "身前迎球", settle: "短送后的腕与拍柄" },
   "vo.backhand": { ready: "扶拍", step: "松手分臂" },
   "vo.half_volley": { step: "降低重心", contact: "弹起即接" },
   "vo.drop_volley": { contact: "网前卸力" },
@@ -38,4 +41,4 @@ export function pointLabel(id, phase) {
   if (phase.fade_ms) return;
   return id.startsWith("sv.") ? servePoints[id]?.[phase.name] : phase.label;
 }
-export const footDetail = (id, phase) => id.startsWith("fw.") || (id === "sv.pinpoint" && ["ready","slide"].includes(phase)) || ["split","retreat","jump","land","landing","run_around"].includes(phase) || (phase === "step" && ["vo.half_volley","sl.approach"].includes(id));
+export const footDetail = (id, phase) => id.startsWith("fw.") || (id === "sv.pinpoint" && ["ready","slide"].includes(phase)) || ["split","retreat","jump","land","landing","run_around","cover"].includes(phase) || (phase === "step" && ["vo.half_volley","sl.approach"].includes(id));

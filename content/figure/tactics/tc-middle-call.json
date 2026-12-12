@@ -1,0 +1,14 @@
+[
+  {
+    "players": [{"side":"me","at":[-5,2.3],"label":"你"},{"side":"partner","at":[-4,-2.1],"label":"搭档","label_at":[0,-2.4]},{"side":"opponent","at":[11.8,-2.3]},{"side":"opponent","at":[4.9,2.4]}],
+    "shots": [{"from":2,"to":[-5.8,0]}]
+  },
+  {
+    "players": [{"side":"me","at":[-5.2,2.4],"label":"补位"},{"side":"partner","at":[-4,-2.1],"ghost":true},{"side":"opponent","at":[11.8,-2.3]},{"side":"opponent","at":[4.9,2.4]},{"side":"partner","at":[-3.1,-0.4],"label":"我来","label_at":[0,-2.5]}],
+    "moves": [[1,4]], "shots": [{"from":4,"to":[8.7,-1.6]}]
+  },
+  {
+    "players": [{"side":"me","at":[-5.2,2.4],"ghost":true},{"side":"partner","at":[-3.3,-1.8],"label":"搭档","label_at":[0,-2.5]},{"side":"opponent","at":[10.8,-1.7]},{"side":"opponent","at":[4.9,2.4]},{"side":"me","at":[-3.8,2],"label":"你"}],
+    "moves": [[0,4]]
+  }
+]

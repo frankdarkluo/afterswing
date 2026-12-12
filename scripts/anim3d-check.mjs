@@ -147,12 +147,6 @@ export function sdf(s, q) {
   }
 }
 
-// The free hand's hold over the cycle as main.js reads it (hand_l of phases and samples, each holding until the next).
-function freeKeys(anim) {
-  const f = anim.frames, dt = f ? 1000 / (f.fps * anim.duration_ms) : 0;
-  return [...anim.phases.map((p) => ({ t: p.t, v: p.hand_l })), ...(f?.samples ?? []).map((s, i) => ({ t: (f.t0 ?? 0) + i * dt, v: s.hand_l }))].filter((k) => k.v).sort((a, b) => a.t - b.t);
-}
-const freeAt = (keys, t) => keys.findLast((k) => k.t <= t + 1e-6)?.v ?? keys[0]?.v ?? "relaxed";
 
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
 const r1 = (x) => Math.round(x * 10) / 10, r3 = (t) => Math.round(t * 1000) / 1000;
@@ -163,7 +157,7 @@ export function check(anim, id) {
   const parts = partsOf(B), { shapes: rshapes, pts: rpts } = racketOf(B), hasRacket = gripOf(anim, id) !== "none";
   const contacts = m.phases.filter((p) => contactNames.includes(p.name)).map((p) => p.t);
   const near = (t, ms) => contacts.some((c) => Math.abs(c - t) * D * 1000 <= ms);
-  const fk = freeKeys(anim), spec = anim.ball_spec;
+  const spec = anim.ball_spec;
   let model = null;
   try { model = spec ? build(anim, id) : null; } catch (e) { model = { error: e.message }; }
   const rel = model?.hits?.[0]?.release;
@@ -183,7 +177,7 @@ export function check(anim, id) {
     rq.push(p.racket.clone());
     head.push(rig.at("racket", 0, -B.racket, 0));
     balls.push(p.ball && p.ball.clone());
-    const mode = freeAt(fk, t), holding = mode !== "relaxed" && rig.at("racket", 0, mode === "throat" ? -15 : -6, 0).distanceTo(pos[i][JOINTS.indexOf("hand_l")]) <= 16;
+    const mode = m.freeHandAt(t), holding = mode !== "relaxed" && rig.at("racket", 0, mode === "throat" ? -15 : -6, 0).distanceTo(pos[i][JOINTS.indexOf("hand_l")]) <= 16;
     held.push(holding);
     // racket against the body
     if (hasRacket) {

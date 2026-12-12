@@ -4,7 +4,8 @@ customElements.define("flat-player", class extends HTMLElement {
   connectedCallback() {
     if (this.video) return;
     const v = this.video = document.createElement("video"), b = this.button = document.createElement("button");
-    v.src = this.getAttribute("src"); v.poster = this.getAttribute("poster");
+    v.src = this.getAttribute("src");
+    if (this.hasAttribute("poster")) v.poster = this.getAttribute("poster");
     v.preload = "none"; v.muted = true; v.playsInline = true;
     v.defaultPlaybackRate = v.playbackRate = Number(this.getAttribute("speed")) || 0.5;
     v.setAttribute("aria-label", this.getAttribute("label") || "2D 动作示范");

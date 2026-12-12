@@ -88,7 +88,7 @@ Changed or made by hand in every file (no racket, ball or finger markers exist i
   Motion keeps real time,
   except `fh.topspin`, the upper body of `sl.approach`, and the lobs and drop shots, which are time-warped onto
   their phase times.
-- Racket (all strokes, including the five footwork drills): its direction and face keyed by hand at the phase frames
+- Racket (all strokes, including the footwork drills): its direction and face keyed by hand at the phase frames
   and interpolated between them, held with the file's named `grip`. The forearm turn (pronation, supination) and
   wrist bend are solved to hold those keys; they are modelled, not measured. At contact the ball sits on the centre
   of the strings of the hitting face (checked from behind, the side, above and the front). Racket-to-forearm angles
@@ -108,7 +108,7 @@ Changed or made by hand in every file (no racket, ball or finger markers exist i
 - Strokes the dataset does not contain (slices, lobs, drop shots, passing shots, the blocked return, the half
   volley, the drop volley, the backhand overhead) are adapted from the closest captured stroke using coaching
   knowledge; the table and each file's `source` say which.
-- Ball: the 40 hitting strokes use `scripts/anim3d-ball.mjs` to simulate the incoming ball, contact and outgoing flight
+- Ball: the hitting strokes use `scripts/anim3d-ball.mjs` to simulate the incoming ball, contact and outgoing flight
   from `ball_spec`. The five footwork drills have no ball.
 - `fh.topspin.json` variant `turn_short` (转体不足): made from the forehand by turning the pelvis and chest back
   only 40 % as far and letting the racket arm swing back on its own; it is a constructed mistake, not a capture.
@@ -124,7 +124,7 @@ The five serve takes begin with one authored left-hand dribble: push, floor impa
 Full field list: the header of `docs/design/v3/viewer3d/rig.js`. In short (cm; x toward the net, y up, z to the
 player's right; skeleton `afterswing-3d-v1`, 19 joints, rest pose standing with arms hanging):
 
-- `duration_ms`, `bones`, `racket_axes`, `grip` (all five footwork strokes carry a racket), `court`, optional `side_view`
+- `duration_ms`, `bones`, `racket_axes`, `grip` (all footwork strokes carry a racket), `court`, optional `side_view`
   and `clock` (serve toss).
 - `phases`: `{ name, label, t (0..1), cue, pose: { root, rot: { joint: quaternion local to the parent } }, racket
   (quaternion relative to the racket hand), ball, hand_l? }`; the last phase carries `fade_ms`.
@@ -132,6 +132,10 @@ player's right; skeleton `afterswing-3d-v1`, 19 joints, rest pose standing with 
 - `variants`: `{ turn_short: { label, phases, frames, source } }` (forehand only).
 - `source`: the take (or `takes`, for a stroke joined from two captures), its frames, the licence, the citation and
   the list of changes, as `{ dataset, url, take, take_frames, ..., changes }` or `{ motion, licence, cite, changes }`.
+
+## Additional card demonstrations
+
+These three files reuse an existing take up to the stated source time, then add an authored teaching passage (not additional recorded mocap). `vo.first_recovery` preserves `vo.forehand` through 1.50 s, including the accepted push-off, before rebalancing and splitting again. `lb.recover_fh` adds lateral recovery after 1.90 s of `lb.topspin_fh`; its outgoing flight continues on the same simulated shot. `fw.adjust` extends `fw.side_shuffle` after 2.08 s with alternating shorter planted steps and the translated incoming feed from `fh.topspin`; it ends at spacing, not a purported racket contact. Their 2D studies use the same timeline. `dr.forehand` adds observation markers for net crossing and first bounce on its existing flight; `dr-04` has a separate court-scale flat film. Independent fitness films are built with `node scripts/training-films.cjs`, outside this tennis motion registry.
 
 ## Stroke list
 

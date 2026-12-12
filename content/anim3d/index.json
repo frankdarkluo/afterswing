@@ -23,6 +23,7 @@
   {"id": "vo.approach_fh", "label": "正手上旋上网球", "category": "截击"},
   {"id": "vo.approach_bh", "label": "反手上旋上网球", "category": "截击"},
   {"id": "vo.drop_volley", "label": "截击放小球", "category": "截击"},
+  {"id": "vo.first_recovery", "label": "第一截击后还原", "category": "截击"},
   {"id": "oh.standing", "label": "原地高压", "category": "高压"},
   {"id": "oh.retreat", "label": "后退高压", "category": "高压"},
   {"id": "oh.bounce", "label": "落地高压", "category": "高压"},
@@ -37,11 +38,13 @@
   {"id": "lb.defensive_bh", "label": "反手防守挑高", "category": "挑高球"},
   {"id": "lb.topspin_fh", "label": "正手上旋挑高", "category": "挑高球"},
   {"id": "lb.topspin_bh", "label": "反手上旋挑高", "category": "挑高球"},
+  {"id": "lb.recover_fh", "label": "挑高后回位", "category": "挑高球"},
   {"id": "dr.forehand", "label": "正手放小球", "category": "放小球"},
   {"id": "dr.backhand", "label": "反手放小球", "category": "放小球"},
   {"id": "fw.split_step", "label": "分腿垫步", "category": "步法"},
   {"id": "fw.first_step", "label": "启动", "category": "步法"},
   {"id": "fw.side_shuffle", "label": "侧滑步", "category": "步法"},
   {"id": "fw.crossover", "label": "交叉步", "category": "步法"},
-  {"id": "fw.recovery", "label": "还原", "category": "步法"}
+  {"id": "fw.recovery", "label": "还原", "category": "步法"},
+  {"id": "fw.adjust", "label": "接近来球时缩步", "category": "步法"}
 ]

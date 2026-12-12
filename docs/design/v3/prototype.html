@@ -49,8 +49,8 @@ body { background: none; }                                     /* the page colou
 #phone .hand-film { display: block; width: 100%; aspect-ratio: 16/9; border-radius: 12px; }
 #phone .hand-study [hidden] { display: none; }
 #phone .hand-study.mirrored :is(img,video) { transform: scaleX(-1); }
-#phone .phase-compare { padding: 8px 14px; border-radius: 14px; background: var(--panel-2); }
-#phone .phase-compare summary, #phone .phase-compare > a { min-height: 44px; align-content: center; cursor: pointer; color: var(--acc-ink); }
+#phone :is(.phase-compare,.alternate) { padding: 8px 14px; border-radius: 14px; background: var(--panel-2); }
+#phone :is(.phase-compare,.alternate) summary, #phone .phase-compare > a { min-height: 44px; align-content: center; cursor: pointer; color: var(--acc-ink); }
 #phone .phase-compare > div { display: flex; gap: 5px; }
 #phone .phase-compare figure { flex: 1; min-width: 0; margin: 0; }
 #phone .phase-compare img { width: 100%; }
@@ -59,6 +59,10 @@ body { background: none; }                                     /* the page colou
 #phone .hand-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
 #phone .hand-controls :is(button,a) { display: inline-flex; min-height: 44px; align-items: center; color: var(--acc-ink); font-size: 15px; }
 #phone .hand-controls button { border-radius: 24px; padding: 0 15px; background: var(--acc-soft); font-weight: 600; }
+#phone .lesson-steps { margin: 12px 0; }
+#phone .lesson-steps img { width: 100%; height: 190px; object-fit: contain; background: var(--panel-2); border-radius: 12px; }
+#phone .lesson-steps figcaption { min-height: 3.8em; margin-top: 6px; }
+#phone .lesson-steps button:disabled { opacity: .4; }
 #phone .dyn .stage.sv { height: 280px; }                      /* 发球 280 (spec.md 8): the toss reaches high */
 #phone .dyn .part > p + p, #phone .dyn .drills + p { margin-top: 10px; }
 /* 搜正手 (owner 12-10): a compact search field right of a category's title, filtering its list as you type (build() below) */
@@ -186,6 +190,11 @@ function show(e) {
   const handFilm = $("stage").querySelector(".hand-film:not([hidden])");
   if (handFilm && el !== $("stage").firstElementChild) handFilm.pause();
   $("stage").replaceChildren(el);
+  const search = el.querySelector(".find input");
+  if (search && search.value !== (history.state?.search || "")) {
+    search.value = history.state?.search || "";
+    search.dispatchEvent(new Event("input"));
+  }
   // Referrers omit the hash; a viewer link opened in a new tab still needs its source screen.
   for (const link of document.querySelectorAll('#stage a[href*="viewer3d/"], #pages a[href*="viewer3d/"]')) {
     const url = new URL(link.href); url.searchParams.set("from", id); link.href = url.href;
@@ -232,7 +241,7 @@ const flip = (b) => {                                // 镜像 flips the figure,
   b.onclick = () => {
     const on = b.getAttribute("aria-pressed") !== "true", page = b.closest(".page");
     b.setAttribute("aria-pressed", on);
-    b.closest(".stage").querySelector("flat-player")?.toggleAttribute("mirror", on);
+    page.querySelectorAll("flat-player").forEach(player=>player.toggleAttribute("mirror", on));
     page.querySelector(".hand-study")?.classList.toggle("mirrored", on);
     for (const img of [...b.closest(".stage").querySelectorAll("img"), ...page.querySelectorAll(".closeup img")]) img.style.transform = on ? "scaleX(-1)" : "";
     // the 3D viewer is asked for the mirrored stroke too (it has its own 镜像 button until it reads ?mirror)
@@ -245,32 +254,47 @@ const flip = (b) => {                                // 镜像 flips the figure,
 // ---- 技术 (spec.md 7, 8): a list per category and a 难点卡 per point, built from content/wiki.json when first opened, in the
 // wiki screen's layout and styles; names from content/taxonomy.md. #fh is a list, #fh-01 a card, #sl a category not written yet.
 const CONTENT = "../../../content/";
-const VIEW = { 侧面: "side", 正面: "front", 背后: "back", 俯视: "top" };   // the viewer's camera buttons
-const wiki = {}, point = {}, cats = {}, tags = {};   // code -> points, id -> point, code -> name, sub-label -> name
+const VIEW = { 侧面: "side", 正面: "front", 背后: "back", 前斜: "front3q", 俯视: "top" };
+const wiki = {}, point = {}, cats = {}, tags = {}, media = {};
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const lead = (s) => esc(s).replace(/^(怎么知道做对了)：|(打个比方)：/, (m, a, b) => `<b>${a || b}</b>：`);
 const mark = ({ status }) => (status === "已审" ? "" : `<span class="rv${status === "存疑" ? " doubt" : ""}">${status}</span>`);
 const head = (sub, tail = "") => `<div class="sb"></div><header class="nav"><button class="icon-btn" aria-label="返回" data-go="back"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="sub">${sub}</p>${tail}</header>`;
 const rows = (items) => `<ul class="ledger rel">${items.map(([to, text, tail = ""]) => `<li><a class="entry" data-go="${to}"><p>${text}</p>${tail}<svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>`).join("")}</ul>`;
 const part = (title, body) => `<section class="part"><h2 class="sect">${title}</h2>${body}</section>`;
-const takes = {};
 function wireStudy(s,p,theme) {
+  const seq = media[p.id].sequence;
+  if (seq) {
+    const box = s.querySelector(".lesson-steps"), [prev, play, next] = box.querySelectorAll("button");
+    const img = box.querySelector("img"), text = box.querySelector("figcaption");
+    let i = 0, timer;
+    function stop() { clearInterval(timer); timer = null; play.textContent = "播放"; play.setAttribute("aria-pressed","false"); }
+    function draw() {
+      const {asset,label,cue} = seq[i];
+      img.src = `../../../content/figure/${asset}-${theme}.svg`; img.alt = label;
+      text.textContent = `${i+1}/${seq.length} · ${label}：${cue}`;
+      prev.disabled = !i; next.disabled = i === seq.length-1;
+      if (next.disabled) stop();
+    }
+    prev.onclick = () => { stop(); --i; draw(); }; next.onclick = () => { stop(); ++i; draw(); };
+    play.onclick = () => {
+      if (timer) return stop();
+      if (next.disabled) { i = 0; draw(); }
+      play.textContent = "暂停"; play.setAttribute("aria-pressed","true");
+      timer = setInterval(() => { if (!box.isConnected) return stop(); ++i; draw(); }, 2300);
+    };
+    draw();
+  }
   const box = s.querySelector(".phase-compare"); if (!box) return;
-  box.ontoggle = async () => {
+  box.ontoggle = () => {
     if (!box.open || box.dataset.ready) return;
-    const row=box.querySelector("div"), id=p.anim.id;
-    try {
-      const a=await (takes[id] ??= fetch(`${CONTENT}anim3d/${id}.json`).then(r => {if (!r.ok) throw Error(); return r.json();}));
-      const ps=a.phases.filter(k=>!k.fade_ms), wanted=new Set([...p.closeup.phases,p.anim.phase]);
-      if (wanted.delete("recover")) wanted.add(ps.at(-1).name);
-      const figures=ps.filter(k=>wanted.has(k.name)).map(k=>{
-        const f=document.createElement("figure"), img=new Image(), label=document.createElement("figcaption");
-        img.src=`flat/${id}-${k.name}-${theme}.png`; img.alt=k.label; label.textContent=k.label;
-        if(s.querySelector(".flip")?.getAttribute("aria-pressed")==="true") img.style.transform="scaleX(-1)";
-        f.append(img,label); return f;
-      });
-      row.replaceChildren(...figures); box.dataset.ready="1";
-    } catch {delete takes[id]; row.textContent="阶段图未载入，收起再打开可重试。";}
+    const figures=media[p.id].frames.map(k=>{
+      const f=document.createElement("figure"), img=new Image(), label=document.createElement("figcaption");
+      img.src=`flat/${media[p.id].flatId ?? p.anim.id}-${k.name}-${theme}.png`; img.alt=k.label; label.textContent=k.label;
+      if(s.querySelector(".flip")?.getAttribute("aria-pressed")==="true") img.style.transform="scaleX(-1)";
+      f.append(img,label); return f;
+    });
+    box.querySelector("div").replaceChildren(...figures); box.dataset.ready="1";
   };
 }
 
@@ -282,19 +306,26 @@ function list(c) {
 }
 function card(p) {
   const c = p.id.slice(0, 2), s = p.sections, shot = p.closeup, still = p.id === "fh-01" ? "stills/fh-closeup" : `stills/wiki/${p.id}`, lines = (k) => s[k].split("\n");
-  const viewer = `viewer3d/?stroke=${p.anim.id}&amp;view=${VIEW[shot.view]}&amp;speed=${shot.speed}&amp;phase=${shot.phases[0]}&amp;until=${shot.phases.at(-1)}&amp;parts=${shot.parts.join(",")}`;
+  const m = media[p.id], na = m.state === "不适用";
+  const clipURL = (id,ph) => `viewer3d/?stroke=${id}&amp;view=${VIEW[shot.view]}&amp;speed=${shot.speed}&amp;phase=${ph[0]}&amp;until=${ph.at(-1)}&amp;parts=${shot.parts.join(",")}`;
+  const viewer = shot && (clipURL(p.anim.id,shot.phases) + (m.flatId && m.video && m.poster ? `&amp;flat=${m.flatId}` : "")), other=m.alternate, flat=m.flatId ?? p.anim?.id;
   const next = wiki[c][wiki[c].indexOf(p) + 1];
   const feel = lines("体感小练习"), step = (l) => /^\d/.test(l);
   // a point under several sub-labels (握拍太紧: 上旋 and 平击) belongs to the whole category, so the head names only that
   return head(cats[c] + (p.tags.length > 1 ? "" : ` › ${tags[p.tags[0]]}`), mark(p.review)) + `<div class="page"><h1>${esc(p.name)}</h1>` +
     (p.review.question ? `<p class="note"><b>存疑</b>：${esc(p.review.question)}</p>` : "") +
-    `<figure class="afterimage"><div class="stage ${c}"><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button>` +
-    `<flat-player src="flat/${p.anim.id}-light.mp4" poster="flat/${p.anim.id}-${p.anim.phase}-light.png" label="${esc(p.name)}" begin="${shot.seconds[0]}" end="${shot.seconds.at(-1)}" speed="${shot.speed}"></flat-player></div>` +
+    `<figure class="afterimage">` + (m.video ? `<div class="stage ${c}"><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button>` +
+      `<flat-player src="flat/${flat}-light.mp4" ${m.poster ? `poster="flat/${flat}-${p.anim.phase}-light.png"` : ""} label="${esc(p.name)}" ${shot ? `begin="${shot.seconds[0]}" end="${shot.seconds.at(-1)}" speed="${shot.speed}"` : ""}></flat-player></div>` : "") +
     `<figcaption><p class="lbl">口令</p><b>${esc(p.cue)}</b></figcaption></figure>` +
-    `<details class="phase-compare"><summary>看这个难点的 2D 分解图</summary><div></div><a href="viewer3d/?2d&amp;stroke=${p.anim.id}&amp;focus=${p.anim.phase}">${p.anim.id.startsWith("sv.") ? "看这项发球的技术重点" : "看完整动作的全部阶段"} ›</a></details>` +
+    (m.sequence ? `<figure class="lesson-steps"><img alt=""><figcaption aria-live="polite"></figcaption><div class="hand-controls"><button type="button">上一步</button><button type="button" aria-pressed="false">播放</button><button type="button">下一步</button></div></figure>` : "") +
+    (m.frames.length ? `<details class="phase-compare"><summary>看这个难点的 2D 分解图</summary><div></div>${m.full2d ? `<a href="viewer3d/?2d&amp;stroke=${p.anim.id}&amp;focus=${p.anim.phase}">${p.anim.id.startsWith("sv.") ? "看这项发球的技术重点" : "看完整动作的全部阶段"} ›</a>` : ""}</details>` : "") +
+    ((!m.sequence || p.anim) && (!m.video || !m.frames.length) ? `<p class="sub">${na ? (({tc:"战术板",ft:"训练示意",mt:"分步流程"}[c] ?? "球场示意") + "待补") : [!m.video && "2D 动画", !m.frames.length && "分解图"].filter(Boolean).join("、") + (m.state === "需重做" ? "返修中" : "待补")}</p>` : "") +
+    (other ? `<details class="alternate"><summary>对照看：${esc(other.cue.split("：")[0])}</summary><p>${esc(other.cue)}</p>` +
+      (other.video ? `<div class="stage ${c}"><flat-player src="flat/${other.id}-light.mp4" ${other.poster ? `poster="flat/${other.id}-${other.phases[0]}-light.png"` : ""} begin="${other.seconds[0]}" end="${other.seconds.at(-1)}" speed="${shot.speed}"></flat-player></div>` : `<p class="sub">对照 2D 动画待补</p>`) +
+      `<div class="hand-controls"><a href="${clipURL(other.id,other.phases)}">看同机位 3D 对照 ›</a></div></details>` : "") +
     part("怎么回事", `<p>${esc(s.表现 + s.原因)}</p>`) +
     part("为什么", `<p>${lead(s.为什么)}</p>`) +
-    part("3D 特写", p.id === "fh-07" ? `<figure class="shot hand-study"><div class="hand-steps">
+    (na ? "" : m.state === "专项训练" ? part("3D 训练示范",m.training ? `<video class="hand-film" controls muted playsinline preload="metadata" src="flat/${p.id}-training-light.mp4" aria-label="${esc(p.name)}：三维训练示范"></video>` : `<p class="sub">独立训练影片待补</p>`) : part("3D 特写", !m.cover ? (viewer ? `<p class="sub">封面待补</p><div class="hand-controls"><a href="${viewer}">进入 3D 特写 ›</a></div>` : `<p class="sub">${m.shotState === "需重做" ? "这个镜头正在返修" : "这个难点的 3D 特写待补"}</p>`) : p.id === "fh-07" ? `<figure class="shot hand-study"><div class="hand-steps">
       <div><img src="${still}-reach-light.png" alt="引拍：左臂从肩向来球伸出，亮点标出手腕"><b>① 伸向来球</b></div>
       <div><img src="${still}-fold-light.png" alt="随挥：左肘随转肩收拢，放松的手掌在左腰侧前方"><b>② 随转体收肘</b></div></div>
       <video class="hand-film" hidden muted loop playsinline preload="none" src="${still}-loop-light.mp4" aria-label="非持拍手从伸出到收回的 3D 半速特写"></video>
@@ -302,7 +333,7 @@ function card(p) {
       <figcaption>${esc(shot.caption)}</figcaption></figure>` : `<figure class="shot"><a class="closeup" href="${viewer}">` +
       `<img src="${still}-light.png" alt="${esc(p.name)}：${esc(shot.view)}特写">` +
       `<svg class="play" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25"/><path d="M21 16.5v19l15-9.5Z"/></svg></a>` +
-      `<figcaption>${esc(shot.caption)}</figcaption></figure>`) +
+      `<figcaption>${esc(shot.caption)}</figcaption></figure>`)) +
     part("体感小练习", `<ul class="drills">${feel.filter(step).map((l) => `<li><p>${esc(l)}</p></li>`).join("")}</ul>` +
       feel.filter((l) => !step(l)).map((l) => `<p>${lead(l)}</p>`).join("")) +
     part("怎么改", lines("怎么改").filter((l) => l !== "场上口令：" + p.cue).map((l) => `<p>${lead(l)}</p>`).join("")) +   // the cue heads the card already
@@ -326,7 +357,7 @@ function build(id) {
     s.querySelectorAll("[data-next]").forEach((el) => { el.classList.add("tap"); el.onclick = () => { history.replaceState({ stack: history.state?.stack }, "", "#" + el.dataset.next); show(); }; });
     s.querySelectorAll(".flip").forEach(flip);
     if (point[id]) wireStudy(s, point[id], t ? "dark" : "light");
-    const film = s.querySelector(".hand-film");
+    const film = s.querySelector(".hand-study .hand-film");
     if (film) {
       const steps = s.querySelector(".hand-steps"), btn = s.querySelector(".hand-controls button");
       const showSteps = () => {
@@ -348,6 +379,7 @@ function build(id) {
       const filter = (e) => {
         if (e.isComposing) return;                   // pinyin not picked yet: filter at compositionend, not on "pai"
         const q = find.value.trim(), lis = s.querySelectorAll(".rel li");
+        if (find.value !== (history.state?.search || "")) history.replaceState({...history.state, search:find.value}, "");
         wiki[id].forEach((p, i) => (lis[i].hidden = !!q && ![p.name, p.cue, p.sections.表现].join(" ").includes(q)));
         const n = [...lis].filter((li) => !li.hidden).length;
         count.textContent = q ? n + " 个" : all;
@@ -368,7 +400,11 @@ async function readWiki() {
   for (const [, c, name] of md.matchAll(/^## ([a-z]{2}) (\S+)/gm)) cats[c] = name;
   for (const [, t, name] of md.matchAll(/^- ([a-z]{2}\.\w+) ([^｜\n]+)/gm)) tags[t] = name.trim();
   Object.assign(wiki, w.categories);
+  Object.assign(media, w.media);
   for (const p of Object.values(wiki).flat()) point[p.id] = p;
+  for (const p of Object.values(point)) for (const c of new Set(p.tags.map(t => t.slice(0,2)))) {
+    if (wiki[c] && !["fh","bh","sv"].includes(c) && c !== p.id.slice(0,2)) wiki[c].push(p);
+  }
 }
 
 // 点开才看 (spec.md 总体决定, 每块一行): [screen, selector, title, lines]; the lines are what spec.md puts in brackets for that row

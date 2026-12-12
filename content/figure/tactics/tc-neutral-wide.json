@@ -1,0 +1,14 @@
+[
+  {
+    "players": [{"side":"me","at":[-11.4,2.1],"label":"你"},{"side":"opponent","at":[11.4,0],"label":"对手"}],
+    "shots": [{"from":0,"to":[9.6,-3.3]}]
+  },
+  {
+    "players": [{"side":"me","at":[-10.9,0.8],"label":"你"},{"side":"opponent","at":[11.4,0],"ghost":true},{"side":"opponent","at":[11.7,-4.7],"label":"对手","label_at":[0,-2.4]}],
+    "moves": [[1,2]], "shots": [{"from":2,"to":[-7.8,-1.7]}]
+  },
+  {
+    "players": [{"side":"me","at":[-10.9,0.8],"ghost":true},{"side":"opponent","at":[11.7,-4.7],"label":"对手","label_at":[0,-2.4]},{"side":"me","at":[-9.2,-2.1],"label":"你"}],
+    "moves": [[0,2]], "shots": [{"from":2,"to":[9.4,2.8]}], "zones": [[7.2,1.4,4.2,2.4]]
+  }
+]

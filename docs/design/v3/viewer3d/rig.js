@@ -164,12 +164,13 @@ export class Motion {
     const src = variant ? anim.variants[variant] : anim;
     this.phases = src.phases.filter((p) => !p.fade_ms).sort((a, b) => a.t - b.t); // the phase chips
     if (this.phases.length < 2) throw new Error("an animation needs two phases");
-    const all = this.phases.map((p) => ({ t: p.t, s: p }));
     const f = src.frames;
-    if (f?.samples?.length) {
-      const dt = 1000 / (f.fps * anim.duration_ms), t0 = f.t0 ?? 0;
-      all.push(...f.samples.map((s, i) => ({ t: t0 + i * dt, s })).filter((k) => !this.phases.some((p) => Math.abs(p.t - k.t) < 1e-6)));
-    }
+    const dt = f ? 1000 / (f.fps * anim.duration_ms) : 0;
+    const samples = (f?.samples ?? []).map((s, i) => ({ t: (f.t0 ?? 0) + i * dt, s }));
+    const phases = src.phases.map(s => ({ t: s.t, s }));
+    // At a shared timestamp the sample may change just the free-hand hold; the phase still owns the body pose.
+    this.handModes = keys([...phases, ...samples], s => s.hand_l || undefined);
+    const all = [...phases.filter(k => !k.s.fade_ms), ...samples.filter(k => !this.phases.some(p => Math.abs(p.t - k.t) < 1e-6))];
     this.body = keys(all, (s) => { const p = s.pose ?? s; return { root: vec(p.root), rot: Object.fromEntries(JOINTS.map((n) => [n, quat(p.rot?.[n])])) }; });
     this.rackets = keys(all, (s) => s.racket && quat(s.racket));
     this.balls = keys(all, (s) => (s.ball === undefined ? undefined : s.ball && vec(s.ball)));
@@ -185,6 +186,9 @@ export class Motion {
   // Phase chip nearest to t.
   phaseAt(t) {
     return this.phases.reduce((a, b, i) => (Math.abs(b.t - t) < Math.abs(this.phases[a].t - t) ? i : a), 0);
+  }
+  freeHandAt(t) {
+    return this.handModes.findLast(k => k.t <= t + 1e-6)?.v ?? this.handModes[0]?.v ?? "relaxed";
   }
   // Pose at cycle time t in [0, 1]; past the last key it holds.
   at(t, out = this.out) {

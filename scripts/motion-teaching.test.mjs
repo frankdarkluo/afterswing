@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { test } from "node:test";
 import { Motion, Rig } from "../docs/design/v3/viewer3d/rig.js";
 import { Figure, gripOf } from "../docs/design/v3/viewer3d/figure.js";
-import { BALL_R } from "./anim3d-ball.mjs";
+import { BALL_R, COURT, netHeight } from "./anim3d-ball.mjs";
 import { sdf } from "./anim3d-check.mjs";
 import { Quaternion, Vector3 } from "../docs/design/v3/viewer3d/vendor/three.module.min.js";
 
@@ -15,6 +15,48 @@ test("the cap brim ends at the sides but still collides at its cut edge", () => 
 });
 
 const take = (id) => JSON.parse(fs.readFileSync(new URL(`../content/anim3d/${id}.json`, import.meta.url)));
+test("free-hand holds survive scrubbing, matching timestamps, and a variant without frame samples", () => {
+  const pose = {root:[0,0,0]}, phases = [{name:"ready",t:0,pose,hand_l:"throat"}, {name:"finish",t:1,pose}];
+  const a = {duration_ms:1000, phases, frames:{t0:0,fps:2,samples:[{...pose,hand_l:"handle"},{...pose,hand_l:"relaxed"}]},
+    variants:{base:{phases},open:{phases:phases.map(({hand_l,...p})=>p)}}};
+  const m = new Motion(a);
+  assert.deepEqual([.6,.1,.5,0].map(t=>m.freeHandAt(t)),["relaxed","handle","relaxed","handle"]);
+  assert.equal(new Motion(a,"base").freeHandAt(.5),"throat");
+  assert.equal(new Motion(a,"open").freeHandAt(.5),"relaxed");
+});
+test("drop-shot flight marks are on the outgoing net plane and first bounce, not poses of the wrist",()=>{
+  const a=take("dr.forehand"), m=new Motion(a), phase=n=>m.phases.find(p=>p.name===n), net=phase("net_cross"), bounce=phase("first_bounce");
+  assert.ok(phase("contact").t<net.t && net.t<bounce.t);
+  const cross=m.at(net.t).ball.clone(), land=m.at(bounce.t).ball.clone(), netX=a.court.baseline+COURT.half;
+  assert.ok(Math.abs(cross.x-netX)<1 && cross.y-BALL_R>netHeight(cross.z-a.court.centre));
+  assert.ok(Math.abs(land.y-BALL_R)<.1 && Math.abs(land.x-netX-200)<2);
+  for (const dt of [-.04,.04]) assert.ok(m.at(bounce.t+dt*1000/a.duration_ms).ball.y>land.y+5);
+});
+test("first volley preserves the accepted legs at impact; its next split is a new airborne event",()=>{
+  const a=take("vo.first_recovery"), parent=take("vo.forehand"), m=new Motion(a), r=new Rig(a);
+  for(const name of ["step","contact","follow","settle"]){
+    const orig=parent.phases.find(p=>p.name===name),copy=a.phases.find(p=>p.name===name);
+    assert.deepEqual(copy.pose,orig.pose);
+    assert.ok(Math.abs(copy.t*a.duration_ms-orig.t*parent.duration_ms)<.01);
+  }
+  for(const [name,air] of [["guard",false],["hop",true],["land",false]]){
+    r.pose(m.at(m.phases.find(k=>k.name===name).t));
+    for(const side of ["r","l"]){const y=r.at("foot_"+side,0,-6,0).y;assert.ok(air?y>7:y<2.1,`${name} ${side}`);}
+  }
+});
+test("the lobber moves while the ball is still aloft; adjustment steps shorten on the incoming feed",()=>{
+  const a=take("lb.recover_fh"),m=new Motion(a),p=n=>m.at(m.phases.find(k=>k.name===n).t);
+  const z=p("contact").root.z,cover=p("cover");assert.ok(cover.root.z<z-22 && cover.ball.y>200);
+  assert.ok(p("guard").root.z<z-65);
+  const f=take("fw.adjust"),r=new Rig(f),motion=new Motion(f);
+  const at=(s,t)=>{r.pose(motion.at(t*1000/f.duration_ms));return r.at("foot_"+s,0,0,0);};
+  const reach=at("r",1.353).z-at("r",.56).z;
+  const steps=[["l",2.08,2.38],["r",2.33,2.63],["l",2.60,2.88],["r",2.85,3.10]].map(([side,a,b])=>at(side,b).z-at(side,a).z);
+  assert.ok(reach>steps[0]*2 && steps.every((d,i)=>d>5 && (!i||d<steps[i-1])),String(steps));
+  for(let t=2.635;t<2.83;t+=.005)assert.ok(at("r",t).distanceTo(at("r",2.635))<1);
+  const end=motion.at(f.phases.find(k=>k.name==="set").t);
+  assert.ok(end.ball && end.ball.distanceTo(end.root)<90 && end.ball.z>end.root.z+30);
+});
 // Bounds here describe the illustrated takes, not targets for a player's joint angles or reach.
 test("pinpoint serve: carry the bent racket arm up during the gather, drop, then reach to contact", () => {
   const a = take("sv.pinpoint"), m = new Motion(a), rig = new Rig(a);
@@ -124,6 +166,8 @@ test("the forehand volley settles both hands; the half volley still lifts throug
     if (id==="vo.forehand") {
       assert.ok(wrist("r",80).distanceTo(wrist("r",200))<2.5);
       assert.ok(wrist("l",80).distanceTo(wrist("l",200))<8);
+      const faceAt = t => { rig.pose(m.at(t)); return rig.j.forearm_r.getWorldQuaternion(new Quaternion()).invert().multiply(rig.racket.getWorldQuaternion(new Quaternion())); };
+      assert.ok(faceAt(hit+80/a.duration_ms).angleTo(faceAt(m.phases.find(p=>p.name==="settle").t)) < 5*Math.PI/180);
     } else {
       assert.ok(wrist("r",160).y>wrist("r",0).y+1.5);
       assert.ok(wrist("r",0).distanceTo(wrist("r",120))>5);
@@ -144,6 +188,55 @@ test("each serve dribbles once, catches, then tosses the same ball", () => {
       assert.ok(y(a + (b - a) * (i - 1) / 25) > y(a + (b - a) * i / 25));
       assert.ok(y(b + (c - b) * (i - 1) / 25) < y(b + (c - b) * i / 25));
     }
+  }
+});
+
+test("the bounce leaves a moving palm, not a bent wrist holding still above the ball", () => {
+  for (const { id } of take("index").filter(({ id }) => id.startsWith("sv."))) {
+    const a = take(id), m = new Motion(a), rig = new Rig(a);
+    const { hold, bounce: [release, floor, caught] } = a.ball_spec.toss;
+    const hand = t => { rig.pose(m.at(t)); return rig.at("hand_l", ...hold); };
+    const dt = 1 / a.duration_ms, downTime = (floor - release) * a.duration_ms / 1000;
+    const leaving = (BALL_R - hand(release).y) / downTime + 490.5 * downTime;
+    const pushing = (hand(release + dt).y - hand(release - dt).y) * 500;
+    assert.ok(leaving < 0 && Math.abs(leaving - pushing) < 30, `${id}: ball/hand release velocity (cm/s)`);
+    for (let t = 0; t <= caught; t += 5 * dt) {
+      rig.pose(m.at(t));
+      const wrist = rig.at("hand_l", 0, 0, 0);
+      assert.ok(wrist.clone().sub(rig.at("forearm_l", 0, 0, 0)).angleTo(rig.at("hand_l", 0, -8, 0).sub(wrist)) < Math.PI / 8, id);
+    }
+  }
+});
+
+test("forehand volley: left hand unfolds progressively; the right shoe rolls off before gathering", () => {
+  const a = take("vo.forehand"), m = new Motion(a), rig = new Rig(a);
+  const at = ms => {
+    rig.pose(m.at(ms / a.duration_ms));
+    return { hand: rig.j.chest.worldToLocal(rig.at("hand_l", 0, 0, 0)),
+      heel: rig.at("foot_r", -3, -6.5, 0), toe: rig.at("foot_r", 15, -6.5, 0) };
+  };
+  const plant = at(600), step = at(850), hit = at(1100), finish = at(1300);
+  assert.ok(plant.toe.distanceTo(step.toe) < 2 && step.toe.y < 2);
+  assert.ok(hit.heel.y > hit.toe.y + 4 && finish.toe.x > hit.toe.x + 15);
+  assert.ok(plant.hand.z > step.hand.z && step.hand.z > hit.hand.z && hit.hand.z < -25);
+  for (let ms = 500; ms < 1350; ms += 10) assert.ok(at(ms).hand.distanceTo(at(ms + 10).hand) < 4, `support hand jumps @ ${ms}`);
+});
+
+test("the forehand volley drives off a bent right knee before the trailing leg folds", () => {
+  const a = take("vo.forehand"), m = new Motion(a), rig = new Rig(a);
+  const phase = name => m.phases.find(p => p.name === name).t;
+  const angle = t => {
+    rig.pose(m.at(t));
+    const hip = rig.at("thigh_r", 0, 0, 0), knee = rig.at("shin_r", 0, 0, 0), ankle = rig.at("foot_r", 0, 0, 0);
+    return hip.sub(knee).angleTo(ankle.sub(knee)) * 180 / Math.PI;
+  };
+  const step = phase("step"), hit = phase("contact"), follow = phase("follow");
+  assert.ok(angle(hit) > angle(step) + 15, "right knee folds before the punch");
+  assert.ok(angle(follow) < angle(hit) - 15, "trailing leg does not gather after the punch");
+  for (let t = step; t <= follow; t += 5 / a.duration_ms) {
+    assert.ok(angle(t) < 170, "right knee locks in extension");
+    const offset = rig.at("shin_r", 0, 0, 0).z - rig.at("thigh_r", 0, 0, 0).z;
+    assert.ok(Math.abs(offset) < 0.65 * rig.bones.thigh, "right knee sweeps too far sideways");
   }
 });
 
