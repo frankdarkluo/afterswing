@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "随挥笔记",
+    "slug": "afterswing",
+    "scheme": "afterswing",
+    "version": "0.1.0",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router", "expo-sqlite"],
+    "web": {"bundler": "metro"}
+  }
+}

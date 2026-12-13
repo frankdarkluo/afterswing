@@ -1,0 +1,22 @@
+{
+  "name": "afterswing",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "npm start -w @afterswing/app",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/*.test.mjs packages/core/src/anim/*.test.ts packages/core/src/*.test.ts",
+    "export": "npm run export -w @afterswing/app",
+    "journal": "node scripts/journal.mjs"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "@types/node": "^24.0.0"
+  }
+}

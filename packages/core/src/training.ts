@@ -1,0 +1,85 @@
+import { z } from 'zod'
+import categories from '../../../content/training-tags.json' with { type: 'json' }
+
+export const strokes: Record<string, { name: string; tags: Record<string, string> }> = categories
+export const kinds = ['上课', '自练', '对拉', '发球练习', '比赛', '体能', '其他'] as const
+export const methods = ['喂球', '发球机', '对拉', '对墙', '其他'] as const
+const rating = z.int().min(1).max(5).optional()
+const block = z
+  .object({
+    category: z.string().refine((id) => Object.hasOwn(strokes, id)),
+    tag: z.string().optional(),
+    method: z.enum(methods).optional(),
+    balls: z.int().positive().max(9999),
+    hits: z.int().nonnegative().optional(),
+    feel: rating,
+    note: z.string().optional(),
+  })
+  .refine((b) => b.hits === undefined || b.hits <= b.balls, '进球数不能超过球数')
+  .refine((b) => !b.tag || Object.hasOwn(strokes[b.category]?.tags ?? {}, b.tag), '请选择对应的技术')
+
+export const session = z
+  .object({
+    id: z.uuid(),
+    date: z.iso.date(),
+    kind: z.enum(kinds),
+    text: z.string(),
+    rawText: z.string().optional(),
+    minutes: z.int().positive().max(1440).optional(),
+    place: z.string().optional(),
+    partner: z.string().optional(),
+    feel: rating,
+    score: z.string().optional(),
+    rival: z.string().optional(),
+    blocks: z.array(block),
+  })
+  .refine((s) => s.text.trim() || s.blocks.length || s.score?.trim(), '写一句话或加一组练习')
+export type Training = z.infer<typeof session>
+export type Block = Training['blocks'][number]
+
+export function summarize(rows: Training[]) {
+  const days = new Set<string>()
+  const byKind: Partial<Record<Training['kind'], number>> = {}
+  let minutes = 0,
+    balls = 0
+  for (const row of rows) {
+    days.add(row.date)
+    byKind[row.kind] = (byKind[row.kind] ?? 0) + 1
+    minutes += row.minutes ?? 0
+    for (const group of row.blocks) balls += group.balls
+  }
+  return { days: days.size, count: rows.length, byKind, minutes, balls }
+}
+
+// Unknown hits are not misses. Never pool different feeds, strokes or weeks.
+export function weeklyRates(rows: Training[]) {
+  const totals = new Map<
+    string,
+    { week: string; category: string; method: string; tag?: string; balls: number; hits: number }
+  >()
+  for (const row of rows) {
+    const d = new Date(row.date + 'T00:00:00Z')
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
+    const week = d.toISOString().slice(0, 10)
+    for (const b of row.blocks) {
+      if (b.hits === undefined || !b.method || b.method === '其他') continue
+      const key = [week, b.category, b.tag, b.method].join('/')
+      const t = totals.get(key) ?? {
+        week,
+        category: b.category,
+        tag: b.tag,
+        method: b.method,
+        hits: 0,
+        balls: 0,
+      }
+      t.balls += b.balls
+      t.hits += b.hits
+      totals.set(key, t)
+    }
+  }
+  return [...totals.values()]
+    .filter((t) => t.balls >= 20)
+    .map((t) => ({ ...t, rate: Math.round((t.hits * 100) / t.balls) }))
+}
+
+export * from './local.ts'

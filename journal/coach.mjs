@@ -260,7 +260,7 @@ export function compare(history, event) {
   return `同一练习达标次数：${earlier.measured} 的 ${earlier.hits} 次 → ${event.measured} 的 ${event.hits} 次。仅供自评，不能推断比赛表现。`
 }
 export function matchInfo(text) {
-  const score = text.match(/(?<!\d)[0-7][:：][0-7](?!\d)/g)?.join('、') || ''
+  const score = Array.from(text.matchAll(/(?:^|[^\d])([0-7][:：][0-7])(?!\d)/g), (m) => m[1]).join('、') || ''
   const rival = text.match(/(?:和|跟|对阵)([\u4e00-\u9fa5A-Za-z]{1,8}?)(?:打了|打比赛|比赛)/)?.[1] || ''
   return { score, rival }
 }

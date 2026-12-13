@@ -1,0 +1,130 @@
+{
+  "fh": {
+    "name": "正手",
+    "tags": {
+      "fh.topspin": "上旋",
+      "fh.flat": "平击",
+      "fh.run_around": "侧身正手",
+      "fh.passing": "穿越",
+      "fh.defensive": "防守"
+    }
+  },
+  "bh": {
+    "name": "反手",
+    "tags": {
+      "bh.one_handed": "单反",
+      "bh.two_handed": "双反",
+      "bh.topspin": "上旋",
+      "bh.passing": "穿越",
+      "bh.defensive": "防守"
+    }
+  },
+  "sl": {
+    "name": "切削",
+    "tags": {
+      "sl.backhand": "反手切削",
+      "sl.forehand": "正手切削",
+      "sl.approach": "切削上网"
+    }
+  },
+  "vo": {
+    "name": "截击",
+    "tags": {
+      "vo.forehand": "正手截击",
+      "vo.backhand": "反手截击",
+      "vo.half_volley": "半截击",
+      "vo.approach": "随球上网",
+      "vo.drop_volley": "截击放小球"
+    }
+  },
+  "sv": {
+    "name": "发球",
+    "tags": {
+      "sv.flat": "平击",
+      "sv.slice": "侧旋",
+      "sv.kick": "上旋",
+      "sv.first_second": "一发和二发",
+      "sv.toss": "抛球",
+      "sv.platform": "平台式",
+      "sv.pinpoint": "上步式",
+      "sv.serve_volley": "发球上网"
+    }
+  },
+  "oh": {
+    "name": "高压",
+    "tags": {
+      "oh.standing": "原地高压",
+      "oh.retreat": "后退高压",
+      "oh.bounce": "落地高压"
+    }
+  },
+  "rt": {
+    "name": "接发球",
+    "tags": {
+      "rt.first": "接一发",
+      "rt.second": "接二发",
+      "rt.chip_block": "切削挡回",
+      "rt.attack": "接发抢攻",
+      "rt.chip_charge": "接发上网"
+    }
+  },
+  "lb": {
+    "name": "挑高球",
+    "tags": {
+      "lb.defensive": "防守挑高",
+      "lb.topspin": "上旋挑高"
+    }
+  },
+  "dr": {
+    "name": "放小球",
+    "tags": {
+      "dr.forehand": "正手放小球",
+      "dr.backhand": "反手放小球"
+    }
+  },
+  "fw": {
+    "name": "步法",
+    "tags": {
+      "fw.split_step": "分腿垫步",
+      "fw.first_step": "启动",
+      "fw.side_shuffle": "侧滑步",
+      "fw.crossover": "交叉步",
+      "fw.recovery": "还原"
+    }
+  },
+  "tc": {
+    "name": "战术",
+    "tags": {
+      "tc.serve_games": "发球局战术",
+      "tc.return_games": "接发球局战术",
+      "tc.baseline": "底线相持",
+      "tc.net_approach": "上网与随球",
+      "tc.vs_net": "应对上网",
+      "tc.doubles": "双打站位与轮转",
+      "tc.match_plan": "比赛计划与临场调整"
+    }
+  },
+  "ft": {
+    "name": "体能",
+    "tags": {
+      "ft.warmup": "热身与激活",
+      "ft.speed_agility": "移动速度与灵敏",
+      "ft.endurance": "耐力",
+      "ft.strength_power": "力量与爆发",
+      "ft.mobility": "柔韧与关节活动度",
+      "ft.injury_prevention": "伤病预防",
+      "ft.recovery": "恢复与放松"
+    }
+  },
+  "mt": {
+    "name": "心理",
+    "tags": {
+      "mt.between_points": "分与分之间的固定流程",
+      "mt.focus": "专注",
+      "mt.pressure": "压力与紧张",
+      "mt.after_errors": "失误后的情绪调节",
+      "mt.confidence": "自信与自我对话",
+      "mt.match_mindset": "比赛心态与目标"
+    }
+  }
+}
