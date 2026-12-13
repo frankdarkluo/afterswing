@@ -1,6 +1,6 @@
 # Legacy MVP (single-owner web app)
 
-> Moved here from the README on 2026-12-07; only the title and the relative link paths changed. It describes the legacy single-owner web MVP in `backend/` and `frontend/`. Step 1 of the v1 plan (see the [README](../README.md)) deletes that code, and this file with it.
+> Moved here from the README on 2026-12-07; only the title and the relative link paths changed. It describes the legacy single-owner web MVP in `backend/` and `frontend/`. The [local journal pilot](../README.md) runs separately and does not migrate these records.
 
 A private tennis learning workspace: **technical wiki + personal training wiki + a bounded, application-integrated agent**.
 
