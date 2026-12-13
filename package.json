@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test scripts/*.test.mjs packages/core/src/anim/*.test.ts packages/core/src/*.test.ts",
     "export": "npm run export -w @afterswing/app",
+    "postexport": "node scripts/assemble-web.mjs",
     "journal": "node scripts/journal.mjs"
   },
   "devDependencies": {

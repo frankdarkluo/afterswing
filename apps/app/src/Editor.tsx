@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { View } from 'react-native'
 import { kinds, methods, strokes, session, type Block, type Training } from '@afterswing/core'
+import { ChooseVideo, Clip } from './VideoInput'
 import { capture } from '../../../journal/coach.mjs'
 import { Button, Choices, Field, Label, styles, useColors } from './ui'
 
@@ -100,7 +101,19 @@ function Group({
   )
 }
 
-export function Editor({ initial, onSave }: { initial: Training; onSave: (entry: Training) => void }) {
+export function Editor({
+  initial,
+  onSave,
+  clip,
+  setClip,
+  visible,
+}: {
+  clip?: string
+  setClip: (uri?: string) => void
+  visible: boolean
+  initial: Training
+  onSave: (entry: Training) => void
+}) {
   const [row, set] = useState(initial)
   const [error, fail] = useState('')
   const [more, toggle] = useState(false)
@@ -142,11 +155,20 @@ export function Editor({ initial, onSave }: { initial: Training; onSave: (entry:
   const last = row.blocks.at(-1)
   return (
     <View style={styles.stack}>
+      {clip && (
+        <Clip
+          uri={clip}
+          visible={visible}
+          close={() => setClip(undefined)}
+          mark={(time) => edit({ text: [row.text, '视频 · ' + time + ' 秒　'].filter(Boolean).join('\n') })}
+        />
+      )}
       {initial.rawText && initial.rawText !== row.text && <Label muted>原文 · {initial.rawText}</Label>}
       <Field multiline label="今天打得怎么样？" value={row.text} onChangeText={parse} />
       <View style={styles.row}>
         <Button title={row.kind + ' ▾'} onPress={() => toggle(!more)} />
         <View style={{ flex: 1 }} />
+        {!clip && <ChooseVideo select={setClip} />}
         <Button title={more ? '收起' : '更多信息'} onPress={() => toggle(!more)} />
       </View>
       {more && <Choices options={kinds} value={row.kind} onChange={(kind) => edit({ kind })} />}

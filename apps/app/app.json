@@ -5,7 +5,19 @@
     "scheme": "afterswing",
     "version": "0.1.0",
     "userInterfaceStyle": "automatic",
-    "plugins": ["expo-router", "expo-sqlite"],
-    "web": {"bundler": "metro"}
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "选择你想回看的训练视频。",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "web": { "bundler": "metro" }
   }
 }

@@ -7,6 +7,7 @@ import { advise, applyFeedback, quiet, capture } from '../../../../journal/coach
 import { list, write } from '../data/store'
 import type { Entry, Turn, Profile } from '../data/types'
 import { Button, Field, Label, styles, useColors } from '../ui'
+import { ChooseVideo } from '../VideoInput'
 import { Editor } from '../Editor'
 
 const pages = ['今天', '日历', '＋', '教练', '我的'] as const
@@ -163,6 +164,13 @@ export default function Home() {
   const [page, setPage] = useState<Page>('今天')
   const [entries, setEntries] = useState<Entry[]>([])
   const [draft, setDraft] = useState<Training>()
+  const [clip, setClip] = useState<string>()
+  useEffect(
+    () => () => {
+      if (clip?.startsWith('blob:')) URL.revokeObjectURL(clip)
+    },
+    [clip],
+  )
   const [question, ask] = useState('')
   const [message, tell] = useState('')
   const [confirm, setConfirm] = useState(false)
@@ -205,7 +213,10 @@ export default function Home() {
     try {
       await write(data?.id ?? draft!.id, data)
       setEntries(await list())
-      if (page === '＋') setDraft(undefined)
+      if (page === '＋') {
+        setDraft(undefined)
+        setClip(undefined)
+      }
       if (page === '教练' && data && 'type' in data && data.type === 'coach' && data.id !== last?.id) ask('')
       go(dest)
       tell(data ? '已保存在本机' : '已删除')
@@ -260,13 +271,30 @@ export default function Home() {
               <Motion />
             </View>
             <Button primary title={draft ? '继续记录' : '＋ 记一笔'} onPress={() => go('＋')} />
+            {clip ? (
+              <Button title="继续视频回看" onPress={() => go('＋')} />
+            ) : (
+              <ChooseVideo
+                select={(uri) => {
+                  setClip(uri)
+                  go('＋')
+                }}
+              />
+            )}
             <Label size={19}>最近记录</Label>
             <Records rows={sessions.slice(0, 4)} open={open} />
           </>
         )}
         {draft && (
           <View style={{ display: page === '＋' ? 'flex' : 'none', gap: 12 }}>
-            <Editor key={draft.id} initial={draft} onSave={(s) => persist(s, '今天')} />
+            <Editor
+              clip={clip}
+              setClip={setClip}
+              visible={page === '＋'}
+              key={draft.id}
+              initial={draft}
+              onSave={(s) => persist(s, '今天')}
+            />
             {sessions.some((s) => s.id === draft.id) && (
               <Button
                 title={confirm ? '确认删除此记录' : '删除记录'}
@@ -276,6 +304,7 @@ export default function Home() {
             <Button
               title="取消编辑"
               onPress={() => {
+                setClip(undefined)
                 setDraft(undefined)
                 go('今天')
               }}

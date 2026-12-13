@@ -52,6 +52,34 @@ with sync_playwright() as engine:
     click('删除记录')
     click('确认删除此记录')
     expect(page.get_by_text('还没有记录。')).to_be_visible()
+    # Pick a real local video and save the selected moment without uploading media.
+    sent = []
+    page.on("request", lambda req: sent.append(req.method) if req.method not in ("GET", "HEAD") else None)
+    with page.expect_file_chooser() as picker:
+        click("选择视频")
+    picker.value.set_files("docs/design/v3/flat/fh.flat-light.mp4")
+    page.wait_for_function("document.querySelector('video')?.readyState >= 2")
+    page.locator('video').evaluate("(v) => {v.currentTime=1.2}")
+    page.wait_for_function("!document.querySelector('video').seeking")
+    click("标记这一拍")
+    expect(field("今天打得怎么样？")).to_have_value("视频 · 1.2 秒　")
+    click("保存")
+    expect(page.get_by_text("视频 · 1.2 秒")).to_be_visible()
+    page.reload()
+    expect(page.get_by_text("视频 · 1.2 秒")).to_be_visible()
+    assert not sent, sent
+    for name, selector in [
+        ("原版 V3", "#phone .screen"),
+        ("Web 笔记", "#status"),
+        ("技术库", "#phone .screen"),
+        ("3D 动作", "#pick"),
+    ]:
+        with page.expect_popup() as opened:
+            page.get_by_role("link", name=name, exact=True).click()
+        other = opened.value
+        other.locator(selector).first.wait_for(state="attached", timeout=6000)
+        other.close()
+    print("Video annotation and V3, journal, technique and motion links passed")
     assert not errors, errors
     print('Expo Web: offline edits, validation, copy, reload, stats, coach and deletion passed')
     browser.close()
