@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { View } from 'react-native'
+import { Dictation } from './Dictation'
+import { Platform, View } from 'react-native'
 import { kinds, methods, strokes, session, type Block, type Training } from '@afterswing/core'
 import { ChooseVideo, Clip } from './VideoInput'
 import { capture } from '../../../journal/coach.mjs'
@@ -164,12 +165,18 @@ export function Editor({
         />
       )}
       {initial.rawText && initial.rawText !== row.text && <Label muted>原文 · {initial.rawText}</Label>}
-      <Field multiline label="今天打得怎么样？" value={row.text} onChangeText={parse} />
+      <Field
+        multiline
+        label="今天打得怎么样？"
+        placeholder="比如，今天练了半小时，正手终于能连续打五拍了。"
+        value={row.text}
+        onChangeText={parse}
+      />
       <View style={styles.row}>
-        <Button title={row.kind + ' ▾'} onPress={() => toggle(!more)} />
+        {visible && Platform.OS === 'web' && <Dictation append={(text) => parse(row.text + text)} />}
         <View style={{ flex: 1 }} />
         {!clip && <ChooseVideo select={setClip} />}
-        <Button title={more ? '收起' : '更多信息'} onPress={() => toggle(!more)} />
+        <Button title={more ? '收起' : row.kind + ' ▾'} onPress={() => toggle(!more)} />
       </View>
       {more && <Choices options={kinds} value={row.kind} onChange={(kind) => edit({ kind })} />}
       <View style={styles.row}>

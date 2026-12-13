@@ -26,7 +26,9 @@
 
 在“今天”或“记一笔”中点 **选择视频**，从本机选片、拖到想回看的位置，点“标记这一拍”。可连续标记并补充观察，最后保存训练。视频只在本机播放，日记只记录时间点与文字。原片留在相册，当前不做自动动作诊断。
 
-用 `npm run export` 从仓库根目录构建时，会把原版 V3、Web 笔记、技术库和 3D 动作入口一起放进 Web 首页。用 `python -m http.server 3200 --bind 127.0.0.1 --directory apps/app/dist` 从站点根路径预览。原版 V3 中的示例日历、教练对话与档案供体验设计使用。Expo 和 Web 笔记仍分别存储。
+[手机体验](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html) 直接打开网球笔记。首次使用可以写一句话、回看视频、问教练或看动作。教练页顶部的“技术”里可以按症状搜索、切换左手示范和打开 3D 观摩。浏览器语音输入会先确认，识别服务可能接收语音。没有麦克风权限也可以继续打字。
+
+本地用 `npm run export` 和 `python -m http.server 3200 --bind 127.0.0.1 --directory apps/app/dist` 预览。发布前在导出成功后运行 `node scripts/package-pages.mjs`，将生成的 `docs/design/v3/prototype.html` 与 `notebook.js` 一同提交。GitHub Pages 从 main 根目录发布。需要临时体验首次使用时，在网址末尾加 `?welcome=1`，体验记录仅留在内存里，刷新后清空。
 
 ## 独立 Web 试用版
 
@@ -44,7 +46,7 @@
 node scripts/journal.mjs
 ```
 
-浏览器在本机端口 3000 打开 `/journal/`。历史交互原型在 `/docs/design/v3/prototype.html`，含示例数据。开发服务只监听本机，依赖根路径，不宜直接部署到子目录。首次联网打开并完成 Service Worker 缓存后，记录、日历和技术卡文字可以离线使用。完整动作观摩需要连接静态服务。
+浏览器在本机端口 3000 打开 `/journal/`。历史交互原型在 `/docs/design/v3/sample.html`，含示例数据。开发服务只监听本机，依赖根路径，不宜直接部署到子目录。首次联网打开并完成 Service Worker 缓存后，记录、日历和技术卡文字可以离线使用。完整动作观摩需要连接静态服务。
 
 在另一个终端从仓库根目录运行检查。
 

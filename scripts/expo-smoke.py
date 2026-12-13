@@ -1,5 +1,7 @@
 """Run against the local Expo export. Use an isolated browser context."""
 import shutil
+import sys
+from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright, expect
 
 with sync_playwright() as engine:
@@ -15,8 +17,40 @@ with sync_playwright() as engine:
     def field(name):
         return page.get_by_label(name, exact=True)
 
-    page.goto('http://127.0.0.1:3100/')
-    click('＋ 记一笔')
+    url = sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:3100/'
+    page.goto(url)
+    expect(page.get_by_text('今天打得怎么样？')).to_be_visible()
+    assert not page.locator('#editions').count()
+    click('＋')
+    click('取消')
+    click('看动作示范')
+    click('正手')
+    click('拍头掉得早')
+    page.wait_for_function("document.querySelector('video')?.readyState >= 1")
+    click('切换左手示范')
+    assert 'mirror=1' in page.get_by_role('link', name='打开 3D 动作').get_attribute('href')
+    click('恢复右手示范')
+    with page.expect_popup() as opened:
+        page.get_by_role("link", name='打开 3D 动作').click()
+    viewer = opened.value
+    viewer.locator('#pick').wait_for(state='attached')
+    viewer.close()
+    click('今天')
+    click('写第一篇网球笔记')
+    # Simulate the browser recognition result. Never send audio while testing.
+    page.evaluate('''() => {
+        window.SpeechRecognition = class {
+            start() {
+                setTimeout(() => {
+                    this.onresult({results: [[{transcript: '今天练了半小时'}]]})
+                    this.onend()
+                }, 10)
+            }
+        }
+    }''')
+    page.once('dialog', lambda dialog: dialog.accept())
+    click('语音输入')
+    expect(field('今天打得怎么样？')).to_have_value('今天练了半小时')
     page.context.set_offline(True)
     field('今天打得怎么样？').fill('今天练了一个半小时，正手老下网。')
     expect(field('时长（分钟）')).to_have_value('90')
@@ -42,6 +76,9 @@ with sync_playwright() as engine:
     field('我刚学两个月，正手老下网怎么办？').fill('正手老下网怎么办？')
     click('发送')
     expect(page.get_by_text('过网留一点余地', exact=True)).to_be_visible()
+    click('看技术难点')
+    expect(page.get_by_text('常见误区', exact=True)).to_be_visible()
+    click('问教练')
     click('没帮助')
     expect(page.get_by_text('已保存在本机')).to_be_visible()
     field('我刚学两个月，正手老下网怎么办？').fill('主要在快速对拉时')
@@ -64,22 +101,24 @@ with sync_playwright() as engine:
     click("标记这一拍")
     expect(field("今天打得怎么样？")).to_have_value("视频 · 1.2 秒　")
     click("保存")
+    expect(page.get_by_text("已保存在本机", exact=True)).to_be_visible()
     expect(page.get_by_text("视频 · 1.2 秒")).to_be_visible()
     page.reload()
     expect(page.get_by_text("视频 · 1.2 秒")).to_be_visible()
     assert not sent, sent
-    for name, selector in [
-        ("原版 V3", "#phone .screen"),
-        ("Web 笔记", "#status"),
-        ("技术库", "#phone .screen"),
-        ("3D 动作", "#pick"),
-    ]:
-        with page.expect_popup() as opened:
-            page.get_by_role("link", name=name, exact=True).click()
-        other = opened.value
-        other.locator(selector).first.wait_for(state="attached", timeout=6000)
-        other.close()
-    print("Video annotation and V3, journal, technique and motion links passed")
+    page.goto(url + '?welcome=1')
+    click('写第一篇网球笔记')
+    field('今天打得怎么样？').fill('体验数据')
+    click('保存')
+    expect(page.get_by_text("体验记录，刷新后清空", exact=True)).to_be_visible()
+    expect(page.get_by_text('体验数据', exact=True)).to_be_visible()
+    page.goto(url)
+    expect(page.get_by_text('视频 · 1.2 秒')).to_be_visible()
+    expect(page.get_by_text('体验数据', exact=True)).to_have_count(0)
+    sample = 'sample.html' if url.endswith('prototype.html') else 'docs/design/v3/sample.html'
+    page.goto(urljoin(url, sample + '#today'))
+    page.locator('#phone .screen').first.wait_for(state='attached')
+    print("First run, isolated preview, video annotation, V3 archive, technique and motion links passed")
     assert not errors, errors
     print('Expo Web: offline edits, validation, copy, reload, stats, coach and deletion passed')
     browser.close()

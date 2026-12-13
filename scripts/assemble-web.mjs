@@ -17,27 +17,14 @@ for (const path of files.split('\0')) {
 }
 const index = join(out, 'index.html')
 const html = readFileSync(index, 'utf8')
-const nav = `
-<nav id="editions" aria-label="版本与教学入口">
-  <a target="_blank" rel="noopener" href="/docs/design/v3/prototype.html#today">原版 V3</a>
-  <a target="_blank" rel="noopener" href="/journal/">Web 笔记</a>
-  <a target="_blank" rel="noopener" href="/docs/design/v3/prototype.html#tech">技术库</a>
-  <a target="_blank" rel="noopener" href="/docs/design/v3/viewer3d/?stroke=fh.topspin">3D 动作</a>
-</nav>`
-const css = `<style>
-#editions{display:flex;height:44px;background:#e2eadb;font:600 14px system-ui,sans-serif}
-#editions a{display:flex;align-items:center;justify-content:center;text-decoration:none;color:#28553d;flex:1}
-#editions a:active{opacity:.65}
-body #root{height:calc(100% - 44px)}
-@media(prefers-color-scheme:dark){#editions{background:#1b2822}#editions a{color:#baed77}}
+const design = `<link rel="stylesheet" href="/docs/design/v3/type/type.css">
+<link rel="icon" href="/docs/design/v3/icons/app-icon-light.svg">
+<style>
+body { background:#f3f2ea }
+video[style*="scaleX(-1)"]::-webkit-media-controls { transform:scaleX(-1) }
+@media (prefers-color-scheme:dark){body{background:#0d1210}.wordmark{filter:brightness(0) invert(.95)}}
 </style>`
 if (!html.includes('<div id="root">')) throw Error('Expo Web root not found')
-if (!html.includes('id="editions"')) {
-  writeFileSync(
-    index,
-    html
-      .replace('lang="en"', 'lang="zh-CN"')
-      .replace('</head>', css + '</head>')
-      .replace('<div id="root">', nav + '<div id="root">'),
-  )
+if (!html.includes('/docs/design/v3/type/type.css')) {
+  writeFileSync(index, html.replace('lang="en"', 'lang="zh-CN"').replace('</head>', design + '</head>'))
 }

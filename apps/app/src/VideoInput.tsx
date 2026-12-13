@@ -3,9 +3,10 @@ import { Platform } from 'react-native'
 import { launchImageLibraryAsync } from 'expo-image-picker'
 import { useVideoPlayer, VideoView } from 'expo-video'
 import { useEvent } from 'expo'
+import { Line } from './Ledger'
 import { Button, Label } from './ui'
 
-export function ChooseVideo({ select }: { select: (uri: string) => void }) {
+export function ChooseVideo({ select, row }: { row?: boolean; select: (uri: string) => void }) {
   const [failed, setFailed] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   async function pick() {
@@ -39,7 +40,11 @@ export function ChooseVideo({ select }: { select: (uri: string) => void }) {
           }}
         />
       )}
-      <Button title="选择视频" onPress={pick} />
+      {row ? (
+        <Line icon="video" title="选择视频" detail="回看动作" onPress={pick} />
+      ) : (
+        <Button title="选择视频" onPress={pick} />
+      )}
       {failed && <Label>无法读取视频，请检查相册权限或换一段视频。</Label>}
     </>
   )

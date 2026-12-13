@@ -1,4 +1,5 @@
 import {
+  Platform,
   Pressable,
   Text,
   TextInput,
@@ -11,28 +12,36 @@ export function useColors() {
   return useColorScheme() === 'dark'
     ? {
         paper: '#0d1210',
+        ball: '#e4ff66',
+        fill: '#394422',
+        soft: '#1c2521',
         panel: '#151c19',
-        ink: '#edf1e8',
-        accent: '#baed77',
-        on: '#122819',
-        line: '#344137',
-        muted: '#b1c1b6',
+        ink: '#f2f5ef',
+        accent: '#c8f03c',
+        on: '#0d1210',
+        line: '#2a352f',
+        muted: '#a9b3ab',
       }
     : {
         paper: '#f3f2ea',
+        ball: '#d4ef2f',
+        fill: '#d4e89a',
+        soft: '#dce7d5',
         panel: '#fbfaf4',
         ink: '#1e3228',
         accent: '#2e5c45',
         on: '#ffffff',
-        line: '#d2d8c9',
+        line: '#d8dbcd',
         muted: '#475a4d',
       }
 }
+export const font = (title = false) =>
+  Platform.OS === 'web' ? (title ? 'var(--headline)' : 'var(--digits)') : undefined
 export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   stack: { gap: 12 },
   line: { paddingVertical: 14, borderBottomWidth: 1, gap: 6 },
-  wrap: { maxWidth: 560, width: '100%', alignSelf: 'center', padding: 20, gap: 16 },
+  wrap: { maxWidth: 560, width: '100%', alignSelf: 'center', padding: 20, paddingBottom: 52, gap: 18 },
 })
 export function Label({
   children,
@@ -49,8 +58,10 @@ export function Label({
       style={{
         color: muted ? c.muted : c.ink,
         fontSize: size,
-        lineHeight: size * 1.5,
-        fontWeight: size > 17 ? '700' : '400',
+        fontFamily: font(size > 17),
+        letterSpacing: size > 17 ? 0.8 : 0,
+        lineHeight: size * (size > 17 ? 1.36 : 1.65),
+        fontWeight: size > 17 && Platform.OS !== 'web' ? '700' : '400',
       }}
     >
       {children}
@@ -79,7 +90,7 @@ export function Button({
         minWidth: 44,
         justifyContent: 'center',
         borderRadius: 12,
-        backgroundColor: primary || active ? c.accent : 'transparent',
+        backgroundColor: primary ? c.accent : active ? c.soft : 'transparent',
         opacity: pressed ? 0.6 : 1,
       })}
     >
@@ -87,8 +98,9 @@ export function Button({
         style={{
           textAlign: 'center',
           fontSize: 16,
+          fontFamily: font(),
           fontWeight: '600',
-          color: primary || active ? c.on : c.accent,
+          color: primary ? c.on : c.accent,
         }}
       >
         {title}
@@ -110,6 +122,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
         borderRadius: 12,
         padding: 12,
         fontSize: 16,
+        fontFamily: font(),
         color: c.ink,
         minHeight: props.multiline ? 112 : 48,
         textAlignVertical: props.multiline ? 'top' : 'center',

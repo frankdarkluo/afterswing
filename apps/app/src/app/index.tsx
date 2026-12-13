@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Image, useColorScheme, Pressable, ScrollView, View } from 'react-native'
+import { Modal, Platform, Image, useColorScheme, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { randomUUID } from 'expo-crypto'
 import { summarize, weeklyRates, strokes, type Training } from '@afterswing/core'
@@ -10,8 +10,10 @@ import { Button, Field, Label, styles, useColors } from '../ui'
 import { ChooseVideo } from '../VideoInput'
 import { Editor } from '../Editor'
 
-const pages = ['今天', '日历', '＋', '教练', '我的'] as const
-type Page = (typeof pages)[number]
+import { Brand, Tabs, Line, type Page } from '../Ledger'
+import { designRoot, previewOnly } from '../design'
+import { Technique } from '../Technique'
+
 const pad = (n: number) => String(n).padStart(2, '0')
 function day(d = new Date()) {
   return [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-')
@@ -65,23 +67,25 @@ function Calendar({ sessions, open }: { sessions: Training[]; open: (s: Training
                 borderRadius: 12,
                 borderWidth: selected === date ? 1 : 0,
                 borderColor: c.accent,
-                backgroundColor: date === day() ? c.panel : c.paper,
+                backgroundColor: c.paper,
               }}
             >
               <Label>{i + 1}</Label>
               <View
                 style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: 3,
-                  backgroundColor: count ? c.accent : 'transparent',
+                  width: date === day() ? 12 : count ? 9 : 4,
+                  aspectRatio: 1,
+                  borderRadius: 6,
+                  borderWidth: date === day() ? 1 : 0,
+                  borderColor: c.ink,
+                  backgroundColor: date === day() ? c.ball : count ? c.accent : c.line,
                 }}
               />
             </Pressable>
           )
         })}
       </View>
-      <Label size={18}>
+      <Label size={16}>
         本月 {stats.count} 次 · 已记 {stats.minutes} 分钟 · {stats.balls} 球
       </Label>
       <Records rows={rows.filter((s) => s.date.startsWith(selected))} open={open} />
@@ -113,34 +117,99 @@ function Records({ rows, open }: { rows: Training[]; open: (s: Training) => void
   )
 }
 
-function Motion() {
+function Motion({ size = 214 }: { size?: number }) {
   const dark = useColorScheme() === 'dark'
-  const poses = dark
-    ? [
-        require('../../../../docs/design/v3/flat/fh.topspin-backswing-dark.png'),
-        require('../../../../docs/design/v3/flat/fh.topspin-forward-dark.png'),
-        require('../../../../docs/design/v3/flat/fh.topspin-contact-dark.png'),
-      ]
-    : [
-        require('../../../../docs/design/v3/flat/fh.topspin-backswing-light.png'),
-        require('../../../../docs/design/v3/flat/fh.topspin-forward-light.png'),
-        require('../../../../docs/design/v3/flat/fh.topspin-contact-light.png'),
-      ]
+  const poses =
+    Platform.OS === 'web'
+      ? ['backswing', 'forward', 'contact'].map((phase) => ({
+          uri: designRoot + 'flat/fh.topspin-' + phase + (dark ? '-dark' : '-light') + '.png',
+        }))
+      : dark
+        ? [
+            require('../../../../docs/design/v3/flat/fh.topspin-backswing-dark.png'),
+            require('../../../../docs/design/v3/flat/fh.topspin-forward-dark.png'),
+            require('../../../../docs/design/v3/flat/fh.topspin-contact-dark.png'),
+          ]
+        : [
+            require('../../../../docs/design/v3/flat/fh.topspin-backswing-light.png'),
+            require('../../../../docs/design/v3/flat/fh.topspin-forward-light.png'),
+            require('../../../../docs/design/v3/flat/fh.topspin-contact-light.png'),
+          ]
+  const c = useColors()
   return (
-    <View style={{ width: 160, height: 148 }}>
+    <View style={{ width: size, height: size, alignSelf: 'center' }}>
       {poses.map((src, i) => (
         <Image
           key={i}
           source={src}
           style={{
             position: 'absolute',
-            width: 148,
-            height: 148,
-            right: (2 - i) * 18,
-            opacity: [0.12, 0.25, 1][i],
+            width: size,
+            height: size,
+            left: (i - 1) * size * 0.115,
+            opacity: [0.13, 0.24, 1][i],
+            tintColor: i < 2 ? c.ink : undefined,
           }}
         />
       ))}
+    </View>
+  )
+}
+
+function Week({ sessions }: { sessions: Training[] }) {
+  const c = useColors()
+  const now = new Date()
+  const today = (now.getDay() + 6) % 7
+  const days = Array.from({ length: 7 }, (_, i) =>
+    day(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i - today)),
+  )
+  const rows = sessions.filter((s) => days.includes(s.date))
+  return (
+    <View style={{ gap: 12, marginTop: 6 }}>
+      <Label>本周练了 {rows.length} 次</Label>
+      <View style={{ flexDirection: 'row' }}>
+        <View
+          style={{
+            position: 'absolute',
+            left: '7%',
+            right: '7%',
+            height: 1,
+            top: 11,
+            backgroundColor: c.line,
+          }}
+        />
+        {days.map((date, i) => {
+          const count = rows.filter((s) => s.date === date).length
+          const width = i === today ? 16 : count ? Math.min(17, 9 + count * 2) : 5
+          return (
+            <View key={date} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+              <View
+                style={{
+                  height: 22,
+                  width: 22,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: c.paper,
+                }}
+              >
+                <View
+                  style={{
+                    width,
+                    height: width,
+                    borderRadius: 10,
+                    backgroundColor: i === today ? c.ball : count ? c.accent : c.line,
+                    borderWidth: i === today ? 1 : 0,
+                    borderColor: c.ink,
+                  }}
+                />
+              </View>
+              <Label size={14} muted={i !== today}>
+                {'一二三四五六日'[i]}
+              </Label>
+            </View>
+          )
+        })}
+      </View>
     </View>
   )
 }
@@ -161,7 +230,12 @@ function Preferences({ profile, save }: { profile?: Profile; save: (p: Profile) 
 }
 export default function Home() {
   const c = useColors()
-  const [page, setPage] = useState<Page>('今天')
+  const [ready, setReady] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const startInLibrary = typeof location !== 'undefined' && location.hash === '#tech'
+  const [tech, setTech] = useState(startInLibrary)
+  const [card, selectCard] = useState<string>()
+  const [page, setPage] = useState<Page>(startInLibrary ? '教练' : '今天')
   const [entries, setEntries] = useState<Entry[]>([])
   const [draft, setDraft] = useState<Training>()
   const [clip, setClip] = useState<string>()
@@ -187,14 +261,25 @@ export default function Home() {
   const rates = weeklyRates(sessions)
   useEffect(() => {
     list()
-      .then(setEntries)
+      .then((rows) => {
+        setEntries(rows)
+        setReady(true)
+      })
       .catch(() => tell('无法读取记录，请检查本机存储。'))
   }, [])
+  function top() {
+    scroll.current?.scrollTo({ y: 0, animated: false })
+  }
   function go(p: Page) {
+    setMenu(false)
+    if (p !== '教练') {
+      setTech(false)
+      selectCard(undefined)
+    }
     tell('')
     setConfirm(false)
     setPage(p)
-    scroll.current?.scrollTo({ y: 0, animated: false })
+    top()
     if (p === '＋' && !draft) setDraft(blank())
   }
   function open(s: Training) {
@@ -205,7 +290,7 @@ export default function Home() {
     setDraft(s)
     setConfirm(false)
     setPage('＋')
-    scroll.current?.scrollTo({ y: 0, animated: false })
+    top()
   }
   async function persist(data: Entry | null, dest: Page) {
     if (saving.current) return
@@ -219,7 +304,7 @@ export default function Home() {
       }
       if (page === '教练' && data && 'type' in data && data.type === 'coach' && data.id !== last?.id) ask('')
       go(dest)
-      tell(data ? '已保存在本机' : '已删除')
+      tell(data ? (previewOnly ? '体验记录，刷新后清空' : '已保存在本机') : '已删除')
     } catch {
       tell('保存失败。请检查本机存储后重试。')
     } finally {
@@ -227,7 +312,7 @@ export default function Home() {
     }
   }
   function send() {
-    if (!question.trim()) return
+    if (!question.trim()) return tell('先写下你想问的问题。')
     if (quiet(question)) {
       const parsed = capture(question)
       return persist(
@@ -246,6 +331,39 @@ export default function Home() {
     const response = advise(question, entries, profile) as Turn
     return persist({ ...response, date: day(), id: randomUUID() }, '教练')
   }
+  const first = !sessions.length && !profile && !turns.length
+  const now = new Date()
+  function video(uri: string) {
+    setClip(uri)
+    go('＋')
+  }
+  function library(id?: string) {
+    selectCard(id)
+    setTech(true)
+    go('教练')
+  }
+  const videoRow = clip ? (
+    <Line icon="video" title="继续视频回看" onPress={() => go('＋')} />
+  ) : (
+    <ChooseVideo row select={video} />
+  )
+  if (!ready)
+    return (
+      <SafeAreaView
+        style={{ flex: 1, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center' }}
+      >
+        {message ? (
+          <>
+            <Label>{message}</Label>
+            {Platform.OS === 'web' && (
+              <Button title="临时体验（刷新后清空）" onPress={() => (location.search = '?welcome=1')} />
+            )}
+          </>
+        ) : (
+          <Brand />
+        )}
+      </SafeAreaView>
+    )
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.paper }}>
       <ScrollView
@@ -254,33 +372,102 @@ export default function Home() {
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.wrap}
       >
-        <View style={[styles.row, { justifyContent: 'space-between' }]}>
-          <Label size={18}>随挥笔记</Label>
-          <Label muted size={14}>
-            {message || day()}
-          </Label>
-        </View>
-        <Label size={30}>{page === '＋' ? '记一笔' : page === '教练' ? '问教练' : page}</Label>
-        {page === '今天' && (
-          <>
-            <View style={styles.row}>
-              <View style={{ flex: 1, gap: 10 }}>
-                <Label muted>{cue ? '上次的口令' : profile?.goal ? '我的目标' : '随手记'}</Label>
-                <Label size={22}>{cue || profile?.goal || '记下这一拍'}</Label>
-              </View>
-              <Motion />
-            </View>
-            <Button primary title={draft ? '继续记录' : '＋ 记一笔'} onPress={() => go('＋')} />
-            {clip ? (
-              <Button title="继续视频回看" onPress={() => go('＋')} />
-            ) : (
-              <ChooseVideo
-                select={(uri) => {
-                  setClip(uri)
-                  go('＋')
+        {page === '教练' ? (
+          <View
+            style={[
+              styles.row,
+              { gap: 28, borderBottomWidth: 1, borderColor: c.line, alignItems: 'flex-end' },
+            ]}
+          >
+            {['问教练', '技术'].map((title, i) => (
+              <Pressable
+                key={title}
+                accessibilityRole="button"
+                accessibilityState={{ selected: tech === !!i }}
+                onPress={() => {
+                  setTech(!!i)
+                  selectCard(undefined)
+                  top()
                 }}
-              />
+                style={{
+                  minHeight: 48,
+                  justifyContent: 'flex-end',
+                  borderBottomWidth: 2,
+                  borderColor: tech === !!i ? c.accent : 'transparent',
+                  paddingBottom: 8,
+                }}
+              >
+                <Label size={tech === !!i ? 30 : 22} muted={tech !== !!i}>
+                  {title}
+                </Label>
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <View style={[styles.row, { justifyContent: 'space-between' }]}>
+            {page === '今天' && first ? (
+              <Brand />
+            ) : (
+              <Label size={30}>{page === '＋' ? '记一笔' : page}</Label>
             )}
+            <Label muted size={15}>
+              {now.getMonth() + 1} 月 {now.getDate()} 日　周{'日一二三四五六'[now.getDay()]}
+            </Label>
+          </View>
+        )}
+        {previewOnly && !message && (
+          <Label size={14} muted>
+            临时体验 · 刷新后清空
+          </Label>
+        )}
+        {message && (
+          <Label muted size={14}>
+            {message}
+          </Label>
+        )}
+        {page === '今天' && first && (
+          <>
+            <View style={{ alignItems: 'center', gap: 6 }}>
+              <Motion />
+              <Label size={30}>今天打得怎么样？</Label>
+              <Label muted>写一句感受，留给下次上场的自己。</Label>
+            </View>
+            <Button primary title={draft ? '继续记录' : '写第一篇网球笔记'} onPress={() => go('＋')} />
+            <View style={{ marginTop: 8, borderTopWidth: 1, borderColor: c.line }}>
+              {videoRow}
+              <Line icon="教练" title="问教练" detail="聊聊打球的困惑" onPress={() => go('教练')} />
+              <Line icon="play" title="看动作示范" detail="技术库" onPress={() => library()} />
+            </View>
+          </>
+        )}
+        {page === '今天' && !first && (
+          <>
+            <View
+              style={{
+                borderRadius: 20,
+                borderColor: c.line,
+                borderWidth: 1,
+                backgroundColor: c.panel,
+                padding: 18,
+                gap: 12,
+              }}
+            >
+              <View style={styles.row}>
+                <View style={{ flex: 1, gap: 8 }}>
+                  <Label muted size={14}>
+                    {cue ? '上次的口令' : profile?.goal ? '我的目标' : '随挥笔记'}
+                  </Label>
+                  <Label size={22}>{cue || profile?.goal || '今天打得怎么样？'}</Label>
+                </View>
+                <Motion size={110} />
+              </View>
+              <Button primary title={draft ? '继续记录' : '＋ 记一笔'} onPress={() => go('＋')} />
+            </View>
+            <View>
+              {videoRow}
+              <Line icon="教练" title="问教练" onPress={() => go('教练')} />
+            </View>
+            {!!sessions.length && <Week sessions={sessions} />}
             <Label size={19}>最近记录</Label>
             <Records rows={sessions.slice(0, 4)} open={open} />
           </>
@@ -311,18 +498,58 @@ export default function Home() {
             />
           </View>
         )}
-        {page === '日历' && <Calendar sessions={sessions} open={open} />}
-        {page === '教练' && (
+        {page === '日历' && (
+          <>
+            <Calendar sessions={sessions} open={open} />
+            {!sessions.length && (
+              <Button primary title={draft ? '继续记录' : '记一笔'} onPress={() => go('＋')} />
+            )}
+          </>
+        )}
+        {page === '教练' && tech && <Technique initial={card} top={top} />}
+        {page === '教练' && !tech && (
           <>
             <Label muted>本地教练 · 正手、双手反拍和发球</Label>
+            {!last && (
+              <View>
+                <Label size={22}>最近哪一拍不顺手？</Label>
+                {['正手老下网怎么办？', '双手反拍总是打晚了', '发球抛不准，怎么练？'].map((q) => (
+                  <Line key={q} title={q} onPress={() => ask(q)} />
+                ))}
+              </View>
+            )}
             {last && (
               <>
-                <Label>{last.text}</Label>
+                <View
+                  style={{
+                    backgroundColor: c.soft,
+                    padding: 14,
+                    borderRadius: 16,
+                    alignSelf: 'flex-end',
+                    maxWidth: '90%',
+                  }}
+                >
+                  <Label>{last.text}</Label>
+                </View>
                 <Label>{last.reply}</Label>
                 {last.lesson && !last.rejected && (
                   <>
                     <Label muted>待验证 · {last.lesson.guess}</Label>
-                    <Label size={22}>{last.lesson.cue}</Label>
+                    <View
+                      style={{
+                        backgroundColor: c.panel,
+                        padding: 14,
+                        borderColor: c.line,
+                        borderWidth: 1,
+                        borderRadius: 16,
+                      }}
+                    >
+                      <Label muted size={14}>
+                        场上口令
+                      </Label>
+                      <Label size={22}>{last.lesson.cue}</Label>
+                      <Line title="看技术难点" onPress={() => library(last.lesson?.card)} />
+                    </View>
                     <Label>{last.lesson.how}</Label>
                     <Label>{last.lesson.check}</Label>
                     {last.question && <Label>{last.question}</Label>}
@@ -370,7 +597,7 @@ export default function Home() {
               profile={profile}
               save={(data) => persist(data, '我的')}
             />
-            <Label muted>当前仅保存在此设备，尚未同步。</Label>
+            <Label muted>{previewOnly ? '体验记录会在刷新时清空。' : '当前仅保存在此设备，尚未同步。'}</Label>
             <Label size={19}>每周练习</Label>
             <Label muted>相同技术和练习方式下，有进球记录的样本达到 20 球后显示。</Label>
             {rates.map((t) => (
@@ -390,20 +617,31 @@ export default function Home() {
           </>
         )}
       </ScrollView>
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-evenly',
-          padding: 8,
-          borderTopWidth: 1,
-          borderColor: c.line,
-          backgroundColor: c.panel,
-        }}
-      >
-        {pages.map((p) => (
-          <Button key={p} title={p} active={page === p} onPress={() => go(p)} />
-        ))}
-      </View>
+      <Tabs page={page} go={(p) => (p === '＋' ? setMenu(true) : go(p))} />
+      <Modal transparent visible={menu} animationType="slide" onRequestClose={() => setMenu(false)}>
+        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+          <Pressable
+            accessibilityLabel="收起"
+            onPress={() => setMenu(false)}
+            style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(24,38,31,.46)' }}
+          />
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 560,
+              alignSelf: 'center',
+              backgroundColor: c.panel,
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              padding: 22,
+            }}
+          >
+            <Line icon="write" title={draft ? '继续记录' : '随手记'} onPress={() => go('＋')} />
+            {menu && videoRow}
+            <Button title="取消" onPress={() => setMenu(false)} />
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   )
 }
