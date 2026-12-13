@@ -9,7 +9,7 @@ RUN uv export --frozen --no-dev --no-emit-project --format requirements-txt --ou
 COPY main.py alembic.ini ./
 COPY alembic ./alembic
 COPY scripts ./scripts
-COPY data/tutorial ./data/tutorial
+RUN mkdir -p ./data/tutorial
 RUN useradd --uid 10001 --create-home tennis && mkdir -p /data && chown tennis:tennis /data
 USER tennis
 EXPOSE 8000

@@ -234,3 +234,23 @@ deploy/.env
 
 # Animation review renders (GIF/PNG for owner approval, never committed)
 .review/
+
+# Expo and npm workspaces
+node_modules/
+.expo/
+apps/app/android/
+apps/app/ios/
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+*.apk
+*.aab
+*.ipa
+*.tsbuildinfo
+!apps/**/lib/
+!packages/**/lib/
+!apps/**/parts/
+!packages/**/parts/
+backend/data/

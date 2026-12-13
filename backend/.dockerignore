@@ -9,3 +9,4 @@ data/*.db-*
 data/chroma_db
 data/wiki_index
 *.egg-info
+data/tutorial
