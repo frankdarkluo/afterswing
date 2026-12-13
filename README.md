@@ -20,7 +20,7 @@
 
 ## 第 1 步 · Expo 手机端
 
-[本轮交接与验证清单](docs/handoff/step-1.md) · [应用](apps/app/) · [共享数据结构](packages/core/src/training.ts)
+[MSRA 接续 · P0-2 最小 Personal Model](docs/handoff/msra-p0-2.md) · [第 1 步验证清单](docs/handoff/step-1.md) · [应用](apps/app/) · [共享数据结构](packages/core/src/training.ts)
 
 根目录用 Node 24 执行 `npm ci`，再用 `npm start` 开发，或运行 `npm run export` 导出三端资源。支持训练记录、复制练习组、日历、同条件周统计、档案和本地教练。原生端使用 SQLite，Expo Web 预览使用独立的 IndexedDB。数据只保存在当前设备，暂未接入账号或跨设备同步。尚未发放安装包。
 
