@@ -31,7 +31,7 @@ This is a single-owner MVP, not an autonomous coach, a medical product, a match-
 | Training cards | Generates a preview; the owner adopts it |
 | Model supplements | Always labeled as unverified, never promoted into technical authority |
 
-Rollback creates an auditable new version and invalidates stale wiki jobs. A failed compilation leaves the original record intact. The current tutorial corpus is mostly forehand material; it must not be presented as complete coverage of tennis.
+Rollback creates an auditable new version and invalidates stale wiki jobs. A failed compilation leaves the original record intact. Tutorial files are no longer tracked or copied into the image. Mount private sources read-only at `/app/data/tutorial` if needed. The original corpus was mostly forehand material; it must not be presented as complete coverage of tennis.
 
 See [domain language](../CONTEXT.md), [backend details](../backend/README.md), [frontend behavior](../frontend/README.md), and [private deployment](../deploy/README.md).
 
