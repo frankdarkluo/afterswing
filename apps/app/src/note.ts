@@ -1,0 +1,48 @@
+import type { Training } from '@afterswing/core'
+import { capture, quiet } from '../../../journal/coach.mjs'
+
+// Candidates only. Do not manufacture a counted training group from a mention.
+export function noteFields(text: string) {
+  const { minutes, kind, score, rival } = capture(text)
+  const activity: Training['kind'] =
+    kind === '比赛'
+      ? '比赛'
+      : /上课|教练课/.test(text)
+        ? '上课'
+        : /对拉/.test(text)
+          ? '对拉'
+          : /发球练|练了?.{0,6}发球|二发练|一发练/.test(text)
+            ? '发球练习'
+            : '自练'
+  return {
+    kind: activity,
+    minutes: minutes ?? undefined,
+    score: activity === '比赛' ? score : undefined,
+    rival: activity === '比赛' ? rival : undefined,
+  }
+}
+export function noteTopics(text: string) {
+  return [
+    ...new Set(
+      (text.match(/正手|反手|发球|一发|二发|抛球|截击|切削|步法|高压/g) ?? []).map((word) =>
+        /一发|二发|抛球/.test(word) ? '发球' : word,
+      ),
+    ),
+  ]
+}
+// Keep the user's words and use them only when they choose to ask.
+export function concern(text: string) {
+  if (quiet(text) || /不用教练|不想问|别建议|不要建议/.test(text)) return
+  return text
+    .split(/[，。！？；,;?!\n]/)
+    .map((part) => part.trim())
+    .find(
+      (part) =>
+        /下网|出界|[打太很偏]晚|容易晚|来不及|跟不上|打不准|不稳|双误|抛不准|总是晚|总晚|怎么办|怎么练|疼|痛/.test(
+          part,
+        ) &&
+        !/不再|没再|没有|没怎么|不怎么|不会再|很少|不容易|好多了|解决了|没下网|没出界|不下网|不出界|减少了/.test(
+          part,
+        ),
+    )
+}

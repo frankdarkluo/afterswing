@@ -3,7 +3,7 @@ import { Dictation } from './Dictation'
 import { Platform, View } from 'react-native'
 import { kinds, methods, strokes, session, type Block, type Training } from '@afterswing/core'
 import { ChooseVideo, Clip } from './VideoInput'
-import { capture } from '../../../journal/coach.mjs'
+import { noteFields, noteTopics } from './note'
 import { Button, Choices, Field, Label, styles, useColors } from './ui'
 
 function Counter({ label, value, change }: { label: string; value?: number; change: (v?: number) => void }) {
@@ -117,7 +117,8 @@ export function Editor({
 }) {
   const [row, set] = useState(initial)
   const [error, fail] = useState('')
-  const [more, toggle] = useState(false)
+  const [more, toggle] = useState(initial.blocks.length > 0)
+  const [match, showMatch] = useState(false)
   const manual = useRef(
     new Set<string>(initial.rawText !== undefined ? ['kind', 'minutes', 'score', 'rival'] : []),
   )
@@ -126,19 +127,22 @@ export function Editor({
     set((prev) => ({ ...prev, ...patch }))
   }
   function parse(text: string) {
-    const info = capture(text)
+    const info = noteFields(text)
     set((prev) => ({
       ...prev,
       text,
       ...(!manual.current.has('minutes') && { minutes: info.minutes ?? undefined }),
-      ...(!manual.current.has('kind') && { kind: info.kind === '比赛' ? '比赛' : '自练' }),
+      ...(!manual.current.has('kind') && { kind: info.kind }),
       ...(!manual.current.has('score') && { score: info.score }),
       ...(!manual.current.has('rival') && { rival: info.rival }),
     }))
   }
   function save() {
-    const result = session.safeParse(row)
+    const result = session.safeParse(
+      row.kind === '比赛' ? row : { ...row, score: undefined, rival: undefined },
+    )
     if (result.success) return onSave({ ...result.data, rawText: initial.rawText ?? result.data.text })
+    if (result.error.issues[0].path.length) toggle(true)
     const { path, message, code } = result.error.issues[0]
     const label = path.at(-1)
     fail(
@@ -154,6 +158,13 @@ export function Editor({
     )
   }
   const last = row.blocks.at(-1)
+  const summary = [
+    row.kind,
+    row.minutes ? row.minutes + ' 分钟' : null,
+    ...noteTopics(row.text).filter((t) => !row.kind.includes(t)),
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <View style={styles.stack}>
       {clip && (
@@ -165,6 +176,7 @@ export function Editor({
         />
       )}
       {initial.rawText && initial.rawText !== row.text && <Label muted>原文 · {initial.rawText}</Label>}
+      <Label size={21}>今天打得怎么样？</Label>
       <Field
         multiline
         label="今天打得怎么样？"
@@ -175,61 +187,76 @@ export function Editor({
       <View style={styles.row}>
         {visible && Platform.OS === 'web' && <Dictation append={(text) => parse(row.text + text)} />}
         <View style={{ flex: 1 }} />
-        {!clip && <ChooseVideo select={setClip} />}
-        <Button title={more ? '收起' : row.kind + ' ▾'} onPress={() => toggle(!more)} />
+        <Button title={more ? '收起' : '更多信息'} onPress={() => toggle(!more)} />
       </View>
-      {more && <Choices options={kinds} value={row.kind} onChange={(kind) => edit({ kind })} />}
-      <View style={styles.row}>
-        <View style={{ flex: 1 }}>
-          <Field label="日期" value={row.date} onChangeText={(date) => edit({ date })} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field
-            label="时长（分钟）"
-            keyboardType="number-pad"
-            value={row.minutes?.toString() ?? ''}
-            onChangeText={(s) => {
-              if (/^\d*$/.test(s)) edit({ minutes: s ? Number(s) : undefined })
-            }}
-          />
-        </View>
-      </View>
-      {row.kind === '比赛' && (
+      {!more && !!row.text.trim() && (
+        <Label size={14} muted>
+          {summary}
+        </Label>
+      )}
+      {row.kind === '比赛' && !more && (
+        <Button
+          title={match ? '收起比分和对手' : '补充比分和对手（选填）'}
+          onPress={() => showMatch(!match)}
+        />
+      )}
+      {row.kind === '比赛' && (more || match) && (
         <>
           <Field label="比分" value={row.score ?? ''} onChangeText={(score) => edit({ score })} />
           <Field label="对手" value={row.rival ?? ''} onChangeText={(rival) => edit({ rival })} />
         </>
       )}
-
       {more && (
         <>
+          <Label muted>训练类型</Label>
+          <Choices options={kinds} value={row.kind} onChange={(kind) => edit({ kind })} />
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Field label="日期" value={row.date} onChangeText={(date) => edit({ date })} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Field
+                label="时长（分钟）"
+                keyboardType="number-pad"
+                value={row.minutes?.toString() ?? ''}
+                onChangeText={(s) => {
+                  if (/^\d*$/.test(s)) edit({ minutes: s ? Number(s) : undefined })
+                }}
+              />
+            </View>
+          </View>
           <Field label="场地" value={row.place ?? ''} onChangeText={(place) => edit({ place })} />
           <Field label="陪练或教练" value={row.partner ?? ''} onChangeText={(partner) => edit({ partner })} />
+          {row.blocks.map((block, i) => (
+            <Group
+              key={i}
+              index={i}
+              block={block}
+              update={(fields) =>
+                edit({ blocks: row.blocks.map((b, j) => (j === i ? { ...b, ...fields } : b)) })
+              }
+              remove={() => edit({ blocks: row.blocks.filter((_, j) => i !== j) })}
+            />
+          ))}
+          <View style={styles.row}>
+            <Button
+              title="＋ 记一组"
+              onPress={() =>
+                edit({
+                  blocks: [
+                    ...row.blocks,
+                    { category: last?.category ?? (row.kind === '发球练习' ? 'sv' : 'fh'), balls: 0 },
+                  ],
+                })
+              }
+            />
+            {last && (
+              <Button title="复制上一组" onPress={() => edit({ blocks: [...row.blocks, { ...last }] })} />
+            )}
+          </View>
+          {!clip && <ChooseVideo select={setClip} />}
         </>
       )}
-      {row.blocks.map((block, i) => (
-        <Group
-          key={i}
-          index={i}
-          block={block}
-          update={(fields) => edit({ blocks: row.blocks.map((b, j) => (j === i ? { ...b, ...fields } : b)) })}
-          remove={() => edit({ blocks: row.blocks.filter((_, j) => i !== j) })}
-        />
-      ))}
-      <View style={styles.row}>
-        <Button
-          title="＋ 记一组"
-          onPress={() =>
-            edit({
-              blocks: [
-                ...row.blocks,
-                { category: last?.category ?? (row.kind === '发球练习' ? 'sv' : 'fh'), balls: 0 },
-              ],
-            })
-          }
-        />
-        {last && <Button title="复制上一组" onPress={() => edit({ blocks: [...row.blocks, { ...last }] })} />}
-      </View>
       {error && <Label>{error}</Label>}
       <Button primary title="保存" onPress={save} />
     </View>

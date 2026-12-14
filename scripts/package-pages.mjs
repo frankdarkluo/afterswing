@@ -7,6 +7,17 @@ const dest = join(root, 'docs/design/v3')
 const html = readFileSync(join(dist, 'index.html'), 'utf8')
 const match = html.match(/\/_expo\/static\/js\/web\/index-([a-f0-9]+)\.js/)
 if (!match || !html.includes('/docs/design/v3/type/type.css')) throw Error('Run npm run export first')
+const bundle = readFileSync(join(dist, match[0]), 'utf8')
+const configured = Object.entries(process.env).some(
+  ([k, v]) => k.startsWith('EXPO_PUBLIC_SUPABASE_') && v && bundle.includes(v),
+)
+if (
+  configured ||
+  /https?:\/\/[a-z0-9-]+\.supabase\.co|sb_(?:publishable|secret)_[\w-]{10,}|eyJ[\w-]{12,}\.[\w-]+\.[\w-]+|offline-test-placeholder/i.test(
+    bundle,
+  )
+)
+  throw Error('This build may contain project configuration. Use npm run pages:prepare.')
 const page = html
   .replace(/ +$/gm, '')
   .replaceAll('/docs/design/v3/', './')

@@ -14,21 +14,27 @@
 
 ## 🎾 项目愿景
 
-**随挥笔记是一款越来越懂你的网球训练笔记与 AI 教练。** 优先服务初学至 NTRP 3.5 左右的业余球友。先安静地记下一句话，需要时再一起选一个小练习，下次根据你的反馈调整。
+**随挥笔记是一款越来越懂你的网球训练笔记与 AI 教练。** 主要面向 NTRP 2.5–4.0 的成年球友。自己练时可以找练习，有固定教练时优先跟着教练要求练。先安静地记下一句话，需要时再一起选一个小练习，下次根据你的反馈调整。
 
-[产品方向、仓库审阅与路线图](docs/product-vision.md) · [V3 视觉规范](docs/design/v3/spec.md) · [旧版单用户 MVP](docs/legacy-mvp.md)
+[产品说明书](docs/product-guide.md) · [产品方向、仓库审阅与路线图](docs/product-vision.md) · [V3 视觉规范](docs/design/v3/spec.md) · [旧版单用户 MVP](docs/legacy-mvp.md)
 
-## 第 1 步 · Expo 手机端
+## Expo 主应用
 
-[MSRA 接续 · P0-2 最小 Personal Model](docs/handoff/msra-p0-2.md) · [第 1 步验证清单](docs/handoff/step-1.md) · [应用](apps/app/) · [共享数据结构](packages/core/src/training.ts)
+[MSRA 接续 · P0-3A 本地保存与同步](docs/handoff/sync.md) · [第 1 步验证清单](docs/handoff/step-1.md) · [应用](apps/app/) · [共享数据结构](packages/core/src/training.ts)
 
-根目录用 Node 24 执行 `npm ci`，再用 `npm start` 开发，或运行 `npm run export` 导出三端资源。支持训练记录、复制练习组、日历、同条件周统计、档案和本地教练。原生端使用 SQLite，Expo Web 预览使用独立的 IndexedDB。数据只保存在当前设备，暂未接入账号或跨设备同步。尚未发放安装包。
+根目录用 Node 24 执行 `npm ci`，再用 `npm start` 开发，或运行 `npm run export` 导出三端资源。支持训练记录、复制练习组、日历、同条件周统计、档案和本地教练。原生端使用 SQLite，Expo Web 预览使用独立的 IndexedDB。公开体验页只在本机保存。单独配置 Supabase 的构建可测试邮箱登录与同步，真实项目尚待联调。尚未发放安装包。
 
-在“今天”或“记一笔”中点 **选择视频**，从本机选片、拖到想回看的位置，点“标记这一拍”。可连续标记并补充观察，最后保存训练。视频只在本机播放，日记只记录时间点与文字。原片留在相册，当前不做自动动作诊断。
+点底部「＋」，展开「更多信息」后点 **选择视频**，从本机选片、拖到想回看的位置，点“标记这一拍”。可连续标记并补充观察，最后保存训练。视频只在本机播放，日记只记录时间点与文字。原片留在相册，当前不做自动动作诊断。
 
-[手机体验](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html) 直接打开网球笔记。首次使用可以写一句话、回看视频、问教练或看动作。教练页顶部的“技术”里可以按症状搜索、切换左手示范和打开 3D 观摩。浏览器语音输入会先确认，识别服务可能接收语音。没有麦克风权限也可以继续打字。
+[手机体验](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html) 直接打开网球笔记。点「记今天」写一句话就能保存，也可直接「问教练」。教练页顶部的“技术”里可以按症状搜索、切换左手示范和打开 3D 观摩。浏览器语音输入会先确认，识别服务可能接收语音。没有麦克风权限也可以继续打字。
 
-本地用 `npm run export` 和 `python -m http.server 3200 --bind 127.0.0.1 --directory apps/app/dist` 预览。发布前在导出成功后运行 `node scripts/package-pages.mjs`，将生成的 `docs/design/v3/prototype.html` 与 `notebook.js` 一同提交。GitHub Pages 从 main 根目录发布。需要临时体验首次使用时，在网址末尾加 `?welcome=1`，体验记录仅留在内存里，刷新后清空。
+[首次体验](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html?welcome=1) 用独立的临时笔记，刷新后清空。平时记训练请使用上面的普通链接，在同一浏览器中打开。升级时若提示等待，请关闭其他旧版标签页，保留网站数据。
+
+### 更新公开体验页
+
+在仓库根目录运行 `npm run pages:prepare`，需要 Node 24、Python Playwright 和 Chromium。它会排除私有项目配置，跑类型检查、测试、三端导出、`node scripts/package-pages.mjs` 和浏览器验收。用 `python -m http.server 3200 --bind 127.0.0.1 --directory apps/app/dist` 可在本机预览 `/docs/design/v3/prototype.html`。
+
+检查源码改动和生成文件，一并提交 `docs/design/v3/prototype.html` 与 `docs/design/v3/notebook.js`，再执行 `git push origin main`。GitHub Pages 从 main 根目录发布。只推源码不会更新体验页。确认 Pages 部署成功且线上脚本版本与生成的 HTML 一致。
 
 ## 独立 Web 试用版
 
@@ -58,7 +64,7 @@ python scripts/journal-smoke.py
 
 技术卡来源见 [编写说明](content/wiki/README.md)。仅在编辑技术内容后运行 `node scripts/wiki-build.ts` 重建 JSON。更新离线资源时同步更新 `journal/sw.js` 的缓存版本。
 
-## 数据和模型边界
+## 独立 Web 版的数据和模型边界
 
 - 默认使用本地规则，按主题检索历史、选择练习和处理反馈。支持有限的中文句式，可能识别错误。先检查自动填写的字段。语音输入取决于浏览器，在录音前提示可能向浏览器的识别服务发送音频。
 - 可选的 DeepSeek 分类只在用户本次填入 API Key 且本地没有识别出球种时使用。浏览器直接发送本次提问和固定分类指令，可能计费。密钥不写入应用存储，分类结果不能改日记。网络策略、接口版本或跨域限制可能阻止调用，届时退回本地。没有接入消费者订阅登录。

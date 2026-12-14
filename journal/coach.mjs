@@ -165,6 +165,10 @@ export function advise(text, history, profile = {}, label) {
   const base = { type: 'coach', topic, text }
   if (/疼|痛|受伤|扭伤|不适/.test(text + (profile.condition || '')))
     return { ...base, reply: '先停下让你不舒服的动作。持续不适请找专业医护人员评估。' }
+  const instruction = profile.hasCoach && profile.coachNote?.trim()
+  if (instruction && (!topicOf(text) || !topicOf(instruction) || topicOf(text) === topicOf(instruction))) {
+    return { ...base, reply: '按教练这次的要求练习：“' + instruction + '”。练完记一句，哪一球做到了，哪一球还做不到？' }
+  }
   const noCourt = /没(有)?(球场|场地|球拍)|在家|室内|无场|无球|空手|没球/
   if (
     noCourt.test(text) ||

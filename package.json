@@ -13,11 +13,14 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test scripts/*.test.mjs packages/core/src/anim/*.test.ts packages/core/src/*.test.ts",
     "export": "npm run export -w @afterswing/app",
+    "pages:prepare": "node scripts/prepare-pages.mjs",
     "postexport": "node scripts/assemble-web.mjs",
     "journal": "node scripts/journal.mjs"
   },
   "devDependencies": {
-    "typescript": "~5.9.3",
-    "@types/node": "^24.0.0"
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^24.0.0",
+    "fake-indexeddb": "^6.2.9",
+    "typescript": "~5.9.3"
   }
 }
