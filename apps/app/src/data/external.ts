@@ -3,7 +3,9 @@ import {
   type ExternalTrainingFact,
   type ExternalTrainingInput,
 } from '@afterswing/core'
-import { list, write } from './store'
+import { randomUUID } from 'expo-crypto'
+import { database } from './store'
+import { edit, guest, visible } from './replica'
 import type { Entry } from './types'
 
 function isExternalTrainingFact(entry: Entry): entry is ExternalTrainingFact {
@@ -12,6 +14,15 @@ function isExternalTrainingFact(entry: Entry): entry is ExternalTrainingFact {
 
 function isTraining(entry: Entry) {
   return 'blocks' in entry
+}
+
+async function list() {
+  return visible(await (await database).rows(guest))
+}
+
+async function write(id: string, data: Entry | null) {
+  const db = await database
+  await db.update(guest, id, (old) => edit(guest, id, data, randomUUID(), Date.now(), old))
 }
 
 export async function importExternalTrainingFacts(

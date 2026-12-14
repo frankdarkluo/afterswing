@@ -16,7 +16,7 @@
 
 **AfterSwing** is a Chinese-language, mobile-first tennis journal for amateur players. Save a note, try one small exercise, then use your feedback to guide the next practice.
 
-The [Expo client](apps/app/) uses shared training schemas and local coaching rules. Run `npm ci` and `npm start` with Node 24, or `npm run export` to bundle for Android, iOS and Web. Device builds, sign-in and sync are pending. See the [handoff](docs/handoff/step-1.md).
+The [Expo client](apps/app/) uses shared training schemas and local coaching rules. Run `npm ci` and `npm start` with Node 24, or `npm run export` to bundle for Android, iOS and Web. The [public demo](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html) stores data locally. Use `npm run pages:prepare` to test and package it before committing both Pages files to main. Supabase sign-in and sync are optional in separately configured builds and still need validation on a live project. See the [handoff](docs/handoff/sync.md).
 
 The separate local Web pilot lives in [journal/](journal/). Run `node scripts/journal.mjs` with Node 24 at the repository root and open `/journal/` on local port 3000. Run `node --test scripts/*.test.mjs packages/core/src/anim/*.test.ts` to check the journal and teaching assets. With the server running, Python Playwright and Chromium can run `python scripts/journal-smoke.py`.
 

@@ -10,6 +10,8 @@ export type Turn = {
   previous?: string
   lesson?: { id: string; cue: string; guess: string; how: string; check: string; card: string }
   result?: '有帮助' | '没帮助' | '还不确定' | '没做'
+  reflection?: string
+  evidence?: string
   feedback?: { result?: string; rejected?: boolean }
   rejected?: boolean
   question?: string

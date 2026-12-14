@@ -10,7 +10,11 @@ const files = execFileSync('git', ['ls-files', '-z', '--', 'journal', 'docs/desi
   encoding: 'utf8',
 })
 for (const path of files.split('\0')) {
-  if (!/\.(html|css|js|mjs|json|png|svg|mp4|woff2|txt)$|\/LICENSE$/.test(path)) continue
+  if (
+    path !== 'content/taxonomy.md' &&
+    !/\.(html|css|js|mjs|json|png|svg|mp4|woff2|txt)$|\/LICENSE$/.test(path)
+  )
+    continue
   const dest = join(out, path)
   mkdirSync(dirname(dest), { recursive: true })
   copyFileSync(join(root, path), dest)

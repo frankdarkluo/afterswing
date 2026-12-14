@@ -1,0 +1,33 @@
+"""Check the actual generated package at its project URL in a fresh browser."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import subprocess
+import sys
+import threading
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if not self.path.startswith('/afterswing/'):
+            self.send_error(404)
+            return
+        self.path = self.path.removeprefix('/afterswing')
+        super().do_GET()
+
+    def log_message(self, *args):
+        pass
+
+
+dist = Path('apps/app/dist')
+for name in ('prototype.html', 'notebook.js'):
+    path = Path('docs/design/v3') / name
+    if path.read_bytes() != (dist / path).read_bytes():
+        raise RuntimeError(f'{name} has not been packaged into dist')
+with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(dist))) as server:
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f'http://127.0.0.1:{server.server_port}/afterswing/docs/design/v3/prototype.html'
+        subprocess.run([sys.executable, 'scripts/expo-smoke.py', url], check=True)
+    finally:
+        server.shutdown()

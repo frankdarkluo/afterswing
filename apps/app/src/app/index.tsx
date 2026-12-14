@@ -2,13 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { Modal, Platform, Image, useColorScheme, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { randomUUID } from 'expo-crypto'
-import { summarize, strokes, type Training } from '@afterswing/core'
-import { advise, applyFeedback, quiet, capture } from '../../../../journal/coach.mjs'
-import { list, write } from '../data/store'
-import { syncNow } from '../data/sync'
+import { summarize, weeklyRates, strokes, type Training } from '@afterswing/core'
+import { advise, applyFeedback, quiet } from '../../../../journal/coach.mjs'
+import { Account } from '../Account'
+import { guest } from '../data/replica'
+import { selectedOwner, watchLinks } from '../data/cloud'
+import { useNotebook, StaleEdit } from '../data/useNotebook'
 import type { Entry, Turn, Profile } from '../data/types'
 import { Button, Choices, Field, Label, styles, useColors } from '../ui'
 import { ChooseVideo } from '../VideoInput'
+import { concern, noteFields, noteTopics } from '../note'
 import { Editor } from '../Editor'
 
 import { Brand, Tabs, Line, type Page } from '../Ledger'
@@ -233,6 +236,8 @@ function Preferences({
   const [hasCoach, setHasCoach] = useState(profile?.hasCoach ?? false)
   const [coachNote, setCoachNote] = useState(profile?.coachNote ?? '')
 
+
+  const [guide, read] = useState(false)
   const metadata = [
     profile?.ntrp ? `NTRP ${profile.ntrp}` : 'NTRP 待补充',
     profile?.years ? `球龄 ${profile.years} 年` : '球龄待补充',
@@ -249,6 +254,15 @@ function Preferences({
 
   return (
     <>
+      <Line title="第一次用随挥笔记" detail={guide ? '收起' : '使用指南'} onPress={() => read(!guide)} />
+      {guide && (
+        <View style={styles.stack}>
+          <Label size={20}>记下今天，知道下次练什么</Label>
+          <Label>打完球，点「记今天」，说或写一句就能保存。想补时长和练习组，点「更多信息」。在日历里可以找回原话。</Label>
+          <Label>遇到困惑，点「问教练」。一次试一个练习，练过再说有没有帮助。想看示范，到「教练 → 技术」搜动作。</Label>
+          <Label>底部「＋」可以选择视频。暂停后标记一拍，保存文字和时间点，原片留在相册。</Label>
+        </View>
+      )}
       <View
         style={{
           backgroundColor: c.panel,
@@ -318,6 +332,7 @@ function Preferences({
               save({
                 id: 'profile',
                 type: 'profile',
+                condition: profile?.condition,
                 goal,
                 ntrp: ntrp || undefined,
                 years: years || undefined,
@@ -331,19 +346,120 @@ function Preferences({
           />
         </>
       )}
+
     </>
   )
 }
 
-export default function Home() {
+function Saved({ row, edit, consult }: { row: Training; edit: () => void; consult: () => void }) {
   const c = useColors()
-  const [ready, setReady] = useState(false)
+  const [, month, date] = row.date.split('-')
+  const topics = noteTopics(row.text).filter((t) => !row.kind.includes(t))
+  return (
+    <View
+      style={{
+        gap: 13,
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: c.line,
+        padding: 18,
+        backgroundColor: c.panel,
+      }}
+    >
+      <View style={[styles.row, { justifyContent: 'space-between' }]}>
+        <Label size={23}>已记录</Label>
+        <Label muted>
+          {Number(month)} 月 {Number(date)} 日
+        </Label>
+      </View>
+      <Label size={20}>
+        {row.kind}
+        {row.minutes ? ' · ' + row.minutes + ' 分钟' : ''}
+        {row.score ? ' · ' + row.score : ''}
+      </Label>
+      {!!topics.length && (
+        <Label muted size={14}>
+          {topics.join(' · ')}
+        </Label>
+      )}
+      {!!row.text && <Label>{row.text}</Label>}
+      {!!row.blocks.length && (
+        <Label>
+          {row.blocks.length} 组 · {summarize([row]).balls} 球
+        </Label>
+      )}
+      {concern(row.text) && <Line title="要不要让教练看看？" icon="教练" onPress={consult} />}
+      <Button title="修改记录" onPress={edit} />
+    </View>
+  )
+}
+
+function Reflection({ turn, save }: { turn: Turn; save: (value: Turn) => void }) {
+  const [note, setNote] = useState(turn.reflection ?? '')
+  return (
+    <View style={styles.stack}>
+      <Label muted>试过之后，感觉怎么样？</Label>
+      <View style={styles.row}>
+        {(['有帮助', '没帮助', '还不确定', '没做'] as const).map((result) => (
+          <Button
+            key={result}
+            title={result}
+            active={turn.result === result}
+            onPress={() => save({ ...turn, result, reflection: note })}
+          />
+        ))}
+      </View>
+      {turn.result && (
+        <>
+          <Field label="补一句感受（选填）" value={note} onChangeText={setNote} />
+          {note !== (turn.reflection ?? '') && (
+            <Button title="保存感受" onPress={() => save({ ...turn, reflection: note })} />
+          )}
+        </>
+      )}
+    </View>
+  )
+}
+
+export default function Home() {
+  const [owner, select] = useState<string>()
+  const [linkError, failed] = useState(false)
+  useEffect(() => {
+    let active = true
+    selectedOwner()
+      .catch(() => guest)
+      .then((id) => {
+        if (active) select(id)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+  const loaded = owner !== undefined
+  useEffect(() => {
+    if (loaded) return watchLinks(select, () => failed(true))
+  }, [loaded])
+  if (!owner) return null
+  return <Notebook key={owner} owner={owner} switchTo={select} linkError={linkError} />
+}
+function Notebook({
+  owner,
+  switchTo,
+  linkError,
+}: {
+  owner: string
+  switchTo: (s: string) => void
+  linkError: boolean
+}) {
+  const c = useColors()
+  const notebook = useNotebook(owner)
+  const { ready, entries, write, failed } = notebook
   const [menu, setMenu] = useState(false)
   const startInLibrary = typeof location !== 'undefined' && location.hash === '#tech'
   const [tech, setTech] = useState(startInLibrary)
   const [card, selectCard] = useState<string>()
   const [page, setPage] = useState<Page>(startInLibrary ? '教练' : '今天')
-  const [entries, setEntries] = useState<Entry[]>([])
+  const original = useRef<Training | undefined>(undefined)
   const [draft, setDraft] = useState<Training>()
   const [clip, setClip] = useState<string>()
   useEffect(
@@ -352,6 +468,8 @@ export default function Home() {
     },
     [clip],
   )
+  const [saved, showSaved] = useState<Training>()
+  const [followUp, clarify] = useState<{ text: string; prompt: string }>()
   const [question, ask] = useState('')
   const [message, tell] = useState('')
   const [confirm, setConfirm] = useState(false)
@@ -364,23 +482,30 @@ export default function Home() {
   const profile = entries.find((e): e is Profile => 'type' in e && e.type === 'profile')
   const turns: Turn[] = applyFeedback(entries.filter((t) => 'type' in t && t.type === 'coach'))
   const last = turns.at(-1)
-  const cue = last?.lesson && !last.rejected && last.result !== '没帮助' ? last.lesson.cue : undefined
+
+  const cue =
+    last?.lesson && !last.rejected && last.result !== '没帮助' && last.result !== '没做'
+      ? last.lesson.cue
+      : undefined
+  const rates = weeklyRates(sessions)
+  const [waiting, setWaiting] = useState(false)
   useEffect(() => {
-    list()
-      .then((rows) => {
-        setEntries(rows)
-        setReady(true)
-        // Pull/push after the local notebook is already usable.
-        void syncNow()
-          .then(async () => setEntries(await list()))
-          .catch(() => undefined)
-      })
-      .catch(() => tell('无法读取记录，请检查本机存储。'))
-  }, [])
+    if (Platform.OS !== 'web' || ready) return
+    const timer = setTimeout(() => setWaiting(true), 5000)
+    return () => clearTimeout(timer)
+  }, [ready])
+  useEffect(() => {
+    if (failed) tell('无法读取记录，请检查本机存储。')
+  }, [failed])
+  useEffect(() => {
+    if (linkError) tell('登录链接无效或已过期，请在“我的”里重新登录。')
+  }, [linkError])
+
   function top() {
     scroll.current?.scrollTo({ y: 0, animated: false })
   }
   function go(p: Page) {
+    showSaved(undefined)
     setMenu(false)
     if (p !== '教练') {
       setTech(false)
@@ -390,13 +515,18 @@ export default function Home() {
     setConfirm(false)
     setPage(p)
     top()
-    if (p === '＋' && !draft) setDraft(blank())
+    if (p === '＋' && !draft) {
+      original.current = undefined
+      setDraft(blank())
+    }
   }
   function open(s: Training) {
     if (draft && draft.id !== s.id) {
       tell('请先保存或取消正在编辑的记录')
       return
     }
+    showSaved(undefined)
+    original.current = s
     setDraft(s)
     setConfirm(false)
     setPage('＋')
@@ -406,43 +536,63 @@ export default function Home() {
     if (saving.current) return
     saving.current = true
     try {
-      await write(data?.id ?? draft!.id, data)
-      setEntries(await list())
-      // Local save is the success boundary. Cloud sync is deliberately
-      // best-effort and must never block or roll back the notebook.
-      void syncNow().catch(() => undefined)
+
+      const id = data?.id ?? draft!.id
+      await write(id, data, page === '＋' ? original.current : entries.find((e) => e.id === id))
+
       if (page === '＋') {
         setDraft(undefined)
         setClip(undefined)
       }
       if (page === '教练' && data && 'type' in data && data.type === 'coach' && data.id !== last?.id) ask('')
       go(dest)
+      if (data && 'blocks' in data) {
+        showSaved(data)
+        if (page === '教练') ask('')
+      }
       tell(data ? (previewOnly ? '体验记录，刷新后清空' : '已保存在本机') : '已删除')
-    } catch {
-      tell('保存失败。请检查本机存储后重试。')
+    } catch (error) {
+      tell(
+        error instanceof StaleEdit
+          ? '记录有其他更新，未覆盖。请保留当前文字，查看最新记录或“我的”中的冲突。'
+          : '保存失败。请检查本机存储后重试。',
+      )
+      top()
     } finally {
       saving.current = false
     }
   }
-  function send() {
-    if (!question.trim()) return tell('先写下你想问的问题。')
-    if (quiet(question)) {
-      const parsed = capture(question)
-      return persist(
-        {
-          ...blank(),
-          text: question,
-          rawText: question,
-          minutes: parsed.minutes ?? undefined,
-          kind: parsed.kind === '比赛' ? '比赛' : '自练',
-          rival: parsed.rival,
-          score: parsed.score,
-        },
-        '今天',
-      )
+  function send(text = question, answer?: string) {
+    if (!text.trim()) return tell('先写下你想问的问题。')
+    if (quiet(text)) {
+      return persist({ ...blank(), text, rawText: text, ...noteFields(text) }, '今天')
     }
-    const response = advise(question, entries, profile) as Turn
-    return persist({ ...response, date: day(), id: randomUUID() }, '教练')
+    const input = answer ? text + ' · ' + answer : text
+    const response = advise(input, entries, profile) as Turn
+    if (response.question && !answer) {
+      clarify({ text, prompt: response.question })
+      tell('')
+      top()
+      return
+    }
+    clarify(undefined)
+    return persist(
+      { ...response, question: answer ? followUp?.prompt : undefined, date: day(), id: randomUUID() },
+      '教练',
+    )
+  }
+  function consult(row: Training) {
+    go('教练')
+    const issue = concern(row.text)
+    // Keep safety and training constraints even when the issue spans several clauses.
+    const text =
+      issue &&
+      /正手|反手|发球|二发|一发/.test(issue) &&
+      !/疼|痛|受伤|扭伤|不适|无球|没场地|在家|没球拍/.test(row.text)
+        ? issue
+        : row.text
+    ask(text)
+    send(text)
   }
   const first = !sessions.length && !profile && !turns.length
   const now = new Date()
@@ -472,6 +622,8 @@ export default function Home() {
               <Button title="临时体验（刷新后清空）" onPress={() => (location.search = '?welcome=1')} />
             )}
           </>
+        ) : waiting ? (
+          <Label>正在读取本机记录。如果其他标签页还开着旧版随挥笔记，请关闭那些页面后重试。请勿清除网站数据。</Label>
         ) : (
           <Brand />
         )}
@@ -521,7 +673,7 @@ export default function Home() {
             {page === '今天' && first ? (
               <Brand />
             ) : (
-              <Label size={30}>{page === '＋' ? '记一笔' : page}</Label>
+              <Label size={30}>{page === '＋' ? '记今天' : page}</Label>
             )}
             <Label muted size={15}>
               {now.getMonth() + 1} 月 {now.getDate()} 日　周{'日一二三四五六'[now.getDay()]}
@@ -538,51 +690,47 @@ export default function Home() {
             {message}
           </Label>
         )}
-        {page === '今天' && first && (
+        {page === '今天' && saved && (
           <>
-            <View style={{ alignItems: 'center', gap: 6 }}>
-              <Motion />
-              <Label size={30}>今天打得怎么样？</Label>
-              <Label muted>写一句感受，留给下次上场的自己。</Label>
-            </View>
-            <Button primary title={draft ? '继续记录' : '写第一篇网球笔记'} onPress={() => go('＋')} />
-            <View style={{ marginTop: 8, borderTopWidth: 1, borderColor: c.line }}>
-              {videoRow}
-              <Line icon="教练" title="问教练" detail="聊聊打球的困惑" onPress={() => go('教练')} />
-              <Line icon="play" title="看动作示范" detail="技术库" onPress={() => library()} />
-            </View>
+            <Saved row={saved} edit={() => open(saved)} consult={() => consult(saved)} />
+            <Button title="完成" onPress={() => go('今天')} />
           </>
         )}
-        {page === '今天' && !first && (
+        {page === '今天' && !saved && (
           <>
-            <View
-              style={{
-                borderRadius: 20,
-                borderColor: c.line,
-                borderWidth: 1,
-                backgroundColor: c.panel,
-                padding: 18,
-                gap: 12,
-              }}
-            >
-              <View style={styles.row}>
-                <View style={{ flex: 1, gap: 8 }}>
-                  <Label muted size={14}>
-                    {cue ? '上次的口令' : profile?.goal ? '我的目标' : '随挥笔记'}
-                  </Label>
-                  <Label size={22}>{cue || profile?.goal || '今天打得怎么样？'}</Label>
-                </View>
-                <Motion size={110} />
+            {first && (
+              <View style={{ alignItems: 'center', gap: 6 }}>
+                <Motion />
+                <Label size={30}>今天打得怎么样？</Label>
+                <Label muted>一句话记下今天的网球训练。</Label>
+                <Label muted>想改进时，问教练下次练什么。</Label>
               </View>
-              <Button primary title={draft ? '继续记录' : '＋ 记一笔'} onPress={() => go('＋')} />
+            )}
+            <View style={{ gap: 12 }}>
+              <Button primary title={draft ? '继续记录' : '记今天'} onPress={() => go('＋')} />
+              <View style={{ borderRadius: 12, borderWidth: 1, borderColor: c.accent, paddingVertical: 3 }}>
+                <Button title="问教练" onPress={() => go('教练')} />
+              </View>
             </View>
-            <View>
-              {videoRow}
-              <Line icon="教练" title="问教练" onPress={() => go('教练')} />
-            </View>
-            {!!sessions.length && <Week sessions={sessions} />}
-            <Label size={19}>最近记录</Label>
-            <Records rows={sessions.slice(0, 4)} open={open} />
+            {!first && (
+              <>
+                {(cue || profile?.goal) && (
+                  <View style={[styles.row, { marginTop: 6 }]}>
+                    <View style={{ flex: 1, gap: 6 }}>
+                      <Label muted size={14}>
+                        {cue ? '下次试试' : '我的目标'}
+                      </Label>
+                      <Label size={22}>{cue || profile?.goal}</Label>
+                    </View>
+                    <Motion size={100} />
+                  </View>
+                )}
+                <Label size={19}>最近记录</Label>
+                <Records rows={sessions.slice(0, 4)} open={open} />
+                {!!sessions.length && <Week sessions={sessions} />}
+                {videoRow}
+              </>
+            )}
           </>
         )}
         {draft && (
@@ -614,13 +762,44 @@ export default function Home() {
         {page === '日历' && (
           <>
             <Calendar sessions={sessions} open={open} />
+            {rates.length > 0 && (
+              <>
+                <Label size={19}>每周练习</Label>
+                <Label muted>相同技术和练习方式下，有进球记录的样本达到 20 球后显示。</Label>
+              </>
+            )}
+            {rates.map((t) => (
+              <View
+                key={[t.week, t.category, t.method, t.tag].join('/')}
+                style={[styles.line, { borderColor: c.line }]}
+              >
+                <Label>
+                  {t.week} 起 · {strokes[t.category].name}
+                  {t.tag ? strokes[t.category].tags[t.tag] : ''} · {t.method}
+                </Label>
+                <Label size={22}>
+                  {t.hits} / {t.balls}　{t.rate}%
+                </Label>
+              </View>
+            ))}
+
             {!sessions.length && (
-              <Button primary title={draft ? '继续记录' : '记一笔'} onPress={() => go('＋')} />
+              <Button primary title={draft ? '继续记录' : '记今天'} onPress={() => go('＋')} />
             )}
           </>
         )}
         {page === '教练' && tech && <Technique initial={card} top={top} />}
-        {page === '教练' && !tech && (
+        {page === '教练' && !tech && followUp && (
+          <>
+            <Label muted>{followUp.text}</Label>
+            <Label size={22}>{followUp.prompt}</Label>
+            {['主要在快速对拉时', '慢球喂球时也会', '还不确定'].map((answer) => (
+              <Line key={answer} title={answer} onPress={() => send(followUp.text, answer)} />
+            ))}
+            <Button title="修改问题" onPress={() => clarify(undefined)} />
+          </>
+        )}
+        {page === '教练' && !tech && !followUp && (
           <>
             <Label muted>本地教练 · 正手、双手反拍和发球</Label>
             {!last && (
@@ -665,17 +844,7 @@ export default function Home() {
                     </View>
                     <Label>{last.lesson.how}</Label>
                     <Label>{last.lesson.check}</Label>
-                    {last.question && <Label>{last.question}</Label>}
-                    <View style={styles.row}>
-                      {(['有帮助', '没帮助', '还不确定', '没做'] as const).map((result) => (
-                        <Button
-                          key={result}
-                          title={result}
-                          active={last.result === result}
-                          onPress={() => persist({ ...last, result }, '教练')}
-                        />
-                      ))}
-                    </View>
+                    <Reflection key={last.id} turn={last} save={(value) => persist(value, '教练')} />
                   </>
                 )}
                 {last.lesson && (
@@ -687,7 +856,7 @@ export default function Home() {
               </>
             )}
             <Field multiline label="我刚学两个月，正手老下网怎么办？" value={question} onChangeText={ask} />
-            <Button primary title="发送" onPress={send} />
+            <Button primary title="发送" onPress={() => send()} />
             {turns
               .slice(0, -1)
               .reverse()
@@ -699,6 +868,7 @@ export default function Home() {
                   <Label>
                     {t.lesson?.cue ?? t.reply} {t.rejected ? '已否定' : t.result}
                   </Label>
+                  {t.reflection && <Label muted>{t.reflection}</Label>}
                 </View>
               ))}
           </>
@@ -706,11 +876,21 @@ export default function Home() {
         {page === '我的' && (
           <>
             <Preferences
-              key={profile?.id ?? 'empty'}
+              key={JSON.stringify(profile)}
               profile={profile}
               turns={turns}
               save={(data) => persist(data, '我的')}
             />
+
+            <Label muted>
+              {previewOnly
+                ? '体验记录会在刷新时清空。'
+                : owner === guest
+                  ? '当前仅保存在此设备，尚未同步。'
+                  : '已打开账号笔记，保存优先写入本机。'}
+            </Label>
+            <Account notebook={notebook} owner={owner} switchTo={switchTo} editing={!!draft} />
+
           </>
         )}
       </ScrollView>

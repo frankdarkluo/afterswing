@@ -4,13 +4,12 @@
 
 - 仓库：`/data/v-guoqingluo/afterswing`
 - 开发分支：直接使用 `main`，不要另建工作分支。
-- 上一远端基线提交：`0372562 Refine personal coaching flows and prepare local-first sync`。
-- 本 handoff 随本轮 P0-3A + C2 + P0-3B 核心变更一起提交；云端接手时以 `origin/main` 最新提交为准，并先执行 `git log -1 --oneline` 确认实际 commit。
+- 本轮从已验证本地提交 `c450ed3 Complete local-first sync and external training facts` 与并发 `origin/main` 提交 `077a76c Integrate quick training notes and coaching feedback, add local-first sync and refresh Pages` 的 merge 收口。
+- 本 handoff 随本轮 P0-3A + C2 + P0-3B 核心变更一起提交；云端接手时以 `origin/main` 最新提交为准，并先执行 `git log -1 --oneline` 确认最终 merge commit。
 - `.env.local` 已被 `.gitignore` 忽略。Supabase URL、anon key、service-role key、用户私人资料都不可提交。
-- 当时尚有两个未跟踪设计 PDF：
+- 用户已明确授权两个设计 PDF 与本轮核心变更一起提交：
   - `docs/design/AfterSwing-Player-Guide.pdf`
   - `docs/design/AfterSwing-Product-Brief.pdf`
-  不要未经确认混入产品代码提交。
 
 ## 产品定位
 
@@ -341,7 +340,7 @@ P0-3A 的 local-first sync 主链路已经完成真实项目验收，可以进�
 
 已通过：
 - TypeScript typecheck。
-- 本地自动测试；P0-3B 已覆盖 External Training Facts、provider 输入校验、关联/候选关联、断开关联、幂等批量导入与 import planning；当前完整测试为 91/91 全绿。
+- 本地自动测试；P0-3B 已覆盖 External Training Facts、provider 输入校验、关联/候选关联、断开关联、幂等批量导入与 import planning；当前完整测试为 102/102 全绿。
 - Expo Web / iOS / Android export。
 - Expo browser smoke，包括 C2“我的”正式结构。
 - 真实 Supabase migration。
@@ -716,13 +715,38 @@ AfterSwing 的 handoff 统一放在：
 
 在本轮最终收口时必须保持：
 - `tsc --noEmit` 通过。
-- 完整 Node tests 全绿。Handoff 中记录的最后完整数量为 91/91；云端接手后以实际 commit 上重新执行的数字为准，不要硬编码旧数字。
+- 完整 Node tests 102/102 全绿。云端接手后仍应在实际 commit 上重新执行，不要仅依赖历史结果。
 - `python3 scripts/supabase-p03a-integration.py` 真实双用户回归通过。
 - Expo Web / iOS / Android export 通过。
 - Expo browser smoke 通过。
 - `git diff --check` 通过。
 - tracked secret scan 通过。
 - `.env.local` 被 `.gitignore` 忽略。
+
+### 2026-12-14 最终 merge 收口验收
+
+本轮语义整合了 4 个冲突文件：
+- `apps/app/src/app/index.tsx`
+- `apps/app/src/data/store.ts`
+- `apps/app/src/data/store.web.ts`
+- `scripts/expo-smoke.py`
+
+整合结果以 `replica.ts` + `useNotebook.ts` + `cloud.ts` 作为统一 local-first/sync 架构，移除已被取代的 `apps/app/src/data/sync.ts`，同时保留 C2“我的”、快速训练笔记、教练反馈和 P0-3B ExternalTrainingFact。Supabase `entity_type` 已允许 `external-training`，ExternalTrainingFact 复用同一 replica/outbox/sync 路径。
+
+最终提交前实际验收：
+- `npm ci` 成功。
+- `npm run typecheck` 通过。
+- `npm test`：102/102 通过。
+- `python3 scripts/supabase-p03a-integration.py`：双用户真实 Supabase sync/RLS 全部通过。
+- Expo Web / iOS / Android 三平台 export 通过。
+- Expo Web browser smoke 通过。
+- Pages 子路径 browser smoke 通过。
+- 专用 loopback 构建的 Auth SDK smoke 通过：Email OTP、PKCE callback、guest isolation、显式 copy、logout。
+- `git diff --check` 通过。
+- tracked secret scan 通过；`.env.local` 继续被忽略。
+- 两个设计 PDF 已由用户明确授权纳入核心 merge commit。
+
+Auth 产品待办保持不变：默认 Supabase Magic Link 的 `otp_expired` / Custom SMTP 属于独立生产 Auth 待办，不阻断已真实验收的 P0-3A sync/RLS 基础层。
 
 ### 下一步：P0-3C 丰富长期 Personal Model
 
@@ -784,7 +808,9 @@ P0-3C 的硬规则：
    - `packages/core/src/external.test.ts`
    - `packages/core/src/local.ts`
    - `apps/app/src/data/external.ts`
-   - `apps/app/src/data/sync.ts`
+   - `apps/app/src/data/replica.ts`
+   - `apps/app/src/data/useNotebook.ts`
+   - `apps/app/src/data/cloud.ts`
 3. 重新跑不依赖秘密的 typecheck / Node tests。
 4. 若云端没有 `.env.local`，不要伪造 Supabase 集成结果；以本 handoff 记录的本地真实验收为历史基线，并继续保证 integration script 不被破坏。
 5. 从 P0-3C core schema + belief revision tests 开始，不先做大 UI。

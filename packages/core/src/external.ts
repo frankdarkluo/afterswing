@@ -166,16 +166,15 @@ export function prepareExternalTrainingImport(
     const fresh = normalizeExternalTrainingFact(input, importedAt)
     const previous = existingByKey.get(externalTrainingKey(fresh))
     // A provider refresh updates the already-persisted external fact rather
-    // than changing its local record identity. This also keeps compatibility
-    // with facts imported before stable generated IDs were introduced.
-    const stable = previous ? { ...fresh, id: previous.id } : fresh
+    // than changing its local record identity. Preserve fields the provider
+    // omitted so an identical refresh stays idempotent instead of erasing data.
+    const stable = previous
+      ? { ...previous, ...fresh, id: previous.id, importedAt }
+      : fresh
 
     // Association state is user-owned once it exists. Provider refreshes may
     // update provider facts, but must not silently reinterpret that choice.
-    if (
-      previous?.linkedTrainingId &&
-      trainings.some((candidate) => candidate.id === previous.linkedTrainingId)
-    ) {
+    if (previous?.linkedTrainingId) {
       return {
         ...stable,
         linkedTrainingId: previous.linkedTrainingId,

@@ -10,6 +10,9 @@ const cards = Object.values(wiki.categories).flat()
 export function Technique({ initial, top }: { initial?: string; top: () => void }) {
   const [card, setCard] = useState(cards.find((item) => item.id === initial))
   const [group, setGroup] = useState(initial?.split('-')[0])
+  const [details, showDetails] = useState(false)
+  const [media, showMedia] = useState(false)
+  const [references, showReferences] = useState(false)
   const [left, setLeft] = useState(false)
   // Same left/right and clock conventions as V3 mirror.js. Keep source titles verbatim.
   function cue(text: string) {
@@ -38,7 +41,17 @@ export function Technique({ initial, top }: { initial?: string; top: () => void 
           {card.review.status}
           {'question' in card.review ? ' · ' + card.review.question : ' · 练习建议仅供参考'}
         </Label>
+        <Label size={22}>{cue(card.cue)}</Label>
+        <Label>{cue(card.sections.怎么改)}</Label>
         {anim && Platform.OS === 'web' && (
+          <Line
+            icon="play"
+            title={media ? '收起示范' : '看动作示范'}
+            detail="2D / 3D"
+            onPress={() => showMedia(!media)}
+          />
+        )}
+        {media && anim && Platform.OS === 'web' && (
           <View
             style={{ alignItems: 'center', backgroundColor: c.panel, borderRadius: 16, paddingVertical: 10 }}
           >
@@ -73,23 +86,26 @@ export function Technique({ initial, top }: { initial?: string; top: () => void 
             </a>
           </View>
         )}
-        {anim && (
+        {media && anim && (
           <Button
             title={left ? '恢复右手示范' : '切换左手示范'}
             active={left}
             onPress={() => setLeft(!left)}
           />
         )}
-        <Label size={22}>{cue(card.cue)}</Label>
-        {(['表现', '怎么改', '体感小练习', '视频里看哪', '常见误区'] as const).map(
-          (key) =>
-            card.sections[key] && (
-              <View key={key} style={{ gap: 6 }}>
-                <Label size={18}>{key}</Label>
-                <Label>{cue(card.sections[key])}</Label>
-              </View>
-            ),
-        )}
+        <Line title={details ? '收起练习说明' : '展开练习说明'} onPress={() => showDetails(!details)} />
+        {details &&
+          (['表现', '体感小练习', '视频里看哪', '常见误区'] as const).map(
+            (key) =>
+              card.sections[key] && (
+                <View key={key} style={{ gap: 6 }}>
+                  <Label size={18}>{key}</Label>
+                  <Label>{cue(card.sections[key])}</Label>
+                </View>
+              ),
+          )}
+        <Line title={references ? '收起参考资料' : '参考资料'} onPress={() => showReferences(!references)} />
+        {references && <Label>{card.sections.参考}</Label>}
         <Button
           title="返回技术列表"
           onPress={() => {
@@ -140,6 +156,9 @@ export function Technique({ initial, top }: { initial?: string; top: () => void 
                 title={item.name}
                 detail={item.review.status}
                 onPress={() => {
+                  showDetails(false)
+                  showMedia(false)
+                  showReferences(false)
                   setCard(item)
                   top()
                 }}
