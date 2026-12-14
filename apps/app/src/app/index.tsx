@@ -26,6 +26,7 @@ import { Editor } from '../Editor'
 
 import { Brand, Tabs, Line, type Page } from '../Ledger'
 import { designRoot, previewOnly } from '../design'
+import { HomePractice, useHomePractice } from '../HomePractice'
 import { Technique } from '../Technique'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -451,6 +452,7 @@ function Notebook({
 }) {
   const c = useColors()
   const notebook = useNotebook(owner)
+  const practice = useHomePractice(owner)
   const { ready, entries, write, failed } = notebook
   const [menu, setMenu] = useState(false)
   const startInLibrary = typeof location !== 'undefined' && location.hash === '#tech'
@@ -673,7 +675,7 @@ function Notebook({
                   paddingBottom: 8,
                 }}
               >
-                <Label size={tech === !!i ? 30 : 22} muted={tech !== !!i}>
+                <Label pageTitle size={tech === !!i ? 30 : 22} muted={tech !== !!i}>
                   {title}
                 </Label>
               </Pressable>
@@ -684,7 +686,9 @@ function Notebook({
             {page === '今天' && first ? (
               <Brand />
             ) : (
-              <Label size={30}>{page === '＋' ? '记今天' : page}</Label>
+              <Label pageTitle size={30}>
+                {page === '＋' ? '记今天' : page}
+              </Label>
             )}
             <Label muted size={15}>
               {now.getMonth() + 1} 月 {now.getDate()} 日　周{'日一二三四五六'[now.getDay()]}
@@ -711,10 +715,9 @@ function Notebook({
           <>
             {first && (
               <View style={{ alignItems: 'center', gap: 6 }}>
-                <Motion />
+                <Motion size={112} />
                 <Label size={30}>今天打得怎么样？</Label>
                 <Label muted>一句话记下今天的网球训练。</Label>
-                <Label muted>想改进时，问教练下次练什么。</Label>
               </View>
             )}
             <View style={{ gap: 12 }}>
@@ -742,6 +745,7 @@ function Notebook({
                 {videoRow}
               </>
             )}
+            {practice && <HomePractice {...practice} left={profile?.hand === '左手'} />}
           </>
         )}
         {draft && (

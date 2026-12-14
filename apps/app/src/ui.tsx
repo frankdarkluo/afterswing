@@ -36,7 +36,7 @@ export function useColors() {
       }
 }
 export const font = (title = false) =>
-  Platform.OS === 'web' ? (title ? 'var(--headline)' : 'var(--digits)') : undefined
+  Platform.OS === 'web' ? (title ? 'var(--headline)' : 'var(--reading)') : undefined
 export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   stack: { gap: 12 },
@@ -47,10 +47,12 @@ export function Label({
   children,
   size = 16,
   muted = false,
+  pageTitle = false,
 }: {
   children: React.ReactNode
   size?: number
   muted?: boolean
+  pageTitle?: boolean
 }) {
   const c = useColors()
   return (
@@ -58,10 +60,10 @@ export function Label({
       style={{
         color: muted ? c.muted : c.ink,
         fontSize: size,
-        fontFamily: font(size > 17),
-        letterSpacing: size > 17 ? 0.8 : 0,
+        fontFamily: font(pageTitle),
+        letterSpacing: pageTitle ? 0.8 : 0,
         lineHeight: size * (size > 17 ? 1.36 : 1.65),
-        fontWeight: size > 17 && Platform.OS !== 'web' ? '700' : '400',
+        fontWeight: size > 17 && !(pageTitle && Platform.OS === 'web') ? '700' : '400',
       }}
     >
       {children}

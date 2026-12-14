@@ -1,6 +1,6 @@
 import 'react-native-url-polyfill/auto'
 import { createClient } from '@supabase/supabase-js'
-import * as SecureStore from 'expo-secure-store'
+import { storage } from './storage'
 import { Linking, Platform } from 'react-native'
 import { previewOnly } from '../design'
 import { guest, type Cloud, type Remote } from './replica'
@@ -8,19 +8,6 @@ import { guest, type Cloud, type Remote } from './replica'
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL
 const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY
 const web = Platform.OS === 'web'
-const storage = {
-  async getItem(k: string) {
-    return web ? localStorage.getItem(k) : SecureStore.getItemAsync(k)
-  },
-  async setItem(k: string, v: string) {
-    if (web) localStorage.setItem(k, v)
-    else await SecureStore.setItemAsync(k, v)
-  },
-  async removeItem(k: string) {
-    if (web) localStorage.removeItem(k)
-    else await SecureStore.deleteItemAsync(k)
-  },
-}
 function connect() {
   if (previewOnly || !url || !key || key.startsWith('sb_secret_')) return null
   try {
