@@ -84,3 +84,4 @@ export function weeklyRates(rows: Training[]) {
 
 export * from './local.ts'
 export * from './external.ts'
+export * from './personal.ts'

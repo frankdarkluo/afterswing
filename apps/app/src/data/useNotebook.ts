@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { randomUUID } from 'expo-crypto'
 import { database } from './store'
@@ -96,7 +96,7 @@ export function useNotebook(owner: string) {
     void sync()
   }
   return {
-    entries: visible(rows),
+    entries: useMemo(() => visible(rows), [rows]),
     ready,
     failed,
     write,

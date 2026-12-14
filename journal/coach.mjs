@@ -153,7 +153,7 @@ function candidates(topic, text, pace) {
   return ['height', 'space', 'early']
 }
 
-export function advise(text, history, profile = {}, label) {
+export function advise(text, history, profile = {}, label, memory) {
   if (quiet(text)) return capture(text)
   const turns = applyFeedback(history.filter((e) => e.type === 'coach'))
   const topic =
@@ -167,7 +167,10 @@ export function advise(text, history, profile = {}, label) {
     return { ...base, reply: '先停下让你不舒服的动作。持续不适请找专业医护人员评估。' }
   const instruction = profile.hasCoach && profile.coachNote?.trim()
   if (instruction && (!topicOf(text) || !topicOf(instruction) || topicOf(text) === topicOf(instruction))) {
-    return { ...base, reply: '按教练这次的要求练习：“' + instruction + '”。练完记一句，哪一球做到了，哪一球还做不到？' }
+    return {
+      ...base,
+      reply: '按教练这次的要求练习：“' + instruction + '”。练完记一句，哪一球做到了，哪一球还做不到？',
+    }
   }
   const noCourt = /没(有)?(球场|场地|球拍)|在家|室内|无场|无球|空手|没球/
   if (
@@ -207,7 +210,7 @@ export function advise(text, history, profile = {}, label) {
     .filter((e) => e.kind && (e.text.includes(topic) || topicOf(e.text) === topic))
     .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
     .at(-1)
-  const context = [
+  const recentTexts = [
     text,
     note?.text,
     ...related
@@ -215,32 +218,60 @@ export function advise(text, history, profile = {}, label) {
       .reverse()
       .map((e) => e.text),
   ]
-  const pace = context.find((t) => /快球|快速对拉|慢球|慢速|喂球/.test(t))
+  const pace = recentTexts.find((t) => /快球|快速对拉|慢球|慢速|喂球/.test(t))
   const limited = base.limited
   const ids = candidates(topic, text, pace)
-  const blocked = new Set(related.filter((e) => e.rejected || e.result === '没帮助').map((e) => e.lesson.id))
-  if (last?.rejected || last?.result === '没帮助') blocked.add(last.lesson.id)
+  const context = memory?.practiceContext(text, !!limited)
+  const matches = (m) => m.topic === topic && m.context === context
+  const proven = memory?.model.strategies.find(
+    (m) => matches(m) && ids.includes(m.lessonId) && lessons[m.lessonId]?.cue === m.cue,
+  )
+  const blocked = new Set()
+  // Legacy journal has no derived model. In Expo allow a method to earn
+  // another chance after fresh positive trials. Never override a correction.
+  for (const e of related) {
+    if (e.rejected) blocked.add(e.lesson.id)
+    if (e.result !== '没帮助') continue
+    if (
+      !memory ||
+      (memory.practiceContext(e.text, !!e.limited) === context && proven?.lessonId !== e.lesson.id)
+    )
+      blocked.add(e.lesson.id)
+  }
+  for (const h of memory?.model.hypotheses ?? [])
+    if (matches(h) && h.status === 'rejected') blocked.add(h.lessonId)
+  if (
+    last?.rejected ||
+    (last?.result === '没帮助' &&
+      (!memory || base.feedback || memory.practiceContext(last.text, !!last.limited) === context))
+  )
+    blocked.add(last.lesson.id)
   if (/不是准备|准备不晚|准备够早|很早就准备/.test(text)) blocked.add('early')
   if (limited) {
     blocked.add('height')
     blocked.add('toss')
   }
-  if (last?.result === '有帮助') ids.unshift(last.lesson.id)
+  if (last?.result === '有帮助' && (!memory || memory.practiceContext(last.text, !!last.limited) === context))
+    ids.unshift(last.lesson.id)
+  if (proven) ids.unshift(proven.lessonId)
   const lesson = lessons[ids.find((id) => !blocked.has(id))]
   const evidence = note?.id
   if (!lesson)
     return { ...base, evidence, reply: '先不重复旧练习。可以回看一球，记下触球时看到了什么，再决定下一步。' }
-  const reply = last?.rejected
-    ? '上次的猜想已被你否定，换个方向试试。'
-    : last?.result === '没帮助'
-      ? '上次的方法没帮到你，换个小实验。'
-      : last?.result === '有帮助' && last.lesson.id === lesson.id
-        ? '这句口令你觉得有帮助。用相同条件再试一次，看看是否稳定。'
-        : last && last.lesson.id === lesson.id
-          ? '上次提到这个练习。试过的话，可以记下感受。'
-          : /下网/.test(text)
-            ? '球下网只告诉我们结果。先试一个小变化，看看球路会不会变。'
-            : '先做一个小实验，只看一件事。'
+  const reply =
+    proven && lesson.id === proven.lessonId
+      ? '在相似情况下，你有几次反馈这句口令有帮助。今天先试同一件事。'
+      : last?.rejected
+        ? '上次的猜想已被你否定，换个方向试试。'
+        : last?.result === '没帮助'
+          ? '上次的方法没帮到你，换个小实验。'
+          : last?.result === '有帮助' && last.lesson.id === lesson.id
+            ? '这句口令你觉得有帮助。用相同条件再试一次，看看是否稳定。'
+            : last && last.lesson.id === lesson.id
+              ? '上次提到这个练习。试过的话，可以记下感受。'
+              : /下网/.test(text)
+                ? '球下网只告诉我们结果。先试一个小变化，看看球路会不会变。'
+                : '先做一个小实验，只看一件事。'
   const question =
     topic === '正手' && /下网/.test(text) && !limited && !pace && !related.some((e) => e.question)
       ? '慢球也下网，还是主要在快速对拉时下网？'

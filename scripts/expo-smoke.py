@@ -178,4 +178,25 @@ with sync_playwright() as engine:
     print("First run, isolated preview, video annotation, V3 archive, technique and motion links passed")
     assert not errors, errors
     print('Expo Web: offline edits, validation, copy, reload, stats, coach and deletion passed')
+
+    # A separate notebook, three practice days. Reload between days to prove
+    # the preference comes from stored feedback rather than component state.
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, locale='zh-CN', timezone_id='Asia/Shanghai')
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.set_default_timeout(5000)
+    for day, result in enumerate(['有帮助', '有帮助', '没帮助'], start=1):
+        page.clock.set_fixed_time(f'2026-12-0{day}T04:00:00Z')
+        page.goto(url)
+        click('问教练')
+        field('我刚学两个月，正手老下网怎么办？').fill('正手快球下网')
+        click('发送')
+        if day == 3:
+            expect(page.get_by_text('在相似情况下', exact=False)).to_be_visible()
+        click(result)
+        expect(field('补一句感受（选填）')).to_be_visible()
+        page.reload()
+        click('我的')
+        expect(page.get_by_text('已验证有效', exact=True)).to_have_count(1 if day == 2 else 0)
+    assert not errors, errors
+    print('Personal model: two practice days, reload, coaching recall and withdrawal passed')
     browser.close()

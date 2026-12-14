@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useMemo, useEffect, useRef, useState } from 'react'
 import { Modal, Platform, Image, useColorScheme, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { randomUUID } from 'expo-crypto'
-import { summarize, weeklyRates, strokes, type Training } from '@afterswing/core'
+import { personalModel, practiceContext, summarize, weeklyRates, strokes, type Training } from '@afterswing/core'
 import { advise, applyFeedback, quiet } from '../../../../journal/coach.mjs'
 import { Account } from '../Account'
 import { guest } from '../data/replica'
@@ -220,10 +220,12 @@ function Week({ sessions }: { sessions: Training[] }) {
 function Preferences({
   profile,
   turns,
+  effectiveCue,
   save,
 }: {
   profile?: Profile
   turns: Turn[]
+  effectiveCue?: string
   save: (p: Profile) => void
 }) {
   const c = useColors()
@@ -248,10 +250,6 @@ function Preferences({
   const practicing = [...turns]
     .reverse()
     .find((turn) => turn.lesson && !turn.rejected && turn.result !== '没帮助' && turn.result !== '有帮助')
-  const effective = [...turns]
-    .reverse()
-    .find((turn) => turn.lesson && !turn.rejected && turn.result === '有帮助')
-
   return (
     <>
       <Line title="第一次用随挥笔记" detail={guide ? '收起' : '使用指南'} onPress={() => read(!guide)} />
@@ -292,10 +290,10 @@ function Preferences({
           </>
         ) : null}
 
-        {effective?.lesson ? (
+        {effectiveCue ? (
           <>
             <Label muted size={14}>已验证有效</Label>
-            <Label>{effective.lesson.cue}</Label>
+            <Label>{effectiveCue}</Label>
           </>
         ) : null}
 
@@ -405,7 +403,7 @@ function Reflection({ turn, save }: { turn: Turn; save: (value: Turn) => void })
             key={result}
             title={result}
             active={turn.result === result}
-            onPress={() => save({ ...turn, result, reflection: note })}
+            onPress={() => save({ ...turn, result, respondedOn: day(), reflection: note })}
           />
         ))}
       </View>
@@ -481,6 +479,7 @@ function Notebook({
     .sort((a, b) => b.date.localeCompare(a.date))
   const profile = entries.find((e): e is Profile => 'type' in e && e.type === 'profile')
   const turns: Turn[] = applyFeedback(entries.filter((t) => 'type' in t && t.type === 'coach'))
+  const model = useMemo(() => personalModel(entries), [entries])
   const last = turns.at(-1)
 
   const cue =
@@ -568,7 +567,7 @@ function Notebook({
       return persist({ ...blank(), text, rawText: text, ...noteFields(text) }, '今天')
     }
     const input = answer ? text + ' · ' + answer : text
-    const response = advise(input, entries, profile) as Turn
+    const response = advise(input, entries, profile, undefined, { model, practiceContext }) as Turn
     if (response.question && !answer) {
       clarify({ text, prompt: response.question })
       tell('')
@@ -850,7 +849,7 @@ function Notebook({
                 {last.lesson && (
                   <Button
                     title={last.rejected ? '撤销否定' : '这个猜想不对'}
-                    onPress={() => persist({ ...last, rejected: !last.rejected }, '教练')}
+                    onPress={() => persist({ ...last, rejected: !last.rejected, correctedOn: day() }, '教练')}
                   />
                 )}
               </>
@@ -879,6 +878,7 @@ function Notebook({
               key={JSON.stringify(profile)}
               profile={profile}
               turns={turns}
+              effectiveCue={model.strategies[0]?.cue}
               save={(data) => persist(data, '我的')}
             />
 
