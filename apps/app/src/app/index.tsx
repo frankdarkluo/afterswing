@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Modal, Platform, Image, useColorScheme, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { randomUUID } from 'expo-crypto'
-import { summarize, weeklyRates, strokes, type Training } from '@afterswing/core'
+import { summarize, strokes, type Training } from '@afterswing/core'
 import { advise, applyFeedback, quiet, capture } from '../../../../journal/coach.mjs'
 import { list, write } from '../data/store'
+import { syncNow } from '../data/sync'
 import type { Entry, Turn, Profile } from '../data/types'
 import { Button, Choices, Field, Label, styles, useColors } from '../ui'
 import { ChooseVideo } from '../VideoInput'
@@ -213,7 +214,17 @@ function Week({ sessions }: { sessions: Training[] }) {
     </View>
   )
 }
-function Preferences({ profile, save }: { profile?: Profile; save: (p: Profile) => void }) {
+function Preferences({
+  profile,
+  turns,
+  save,
+}: {
+  profile?: Profile
+  turns: Turn[]
+  save: (p: Profile) => void
+}) {
+  const c = useColors()
+  const [editing, setEditing] = useState(false)
   const [goal, setGoal] = useState(profile?.goal ?? '')
   const [ntrp, setNtrp] = useState(profile?.ntrp ?? '')
   const [years, setYears] = useState(profile?.years ?? '')
@@ -221,41 +232,105 @@ function Preferences({ profile, save }: { profile?: Profile; save: (p: Profile) 
   const [backhand, setBackhand] = useState(profile?.backhand)
   const [hasCoach, setHasCoach] = useState(profile?.hasCoach ?? false)
   const [coachNote, setCoachNote] = useState(profile?.coachNote ?? '')
+
+  const metadata = [
+    profile?.ntrp ? `NTRP ${profile.ntrp}` : 'NTRP 待补充',
+    profile?.years ? `球龄 ${profile.years} 年` : '球龄待补充',
+    profile?.hand ?? '持拍手待补充',
+    profile?.backhand ?? '反拍待补充',
+  ].join(' · ')
+  // Only surface model state that has a concrete interaction behind it.
+  const practicing = [...turns]
+    .reverse()
+    .find((turn) => turn.lesson && !turn.rejected && turn.result !== '没帮助' && turn.result !== '有帮助')
+  const effective = [...turns]
+    .reverse()
+    .find((turn) => turn.lesson && !turn.rejected && turn.result === '有帮助')
+
   return (
     <>
-      <Field label="NTRP" value={ntrp} onChangeText={setNtrp} />
-      <Field label="球龄（年）" value={years} onChangeText={setYears} />
-      <Label>持拍手</Label>
-      <Choices options={['左手', '右手'] as const} value={hand} onChange={setHand} />
-      <Label>反拍技术</Label>
-      <Choices options={['单反', '双反'] as const} value={backhand} onChange={setBackhand} />
-      <Field label="当前目标" value={goal} onChangeText={setGoal} />
-      <Label>是否有固定教练</Label>
-      <Choices
-        options={['有', '没有'] as const}
-        value={hasCoach ? '有' : '没有'}
-        onChange={(value) => setHasCoach(value === '有')}
-      />
-      {hasCoach && (
-        <Field label="教练当前要求（可选）" value={coachNote} onChangeText={setCoachNote} />
+      <View
+        style={{
+          backgroundColor: c.panel,
+          borderRadius: 18,
+          borderWidth: 1,
+          borderColor: c.line,
+          padding: 16,
+          gap: 14,
+        }}
+      >
+        <View style={{ gap: 6 }}>
+          <Label muted size={14}>
+            {metadata}
+          </Label>
+          <Button title={editing ? '收起编辑' : '编辑资料'} onPress={() => setEditing(!editing)} />
+        </View>
+
+        <Label muted size={14}>
+          当前目标
+        </Label>
+        <Label>{profile?.goal || '还没有设置目标'}</Label>
+
+        {practicing?.lesson ? (
+          <>
+            <Label muted size={14}>最近在练</Label>
+            <Label>{practicing.lesson.cue}</Label>
+          </>
+        ) : null}
+
+        {effective?.lesson ? (
+          <>
+            <Label muted size={14}>已验证有效</Label>
+            <Label>{effective.lesson.cue}</Label>
+          </>
+        ) : null}
+
+        {profile?.hasCoach && profile.coachNote ? (
+          <>
+            <Label muted size={14}>教练</Label>
+            <Label>{profile.coachNote}</Label>
+          </>
+        ) : null}
+      </View>
+
+      {editing && (
+        <>
+          <Field label="NTRP" value={ntrp} onChangeText={setNtrp} />
+          <Field label="球龄（年）" value={years} onChangeText={setYears} />
+          <Label>持拍手</Label>
+          <Choices options={['左手', '右手'] as const} value={hand} onChange={setHand} />
+          <Label>反拍技术</Label>
+          <Choices options={['单反', '双反'] as const} value={backhand} onChange={setBackhand} />
+          <Field label="当前目标" value={goal} onChangeText={setGoal} />
+          <Label>是否有固定教练</Label>
+          <Choices
+            options={['有', '没有'] as const}
+            value={hasCoach ? '有' : '没有'}
+            onChange={(value) => setHasCoach(value === '有')}
+          />
+          {hasCoach && (
+            <Field label="教练当前要求（可选）" value={coachNote} onChangeText={setCoachNote} />
+          )}
+          <Button
+            primary
+            title="保存资料"
+            onPress={() => {
+              save({
+                id: 'profile',
+                type: 'profile',
+                goal,
+                ntrp: ntrp || undefined,
+                years: years || undefined,
+                hand,
+                backhand,
+                hasCoach,
+                coachNote: hasCoach && coachNote ? coachNote : undefined,
+              })
+              setEditing(false)
+            }}
+          />
+        </>
       )}
-      <Button
-        primary
-        title="保存档案"
-        onPress={() =>
-          save({
-            id: 'profile',
-            type: 'profile',
-            goal,
-            ntrp: ntrp || undefined,
-            years: years || undefined,
-            hand,
-            backhand,
-            hasCoach,
-            coachNote: hasCoach && coachNote ? coachNote : undefined,
-          })
-        }
-      />
     </>
   )
 }
@@ -290,12 +365,15 @@ export default function Home() {
   const turns: Turn[] = applyFeedback(entries.filter((t) => 'type' in t && t.type === 'coach'))
   const last = turns.at(-1)
   const cue = last?.lesson && !last.rejected && last.result !== '没帮助' ? last.lesson.cue : undefined
-  const rates = weeklyRates(sessions)
   useEffect(() => {
     list()
       .then((rows) => {
         setEntries(rows)
         setReady(true)
+        // Pull/push after the local notebook is already usable.
+        void syncNow()
+          .then(async () => setEntries(await list()))
+          .catch(() => undefined)
       })
       .catch(() => tell('无法读取记录，请检查本机存储。'))
   }, [])
@@ -330,6 +408,9 @@ export default function Home() {
     try {
       await write(data?.id ?? draft!.id, data)
       setEntries(await list())
+      // Local save is the success boundary. Cloud sync is deliberately
+      // best-effort and must never block or roll back the notebook.
+      void syncNow().catch(() => undefined)
       if (page === '＋') {
         setDraft(undefined)
         setClip(undefined)
@@ -627,25 +708,9 @@ export default function Home() {
             <Preferences
               key={profile?.id ?? 'empty'}
               profile={profile}
+              turns={turns}
               save={(data) => persist(data, '我的')}
             />
-            <Label muted>{previewOnly ? '体验记录会在刷新时清空。' : '当前仅保存在此设备，尚未同步。'}</Label>
-            <Label size={19}>每周练习</Label>
-            <Label muted>相同技术和练习方式下，有进球记录的样本达到 20 球后显示。</Label>
-            {rates.map((t) => (
-              <View
-                key={[t.week, t.category, t.method, t.tag].join('/')}
-                style={[styles.line, { borderColor: c.line }]}
-              >
-                <Label>
-                  {t.week} 起 · {strokes[t.category].name}
-                  {t.tag ? strokes[t.category].tags[t.tag] : ''} · {t.method}
-                </Label>
-                <Label size={22}>
-                  {t.hits} / {t.balls}　{t.rate}%
-                </Label>
-              </View>
-            ))}
           </>
         )}
       </ScrollView>

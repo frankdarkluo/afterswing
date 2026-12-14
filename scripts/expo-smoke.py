@@ -71,7 +71,12 @@ with sync_playwright() as engine:
     click('日历')
     expect(page.get_by_text('本月 1 次 · 已记 90 分钟 · 30 球')).to_be_visible()
     click('我的')
-    expect(page.get_by_text('21 / 30', exact=False)).to_be_visible()
+    # C2 keeps the profile page intentionally light. Weekly hit-rate statistics
+    # belong outside “我的”; verify the compact reading state instead.
+    expect(page.get_by_text('NTRP 待补充 · 球龄待补充 · 持拍手待补充 · 反拍待补充', exact=True)).to_be_visible()
+    expect(page.get_by_text('当前目标', exact=True)).to_be_visible()
+    expect(page.get_by_role('button', name='编辑资料', exact=True)).to_be_visible()
+    expect(page.get_by_text('21 / 30', exact=False)).to_have_count(0)
     click('教练')
     field('我刚学两个月，正手老下网怎么办？').fill('正手老下网怎么办？')
     click('发送')

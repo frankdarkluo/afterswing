@@ -1,4 +1,4 @@
-import type { Training } from '@afterswing/core'
+import type { ExternalTrainingFact, Training } from '@afterswing/core'
 
 export type Turn = {
   type: 'coach'
@@ -27,4 +27,4 @@ export type Profile = {
   // Legacy-only input retained so existing local profiles and coach regression behavior keep working.
   condition?: string
 }
-export type Entry = Training | Turn | Profile
+export type Entry = Training | Turn | Profile | ExternalTrainingFact

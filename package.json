@@ -14,7 +14,8 @@
     "test": "node --test scripts/*.test.mjs packages/core/src/anim/*.test.ts packages/core/src/*.test.ts",
     "export": "npm run export -w @afterswing/app",
     "postexport": "node scripts/assemble-web.mjs",
-    "journal": "node scripts/journal.mjs"
+    "journal": "node scripts/journal.mjs",
+    "test:supabase": "python3 scripts/supabase-p03a-integration.py"
   },
   "devDependencies": {
     "typescript": "~5.9.3",
