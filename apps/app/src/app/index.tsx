@@ -6,7 +6,7 @@ import { summarize, weeklyRates, strokes, type Training } from '@afterswing/core
 import { advise, applyFeedback, quiet, capture } from '../../../../journal/coach.mjs'
 import { list, write } from '../data/store'
 import type { Entry, Turn, Profile } from '../data/types'
-import { Button, Field, Label, styles, useColors } from '../ui'
+import { Button, Choices, Field, Label, styles, useColors } from '../ui'
 import { ChooseVideo } from '../VideoInput'
 import { Editor } from '../Editor'
 
@@ -215,19 +215,51 @@ function Week({ sessions }: { sessions: Training[] }) {
 }
 function Preferences({ profile, save }: { profile?: Profile; save: (p: Profile) => void }) {
   const [goal, setGoal] = useState(profile?.goal ?? '')
-  const [condition, setCondition] = useState(profile?.condition ?? '')
+  const [ntrp, setNtrp] = useState(profile?.ntrp ?? '')
+  const [years, setYears] = useState(profile?.years ?? '')
+  const [hand, setHand] = useState(profile?.hand)
+  const [backhand, setBackhand] = useState(profile?.backhand)
+  const [hasCoach, setHasCoach] = useState(profile?.hasCoach ?? false)
+  const [coachNote, setCoachNote] = useState(profile?.coachNote ?? '')
   return (
     <>
+      <Field label="NTRP" value={ntrp} onChangeText={setNtrp} />
+      <Field label="球龄（年）" value={years} onChangeText={setYears} />
+      <Label>持拍手</Label>
+      <Choices options={['左手', '右手'] as const} value={hand} onChange={setHand} />
+      <Label>反拍技术</Label>
+      <Choices options={['单反', '双反'] as const} value={backhand} onChange={setBackhand} />
       <Field label="当前目标" value={goal} onChangeText={setGoal} />
-      <Field label="常用训练条件" value={condition} onChangeText={setCondition} />
+      <Label>是否有固定教练</Label>
+      <Choices
+        options={['有', '没有'] as const}
+        value={hasCoach ? '有' : '没有'}
+        onChange={(value) => setHasCoach(value === '有')}
+      />
+      {hasCoach && (
+        <Field label="教练当前要求（可选）" value={coachNote} onChangeText={setCoachNote} />
+      )}
       <Button
         primary
         title="保存档案"
-        onPress={() => save({ id: 'profile', type: 'profile', goal, condition })}
+        onPress={() =>
+          save({
+            id: 'profile',
+            type: 'profile',
+            goal,
+            ntrp: ntrp || undefined,
+            years: years || undefined,
+            hand,
+            backhand,
+            hasCoach,
+            coachNote: hasCoach && coachNote ? coachNote : undefined,
+          })
+        }
       />
     </>
   )
 }
+
 export default function Home() {
   const c = useColors()
   const [ready, setReady] = useState(false)
@@ -554,7 +586,7 @@ export default function Home() {
                     <Label>{last.lesson.check}</Label>
                     {last.question && <Label>{last.question}</Label>}
                     <View style={styles.row}>
-                      {['有帮助', '没帮助', '还不确定'].map((result) => (
+                      {(['有帮助', '没帮助', '还不确定', '没做'] as const).map((result) => (
                         <Button
                           key={result}
                           title={result}

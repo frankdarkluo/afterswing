@@ -205,12 +205,6 @@ export function Editor({
         <>
           <Field label="场地" value={row.place ?? ''} onChangeText={(place) => edit({ place })} />
           <Field label="陪练或教练" value={row.partner ?? ''} onChangeText={(partner) => edit({ partner })} />
-          <Field
-            label="整体感受（1–5）"
-            keyboardType="number-pad"
-            value={row.feel?.toString() ?? ''}
-            onChangeText={(s) => edit({ feel: s ? Number(s) : undefined })}
-          />
         </>
       )}
       {row.blocks.map((block, i) => (

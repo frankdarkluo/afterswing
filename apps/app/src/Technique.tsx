@@ -81,12 +81,12 @@ export function Technique({ initial, top }: { initial?: string; top: () => void 
           />
         )}
         <Label size={22}>{cue(card.cue)}</Label>
-        {(['表现', '怎么改', '体感小练习', '视频里看哪', '常见误区', '参考'] as const).map(
+        {(['表现', '怎么改', '体感小练习', '视频里看哪', '常见误区'] as const).map(
           (key) =>
             card.sections[key] && (
               <View key={key} style={{ gap: 6 }}>
                 <Label size={18}>{key}</Label>
-                <Label>{key === '参考' ? card.sections[key] : cue(card.sections[key])}</Label>
+                <Label>{cue(card.sections[key])}</Label>
               </View>
             ),
         )}
