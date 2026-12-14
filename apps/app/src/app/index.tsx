@@ -2,8 +2,18 @@ import { useMemo, useEffect, useRef, useState } from 'react'
 import { Modal, Platform, Image, useColorScheme, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { randomUUID } from 'expo-crypto'
-import { personalModel, practiceContext, summarize, weeklyRates, strokes, type Training } from '@afterswing/core'
+import {
+  personalModel,
+  practiceContext,
+  methodKey,
+  type StrategyMemory,
+  summarize,
+  weeklyRates,
+  strokes,
+  type Training,
+} from '@afterswing/core'
 import { advise, applyFeedback, quiet } from '../../../../journal/coach.mjs'
+import { StrategyCard, StrategyDetail } from '../Strategy'
 import { Account } from '../Account'
 import { guest } from '../data/replica'
 import { selectedOwner, watchLinks } from '../data/cloud'
@@ -220,12 +230,14 @@ function Week({ sessions }: { sessions: Training[] }) {
 function Preferences({
   profile,
   turns,
-  effectiveCue,
+  effective,
+  open,
   save,
 }: {
   profile?: Profile
   turns: Turn[]
-  effectiveCue?: string
+  effective?: StrategyMemory
+  open: () => void
   save: (p: Profile) => void
 }) {
   const c = useColors()
@@ -238,73 +250,51 @@ function Preferences({
   const [hasCoach, setHasCoach] = useState(profile?.hasCoach ?? false)
   const [coachNote, setCoachNote] = useState(profile?.coachNote ?? '')
 
-
   const [guide, read] = useState(false)
-  const metadata = [
-    profile?.ntrp ? `NTRP ${profile.ntrp}` : 'NTRP 待补充',
-    profile?.years ? `球龄 ${profile.years} 年` : '球龄待补充',
-    profile?.hand ?? '持拍手待补充',
-    profile?.backhand ?? '反拍待补充',
-  ].join(' · ')
+  const metadata =
+    [
+      profile?.ntrp && `NTRP ${profile.ntrp}`,
+      profile?.years && `球龄 ${profile.years} 年`,
+      profile?.hand,
+      profile?.backhand,
+    ]
+      .filter(Boolean)
+      .join(' · ') || '基础资料待补充'
   // Only surface model state that has a concrete interaction behind it.
   const practicing = [...turns]
     .reverse()
-    .find((turn) => turn.lesson && !turn.rejected && turn.result !== '没帮助' && turn.result !== '有帮助')
+    .find((turn) => turn.lesson && !turn.rejected && (!turn.result || turn.result === '还不确定'))
   return (
     <>
-      <Line title="第一次用随挥笔记" detail={guide ? '收起' : '使用指南'} onPress={() => read(!guide)} />
-      {guide && (
-        <View style={styles.stack}>
-          <Label size={20}>记下今天，知道下次练什么</Label>
-          <Label>打完球，点「记今天」，说或写一句就能保存。想补时长和练习组，点「更多信息」。在日历里可以找回原话。</Label>
-          <Label>遇到困惑，点「问教练」。一次试一个练习，练过再说有没有帮助。想看示范，到「教练 → 技术」搜动作。</Label>
-          <Label>底部「＋」可以选择视频。暂停后标记一拍，保存文字和时间点，原片留在相册。</Label>
-        </View>
-      )}
-      <View
-        style={{
-          backgroundColor: c.panel,
-          borderRadius: 18,
-          borderWidth: 1,
-          borderColor: c.line,
-          padding: 16,
-          gap: 14,
-        }}
-      >
-        <View style={{ gap: 6 }}>
-          <Label muted size={14}>
-            {metadata}
-          </Label>
-          <Button title={editing ? '收起编辑' : '编辑资料'} onPress={() => setEditing(!editing)} />
-        </View>
-
+      <View style={{ borderTopWidth: 1, borderColor: c.line, gap: 8, paddingTop: 12 }}>
         <Label muted size={14}>
-          当前目标
+          {metadata}
         </Label>
-        <Label>{profile?.goal || '还没有设置目标'}</Label>
-
-        {practicing?.lesson ? (
-          <>
-            <Label muted size={14}>最近在练</Label>
+        <View style={[styles.line, { borderColor: c.line }]}>
+          <Label muted size={14}>
+            当前目标
+          </Label>
+          <Label size={profile?.goal ? 21 : 16}>{profile?.goal || '还没有设置目标'}</Label>
+        </View>
+        {practicing?.lesson && (
+          <View style={[styles.line, { borderColor: c.line }]}>
+            <Label muted size={14}>
+              最近在练
+            </Label>
             <Label>{practicing.lesson.cue}</Label>
-          </>
-        ) : null}
-
-        {effectiveCue ? (
-          <>
-            <Label muted size={14}>已验证有效</Label>
-            <Label>{effectiveCue}</Label>
-          </>
-        ) : null}
-
+          </View>
+        )}
+        {effective && !editing && <StrategyCard strategy={effective} open={open} />}
         {profile?.hasCoach && profile.coachNote ? (
-          <>
-            <Label muted size={14}>教练</Label>
+          <View style={[styles.line, { borderColor: c.line }]}>
+            <Label muted size={14}>
+              固定教练
+            </Label>
             <Label>{profile.coachNote}</Label>
-          </>
+          </View>
         ) : null}
+        <Button title={editing ? '收起编辑' : '编辑资料'} onPress={() => setEditing(!editing)} />
       </View>
-
       {editing && (
         <>
           <Field label="NTRP" value={ntrp} onChangeText={setNtrp} />
@@ -320,9 +310,7 @@ function Preferences({
             value={hasCoach ? '有' : '没有'}
             onChange={(value) => setHasCoach(value === '有')}
           />
-          {hasCoach && (
-            <Field label="教练当前要求（可选）" value={coachNote} onChangeText={setCoachNote} />
-          )}
+          {hasCoach && <Field label="教练当前要求（可选）" value={coachNote} onChangeText={setCoachNote} />}
           <Button
             primary
             title="保存资料"
@@ -344,7 +332,19 @@ function Preferences({
           />
         </>
       )}
-
+      <Line title="第一次用随挥笔记" detail={guide ? '收起' : '使用指南'} onPress={() => read(!guide)} />
+      {guide && (
+        <View style={styles.stack}>
+          <Label size={20}>记下今天，知道下次练什么</Label>
+          <Label>
+            打完球，点「记今天」，说或写一句就能保存。想补时长和练习组，点「更多信息」。在日历里可以找回原话。
+          </Label>
+          <Label>
+            遇到困惑，点「问教练」。一次试一个练习，练过再说有没有帮助。想看示范，到「教练 → 技术」搜动作。
+          </Label>
+          <Label>底部「＋」可以选择视频。暂停后标记一拍，保存文字和时间点，原片留在相册。</Label>
+        </View>
+      )}
     </>
   )
 }
@@ -480,10 +480,20 @@ function Notebook({
   const profile = entries.find((e): e is Profile => 'type' in e && e.type === 'profile')
   const turns: Turn[] = applyFeedback(entries.filter((t) => 'type' in t && t.type === 'coach'))
   const model = useMemo(() => personalModel(entries), [entries])
+  const [selection, inspect] = useState<string>()
+  const effective = model.strategies[0]
+  const detail = effective && selection === JSON.stringify(effective) ? effective : undefined
+  const paused = new Set(model.history.map(methodKey))
+  for (const strategy of model.strategies) paused.delete(methodKey(strategy))
+  const hidden = new Set(model.responses.filter((r) => paused.has(methodKey(r))).map((r) => r.ref))
   const last = turns.at(-1)
 
   const cue =
-    last?.lesson && !last.rejected && last.result !== '没帮助' && last.result !== '没做'
+    last?.lesson &&
+    !hidden.has(last.id) &&
+    !last.rejected &&
+    last.result !== '没帮助' &&
+    last.result !== '没做'
       ? last.lesson.cue
       : undefined
   const rates = weeklyRates(sessions)
@@ -504,6 +514,7 @@ function Notebook({
     scroll.current?.scrollTo({ y: 0, animated: false })
   }
   function go(p: Page) {
+    inspect(undefined)
     showSaved(undefined)
     setMenu(false)
     if (p !== '教练') {
@@ -531,11 +542,10 @@ function Notebook({
     setPage('＋')
     top()
   }
-  async function persist(data: Entry | null, dest: Page) {
+  async function persist(data: Entry | null, dest: Page, notice?: string) {
     if (saving.current) return
     saving.current = true
     try {
-
       const id = data?.id ?? draft!.id
       await write(id, data, page === '＋' ? original.current : entries.find((e) => e.id === id))
 
@@ -549,7 +559,7 @@ function Notebook({
         showSaved(data)
         if (page === '教练') ask('')
       }
-      tell(data ? (previewOnly ? '体验记录，刷新后清空' : '已保存在本机') : '已删除')
+      tell(notice ?? (data ? (previewOnly ? '体验记录，刷新后清空' : '已保存在本机') : '已删除'))
     } catch (error) {
       tell(
         error instanceof StaleEdit
@@ -622,7 +632,9 @@ function Notebook({
             )}
           </>
         ) : waiting ? (
-          <Label>正在读取本机记录。如果其他标签页还开着旧版随挥笔记，请关闭那些页面后重试。请勿清除网站数据。</Label>
+          <Label>
+            正在读取本机记录。如果其他标签页还开着旧版随挥笔记，请关闭那些页面后重试。请勿清除网站数据。
+          </Label>
         ) : (
           <Brand />
         )}
@@ -636,7 +648,7 @@ function Notebook({
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.wrap}
       >
-        {page === '教练' ? (
+        {detail ? null : page === '教练' ? (
           <View
             style={[
               styles.row,
@@ -872,13 +884,39 @@ function Notebook({
               ))}
           </>
         )}
-        {page === '我的' && (
+        {page === '我的' && detail && (
+          <StrategyDetail
+            key={selection}
+            strategy={detail}
+            model={model}
+            top={top}
+            back={() => go('我的')}
+            save={(choice) => {
+              const anchor = entries.find(
+                (e): e is Turn => 'type' in e && e.type === 'coach' && e.id === detail.refs.at(-1),
+              )
+              if (!anchor) return
+              const revision = { ...choice, id: randomUUID(), at: day(), refs: detail.refs }
+              void persist(
+                { ...anchor, revisions: [...(anchor.revisions ?? []), revision] },
+                '我的',
+                '已更新你的训练理解',
+              )
+            }}
+          />
+        )}
+        {page === '我的' && !detail && (
           <>
             <Preferences
               key={JSON.stringify(profile)}
               profile={profile}
-              turns={turns}
-              effectiveCue={model.strategies[0]?.cue}
+              turns={turns.filter((t) => !hidden.has(t.id))}
+              effective={effective}
+              open={() => {
+                tell('')
+                inspect(JSON.stringify(effective))
+                top()
+              }}
               save={(data) => persist(data, '我的')}
             />
 
@@ -890,7 +928,6 @@ function Notebook({
                   : '已打开账号笔记，保存优先写入本机。'}
             </Label>
             <Account notebook={notebook} owner={owner} switchTo={switchTo} editing={!!draft} />
-
           </>
         )}
       </ScrollView>

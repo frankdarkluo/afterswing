@@ -1,4 +1,4 @@
-import { session } from '@afterswing/core'
+import { normalizeExternalTrainingFact, session } from '@afterswing/core'
 import type { Entry } from './types'
 
 export const guest = 'local'
@@ -118,6 +118,20 @@ function validPayload(r: Remote) {
   if (r.deleted !== false || !data || data.id !== r.entity_id) return false
   if (r.entity_type === 'training') return session.safeParse(data).success
   if (!('type' in data) || data.type !== r.entity_type) return false
+  if (data.type === 'external-training') {
+    try {
+      // Reuse the provider's checks without replacing the persisted local ID.
+      normalizeExternalTrainingFact(data, data.importedAt)
+      return (
+        ['apple-health', 'health-connect', 'huawei-health', 'xiaomi-health', 'other'].includes(data.source) &&
+        Number.isFinite(Date.parse(data.importedAt)) &&
+        (!data.linkStatus || ['linked', 'candidate', 'unlinked'].includes(data.linkStatus)) &&
+        (data.linkStatus !== 'linked' || typeof data.linkedTrainingId === 'string')
+      )
+    } catch {
+      return false
+    }
+  }
   if (data.type === 'profile')
     return (
       data.id === 'profile' &&

@@ -73,16 +73,19 @@ export function Button({
   onPress,
   active = false,
   primary = false,
+  disabled = false,
 }: {
   title: string
   onPress: () => void
   active?: boolean
   primary?: boolean
+  disabled?: boolean
 }) {
   const c = useColors()
   return (
     <Pressable
       accessibilityRole="button"
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => ({
         paddingHorizontal: 10,
@@ -91,7 +94,7 @@ export function Button({
         justifyContent: 'center',
         borderRadius: 12,
         backgroundColor: primary ? c.accent : active ? c.soft : 'transparent',
-        opacity: pressed ? 0.6 : 1,
+        opacity: disabled ? 0.48 : pressed ? 0.6 : 1,
       })}
     >
       <Text

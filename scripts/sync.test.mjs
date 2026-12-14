@@ -287,3 +287,61 @@ test('remote account mismatch or invalid data cannot advance a cursor or damage 
   }
   db.close()
 })
+
+test('external fact survives pull and reload, then unlink and tombstone remove only its evidence', async () => {
+  const { personalModel, normalizeExternalTrainingFact } = await import('@afterswing/core')
+  const name = randomUUID()
+  let db = await web(name)
+  const training = note(randomUUID(), '今天练球')
+  const date = training.date
+  const fact = {
+    ...normalizeExternalTrainingFact(
+      { source: 'other', externalId: 'activity', startedAt: date, activityType: 'tennis' },
+      date,
+    ),
+    linkedTrainingId: training.id,
+    linkStatus: 'linked',
+  }
+  const turn = {
+    id: randomUUID(),
+    type: 'coach',
+    topic: '正手',
+    date,
+    text: '正手下网',
+    reply: '',
+    evidence: training.id,
+    lesson: { id: 'height', cue: '过网', guess: '球路偏低', how: '练习', check: '观察', card: 'fh' },
+    assessments: [
+      { source: 'external-training', observationId: fact.id, kind: 'support', reviewedBy: 'coach' },
+    ],
+  }
+  const changes = []
+  async function pull(payload, entity_type = 'external-training') {
+    changes.push({
+      user_id: a,
+      entity_type,
+      entity_id: payload?.id ?? fact.id,
+      payload,
+      deleted: !payload,
+      change_id: randomUUID(),
+      revision: changes.length + 1,
+      created_ms: 7,
+    })
+    await synchronize(db, a, { push: assert.fail, pull: async (_, after) => changes.slice(after) })
+  }
+  const rebuild = async () => personalModel(visible(await db.rows(a)))
+  await pull(training, 'training')
+  await pull(turn, 'coach')
+  await pull(fact)
+  const before = await rebuild()
+  assert.deepEqual(before, personalModel([training, turn, fact]))
+  assert.equal(before.hypotheses[0].score, 60)
+  db.close()
+  db = await web(name)
+  assert.deepEqual(await rebuild(), before)
+  await pull({ ...fact, linkStatus: 'unlinked', linkedTrainingId: undefined })
+  assert.equal((await rebuild()).hypotheses[0].score, 40)
+  await pull(null)
+  assert.deepEqual(await rebuild(), personalModel([turn, training]))
+  db.close()
+})

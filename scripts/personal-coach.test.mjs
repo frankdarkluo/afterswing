@@ -7,6 +7,7 @@ const history = [1, 2, 3].map((n) => ({
   id: String(n),
   date: '2026-12-0' + n,
   type: 'coach',
+  respondedOn: '2026-12-0' + n,
   topic: '正手',
   text: '正手快球下网',
   lesson: n === 3 ? lessons.early : lessons.height,
@@ -24,7 +25,44 @@ test('coach retrieves a proven cue beyond the last turn only in the same context
 })
 test('coach replaces a rejected guess, and a later failure revokes a learned preference', () => {
   for (const update of [{ rejected: true }, { result: '没帮助' }]) {
-    const latest = { ...history[0], id: '4', date: '2026-12-04', ...update }
+    const latest = { ...history[0], id: '4', date: '2026-12-04', respondedOn: '2026-12-04', ...update }
     assert.equal(ask([...history, latest]).lesson.id, 'early')
+  }
+})
+
+test('current observation outranks supported claim, which outranks a different proven cue', () => {
+  const notes = ['a', 'b'].map((id) => ({
+    id,
+    date: history[0].date,
+    kind: '自练',
+    blocks: [],
+    text: '正手快球下网',
+  }))
+  const assessments = notes.map((n) => ({
+    source: 'training',
+    observationId: n.id,
+    kind: 'support',
+    reviewedBy: 'coach',
+  }))
+  const entries = [...history.slice(0, 2), { ...history[2], assessments }, ...notes]
+  assert.equal(ask(entries).lesson.id, 'early')
+  assert.equal(ask(entries, '正手快球离身体太近').lesson.id, 'space')
+  assert.match(ask(entries, '正手快球下网', { hasCoach: true, coachNote: '正手先练步法' }).reply, /先练步法/)
+  assert.equal(
+    ask(entries, '这个猜想不对', { hasCoach: true, coachNote: '正手先练步法' }).feedback.rejected,
+    true,
+  )
+})
+test('superseded and rejected cues stop driving coaching even with a recent helpful response', () => {
+  for (const reason of ['暂时不适用', '现在相反', '这条判断本来就不对']) {
+    const entries = [
+      history[0],
+      {
+        ...history[1],
+        revisions: [{ id: 'rev', at: '2026-12-04', reason, via: '不准确', refs: ['1', '2'] }],
+      },
+    ]
+    assert.equal(ask(entries).lesson.id, 'early')
+    assert.doesNotMatch(ask(entries).reply, /有帮助/)
   }
 })
