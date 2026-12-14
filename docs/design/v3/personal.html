@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>我的 · 随挥笔记交互稿</title>
+  <link rel="stylesheet" href="type/type.css" />
+  <style>
+    :root {
+      --paper: #f3f2ea;
+      --panel: #fbfaf4;
+      --ink: #1e3228;
+      --muted: #475a4d;
+      --line: #d8dbcd;
+      --soft: #dce7d5;
+      --accent: #2e5c45;
+      --on: white;
+      --ball: #d4ef2f;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #0d1210;
+        --panel: #151c19;
+        --ink: #f2f5ef;
+        --muted: #a9b3ab;
+        --line: #2a352f;
+        --soft: #1c2521;
+        --accent: #c8f03c;
+        --on: #0d1210;
+        --ball: #e4ff66;
+      }
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--soft);
+      font: 16px/1.65 var(--digits);
+      color: var(--ink);
+    }
+    main {
+      max-width: 440px;
+      min-height: 100svh;
+      margin: auto;
+      background: var(--paper);
+      padding: 22px 20px 32px;
+      display: flex;
+      flex-direction: column;
+    }
+    a,
+    button {
+      color: var(--accent);
+      font: inherit;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+    }
+    header,
+    footer,
+    .pair {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    footer {
+      color: var(--muted);
+      font-size: 14px;
+      padding-top: 24px;
+      margin-top: auto;
+    }
+    h1,
+    h2,
+    strong {
+      font: 30px/1.4 var(--headline);
+      margin: 0;
+    }
+    h2 {
+      font-size: 22px;
+    }
+    strong {
+      font-size: 21px;
+      display: block;
+      color: var(--ink);
+    }
+    small,
+    time {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 400;
+    }
+    p {
+      margin: 5px 0 0;
+    }
+    .row {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .cue {
+      display: flex;
+      align-items: center;
+      position: relative;
+      gap: 6px;
+      width: 100%;
+      background: var(--soft);
+      border-radius: 16px;
+      margin: 18px 0 6px;
+      padding: 6px 14px 6px 0;
+    }
+    .cue .figure {
+      width: 33%;
+      aspect-ratio: 1;
+      position: relative;
+    }
+    img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+    }
+    .cue small {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .cue small:before {
+      content: '';
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border: 1px solid var(--ink);
+      border-radius: 50%;
+      background: var(--ball);
+    }
+    .cue strong {
+      margin-top: 6px;
+    }
+    .arrow {
+      margin-left: auto;
+      font: 26px var(--reading);
+    }
+    .timeline {
+      border-left: 1px solid var(--line);
+      margin: 20px 0 20px 6px;
+      padding-left: 20px;
+    }
+    .event {
+      margin-bottom: 20px;
+      position: relative;
+    }
+    .event:before {
+      content: '';
+      position: absolute;
+      left: -26px;
+      top: 8px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .event:first-child:before {
+      background: var(--ball);
+      box-shadow: 0 0 0 1px var(--ink);
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .actions a,
+    .primary {
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      min-height: 50px;
+      justify-content: center;
+      flex: 1;
+    }
+    label {
+      display: flex;
+      gap: 12px;
+      padding: 17px 0;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+    }
+    input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      margin: 4px 0;
+    }
+    .primary {
+      width: 100%;
+      background: var(--accent);
+      color: var(--on);
+      margin-top: 24px;
+    }
+    .primary:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+  <main>
+    <section id="mine">
+      <header>
+        <h1>我的</h1>
+        <time>12 月 14 日　周一</time>
+      </header>
+      <div class="pair"><small>NTRP 3.0 · 球龄 2 年 · 右手 · 双反</small></div>
+      <div class="row">
+        <small>当前目标</small>
+        <h2>快球对拉，正手也能稳住</h2>
+      </div>
+      <div class="row">
+        <small>最近在练</small>
+        <p>身前碰球</p>
+      </div>
+      <a class="cue" href="#evidence">
+        <span class="figure" aria-hidden="true"></span>
+        <span><small>已验证有效</small><strong>落地前架好拍</strong></span>
+        <span class="arrow">›</span>
+      </a>
+      <p role="status" hidden>已更新你的训练理解</p>
+      <div class="row">
+        <small>固定教练</small>
+        <p>先转肩，别急着挥拍。</p>
+      </div>
+    </section>
+    <section id="evidence" hidden>
+      <header><a href="#mine">‹　我的</a><small>已验证有效</small></header>
+      <h1>落地前架好拍</h1>
+      <small>正手 · 快球　最近验证于 12 月 13 日</small>
+      <div class="row">
+        <h2>观察到</h2>
+        <p>你在 2 个不同的训练日反馈这句口令有帮助。</p>
+        <div class="timeline">
+          <div class="event">
+            <time>12 月 13 日 · 教练反馈</time>
+            <p>“快球来了也不用赶着出手了。”</p>
+          </div>
+          <div class="event">
+            <time>12 月 9 日 · 教练反馈</time>
+            <p>“提前架拍，连续对拉轻松了一点。”</p>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <h2>目前的判断</h2>
+        <p>再遇到正手快球时，可以先试这句口令。单凭这些反馈，还不能确定失误的原因。</p>
+      </div>
+      <div class="actions"><a href="#correct">不准确</a><a href="#changed">已经变了</a></div>
+    </section>
+    <section id="correct" hidden>
+      <header><a href="#evidence">‹　返回依据</a><small>修正判断</small></header>
+      <small>正手 · 快球</small>
+      <h1>落地前架好拍</h1>
+      <h2 style="margin: 32px 0 14px">这条已经不适合你了吗？</h2>
+      <form>
+        <label><input type="radio" name="reason" required />暂时不适用</label>
+        <label><input type="radio" name="reason" />现在相反</label>
+        <label><input type="radio" name="reason" />这条判断本来就不对</label>
+        <p style="margin-top: 22px"><small>确认后会撤下这条判断，保留训练记录和原来的反馈。</small></p>
+        <button class="primary" disabled>确认更新</button>
+      </form>
+    </section>
+    <footer>随挥笔记 · 交互示例<button id="reset">重新体验</button></footer>
+  </main>
+  <script>
+    const $ = (selector) => document.querySelector(selector)
+    const form = $('form')
+    const theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'
+    for (const [phase, opacity] of [
+      ['contact', 0.14],
+      ['forward', 0.24],
+      ['backswing', 1],
+    ]) {
+      const img = new Image()
+      img.src = './flat/fh.topspin-' + phase + '-' + theme + '.png'
+      img.style.opacity = opacity
+      $('.figure').append(img)
+    }
+    function show() {
+      const name = location.hash.slice(1)
+      const state = $('.cue').hidden
+        ? 'mine'
+        : name === 'changed'
+          ? 'correct'
+          : ['evidence', 'correct'].includes(name)
+            ? name
+            : 'mine'
+      for (const el of document.querySelectorAll('section')) el.hidden = el.id !== state
+      form.reset()
+      $('.primary').disabled = true
+      scrollTo(0, 0)
+    }
+    form.onchange = () => ($('.primary').disabled = false)
+    form.onsubmit = (e) => {
+      e.preventDefault()
+      $('.cue').hidden = true
+      $('[role=status]').hidden = false
+      location.hash = 'mine'
+    }
+    $('#reset').onclick = () => {
+      $('.cue').hidden = false
+      $('[role=status]').hidden = true
+      location.hash = 'mine'
+      show()
+    }
+    onhashchange = show
+    show()
+  </script>
+</html>

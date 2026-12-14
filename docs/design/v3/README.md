@@ -6,6 +6,7 @@
 
 | 内容 | 文件 |
 |---|---|
+| [P0-3C 交互示例](personal.html) | [我的](personal.html#mine) → [证据详情](personal.html#evidence) → [纠错确认](personal.html#correct)。示例数据仅在当前页面，点「重新体验」恢复。浅色和深色图在 `png/personal-*.png`。 |
 | 设计稿总览：18 个页面，浅色和深色各一套 | `png/app-board.png` |
 | [手机体验](prototype.html) | Expo Web 实际记录界面，从空白笔记开始，数据只存在当前浏览器。 |
 | 历史可点原型：在手机上一页一页点着看，深浅色跟随系统；点状态栏中间的小灰条可以换页面、换深浅色；字按真实大小显示，页面比浏览器可见区域高时往下滚；行尾带"›"的行点开能看到收起来的内容 | `sample.html`，手机浏览器打开 `<站点>/docs/design/v3/sample.html`（现在的站点是 `https://www.frankgqluo.xyz/afterswing`） |
