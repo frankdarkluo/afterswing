@@ -1,6 +1,6 @@
 # P0-3C · 可修正的个人训练模型
 
-2026-12-14 · 接手基线 `fe39a8d`，设计资产 `4173083`，验收代码与 Pages 产物 `48a62afa91ec8fcae1814e01f636343487ad1d0c`。本文随后单独提交。以 `git fetch origin main` 和 `git log -1 --oneline origin/main` 核对远端，保留本地工作，使用 main 快进同步。
+2026-12-14 · 接手基线 `fe39a8d`，设计资产 `4173083`，模型实现 `48a62af`，最终验收代码与 Pages 产物 `81a9bee7a1da95ce9605b5cbd1861a08af1021c5`。本文随后单独提交。以 `git fetch origin main` 和 `git log -1 --oneline origin/main` 核对远端，保留本地工作，使用 main 快进同步。
 
 [上轮同步与运动导入记录](afterswing-20261214.md) · [三态交互示例](../design/v3/personal.html) · [真实 App](../design/v3/prototype.html)
 
@@ -8,8 +8,8 @@
 
 | 状态 | 用户操作和完成条件 |
 | --- | --- |
-| [我的](../design/v3/png/personal-mine.png) | 常用资料和当前目标保持简洁。有真实依据才显示最近在练、已验证有效和真人教练要求。 |
-| [依据](../design/v3/png/personal-evidence.png) | 点有效口令，查看日期、原反馈和最近验证时间。观察与当前判断分开，口令有效不能证明根因。 |
+| [我的](../design/v3/png/personal-mine.png) | 常用资料和当前目标保持简洁。有真实依据才显示「最近在练」「对你有帮助」和真人教练要求。小绿点表示多个日期的正向反馈。 |
+| [依据](../design/v3/png/personal-evidence.png) | 点开口令，查看原反馈和最近反馈日期。观察与当前判断分开，口令有效不能证明根因。 |
 | [纠错](../design/v3/png/personal-correct.png) | 「不准确」和「已经变了」都进入选择页。未选原因不能确认，返回不写入。确认后只提示更新结果，原训练和反馈保留。 |
 
 ## 数据契约
