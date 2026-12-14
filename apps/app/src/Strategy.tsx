@@ -23,13 +23,13 @@ function Afterimage({ topic }: { topic: string }) {
   if (!shot) return null
   const poses = topic === '发球' ? ['contact', 'drop', 'trophy'] : ['contact', 'forward', 'backswing']
   return (
-    <View style={{ width: 94, height: 94 }}>
+    <View style={{ width: 80, height: 80 }}>
       {poses.map((pose, i) => (
         <img
           alt=""
           key={pose}
-          width={94}
-          height={94}
+          width={80}
+          height={80}
           style={{ position: 'absolute', opacity: [0.14, 0.24, 1][i] }}
           src={designRoot + 'flat/' + shot + '-' + pose + '-' + theme + '.png'}
         />
@@ -43,15 +43,17 @@ export function StrategyCard({ strategy, open }: { strategy: StrategyMemory; ope
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={'已验证有效 · ' + strategy.cue}
+      accessibilityLabel={'对你有帮助 · ' + strategy.cue}
+      accessibilityHint={`你在 ${strategy.refs.length} 天反馈有帮助，点开查看依据`}
       onPress={open}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
-        padding: 12,
-        borderRadius: 16,
+        paddingVertical: 8,
+        borderBottomWidth: 1,
+        borderColor: c.line,
         gap: 8,
-        backgroundColor: c.soft,
+        backgroundColor: pressed ? c.soft : undefined,
         opacity: pressed ? 0.75 : 1,
       })}
     >
@@ -60,16 +62,14 @@ export function StrategyCard({ strategy, open }: { strategy: StrategyMemory; ope
         <View style={styles.row}>
           <View
             style={{
-              width: 10,
-              height: 10,
-              borderRadius: 5,
-              borderWidth: 1,
-              borderColor: c.ink,
-              backgroundColor: c.ball,
+              width: 7,
+              height: 7,
+              borderRadius: 4,
+              backgroundColor: c.accent,
             }}
           />
           <Label muted size={14}>
-            已验证有效
+            对你有帮助
           </Label>
         </View>
         <Label size={21}>{strategy.cue}</Label>
@@ -127,7 +127,7 @@ export function StrategyDetail({
           }}
         />
         <Label size={14} muted>
-          {via ? '修正判断' : '已验证有效'}
+          {via ? '修正判断' : '对你有帮助'}
         </Label>
       </View>
       <View style={{ gap: 5 }}>
@@ -137,7 +137,7 @@ export function StrategyDetail({
         </Label>
         {!via && (
           <Label muted size={14}>
-            最近验证于 {strategy.updatedAt}
+            最近反馈于 {strategy.updatedAt}
           </Label>
         )}
       </View>
@@ -189,7 +189,7 @@ export function StrategyDetail({
         <>
           <View style={{ gap: 6 }}>
             <Label size={21}>观察到</Label>
-            <Label>你在 {wins.length} 个不同的日期反馈这句口令有帮助。</Label>
+            <Label>你有 {wins.length} 天反馈这句口令有帮助。</Label>
           </View>
           <View style={{ borderLeftWidth: 1, borderColor: c.line, marginLeft: 6, paddingLeft: 19, gap: 18 }}>
             {(expanded ? wins : wins.slice(0, 3)).map((win, i) => (

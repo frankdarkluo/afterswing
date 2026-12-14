@@ -113,13 +113,14 @@
       position: relative;
       gap: 6px;
       width: 100%;
+      border-bottom: 1px solid var(--line);
+      padding: 10px 0;
+    }
+    .cue:active {
       background: var(--soft);
-      border-radius: 16px;
-      margin: 18px 0 6px;
-      padding: 6px 14px 6px 0;
     }
     .cue .figure {
-      width: 33%;
+      width: 80px;
       aspect-ratio: 1;
       position: relative;
     }
@@ -136,11 +137,10 @@
     .cue small:before {
       content: '';
       display: inline-block;
-      width: 9px;
-      height: 9px;
-      border: 1px solid var(--ink);
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: var(--ball);
+      background: var(--accent);
     }
     .cue strong {
       margin-top: 6px;
@@ -229,7 +229,7 @@
       </div>
       <a class="cue" href="#evidence">
         <span class="figure" aria-hidden="true"></span>
-        <span><small>已验证有效</small><strong>落地前架好拍</strong></span>
+        <span><small>对你有帮助</small><strong>落地前架好拍</strong></span>
         <span class="arrow">›</span>
       </a>
       <p role="status" hidden>已更新你的训练理解</p>
@@ -239,12 +239,12 @@
       </div>
     </section>
     <section id="evidence" hidden>
-      <header><a href="#mine">‹　我的</a><small>已验证有效</small></header>
+      <header><a href="#mine">‹　我的</a><small>对你有帮助</small></header>
       <h1>落地前架好拍</h1>
-      <small>正手 · 快球　最近验证于 12 月 13 日</small>
+      <small>正手 · 快球　最近反馈于 12 月 13 日</small>
       <div class="row">
         <h2>观察到</h2>
-        <p>你在 2 个不同的训练日反馈这句口令有帮助。</p>
+        <p>你有 2 天反馈这句口令有帮助。</p>
         <div class="timeline">
           <div class="event">
             <time>12 月 13 日 · 教练反馈</time>
