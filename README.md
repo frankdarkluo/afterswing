@@ -20,7 +20,7 @@
 
 ## Expo 主应用
 
-[MSRA 接续 · P0-3A 本地保存与同步](docs/handoff/sync.md) · [第 1 步验证清单](docs/handoff/step-1.md) · [应用](apps/app/) · [共享数据结构](packages/core/src/training.ts)
+[MSRA 接续 · P0-3C 个人训练模型](docs/handoff/personal-model.md) · [查看反馈与纠错示例](https://www.frankgqluo.xyz/afterswing/docs/design/v3/personal.html) · [第 1 步验证清单](docs/handoff/step-1.md) · [应用](apps/app/) · [共享数据结构](packages/core/src/training.ts)
 
 根目录用 Node 24 执行 `npm ci`，再用 `npm start` 开发，或运行 `npm run export` 导出三端资源。支持训练记录、复制练习组、日历、同条件周统计、档案和本地教练。原生端使用 SQLite，Expo Web 预览使用独立的 IndexedDB。公开体验页只在本机保存。单独配置 Supabase 的构建可测试邮箱登录与同步，真实项目尚待联调。尚未发放安装包。
 

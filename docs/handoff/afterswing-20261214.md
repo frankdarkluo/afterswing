@@ -1,5 +1,7 @@
 # AfterSwing 交接 · 2026-12-14
 
+> 后续进度见 [P0-3C 验收与 P0-3D 接手入口](personal-model.md)。本文保留同步和外部训练导入的历史验收记录。
+
 ## 当前基线
 
 - 仓库：`/data/v-guoqingluo/afterswing`
