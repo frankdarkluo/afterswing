@@ -27,7 +27,7 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Matrix4, Quaternion, Vector3 } from "../docs/design/v3/viewer3d/vendor/three.module.min.js";
-import { JOINTS, Motion, NECK, Rig } from "../docs/design/v3/viewer3d/rig.js";
+import { JOINTS, Motion, NECK, Rig, reviewAnchors } from "../docs/design/v3/viewer3d/rig.js";
 import { eventWindow, motionMetrics } from "./motion-metrics.mjs";
 import { gripOf } from "../docs/design/v3/viewer3d/figure.js";
 import { BALL_R, COURT, DIR, build, contactNames, courtOf, keyTimes } from "./anim3d-ball.mjs";
@@ -39,7 +39,6 @@ export const TOL = {
   armHead: 2, // cm an arm's surface may sink into the head
   legs: 1, // cm one leg may overlap the other
   floor: 1, // cm a sole, hand or racket part may sink into the court
-  fingerPress: 0.2, // cm, the same soft pad allowance as the digit obstacles in fist(), during a grip change only
   ball: 1, // cm the ball may sink into the body or the racket
   contactMs: 15, // ms around a contact phase where the ball sits on the strings
   quietMs: 40, // ms around a contact phase without jitter checks (the snap at contact)
@@ -156,7 +155,7 @@ export function check(anim, id) {
   const m = new Motion(anim), rig = new Rig(anim), B = rig.bones, D = anim.duration_ms / 1000, n = Math.round(D * TOL.hz) + 1;
   const ts = Array.from({ length: n }, (_, i) => i / (n - 1)), dt = D / (n - 1);
   const parts = partsOf(B), { shapes: rshapes, pts: rpts } = racketOf(B), hasRacket = gripOf(anim, id) !== "none";
-  const metrics = motionMetrics(anim, rig, ST, dt);
+  const metrics = motionMetrics(anim, rig, ST, dt, m);
   const contacts = m.phases.filter((p) => contactNames.includes(p.name)).map((p) => p.t);
   const near = (t, ms) => contacts.some((c) => Math.abs(c - t) * D * 1000 <= ms);
   const spec = anim.ball_spec;
@@ -235,14 +234,14 @@ export function check(anim, id) {
     }
   }
   F.info.motion = metrics.result();
-  const anchors = m.phases.filter(p => contactNames.includes(p.name) || p.name === "land");
+  const anchors = reviewAnchors(id, m.phases);
   F.info.motion.windows = anchors.map(phase => eventWindow(anim, phase, dt, pos, quat, head));
   if (hasRacket) {
     const grip = F.info.motion.grip;
     if (grip.right_cm > 0) clip("grip", "racket hand inside handle", grip.right_cm, 0);
     for (const state of ["closed", "open", "moving"]) {
       const depth = grip[`left_${state}_cm`];
-      if (depth > (state === "moving" ? TOL.fingerPress : 0))
+      if (depth > 0)
         clip("grip", `support hand inside grip (${state})`, depth, grip[`${state}_ms`] / anim.duration_ms);
     }
   }

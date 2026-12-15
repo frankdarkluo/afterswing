@@ -149,7 +149,7 @@ const THUMB = [[2.9, 2.5], [1.38, 1.24, 1.1]];
 // (degrees) the thumb leans up the bar toward the head (on the throat it lies along the frame). Returns the merged
 // geometry, the bones (for a hand closing next to this one), the heel point, the palm's width direction there (the
 // wrist's) and the outward normal of the back of the hand.
-export function fist(bevel, y0, bar, { left = false, trigger = 1, more = [], heel: hp = [-0.8, 0], thumb: tt = 36 } = {}) {
+export function fist(bevel, y0, bar, { left = false, trigger = 1, more = [], heel: hp = [-0.8, 0], thumb: tt = 36, littleTilt = 22 } = {}) {
   const b = ((bevel - 1) * Math.PI) / 4, e1 = new Vector3(-Math.sin(b), 0, Math.cos(b)), e2 = new Vector3(-e1.z, 0, e1.x).multiplyScalar(left ? -1 : 1);
   const R = (q) => new Vector3().addScaledVector(e1, Math.cos(q * D)).addScaledVector(e2, Math.sin(q * D)); // outward at q degrees (e1 toward e2)
   // round the bar (toward e2, or back with s = -1), tilted toward the head by tilt degrees
@@ -167,7 +167,7 @@ export function fist(bevel, y0, bar, { left = false, trigger = 1, more = [], hee
     [-2.05 - 0.7 * trigger, 6, 22 + (left ? 10 : 6) * trigger, [70, 95, 65]],
     [0, left ? 21 : 25, left ? 22 : 24, [80, 105, 70]],
     [1.95, 36, 22, [85, 105, 70]],
-    [3.75, 51, 22, [90, 105, 70]],
+    [3.75, 51, littleTilt, [90, 105, 70]],
   ];
   const TH = 1.7, off = TH + 0.15; // the palm's half thickness; knuckles in its middle
   for (let k = 3; k >= 0; k--) {
@@ -408,8 +408,9 @@ export class Figure {
     const free = openHand(1), out = openHand(1, 1);
     free.morphAttributes = { position: [out.attributes.position], normal: [out.attributes.normal] };
     this.holds = {};
-    const holds = [["throat", fist(5, -17.1, [...handle, ...throat], { left: true, trigger: 0, heel: [-0.6, -0.3], thumb: 72 })],
-      ["handle", fist(7, -10.6, [...handle, ...throat], { left: true, trigger: 0.3, more: rh.bones, heel: [-0.85, -0.6] })]];
+    // Angle the little finger toward the head to clear the grip's upper lip as it unrolls.
+    const holds = [["throat", fist(5, -17.1, [...handle, ...throat], { left: true, trigger: 0, heel: [-0.6, -0.3], thumb: 72, littleTilt: 27 })],
+      ["handle", fist(7, -10.6, [...handle, ...throat], { left: true, trigger: 0.3, more: rh.bones, heel: [-0.85, -0.6], littleTilt: 24 })]];
     for (const [mode, lh] of holds) {
       // Put the closed shape in wrist-local axes first. Rotate the palm as a rigid body while the digits curl.
       const z = lh.back.clone().negate(), y = z.clone().cross(lh.across).normalize();
@@ -435,7 +436,7 @@ export class Figure {
         if (!part) continue;
         point.fromBufferAttribute(pos, i);
         const reach = part === 5 ? (-point.y - 1) / 5 : (-point.y - 7) / 6;
-        const opening = part === 5 ? (direct ? 3 : 4) : (handleGrip ? -4 : direct ? -4.5 : -5);
+        const opening = part === 5 ? (direct ? 3.6 : 4.5) : (handleGrip ? -5.5 : direct ? -4.5 : -5.6);
         point.addScaledVector(across, opening * Math.min(1, Math.max(0, reach)));
         pos.setXYZ(i, point.x, point.y, point.z);
       }

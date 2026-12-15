@@ -30,6 +30,10 @@ with sync_playwright() as engine:
     page.select_option('#event',label='截击 = 0')
     page.select_option('#offset','50')
     assert page.input_value('#scrub')=='4990'
+    page.select_option('#stroke','fw.recovery')
+    page.wait_for_selector('body[data-ready="fw.recovery"]')
+    page.select_option('#event',index=1)
+    assert page.input_value('#scrub')=='1739'
     page.select_option('#category','发球')
     assert page.locator('#stroke option').count()==5
     page.select_option('#category','')
@@ -41,11 +45,15 @@ with sync_playwright() as engine:
         page.click('#play')
         page.click('#prev'); page.click('#next')
     page.click('#night');page.click('#mirror')
+    anchors=0
     for stroke in ids:
         page.select_option('#stroke',stroke)
         page.wait_for_function('id=>document.body.dataset.ready===id',arg=stroke)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), stroke
         assert page.locator('nav button').count()>=2
+        phases=page.locator('#event option').evaluate_all('opts=>opts.map(o=>o.dataset.phase)')
+        assert phases and all(phases) and len(phases)==len(set(phases)), stroke
+        anchors+=len(phases)
         assert page.evaluate('''[...document.querySelectorAll('canvas')].every(c=>{
           const g=document.createElement('canvas').getContext('2d');g.drawImage(c,0,0,150,150);
           const p=g.getImageData(0,0,150,150).data;let blue=0;
@@ -63,4 +71,5 @@ with sync_playwright() as engine:
         page.select_option('#mode','lit')
         assert not errors,errors
         print(stroke,flush=True)
+    assert anchors==64, anchors
     browser.close()

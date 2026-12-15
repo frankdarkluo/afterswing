@@ -154,8 +154,12 @@ async function load(keepTime=false){
     players.forEach(p=>p.dispose());players=data.map(make);duration=data[1].duration_ms;$('scrub').max=duration
     const phases=players[1].motion.phases, nav=document.querySelector('nav');nav.replaceChildren()
     for(const p of phases){const btn=document.createElement('button');btn.textContent=p.label||p.name;btn.value=p.t*duration;btn.onclick=()=>seek(+btn.value);nav.append(btn)}
-    const events=phases.filter(p=>['contact','volley','land','landing'].includes(p.name))
-    $('event').replaceChildren(...events.map(p=>new Option(`${p.label||p.name} = 0`,String(Math.round(p.t*duration)))))
+    const events=versions[1].reviewAnchors(id,phases)
+    $('event').replaceChildren(...events.map(p=>{
+      const option=new Option(`${p.label||p.name} = 0`,String(Math.round(p.t*duration)))
+      option.dataset.phase=p.name
+      return option
+    }))
     setOffsets()
     const status=audit.strokes.find(x=>x.stroke_id===id)
     const labels={automated_passed:'自动通过，待视觉复核',visual_reviewed:'已复看指定镜头',reference_missing:'待补真人参考',needs_revision:'待修正',completed:'已签收'}

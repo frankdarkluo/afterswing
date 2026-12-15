@@ -84,6 +84,35 @@ test('the forehand support hand unwraps outside the fork, including the error de
   }
 })
 
+test('support thumb and little finger clear the rails and handle between 5 ms samples',()=>{
+  // The grip lip can catch the little finger for less than a millisecond.
+  for(const id of ['sl.approach','vo.approach_bh','vo.approach_fh','lb.defensive_bh','rt.block','sv.serve_volley','sl.backhand','fw.recovery']){
+    const {a,motion,figure,at}=sample(id)
+    const depth=gripProbe(figure)
+    assert.ok(motion.handModes.length>1,id)
+    for(const key of motion.handModes.slice(1)){
+      const center=key.t*a.duration_ms
+      for(let ms=center-75;ms<=center+75;ms+=.25){
+        const {weight}=at(ms)
+        if(weight>0 && weight<1)
+          assert.ok(depth(figure.opening[0])<1e-5,`${id}: support hand inside grip at ${ms} ms`)
+      }
+    }
+  }
+})
+
+test('impact keys retain racket speed without a single sharp pre-contact peak',()=>{
+  // The checker's 10 ms chord speeds, not target speeds for a player or another stroke.
+  for(const [id,speed] of [['oh.backhand',80],['sv.pinpoint',78],['lb.topspin_fh',64],['lb.recover_fh',64],
+                          ['oh.retreat',100],['oh.bounce',89],['sl.forehand',56]]){
+    const {info}=check(read('anim3d/'+id),id)
+    const [hit]=info.racket
+    assert.ok(Math.abs(hit.contact_kmh-speed)<=1,id)
+    assert.ok(hit.share>=.89 && Math.abs(hit.peak_ms)<=10,id)
+    assert.ok(info.motion.max_local_hand_step_deg<11,id)
+  }
+})
+
 test('left palm holds the throat through the early turn, then releases without a second catch',()=>{
   const {at,rig}=sample('fh.topspin')
   for(const ms of [0,200,400])assert.equal(at(ms).weight,1)
@@ -191,9 +220,39 @@ test('the final moving keys are checked even inside the last 250 ms',()=>{
   assert.ok(check(a,a.id).jitter.some(e=>e.kind==='stop'||e.kind==='spike'))
 })
 
-test('event measurements use both hits in a combination and a landing for footwork',()=>{
-  for (const [id,expected] of [['sv.serve_volley',[2810,4940]],['fw.recovery',[1200]]]){
-    const windows=check(read('anim3d/'+id),id).info.motion.windows
+test('serve stance, first landing and volley each have a supporting foot',()=>{
+  for(const id of ['sv.kick','sv.slice','sv.serve_volley','sv.pinpoint']){
+    const {at,sole,a}=sample(id)
+    for(let ms=0;ms<=1400;ms+=5){
+      at(ms)
+      assert.ok(Math.max(sole('l'),sole('r'))<.5,`${id}: hovering at ${ms}`)
+    }
+    if(id==='sv.serve_volley'||id==='sv.pinpoint'){
+      const start=id==='sv.pinpoint'?3260:4860
+      for(let ms=start;ms<=a.duration_ms;ms+=5){
+        at(ms)
+        assert.ok(Math.abs(sole('l'))<.25,`${id}: front foot at ${ms}`)
+      }
+    }
+  }
+})
+
+test('review windows distinguish both hits, landings and the following step',()=>{
+  for (const [id,expected] of [['sv.serve_volley',[2810,3060,4940]],['fw.recovery',[1200,1740]]]){
+    const a=read('anim3d/'+id),{windows,events}=check(a,id).info.motion
+    const motion=new Motion(a)
+    let frame=0
+    for(const [i,event] of events.entries()){
+      assert.equal(event.film_range[0],frame)
+      for(;frame<=event.film_range[1];frame++)assert.equal(motion.phaseAt(frame/(a.duration_ms*.03)),i)
+    }
+    assert.equal(frame,Math.ceil(a.duration_ms*.03))
+    if(id==='sv.serve_volley'){
+      const feet=name=>events.find(e=>e.phase===name).foot_l_r.map(s=>s.near_ground)
+      assert.deepEqual(feet('contact'),['neither','neither'])
+      assert.deepEqual(feet('landing'),['forefoot','neither'])
+      assert.equal(feet('volley')[0],'forefoot')
+    }
     assert.deepEqual(windows.map(w=>w.anchor_ms),expected)
     for(const {frames,peak,jerk} of windows){
       assert.deepEqual(frames.map(f=>f.offset_ms),[-500,-300,-200,-150,-100,-50,-25,0,25,50,100,150,200,300,500])

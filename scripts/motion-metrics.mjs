@@ -67,10 +67,21 @@ export function soleProbe(figure) {
     }
   })
   if (!vertices.size) throw Error('Missing shoe geometry')
-  return side => {
+  return (side, regions) => {
     const e=figure.rig.j['foot_'+side].matrixWorld.elements
-    let low=Infinity
-    for (const p of vertices.values()) low=Math.min(low,e[1]*p.x+e[5]*p.y+e[9]*p.z+e[13])
+    let low=Infinity, heel=Infinity, forefoot=Infinity
+    for (const p of vertices.values()) {
+      const y=e[1]*p.x+e[5]*p.y+e[9]*p.z+e[13]
+      low=Math.min(low,y)
+      // In shoe coordinates the ankle is at zero and the toe ends at x=17.5.
+      if(p.x<=0)heel=Math.min(heel,y)
+      if(p.x>=10)forefoot=Math.min(forefoot,y)
+    }
+    if(regions){
+      regions.heel_cm=round(heel)
+      regions.forefoot_cm=round(forefoot)
+      regions.near_ground=heel<=.5 ? (forefoot<=.5?'both':'heel') : (forefoot<=.5?'forefoot':'neither')
+    }
     return low
   }
 }
@@ -119,13 +130,20 @@ export function gripProbe(figure) {
   }
 }
 
-export function motionMetrics(anim, rig, style, dt) {
+export function motionMetrics(anim, rig, style, dt, motion) {
   // Non-textured materials keep this available to Node without a WebGL context.
   const fig=new Figure(rig,style,gripOf(anim,anim.id),{color:0,opacity:1})
   const depth=gripProbe(fig), closed=new Set()
   const grip={right_cm:round(depth(fig.gripHand.children[0])),left_closed_cm:0,left_open_cm:0,left_moving_cm:0,
     closed_ms:null,open_ms:null,moving_ms:null,max_palm_step_cm:0,max_palm_turn_deg:0,turn_ms:null}
   const height=soleProbe(fig), feet={l:[],r:[]}, events=[]
+  // The viewer highlights the nearest phase. These are display ranges, not measured phase boundaries.
+  const ranges=motion.phases.map(()=>null)
+  for(let i=0;i<Math.ceil(anim.duration_ms*.03);i++){
+    const k=motion.phaseAt(i/(.03*anim.duration_ms))
+    ranges[k]??=[i,i]
+    ranges[k][1]=i
+  }
   const joints=JOINTS.flatMap((name,i)=>PARENT[name]?[[i,JOINTS.indexOf(PARENT[name]),rig.j[name].position.length()]]:[])
   let boneError=0, prev, maxPalm=0, atPalm=null, turn=0, holdChange=0
   function sample(t,points) {
@@ -165,10 +183,13 @@ export function motionMetrics(anim, rig, style, dt) {
       const toe=rig.at('foot_'+s,17.5,-6.5,0),heel=rig.at('foot_'+s,-6.4,-6.5,0)
       feet[s].push({ms,low:height(s),toe,yaw:Math.atan2(toe.z-heel.z,toe.x-heel.x)})
     }
-    for (const p of anim.phases) if(!p.fade_ms && Math.abs(t-p.t)*anim.duration_ms<dt*500) {
+    for (const [i,p] of motion.phases.entries()) if(Math.round(p.t*anim.duration_ms/(dt*1000))===feet.l.length-1) {
       const forearm=rig.at('hand_r',0,0,0).sub(rig.at('forearm_r',0,0,0))
       const shaft=rig.at('racket',0,-rig.bones.racket,0).sub(rig.at('racket',0,0,0))
-      events.push({phase:p.name,timeMs:ms,sole_cm:sides.map(s=>round(feet[s].at(-1).low)),
+      const foot_l_r=sides.map(s=>{const regions={};height(s,regions);return regions})
+      events.push({phase:p.name,timeMs:ms,phase_ms:round(p.t*anim.duration_ms),film_range:ranges[i],
+        film_frame:Math.min(Math.ceil(anim.duration_ms*.03)-1,Math.floor(p.t*anim.duration_ms*.03+1e-7)),
+        foot_l_r,sole_cm:sides.map(s=>round(feet[s].at(-1).low)),
         pelvis_cm:round(rig.j.pelvis.position.y),forearm_shaft_deg:round(degrees(forearm.angleTo(shaft))),support_grip:round(weight)})
     }
     return weight>=.5

@@ -17,7 +17,7 @@ PILOTS = {'fh.topspin': [(340, 890, 'hand_l', '90'), (1290, 1770, 'hand_r', '0')
           'fw.recovery': [(880, 1790, 'feet', '-90'), (1310, 1810, 'hand_l', '45')]}
 # Capture in the same draw call as the seek. Each pair uses one project clock, not two video timers.
 FRAME = '''([ms, label, scale])=>{
- const slider=document.querySelector('#scrub');slider.value=ms;slider.dispatchEvent(new Event('input'));
+ const slider=document.querySelector('#scrub');slider.step='any';slider.value=ms;slider.dispatchEvent(new Event('input'));
  const c=document.createElement('canvas');c.width=scale*2;c.height=scale+48;
  const g=c.getContext('2d');g.fillStyle='#173d30';g.fillRect(0,0,c.width,c.height);
  g.font='bold 16px sans-serif';g.fillStyle='white';
@@ -26,8 +26,11 @@ FRAME = '''([ms, label, scale])=>{
  return c.toDataURL('image/jpeg',.94).split(',')[1]
 }'''
 
-def render(page, stroke):
-    page.select_option('#stroke', stroke)
+ANGLES = ('90','-90','0','180','45','-45','top')
+
+
+def render(page, stroke, sweep=False):
+    page.select_option('#stroke', stroke, force=sweep)
     page.wait_for_function('id => document.body.dataset.ready===id', arg=stroke)
     data = json.loads((ROOT / 'content/anim3d' / (stroke+'.json')).read_text())
     phases = [p for p in data['phases'] if not p.get('fade_ms')]
@@ -37,6 +40,38 @@ def render(page, stroke):
     def camera(mode, angle, focus):
         for key, value in [('mode',mode), ('angle',angle), ('focus',focus)]:
             page.select_option('#'+key,value)
+    folder = OUT/stroke
+    folder.mkdir(exist_ok=True)
+    if sweep:
+        # Clean, fixed cameras. Frame 60 of each two-sided film is the event.
+        # 120 samples per motion second at 30 fps = 0.25x, no interpolated video frames.
+        events = page.locator('#event option').evaluate_all('opts=>opts.map(o=>o.dataset.phase)')
+        if not events:
+            raise ValueError(f'{stroke} has no review event')
+        for name in events:
+            event = next(p for p in phases if p['name'] == name)
+            anchor = event['t']*duration
+            for angle in ANGLES:
+                page.select_option('#angle',angle)
+                (folder/f'{name}-view-{angle}.jpg').write_bytes(frame(anchor,stroke,320))
+            # Avoid looking through the torso at the low, hitting-side racket.
+            backhand = stroke.startswith('bh.') or stroke.endswith(('_bh', '.backhand')) or stroke in (
+                'sl.approach', 'rt.chip', 'rt.chip_charge', 'vo.drop_volley')
+            camera('lit','180' if backhand else '-45','full')
+            with subprocess.Popen(['ffmpeg','-v','error','-y','-f','image2pipe','-framerate','30','-vcodec','mjpeg',
+                                   '-i','pipe:0','-c:v','libx264','-threads','2','-crf','17','-pix_fmt','yuv420p',
+                                   '-movflags','+faststart',str(folder/f'{name}-quarter.tmp.mp4')],stdin=subprocess.PIPE) as enc:
+                for delta in range(-60,61):
+                    ms = anchor + delta*1000/120
+                    if not 0 <= ms <= duration:
+                        raise ValueError(f'{stroke} {name} window exceeds motion duration')
+                    enc.stdin.write(frame(ms,f'{stroke}  {name}  0.25x',320))
+                enc.stdin.close()
+                if enc.wait():
+                    raise RuntimeError(stroke)
+            (folder/f'{name}-quarter.tmp.mp4').replace(folder/f'{name}-quarter.mp4')
+        print('SWEEP',stroke,flush=True)
+        return
     if stroke in PILOTS:
         for mode in ('lit','ink'):
             camera(mode, '-45' if stroke=='fw.recovery' else '45', 'full')
@@ -53,13 +88,11 @@ def render(page, stroke):
                 enc.stdin.close()
                 if enc.wait(): raise RuntimeError(stroke)
     camera('lit','45','full')
-    folder = OUT/stroke
-    folder.mkdir(exist_ok=True)
     for phase in phases:
         (folder/(phase['name']+'.jpg')).write_bytes(frame(phase['t']*duration,phase['name'],320))
     if stroke in PILOTS:
         event = next(p for p in phases if p['name'] in ('contact','land'))
-        for angle in ('90','-90','0','180','45','-45','top'):
+        for angle in ANGLES:
             page.select_option('#angle',angle)
             (folder/('view-'+angle+'.jpg')).write_bytes(frame(event['t']*duration,stroke))
         for focus in ('hand_l','hand_r','grip','elbow','hips','feet','hit'):
@@ -75,7 +108,10 @@ if __name__ == '__main__':
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto('http://127.0.0.1:8791/')
         page.wait_for_selector('body[data-ready="fh.topspin"]')
-        for stroke in sys.argv[1:] or list(PILOTS):
-            render(page,stroke)
+        sweep = '--sweep' in sys.argv
+        if sweep:
+            page.click('#clean')
+        for stroke in [arg for arg in sys.argv[1:] if arg!='--sweep'] or list(PILOTS):
+            render(page,stroke,sweep)
             if errors: raise RuntimeError(errors)
         browser.close()

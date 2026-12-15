@@ -159,6 +159,12 @@ function lookTrack(motion, rig) {
 }
 const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), turn = new Quaternion();
 
+// Keep the numerical windows and the review camera on the same events.
+export function reviewAnchors(id, phases) {
+  return phases.filter(p => ["contact", "volley", "land", "landing"].includes(p.name) ||
+    (id.startsWith("fw.") && ["step", "cross", "step2", "adjust1", "go"].includes(p.name)));
+}
+
 export class Motion {
   // Phases and frames are keys of one timeline (at a phase's t the pose is exactly the phase's), split into three
   // tracks so frames without racket or ball take those from the phases: the body (slerp per joint, the shorter way, so
