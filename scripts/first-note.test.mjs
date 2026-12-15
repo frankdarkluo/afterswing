@@ -26,3 +26,9 @@ test('a match can be saved without a score or rival', () => {
   assert.ok(!row.score && !row.rival)
   assert.equal(noteFields('今天和老王比赛，6:4').rival, '老王')
 })
+
+test('recognise double backhand timing while keeping the original concern', () => {
+  const text = '正手很顺，双反总慢半拍，想多练双手反拍。'
+  assert.deepEqual(noteTopics(text), ['正手', '反手'])
+  assert.equal(concern(text), '双反总慢半拍')
+})

@@ -26,7 +26,11 @@ import { Editor } from '../Editor'
 
 import { Brand, Tabs, Line, type Page } from '../Ledger'
 import { designRoot, previewOnly } from '../design'
-import { HomePractice, useHomePractice } from '../HomePractice'
+import { FocusButton, HomePractice, useHomePractice } from '../HomePractice'
+import { ShoulderTurn } from '../PracticeMedia'
+import { lessons } from '../homeLessons'
+import { homeMedia } from '../homeMedia'
+import Clock from 'lucide-react-native/icons/clock'
 import { Technique } from '../Technique'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -132,10 +136,19 @@ function Records({ rows, open }: { rows: Training[]; open: (s: Training) => void
   )
 }
 
-function Motion({ size = 214 }: { size?: number }) {
+function Motion({
+  size = 214,
+  backhand = false,
+  left = false,
+}: {
+  size?: number
+  backhand?: boolean
+  left?: boolean
+}) {
   const dark = useColorScheme() === 'dark'
-  const poses =
-    Platform.OS === 'web'
+  const poses = backhand
+    ? homeMedia('backhand', dark).frames
+    : Platform.OS === 'web'
       ? ['backswing', 'forward', 'contact'].map((phase) => ({
           uri: designRoot + 'flat/fh.topspin-' + phase + (dark ? '-dark' : '-light') + '.png',
         }))
@@ -152,7 +165,7 @@ function Motion({ size = 214 }: { size?: number }) {
           ]
   const c = useColors()
   return (
-    <View style={{ width: size, height: size, alignSelf: 'center' }}>
+    <View style={{ width: size, height: size, alignSelf: 'center', transform: [{ scaleX: left ? -1 : 1 }] }}>
       {poses.map((src, i) => (
         <Image
           key={i}
@@ -489,15 +502,17 @@ function Notebook({
   for (const strategy of model.strategies) paused.delete(methodKey(strategy))
   const hidden = new Set(model.responses.filter((r) => paused.has(methodKey(r))).map((r) => r.ref))
   const last = turns.at(-1)
-
-  const cue =
-    last?.lesson &&
-    !hidden.has(last.id) &&
-    !last.rejected &&
-    last.result !== '没帮助' &&
-    last.result !== '没做'
-      ? last.lesson.cue
+  const historyTop = useRef(0)
+  const activeLesson =
+    last?.lesson && !hidden.has(last.id) && !last.rejected && last.result !== '没帮助'
+      ? last.lesson
       : undefined
+  const showTurn = activeLesson?.id === 'bhReady' && !last?.limited
+  const focus = practice?.state.focus
+  const cue =
+    last?.result === '没做' || (focus && lessons[focus].goal === activeLesson?.cue)
+      ? undefined
+      : activeLesson?.cue
   const rates = weeklyRates(sessions)
   const [waiting, setWaiting] = useState(false)
   useEffect(() => {
@@ -598,7 +613,7 @@ function Notebook({
     // Keep safety and training constraints even when the issue spans several clauses.
     const text =
       issue &&
-      /正手|反手|发球|二发|一发/.test(issue) &&
+      /正手|反手|双反|双手反拍|发球|二发|一发/.test(issue) &&
       !/疼|痛|受伤|扭伤|不适|无球|没场地|在家|没球拍/.test(row.text)
         ? issue
         : row.text
@@ -680,6 +695,22 @@ function Notebook({
                 </Label>
               </Pressable>
             ))}
+            {!tech && !followUp && turns.length > 1 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="查看提问历史"
+                style={{
+                  marginLeft: 'auto',
+                  minHeight: 44,
+                  minWidth: 44,
+                  alignItems: 'flex-end',
+                  justifyContent: 'center',
+                }}
+                onPress={() => scroll.current?.scrollTo({ y: historyTop.current, animated: true })}
+              >
+                <Clock color={c.ink} size={23} />
+              </Pressable>
+            )}
           </View>
         ) : (
           <View style={[styles.row, { justifyContent: 'space-between' }]}>
@@ -736,7 +767,7 @@ function Notebook({
                       </Label>
                       <Label size={22}>{cue || profile?.goal}</Label>
                     </View>
-                    <Motion size={100} />
+                    <Motion size={100} backhand={!!cue && showTurn} left={profile?.hand === '左手'} />
                   </View>
                 )}
                 <Label size={19}>最近记录</Label>
@@ -745,7 +776,7 @@ function Notebook({
                 {videoRow}
               </>
             )}
-            {practice && <HomePractice {...practice} left={profile?.hand === '左手'} />}
+            {practice && <HomePractice {...practice} library={library} left={profile?.hand === '左手'} />}
           </>
         )}
         {draft && (
@@ -803,7 +834,9 @@ function Notebook({
             )}
           </>
         )}
-        {page === '教练' && tech && <Technique initial={card} top={top} />}
+        {page === '教练' && tech && (
+          <Technique initial={card} top={top} leftHanded={profile?.hand === '左手'} />
+        )}
         {page === '教练' && !tech && followUp && (
           <>
             <Label muted>{followUp.text}</Label>
@@ -816,11 +849,11 @@ function Notebook({
         )}
         {page === '教练' && !tech && !followUp && (
           <>
-            <Label muted>本地教练 · 正手、双手反拍和发球</Label>
+            {!showTurn && <Label muted>本地教练 · 正手、双手反拍和发球</Label>}
             {!last && (
               <View>
                 <Label size={22}>最近哪一拍不顺手？</Label>
-                {['正手老下网怎么办？', '双手反拍总是打晚了', '发球抛不准，怎么练？'].map((q) => (
+                {['正手老下网怎么办？', '遇到深球，双反总是来不及。', '发球抛不准，怎么练？'].map((q) => (
                   <Line key={q} title={q} onPress={() => ask(q)} />
                 ))}
               </View>
@@ -838,29 +871,53 @@ function Notebook({
                 >
                   <Label>{last.text}</Label>
                 </View>
-                <Label>{last.reply}</Label>
-                {last.lesson && !last.rejected && (
+                {showTurn ? (
+                  <>
+                    <ShoulderTurn key={last.id} left={profile?.hand === '左手'} intro={last.reply} />
+                    {practice && (
+                      <FocusButton
+                        topic="backhand"
+                        focus={practice.state.focus}
+                        temporary={practice.temporary}
+                        save={practice.toggleFocus}
+                      />
+                    )}
+                  </>
+                ) : last.lesson?.id !== 'bhReady' ? (
+                  <Label>{last.reply}</Label>
+                ) : (
+                  <Label muted>已记下，先放下这个练习。</Label>
+                )}
+                {last.lesson && !last.rejected && (activeLesson || last.lesson.id !== 'bhReady') && (
                   <>
                     <Label muted>待验证 · {last.lesson.guess}</Label>
-                    <View
-                      style={{
-                        backgroundColor: c.panel,
-                        padding: 14,
-                        borderColor: c.line,
-                        borderWidth: 1,
-                        borderRadius: 16,
-                      }}
-                    >
-                      <Label muted size={14}>
-                        场上口令
-                      </Label>
-                      <Label size={22}>{last.lesson.cue}</Label>
+                    {showTurn ? (
                       <Line title="看技术难点" onPress={() => library(last.lesson?.card)} />
-                    </View>
-                    <Label>{last.lesson.how}</Label>
-                    <Label>{last.lesson.check}</Label>
-                    <Reflection key={last.id} turn={last} save={(value) => persist(value, '教练')} />
+                    ) : (
+                      <>
+                        <View
+                          style={{
+                            backgroundColor: c.panel,
+                            padding: 14,
+                            borderColor: c.line,
+                            borderWidth: 1,
+                            borderRadius: 16,
+                          }}
+                        >
+                          <Label muted size={14}>
+                            场上口令
+                          </Label>
+                          <Label size={22}>{last.lesson.cue}</Label>
+                          <Line title="看技术难点" onPress={() => library(last.lesson?.card)} />
+                        </View>
+                        <Label>{last.lesson.how}</Label>
+                        <Label>{last.lesson.check}</Label>
+                      </>
+                    )}
                   </>
+                )}
+                {last.lesson && !last.rejected && (
+                  <Reflection key={last.id} turn={last} save={(value) => persist(value, '教练')} />
                 )}
                 {last.lesson && (
                   <Button
@@ -872,20 +929,29 @@ function Notebook({
             )}
             <Field multiline label="我刚学两个月，正手老下网怎么办？" value={question} onChangeText={ask} />
             <Button primary title="发送" onPress={() => send()} />
-            {turns
-              .slice(0, -1)
-              .reverse()
-              .map((t) => (
-                <View style={[styles.line, { borderColor: c.line }]} key={t.id}>
-                  <Label muted>
-                    {t.date} · {t.text}
-                  </Label>
-                  <Label>
-                    {t.lesson?.cue ?? t.reply} {t.rejected ? '已否定' : t.result}
-                  </Label>
-                  {t.reflection && <Label muted>{t.reflection}</Label>}
-                </View>
-              ))}
+            {turns.length > 1 && (
+              <View
+                onLayout={(e) => {
+                  historyTop.current = e.nativeEvent.layout.y
+                }}
+              >
+                <Label size={20}>提问历史</Label>
+                {turns
+                  .slice(0, -1)
+                  .reverse()
+                  .map((t) => (
+                    <View style={[styles.line, { borderColor: c.line }]} key={t.id}>
+                      <Label muted>
+                        {t.date} · {t.text}
+                      </Label>
+                      <Label>
+                        {t.lesson?.cue ?? t.reply} {t.rejected ? '已否定' : t.result}
+                      </Label>
+                      {t.reflection && <Label muted>{t.reflection}</Label>}
+                    </View>
+                  ))}
+              </View>
+            )}
           </>
         )}
         {page === '我的' && detail && (

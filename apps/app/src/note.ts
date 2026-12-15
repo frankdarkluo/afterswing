@@ -1,5 +1,5 @@
 import type { Training } from '@afterswing/core'
-import { capture, quiet } from '../../../journal/coach.mjs'
+import { capture, quiet, topicOf } from '../../../journal/coach.mjs'
 
 // Candidates only. Do not manufacture a counted training group from a mention.
 export function noteFields(text: string) {
@@ -24,8 +24,8 @@ export function noteFields(text: string) {
 export function noteTopics(text: string) {
   return [
     ...new Set(
-      (text.match(/正手|反手|发球|一发|二发|抛球|截击|切削|步法|高压/g) ?? []).map((word) =>
-        /一发|二发|抛球/.test(word) ? '发球' : word,
+      (text.match(/正手|反手|双反|双手反拍|发球|一发|二发|抛球|截击|切削|步法|高压/g) ?? []).map(
+        (word) => topicOf(word) ?? word,
       ),
     ),
   ]
@@ -38,7 +38,7 @@ export function concern(text: string) {
     .map((part) => part.trim())
     .find(
       (part) =>
-        /下网|出界|[打太很偏]晚|容易晚|来不及|跟不上|打不准|不稳|双误|抛不准|总是晚|总晚|怎么办|怎么练|疼|痛/.test(
+        /下网|出界|[打太很偏]晚|容易晚|来不及|慢半拍|跟不上|打不准|不稳|双误|抛不准|总是晚|总晚|怎么办|怎么练|疼|痛/.test(
           part,
         ) &&
         !/不再|没再|没有|没怎么|不怎么|不会再|很少|不容易|好多了|解决了|没下网|没出界|不下网|不出界|减少了/.test(

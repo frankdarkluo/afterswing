@@ -128,3 +128,19 @@ test('模糊目标先澄清，不把力量和下网混在一起', () => {
   assert.match(clarification.reply, /深一点/)
   assert.equal(clarification.lesson, undefined)
 })
+
+test('双反时机问题关联现有开拍技术卡，仍尊重条件、纠正和真人教练要求', () => {
+  const question = '遇到深球，双反总是来不及。'
+  const suggestion = { ...advise(question, []), id: 1 }
+  assert.equal(suggestion.text, question)
+  assert.equal(suggestion.topic, '反手')
+  assert.equal(suggestion.lesson.card, 'bh-02')
+  for (const text of ['双手反拍总是打晚了', '双手反手总来不及', '双反总慢半拍？'])
+    assert.equal(advise(text, []).lesson.id, 'bhReady')
+  assert.equal(advise('双反手腕痛', []).lesson, undefined)
+  assert.equal(advise(question, [], { hasCoach: true, coachNote: '反手先练脚步' }).lesson, undefined)
+  assert.notEqual(advise(question + '今天没场地', []).lesson.id, 'bhReady')
+  assert.notEqual(advise('今晚双反离身体太近', []).lesson.id, 'bhReady')
+  assert.notEqual(advise(question, [{ ...suggestion, rejected: true }]).lesson.id, 'bhReady')
+  assert.notEqual(advise(question, [{ ...suggestion, result: '没帮助' }]).lesson.id, 'bhReady')
+})
