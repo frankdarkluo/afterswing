@@ -245,6 +245,9 @@ export function check(anim, id) {
         clip("grip", `support hand inside grip (${state})`, depth, grip[`${state}_ms`] / anim.duration_ms);
     }
   }
+  const clothing = F.info.motion.clothing;
+  if (clothing.max_exit_cm > 0)
+    clip("clothing", `hand_${clothing.side} inside ${clothing.part} (exit along local x)`, clothing.max_exit_cm, clothing.time_ms / anim.duration_ms);
   // Keep the original probes, and also check the outer bevel and corners of the actual shoe.
   for (const [side, shoe] of Object.entries(F.info.motion.shoes)) {
     if (shoe.min_cm < -TOL.floor) clip("floor", `shoe_${side} mesh in the court`, -shoe.min_cm, shoe.min_ms / anim.duration_ms);

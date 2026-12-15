@@ -2,13 +2,13 @@
 // on a Rig: big head under a cap whose brim shows where he looks, blue shirt with a lighter panel on the chest front
 // only, dark shorts, bare legs, sneakers, orange racket with a light face and strings, hands with jointed fingers (the
 // racket hand closed on the handle in the stroke's grip, the free one relaxed and opening as its arm reaches out) and a
-// wristband whose mark turns with the forearm. Fills are toon-shaded, one colour per material on both sides (only the
-// light darkens the side turned away). Outlines are a screen pass (Outline below): each part has an id, and ink goes
+// wristband whose mark turns with the forearm. Fills are toon-shaded with local fabric and finger tones.
+// Outlines are a screen pass (Outline below): each part has an id, and ink goes
 // where the id changes (silhouettes and one part over or against another) or the depth creases.
 // A ghost figure (the mistake variant) is one translucent colour without outlines; a depth pre-pass keeps it a single
 // layer where its parts overlap, and the stencil keeps it behind the solid figure (it only shows where that is not).
 import {
-  BufferAttribute, BufferGeometry, NearestFilter, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Curve, CylinderGeometry, DepthTexture,
+  BufferAttribute, BufferGeometry, NearestFilter, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Color, Curve, CylinderGeometry, DepthTexture,
   DoubleSide, ExtrudeGeometry, Group, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshToonMaterial, NotEqualStencilFunc,
   Quaternion, ReplaceStencilOp, Scene, Shape, ShaderMaterial, SphereGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderTarget,
 } from "./vendor/three.module.min.js";
@@ -39,13 +39,84 @@ export const gripOf = (anim, id) => anim.grip ?? GRIP_DEFAULT[id.split(".")[0]] 
 const lathe = (pts, sx, sz, phi = [0, 2 * Math.PI], seg = 20) =>
   new LatheGeometry(pts.map(([r, y]) => new Vector2(r, y)), seg, phi[0], phi[1]).scale(sx, 1, sz);
 const bone = (r, len) => new CapsuleGeometry(r, len, 3, 10).translate(0, -len / 2, 0);
-// A tube with a round top and a flat hem len below the joint (sleeves, shorts legs). Lathe profiles run bottom to top,
-// which makes their normals point outward.
-const dome = (r, len) => {
-  const pts = [[0, -len], [r, -len]];
-  for (let i = 4; i >= 0; i--) pts.push([r * Math.sin((i * Math.PI) / 8), r * Math.cos((i * Math.PI) / 8)]);
-  return lathe(pts, 1, 1, undefined, 14);
-};
+// Tonal variation is baked into the mesh, not a screen-space texture. It works
+// in unlit orthographic artwork as well as in the lit viewer.
+function tint(geo, shade) {
+  const pos = geo.attributes.position, rgb = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const value = shade(pos.getX(i), pos.getY(i), pos.getZ(i));
+    rgb.fill(value, 3 * i, 3 * i + 3);
+  }
+  return geo.setAttribute("color", new BufferAttribute(rgb, 3));
+}
+
+// A rolled hem with a darker return, and a rounded shoulder/hip under the jersey.
+function cuff(r, len) {
+  const pts = [[0, -len + 0.5], [r - 0.7, -len + 0.5], [r - 0.6, -len], [r, -len],
+    [r + 0.1, -len + 0.7], [r - 0.1, -len + 1.3], [r * 0.95, -len * 0.64], [r, -2]];
+  for (let i = 4; i >= 0; i--) pts.push([r * Math.sin(i * Math.PI / 8), r * Math.cos(i * Math.PI / 8)]);
+  return tint(lathe(pts, 1, 1, undefined, 20), (x, y) =>
+    (y + len < 1 ? 0.71 : 0.94) + 0.1 * x / r - 0.07 * Math.max(0, y / r));
+}
+
+// One continuous shirt. Rotate entire cross-sections so twisting cannot collapse
+// their radius. The hem follows the pelvis, the collar stays on the chest, and
+// the colour panel shares the actual surface (no second, intersecting shell).
+function jersey(j, T, chestPts) {
+  const sy = j.spine.position.y, cy = sy + j.chest.position.y;
+  const rings = [[3, 0, 0], [3, 13.1, 17.5], [4.2, 13.2, 17.6], [6, 12.9, 17.2],
+    [10, 12.5, 16.7], [15, 12.3, 16.4], [20, 12.1, 16.5], [24, 11.8, 17],
+    ...chestPts.slice(2).map(([r, y]) => [cy + y, T.chest * r, T.shoulder * r])];
+  const segments = 40, columns = segments + 1;
+  const geo = lathe(rings.map(([y, d]) => [d, y]), 1, 1, undefined, segments);
+  const { position, normal } = geo.attributes, rest = position.clone(), normals = normal.clone();
+  const color = new BufferAttribute(new Float32Array(position.count * 3), 3);
+  geo.setAttribute("color", color);
+  const panel = [], tone = [];
+  for (let i = 0; i < position.count; i++) {
+    const [y, d, width] = rings[i % rings.length], x = rest.getX(i), z = rest.getZ(i);
+    if (d) {
+      rest.setZ(i, z * width / d);
+      const n = new Vector3().fromBufferAttribute(normals, i);
+      n.z *= d / width;
+      n.normalize();
+      normals.setXYZ(i, n.x, n.y, n.z);
+    }
+    const front = d ? x / d : 0;
+    // Taper the chest panel toward both the V-neck and the waist.
+    const cut = 0.98 - 0.43 * ease(y, 10, 30) + 0.4 * ease(y, cy + 9, cy + 24);
+    panel.push(ease(front, cut - 0.15, cut + 0.15) * ease(y, 10, 23));
+    tone.push((y <= 4.2 ? 0.72 : 0.93) + 0.1 * front - 0.13 * (1 - ease(y, 6, 21)));
+  }
+  const center = new Vector3(), point = new Vector3(), rot = new Quaternion(), chest = new Quaternion();
+  function fit() {
+    const spine = j.spine.quaternion;
+    chest.copy(spine).multiply(j.chest.quaternion);
+    for (let k = 0; k < rings.length; k++) {
+      const [y] = rings[k];
+      center.set(0, Math.max(0, Math.min(y, cy) - sy), 0).applyQuaternion(spine);
+      center.y += Math.min(y, sy);
+      if (y > cy) center.add(point.set(0, y - cy, 0).applyQuaternion(chest));
+      rot.identity().slerp(spine, ease(y, 6, 24)).slerp(chest, ease(y, 17, cy + 11));
+      for (let i = k; i < columns * rings.length; i += rings.length) {
+        point.fromBufferAttribute(rest, i).setY(0).applyQuaternion(rot).add(center);
+        position.setXYZ(i, point.x, point.y, point.z);
+        point.fromBufferAttribute(normals, i).applyQuaternion(rot);
+        normal.setXYZ(i, point.x, point.y, point.z);
+      }
+    }
+    position.needsUpdate = normal.needsUpdate = true;
+  }
+  function theme(c) {
+    const base = new Color(c.shirt[0]), side = new Color(c.shirt[1]), light = new Color(c.chest), col = new Color();
+    for (let i = 0; i < color.count; i++) {
+      col.copy(base).lerp(side, 0.22).lerp(light, panel[i]).multiplyScalar(tone[i]);
+      color.setXYZ(i, col.r, col.g, col.b);
+    }
+    color.needsUpdate = true;
+  }
+  return { geo, fit, theme };
+}
 const Y = new Vector3(0, 1, 0);
 // Rod (capped cylinder) of radius r from a to b.
 const along = (geo, a, b) => geo.applyQuaternion(new Quaternion().setFromUnitVectors(Y, new Vector3().subVectors(b, a).normalize()))
@@ -59,17 +130,25 @@ const blob = (c, ex, ey, sx, sy, sz) => {
 // One geometry from several (position and normal), each tagged with its index in the "part" attribute (the outline
 // draws a line where the part changes, so fingers merged into one mesh still read as separate fingers).
 function merge(groups) {
-  const pos = [], nor = [], part = [], idx = [];
+  const pos = [], nor = [], part = [], idx = [], colors = [];
   groups.forEach((geos, k) => {
     for (const g of geos) {
       const base = pos.length / 3, p = g.attributes.position.array;
       pos.push(...p);
       nor.push(...g.attributes.normal.array);
-      for (let i = 0; i < p.length / 3; i++) part.push(k);
+      // The same vertex marks the side of a digit throughout the open/closed
+      // morph. Shade the creases between fingers without painting on the grip.
+      const shade = g.attributes.color;
+      for (let i = 0; i < p.length / 3; i++) {
+        part.push(k);
+        const tone = shade ? shade.getX(i) : 1;
+        colors.push(tone, tone, tone);
+      }
       for (const i of g.index.array) idx.push(base + i); // all parts here are indexed
     }
   });
   return new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(pos), 3))
+    .setAttribute("color", new BufferAttribute(new Float32Array(colors), 3))
     .setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3)).setAttribute("part", new BufferAttribute(new Float32Array(part), 1)).setIndex(idx);
 }
 class Ellipse extends Curve { // racket hoop in the y-z plane
@@ -124,7 +203,9 @@ const taper = ({ a, b, ra, rb, x }) => {
   const h = a.distanceTo(b) / 2, pts = [], y = new Vector3().subVectors(b, a).normalize(), e = x.clone().addScaledVector(y, -x.dot(y)).normalize();
   for (let i = 0; i <= 4; i++) pts.push([ra * Math.sin((i * Math.PI) / 8), -h - ra * Math.cos((i * Math.PI) / 8)]);
   for (let i = 4; i >= 0; i--) pts.push([rb * Math.sin((i * Math.PI) / 8), h + rb * Math.cos((i * Math.PI) / 8)]);
-  return lathe(pts, 1, 1, undefined, 12).applyMatrix4(new Matrix4().makeBasis(e, y, new Vector3().crossVectors(e, y)).setPosition(v3.addVectors(a, b).multiplyScalar(0.5)));
+  const geo = lathe(pts, 1, 1, undefined, 12);
+  return tint(geo, (x, y) => 1 - 0.23 * (x / Math.max(ra, rb)) ** 2 - 0.08 * ease(y, h, h + rb))
+    .applyMatrix4(new Matrix4().makeBasis(e, y, new Vector3().crossVectors(e, y)).setPosition(v3.addVectors(a, b).multiplyScalar(0.5)));
 };
 // A palm: a rounded slab (a superellipsoid of exponent 2 / 0.75) laid out by place(t, s, r, gt, gs, gr), which gives the
 // point for local t, s, r in -1..1 (along the hand, across it, out of the palm) and the normal for the local gradient
@@ -168,8 +249,9 @@ export function fist(bevel, y0, bar, { left = false, trigger = 1, more = [], hee
   // finger away from the bevel. The upper hand has a separate thumb clearance.
   const F = [
     [-2.05 - 0.7 * trigger, 6, 22 + (left ? 10 : 6) * trigger, [70, 95, 65]],
-    [0, left ? 21 : 25, left ? 22 : 24, [80, 105, 70]],
-    [1.95, 36, 22, [85, 105, 70]],
+    // Stagger the middle and ring pads to close around the bevel, not on each other.
+    [0, left ? 21 : 26, left ? 22 : 24, [80, 105, 70]],
+    [1.95, left ? 36 : 33, left ? 22 : 19, [85, 105, 70]],
     [3.75, 51, littleTilt, [90, 105, 70]],
   ];
   const TH = 1.7, off = TH + 0.15; // the palm's half thickness; knuckles in its middle
@@ -272,6 +354,7 @@ export class Figure {
     this.ghost = ghost;
     this.rig = rig;
     this.pid = 0;
+    this.garments = [];
     if (ghost) {
       this.depth = new MeshBasicMaterial({ colorWrite: false, ...BEHIND });
       this.gmat = new MeshBasicMaterial({ color: ghost.color, transparent: true, opacity: ghost.opacity, depthWrite: false, ...BEHIND });
@@ -281,12 +364,14 @@ export class Figure {
     // detail(): not on the ghost. id(): a new id for parts that share one.
     const id = () => ++this.pid;
     const add = (node, geo, key, pid) => {
+      if (key === "shirt" || key === "sleeve" || key === "shorts") this.garments.push({ node, geo, key });
       pid ??= (this.pid += geo.attributes.part ? 6 : 1) - (geo.attributes.part ? 5 : 0);
       if (ghost) {
         const g = new Group().add(Object.assign(new Mesh(geo, this.depth), { renderOrder: 1 }), Object.assign(new Mesh(geo, this.gmat), { renderOrder: 2 }));
         node.add(g);
         return g;
       }
+      if (geo.attributes.color) this.mat(key).vertexColors = true;
       const m = outlined(new Mesh(geo, this.mat(key)), pid);
       node.add(m);
       return m;
@@ -323,26 +408,21 @@ export class Figure {
     }
     detail(head, new SphereGeometry(0.15 * R, 8, 6).translate(0.96 * R, -0.18 * R, 0), "skin");
 
-    // Shirt: waist on the spine joint and chest on the chest joint, so the coil between hips and shoulders shows (one
-    // outline id: a line only where the chest overhangs the waist). Each has the lighter panel on its front (+x) only.
-    // The waist flares a little at the hem so the shorts' top stays inside it. Shorts on the pelvis, a leg on each thigh.
+    // A continuous fabric panel and chest-local neckline.
     const top = 0.36 * B.torso + W.sleeve / 2 - 0.5; // chest-local top of the shirt (2D: torso + sleeve / 2 - 0.5)
     const chestPts = [[0, -14], [0.86, -14], [0.92, -4], [0.98, 6], [1, 12], [0.97, top - 5], [0.85, top - 2], [0.55, top - 0.3], [0, top]];
-    const waistPts = [[0, -9], [1.04, -9], [1.02, -6], [1, -3], [1, 10], [0.96, 22], [0, 22]];
-    const hemW = T.hip + 1.5, hemD = T.hip_depth + 1, shirt = id();
-    add(j.chest, lathe(chestPts, T.chest, T.shoulder, undefined, 28), "shirt", shirt);
-    add(j.spine, lathe(waistPts, hemD, hemW, undefined, 28), "shirt", shirt);
-    // the panel: the front 110 degrees of the same surface, a hair outside it; a white V-neck on it (2D trim)
-    const panel = (pts, d, w, y1) => lathe(pts.slice(1, -1).filter(([, y]) => y <= y1), d + 0.25, w + 0.25, [Math.PI / 2 - 0.96, 1.92], 16);
-    add(j.chest, panel(chestPts, T.chest, T.shoulder, top - 1.5), "chest", shirt);
-    add(j.spine, panel(waistPts, hemD, hemW, 22), "chest", shirt);
+    const shirt = id();
+    this.jersey = jersey(j, T, chestPts);
+    add(j.pelvis, this.jersey.geo, "shirt", shirt).traverse(o => { o.frustumCulled = false; });
     const rAt = (y) => { const i = chestPts.findIndex(([, py], k) => k > 0 && py >= y); const [r0, y0] = chestPts[i - 1], [r1, y1] = chestPts[i]; return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0); };
     const onChest = (y, z) => { const r = 1.03 * rAt(y), c = Math.min(z / (T.shoulder * r), 1); return new Vector3(T.chest * r * Math.sqrt(1 - c * c), y, z); };
     for (const k of [-1, 1]) {
       const pts = [0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => onChest(top - 2.2 - 6.3 * u, 4.4 * k * (1 - u)));
       detail(j.chest, new TubeGeometry(new CatmullRomCurve3(pts), 8, 0.7, 5, false), "trim", shirt);
     }
-    add(j.pelvis, lathe([[0, -9], [0.92, -9], [1, -6], [1, 4], [0.95, 7], [0, 7]], T.hip_depth, T.hip, undefined, 28), "shorts");
+    const shorts = id();
+    const seat = lathe([[0, -9], [0.85, -9], [1, -5], [1, 4], [0.95, 7], [0, 7]], T.hip_depth, T.hip, undefined, 28);
+    add(j.pelvis, tint(seat, (x, y) => 0.84 + 0.08 * x / T.hip_depth + 0.05 * y / 9), "shorts", shorts);
 
     const armIds = {};
     for (const s of ["l", "r"]) {
@@ -350,14 +430,14 @@ export class Figure {
       // outline id: the joint shows by its depth crease, not by the capsules' jagged intersection)
       const leg = id(), arm = id();
       armIds[s] = arm;
-      add(j["thigh_" + s], dome(W.shorts / 2, 20).translate(0, -3, 0), "shorts");
-      add(j["thigh_" + s], bone(W.leg / 2, B.thigh), "skin", leg);
+      add(j["thigh_" + s], cuff(W.shorts / 2, 23), "shorts", shorts);
+      add(j["thigh_" + s], bone(W.leg / 2, B.thigh - 15).translate(0, -15, 0), "skin", leg);
       add(j["shin_" + s], bone(W.leg / 2 - 0.5, B.shin), "skin", leg);
       add(j["foot_" + s], extrude(SHOE, 7, 1.4), "shoe");
       add(j["foot_" + s], extrude(SOLE, 8.5, 0.5), "sole");
       // arms: sleeve over the upper arm, forearm
-      add(j["upper_arm_" + s], dome(W.sleeve / 2, 0.5 * B.upper), "sleeve");
-      add(j["upper_arm_" + s], bone(W.arm / 2, B.upper), "skin", arm);
+      add(j["upper_arm_" + s], cuff(W.sleeve / 2, 0.5 * B.upper), "sleeve");
+      add(j["upper_arm_" + s], bone(W.arm / 2, B.upper - 8).translate(0, -8, 0), "skin", arm);
       // Narrow the sleeve-side muscle into the wrist. The racket hand has a
       // short carpal bridge, so end the forearm skin just before the wrist joint.
       const holding = s === "r" && grip !== "none", length = B.fore - (holding ? 3 : 0);
@@ -398,7 +478,7 @@ export class Figure {
     const throat = [-1, 1].map((s) => ({ a: new Vector3(0, -15, 0.9 * s), b: th(s), r: (W.frame * 0.8) / 2 }));
     const bevel = typeof grip === "number" ? grip : GRIPS[grip] ?? 3, rh = fist(bevel, GRIP_Y, handle, { littleTilt: 10 });
     const wristGeo = lathe([[0, -.1], [2.7, 0], [3.35, .23], [3.1, .73], [3.25, 1], [0, 1.1]], 1, .76);
-    this.gripHand = add(rk, rh.geo, "skin");
+    this.gripHand = add(rk, rh.geo, "hand");
     this.hands = { r: { node: rk, heel: rh.heel, back: rh.back, wide: rh.wide, link: add(rk, wristGeo, "skin", armIds.r) } };
     if (!ghost) {
       const band = new Group();
@@ -450,11 +530,14 @@ export class Figure {
       free.morphAttributes.position.push(pos);
       free.morphAttributes.normal.push(free.attributes.normal);
     }
-    this.relaxed = add(j.hand_l, free, "skin");
+    this.relaxed = add(j.hand_l, free, "hand");
     this.opening = this.relaxed.isMesh ? [this.relaxed] : this.relaxed.children; // its meshes, for the morph
     this.setFreeHand("relaxed");
     // grip "none" (footwork without a racket): no racket, and the racket hand hangs open like the free one
-    if (grip === "none") rk.visible = false, add(j.hand_r, openHand(-1), "skin");
+    if (grip === "none") {
+      rk.visible = false;
+      this.openRight = add(j.hand_r, openHand(-1), "hand");
+    }
     this.group.add(rig.root);
   }
   mat(key) {
@@ -467,6 +550,7 @@ export class Figure {
   // Per frame, after rig.pose(): wrists, the wristband's mark and the free hand.
   update() {
     const rig = this.rig, v = new Vector3(), w = new Vector3(), x = new Vector3(), q = new Quaternion(), m = new Matrix4();
+    this.jersey.fit();
     for (const eye of this.eyes) eye.rotation.set(0, rig.eyeYaw, rig.eyePitch, "YZX");
     const support = rig.support ?? {mode:this.free, weight:1};
     const active = this.holds[support.mode];
@@ -545,13 +629,13 @@ export class Figure {
       this.band.rotation.y = Math.atan2(v.x, v.z);
     }
   }
-  // Colours of a theme (themeColors()): every part takes the first shade of a [near, far] pair (one skin, one sleeve,
-  // shorts and shoe colour on both sides), except the shirt body: the far shade, with the light panel on its front.
+  // The jersey carries its own theme colours; the other meshes tint their base material.
   setColors(c) {
     if (this.ghost) return;
     const near = (k) => (Array.isArray(c[k]) ? c[k][0] : c[k]);
-    const keys = { skin: near("skin"), sleeve: near("shirt"), shirt: c.shirt[1], chest: c.chest, trim: c.trim, shorts: near("shorts"), shoe: near("shoe"), sole: c.sole, hair: c.hair, cap: c.cap, brim: c.brim, face: c.face, frame: c.frame, grip: c.grip };
+    const keys = { skin: near("skin"), hand: near("skin"), sleeve: near("shirt"), shirt: "#ffffff", trim: c.trim, shorts: near("shorts"), shoe: near("shoe"), sole: c.sole, hair: c.hair, cap: c.cap, brim: c.brim, face: c.face, frame: c.frame, grip: c.grip };
     for (const [k, v] of Object.entries(keys)) this.mat(k).color.set(v);
+    this.jersey.theme(c);
     this.face.color.set(c.strings);
   }
   setGhost(color) {

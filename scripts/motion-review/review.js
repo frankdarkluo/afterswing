@@ -1,6 +1,12 @@
 import * as T from '/docs/design/v3/viewer3d/vendor/three.module.min.js'
 const $ = id => document.getElementById(id)
-const json = async path => { const r = await fetch(path); if (!r.ok) throw Error(`无法读取 ${path}`); return r.json() }
+const bundle = $('bundle') && JSON.parse($('bundle').textContent)
+const json = async path => {
+  if(bundle)return bundle[path]
+  const r = await fetch(path)
+  if (!r.ok) throw Error(`无法读取 ${path}`)
+  return r.json()
+}
 const roots = ['/before', '']
 const versions = await Promise.all(roots.map(async root => {
   const dir = root + '/docs/design/v3/viewer3d/'
@@ -28,7 +34,7 @@ function make(anim,i) {
   const ball=api.outlined(new T.Mesh(new T.SphereGeometry(4.2,16,12),new T.MeshBasicMaterial()),254)
   scene.add(camera,fig.group,ball,floor,new T.AmbientLight(0xffffff,Math.PI*.38))
   const parts=[]
-  fig.group.traverse(o=>{ if (o.isMesh && o.material.isMeshToonMaterial) parts.push([o,o.material,new T.MeshBasicMaterial()]) })
+  fig.group.traverse(o=>{ if (o.isMesh && o.material.isMeshToonMaterial) parts.push([o,o.material,new T.MeshBasicMaterial({vertexColors:o.material.vertexColors})]) })
   // The grip camera rotates with the shaft. Legs, hat or torso can otherwise
   // fill the entire close-up. Preserve deliberately hidden meshes on exit.
   const hands=new Set()
@@ -131,8 +137,13 @@ function appearance() {
   for(const name of ['focus','angle']) $(name).disabled=film()
   players.forEach((p,i)=>{
     const video=films[i];video.hidden=!film();renderers[i].gl.domElement.hidden=film();p.style()
-    const src=roots[i]+`/docs/design/v3/flat/${p.anim.id}-${dark()?'dark':'light'}.mp4`
-    if(film()&&video.getAttribute('src')!==src){video.onloadedmetadata=()=>show(time);video.onerror=()=>$('error').textContent='成片加载失败，请核对导出文件';video.src=src}
+    const path=roots[i]+`/docs/design/v3/flat/${p.anim.id}-${dark()?'dark':'light'}.mp4`
+    if(film()&&video.dataset.path!==path){
+      video.onloadedmetadata=()=>show(time)
+      video.onerror=()=>$('error').textContent='成片加载失败，请核对导出文件'
+      video.dataset.path=path
+      video.src=bundle?bundle[path]:path
+    }
   });show(time)
 }
 function play(value){run=value;last=performance.now();hold=0;$('play').textContent=run?'暂停':'播放';document.querySelector('main').style.opacity=1}
@@ -177,7 +188,8 @@ async function load(keepTime=false){
     $('change').textContent='修订：'+(status?.changes.join('；')||'尚未记录')
     $('issue').textContent='待复核：'+(status?.uncertainties.join('；')||'尚未记录')
     const refs=status?.reference_sources
-    $('sources').textContent=refs?`教学：${refs.instructional.join('、')||'待补'}　职业：${refs.professional.join('、')||'待补'}　动捕：${refs.motion_capture.join('、')}`:''
+    const partial=[...(refs?.context_only??[]),...(refs?.serve_preparation_only??[])]
+    $('sources').textContent=refs?`教学：${refs.instructional.join('、')||'待补'}　职业：${refs.professional.join('、')||'待补'}　动捕：${refs.motion_capture.join('、')}`+(partial.length?`　仅对照局部：${partial.join('、')}`:''):''
     fit();if(!keepTime)time=Number($('event').value);appearance()
     document.body.dataset.ready=id
   }catch(e){$('error').textContent=e.message;console.error(e)}
@@ -195,6 +207,31 @@ $('event').onchange=()=>{setOffsets();seek(Number($('event').value))}
 $('offset').onchange=()=>seek(Number($('event').value)+Number($('offset').value))
 $('variant').onclick=()=>{$('variant').setAttribute('aria-pressed',!on('variant'));load(true)}
 $('category').onchange=()=>{list();load()};$('stroke').onchange=()=>load()
+// These bookmarks only choose the camera and clock. Both views still sample the same take.
+const picks=[
+  ['看握到底','vo.forehand','grip','-90',1100],['双反两手','bh.two_handed','grip','-90',1600],
+  ['侧身斜线','fh.run_around_io','full','45',1330],['侧身直线','fh.run_around_ii','full','45',1100],
+  ['反手切穿','sl.backhand','full','180',1210],['正手切穿','sl.forehand','arm','0',1310],
+  ['切削上网','sl.approach','arm','180',1130],['正手截击','vo.forehand','arm','90',1100],
+  ['切削接发','rt.chip','full','180',1200],['反手放短','dr.backhand','arm','45',480],
+  ['发球蓄力','sv.kick','arm','0',2540],['掉拍上挥','sv.kick','arm','-45',2830],
+  ['收至左肩','fh.topspin','arm','90',1900],['正手放短','dr.forehand','arm','45',1508],
+  ['回位换脚','fw.recovery','feet','-90',1200],
+]
+const bookmarks=document.createElement('select')
+bookmarks.setAttribute('aria-label','重点复核')
+bookmarks.add(new Option('重点复核…',''))
+picks.forEach(([label],i)=>bookmarks.add(new Option(label,String(i))))
+document.querySelector('header').append(bookmarks)
+bookmarks.onchange=async()=>{
+  if(!bookmarks.value)return
+  const [,id,focus,angle,ms]=picks[bookmarks.value]
+  bookmarks.value=''
+  $('category').value='';list();$('stroke').value=id
+  $('angle').value=angle;$('focus').value=focus;$('mode').value='lit';$('speed').value='0.25'
+  await load()
+  if(document.body.dataset.ready===id)seek(ms)
+}
 $('angle').onchange=()=>{fit();show(time)};$('focus').onchange=()=>show(time);$('mode').onchange=appearance
 for(const [id,cls] of Object.entries({mirror:'left',night:'dark',clean:'clean',loop:null}))$(id).onclick=()=>{
   $(id).setAttribute('aria-pressed',!on(id));if(cls)document.body.classList.toggle(cls,on(id));appearance()

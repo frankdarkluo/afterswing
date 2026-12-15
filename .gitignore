@@ -235,6 +235,7 @@ deploy/.env
 
 # Animation review renders (GIF/PNG for owner approval, never committed)
 .review/
+/AfterSwing-Review.html
 
 # Expo and npm workspaces
 node_modules/

@@ -1,5 +1,5 @@
 // Geometry observations, not estimates of ground reaction forces or anatomically calibrated angles.
-import { Matrix4, Plane, Quaternion, Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
+import { Box3, Matrix4, Plane, Quaternion, Ray, Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
 import { Figure, gripOf } from '../docs/design/v3/viewer3d/figure.js'
 import { JOINTS, PARENT } from '../docs/design/v3/viewer3d/rig.js'
 
@@ -130,10 +130,76 @@ export function gripProbe(figure) {
   }
 }
 
+// Cast through each garment along its local X axis. The nearest surface in
+// front of an interior vertex is an exit (outward-facing). Report distance
+// along the ray, not the shortest normal distance or a cloth simulation.
+function garmentProbe({node,geo,key},hands) {
+  const pos=geo.attributes.position, idx=geo.index.array
+  const v=new Vector3(), hit=new Vector3(), ray=new Ray(v,new Vector3(1,0,0))
+  const inv=new Matrix4(), local=new Matrix4(), bounds=new Box3()
+  const vertices=Array.from({length:pos.count},()=>new Vector3())
+  // Only test triangles in the same 4 cm height bin. Rebuild lazily because
+  // the mesh bends every frame but most hands are outside its bounding box.
+  const rows=new Map()
+  function prepare(){
+    rows.clear()
+    for(let i=0;i<pos.count;i++)vertices[i].fromBufferAttribute(pos,i)
+    for(let i=0;i<idx.length;i+=3){
+      const a=vertices[idx[i]], b=vertices[idx[i+1]], c=vertices[idx[i+2]]
+      const end=Math.floor(Math.max(a.y,b.y,c.y)/4)
+      for(let y=Math.floor(Math.min(a.y,b.y,c.y)/4);y<=end;y++){
+        if(!rows.has(y))rows.set(y,[])
+        rows.get(y).push(i)
+      }
+    }
+  }
+  return () => {
+    inv.copy(node.matrixWorld).invert()
+    bounds.setFromBufferAttribute(pos)
+    let ready=false, deepest=0, side=null
+    for(const mesh of hands){
+      local.multiplyMatrices(inv,mesh.matrixWorld)
+      // Same conservative reach as the handle probe; a closed fist is shorter.
+      if(bounds.distanceToPoint(v.setFromMatrixPosition(local))>25)continue
+      for(let j=0;j<mesh.geometry.attributes.position.count;j++){
+        mesh.getVertexPosition(j,v).applyMatrix4(local)
+        if(!bounds.containsPoint(v))continue
+        if(!ready){prepare();ready=true}
+        let distance=Infinity, inside=false
+        for(const i of rows.get(Math.floor(v.y/4))??[]){
+          const a=vertices[idx[i]], b=vertices[idx[i+1]], c=vertices[idx[i+2]]
+          if(v.z<Math.min(a.z,b.z,c.z)||v.z>Math.max(a.z,b.z,c.z))continue
+          if(ray.intersectTriangle(a,b,c,false,hit)&&hit.x-v.x<distance){
+            distance=hit.x-v.x
+            inside=(b.y-a.y)*(c.z-a.z)>(b.z-a.z)*(c.y-a.y)
+          }
+        }
+        if(inside && distance>deepest){deepest=distance;side=mesh===hands[0]?'l':'r'}
+      }
+    }
+    return {depth:deepest,side,part:key}
+  }
+}
+
+export function clothingProbe(fig) {
+  const hands=[fig.opening[0],(fig.openRight??fig.gripHand).children[0]]
+  const probes=fig.garments.map(part=>garmentProbe(part,hands))
+  return () => {
+    for(const mesh of hands)mesh.updateWorldMatrix(true,false)
+    let worst={depth:0,side:null,part:null}
+    for(const probe of probes){
+      const hit=probe()
+      if(hit.depth>worst.depth)worst=hit
+    }
+    return worst
+  }
+}
+
 export function motionMetrics(anim, rig, style, dt, motion) {
   // Non-textured materials keep this available to Node without a WebGL context.
   const fig=new Figure(rig,style,gripOf(anim,anim.id),{color:0,opacity:1})
   const depth=gripProbe(fig), closed=new Set()
+  const cloth=clothingProbe(fig), clothing={max_exit_cm:0,side:null,part:null,time_ms:null}
   const grip={right_cm:round(depth(fig.gripHand.children[0])),left_closed_cm:0,left_open_cm:0,left_moving_cm:0,
     closed_ms:null,open_ms:null,moving_ms:null,max_palm_step_cm:0,max_palm_turn_deg:0,turn_ms:null}
   const height=soleProbe(fig), feet={l:[],r:[]}, events=[]
@@ -149,6 +215,13 @@ export function motionMetrics(anim, rig, style, dt, motion) {
   function sample(t,points) {
     fig.update()
     const ms=Math.round(t*anim.duration_ms)
+    const contact=cloth()
+    if(round(contact.depth)>clothing.max_exit_cm){
+      clothing.max_exit_cm=round(contact.depth)
+      clothing.side=contact.side
+      clothing.part=contact.part
+      clothing.time_ms=ms
+    }
     for(const [i,j,len] of joints) boneError=Math.max(boneError,Math.abs(points[i].distanceTo(points[j])-len))
     const mesh=fig.opening[0]
     mesh.updateWorldMatrix(true,false)
@@ -215,7 +288,7 @@ export function motionMetrics(anim, rig, style, dt, motion) {
     }
     return {samples:feet.l.length,interval_ms:round(dt*1000),max_bone_error_cm:round(boneError),
       max_support_step:round(holdChange),max_switch_palm_step_cm:round(maxPalm),switch_time_ms:atPalm,
-      max_local_hand_step_deg:round(turn),grip,shoes,events}
+      max_local_hand_step_deg:round(turn),grip,clothing,shoes,events}
   }
   return {sample,result}
 }

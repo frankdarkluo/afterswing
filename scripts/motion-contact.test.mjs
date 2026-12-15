@@ -5,7 +5,7 @@ import { Figure, gripOf } from '../docs/design/v3/viewer3d/figure.js'
 import { Motion, Rig } from '../docs/design/v3/viewer3d/rig.js'
 import { Quaternion, Triangle, Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
 import { check, checkStroke } from './anim3d-check.mjs'
-import { gripProbe, soleProbe } from './motion-metrics.mjs'
+import { gripProbe, clothingProbe, soleProbe } from './motion-metrics.mjs'
 
 const read = name => JSON.parse(readFileSync(new URL(`../content/${name}.json`,import.meta.url)))
 const style = read('figure/flat/style')
@@ -36,9 +36,108 @@ test('four grip bevels keep all digits near the handle with the thumb opposed',(
     }
     // Keep the nearest pad within a third of the narrowest fingertip radius.
     assert.ok(gap.every(d=>d<.28),`${id}: pad gaps ${gap}`)
+    // The two central pads should sit as close as the index, not ride on one another.
+    assert.ok(Math.max(gap[2],gap[3])<.14,`${id}: middle/ring gaps ${gap}`)
     assert.equal(gripProbe(figure)(hand),0)
     for(const finger of centers.slice(1,5))assert.ok(finger.dot(centers[5])<0,id)
   }
+})
+
+test('the shirt follows the pose on rewind and the hand probe detects an actual intrusion',()=>{
+  const {figure,rig,at}=sample('sv.kick')
+  const cloth=clothingProbe(figure), {position,normal}=figure.jersey.geo.attributes
+  at(2540)
+  const trophy=position.array.slice()
+  at(2990)
+  assert.notDeepEqual(position.array,trophy)
+  at(2540)
+  assert.deepEqual(position.array,trophy)
+  assert.ok(normal.array.every(Number.isFinite))
+  assert.equal(cloth().depth,0)
+  // Positive control: place the closed palm inside the torso, independently of the arm.
+  const hand=figure.gripHand.children[0]
+  rig.j.pelvis.add(hand)
+  hand.position.set(0,25,0)
+  const hit=cloth()
+  assert.ok(hit.depth>1 && hit.side==='r' && hit.part==='shirt')
+})
+
+test('both hands clear the shirt, sleeve and shorts through five former overlaps',()=>{
+  for(const [id,center] of [['oh.retreat',1680],['rt.block',2010],['dr.backhand',480],['sl.forehand',680],['fw.recovery',280]]){
+    const {figure,at}=sample(id), cloth=clothingProbe(figure)
+    for(let ms=center-100;ms<=center+100;ms++){
+      const {weight}=at(ms)
+      if(id==='dr.backhand')assert.equal(weight,1)
+      assert.equal(cloth().depth,0,`${id} at ${ms} ms`)
+    }
+  }
+})
+
+test('run-around forehands load, pivot on the right forefoot and absorb the finish',()=>{
+  for(const id of ['fh.run_around_io','fh.run_around_ii']){
+    const {a,at,rig,sole}=sample(id), hit=a.phases.find(p=>p.name==='contact').t*a.duration_ms
+    const knee=dt=>{
+      at(hit+dt)
+      const shin=rig.at('shin_r',0,0,0)
+      return shin.clone().sub(rig.at('thigh_r',0,0,0)).angleTo(rig.at('foot_r',0,0,0).sub(shin))
+    }
+    const contact=knee(0)
+    assert.ok(knee(-190)>contact+.2 && knee(150)>contact+.15,id)
+    at(hit)
+    const pivot=rig.at('foot_r',17.5,-6.5,0)
+    for(let dt=5;dt<=150;dt+=5){
+      at(hit+dt)
+      const foot={}
+      sole('r',foot)
+      assert.equal(foot.near_ground,'forefoot',`${id} +${dt}`)
+      const shift=rig.at('foot_r',17.5,-6.5,0).sub(pivot)
+      assert.ok(Math.hypot(shift.x,shift.z)<.5,id)
+    }
+  }
+})
+
+test('slice releases forward below impact without an early rebound, including the approach',()=>{
+  for(const id of ['sl.backhand','sl.forehand','sl.approach']){
+    const {a,at,rig}=sample(id), hit=a.phases.find(p=>p.name==='contact').t*a.duration_ms
+    const head=()=>rig.at('racket',0,-rig.bones.racket,0)
+    at(hit)
+    const start=head()
+    let last=start
+    for(let dt=5;dt<=110;dt+=5){
+      at(hit+dt)
+      const p=head(), face=new Vector3(1,0,0).transformDirection(rig.racket.matrixWorld)
+      assert.ok(p.x>last.x && p.y<start.y+1 && Math.abs(face.y)<.45,`${id} +${dt}`)
+      last=p
+    }
+    assert.ok(last.x>start.x+40 && last.y<start.y-3,id)
+  }
+})
+
+test('five re-keyed swings share turn with the forearm and retain the impact peak',()=>{
+  for(const id of ['fh.run_around_io','fh.run_around_ii','sl.forehand','sl.backhand','sl.approach']){
+    const {info}=check(read('anim3d/'+id),id)
+    // Degrees per 5 ms on these authored clips, not a limit on human wrist motion.
+    assert.ok(info.motion.max_local_hand_step_deg<6,id)
+    assert.ok(info.racket[0].share>.9 && Math.abs(info.racket[0].peak_ms)<=10,id)
+  }
+})
+
+test('chip return finishes low and ahead before resetting, without the full slice drive',()=>{
+  const {a,at,rig}=sample('rt.chip')
+  const hit=a.phases.find(p=>p.name==='contact').t*a.duration_ms
+  const head=()=>rig.at('racket',0,-rig.bones.racket,0)
+  at(hit)
+  const start=head()
+  let prev=start
+  for(let dt=5;dt<=125;dt+=5){
+    at(hit+dt)
+    const p=head()
+    assert.ok(p.x>prev.x && p.y<start.y,`chip at +${dt} ms`)
+    prev=p
+  }
+  at(hit+200)
+  const travel=head().sub(start)
+  assert.ok(travel.x>20 && travel.x<35 && travel.y<0)
 })
 
 test('two-handed backhands approach the upper grip without folding the support wrist back',()=>{

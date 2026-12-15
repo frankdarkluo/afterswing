@@ -1,15 +1,20 @@
 """With serve.mjs running, check the internal reviewer, not the user's app or data."""
 import shutil
 import sys
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-url = 'http://127.0.0.1:' + (sys.argv[1] if len(sys.argv)>1 else '8791') + '/'
+offline = '--offline' in sys.argv
+url = (Path('.review/motion-20261214/AfterSwing-Review.html').resolve().as_uri() if offline else
+       'http://127.0.0.1:' + (sys.argv[1] if len(sys.argv)>1 else '8791') + '/')
 with sync_playwright() as engine:
     browser = engine.chromium.launch(executable_path=shutil.which('chromium'),args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     page = browser.new_page(viewport={'width':320,'height':780})
     errors=[]
     page.on('pageerror',lambda error: errors.append(str(error)))
     page.on('response',lambda r: errors.append(r.url) if r.status >= 400 else None)
+    if offline:
+        page.context.set_offline(True)
     page.goto(url)
     page.wait_for_selector('body[data-ready="fh.topspin"]')
     ids = page.locator('#stroke option').evaluate_all('els=>els.map(el=>el.value)')
@@ -23,6 +28,17 @@ with sync_playwright() as engine:
     page.click('#clean')
     assert not page.locator('#stroke').is_visible() and not page.locator('nav').is_visible()
     page.click('#clean')
+    picks=page.get_by_label('重点复核')
+    for label in picks.locator('option').all_text_contents()[1:]:
+        picks.select_option(label=label)
+        page.wait_for_function('document.body.dataset.ready === document.querySelector("#stroke").value')
+        assert page.input_value('#speed')=='0.25'
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), label
+        if label=='看握到底':
+            assert page.input_value('#focus')=='grip' and page.input_value('#scrub')=='1100'
+        if label=='反手切穿':
+            assert page.input_value('#stroke')=='sl.backhand' and page.input_value('#scrub')=='1210'
+    page.select_option('#focus','full')
     page.select_option('#stroke','sv.serve_volley')
     page.wait_for_selector('body[data-ready="sv.serve_volley"]')
     assert not page.locator('#variant').is_visible()

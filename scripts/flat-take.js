@@ -51,7 +51,7 @@ export function flatTake(anim, style, flight = false) {
   }
   const c = bounds.getCenter(new Vector3()), size = bounds.getSize(new Vector3()), half = Math.max(size.x, size.y) / 2 + 19;
   const centre = right.clone().multiplyScalar(c.x).addScaledVector(up, c.y);
-  const flat = Object.fromEntries(Object.keys(f.mats).map((k) => [k, new MeshBasicMaterial()]));
+  const flat = Object.fromEntries(Object.keys(f.mats).map((k) => [k, new MeshBasicMaterial({ vertexColors: f.mats[k].vertexColors })]));
   f.group.traverse((o) => { const k = Object.keys(flat).find((k) => f.mats[k] === o.material); if (k) o.material = flat[k]; });
   const plate = flight && document.createElement("canvas");
   if (plate) { plate.width = 512; plate.height = 288; gl.setSize(512,288); }
