@@ -57,3 +57,9 @@ node scripts/anim3d-check.mjs --all --json /tmp/afterswing-motion-check.json
 封面取 `anim.phase`，不能再统一取特写开头；`wiki-build` 检查该瞬间在镜头范围内。抛球镜头取景还要包括上升的球。更新机位或封面时运行 `node scripts/anim3d-stills.cjs --cards <卡号...>`；`fh-07` 的专门循环另用 `--fh-07`。
 
 在 `npm run pages:prepare` 后执行 `python scripts/motion-review/cards.py`。它从本地导出目录启动临时回环服务，遍历关联卡和对照，检查深色 320 px Web 播放、左手镜像、链接机位、实际 WebGL 动作与特写时间，再比较 iOS 和 Android 导出文件的 SHA-256。此检查需要 Python Playwright 和 Chromium，不需要登录或提交数据。它不会将审阅工具放到 App 导航。
+
+## 第五轮审阅入口
+
+本机离线文件 `.review/motion-20261214/AfterSwing-Review.html` 内嵌上版 `6f3abe6` 与候选版的 48 套数据、两套手模、同一渲染器与两版明暗成片。下载后用支持 WebGL 2 与 gzip DecompressionStream 的桌面浏览器打开。默认定位正手截击，快捷按钮可切到底握、奖杯、掉拍、切穿、左肩和放短。新「肩肘到拍头」保持世界方向和同一比例，不代替固定全景的脚步检查。跟拍柄机位不能判断掌心相对人体的朝向。
+
+本机 `node scripts/motion-review/serve.mjs 8795` 仍比较更早的 `bfb375a`，以保留整体项目基线；`python scripts/motion-review/smoke.py 8795` 检查交互。离线交付件、参考片与生成中间结果不随仓库发布。
