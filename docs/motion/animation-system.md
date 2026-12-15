@@ -6,7 +6,7 @@
 
 1. **3D** 看空间关系。**2D 正交**用固定机位和无光照填色查看同姿态遮挡，不等于发行版视频。
 2. **2D 成片**看实际 MP4。按 30 fps 定位到包含目标时刻的帧；±25 ms 是时间窗，不保证落到两张不同的视频帧。“握拍特写”固定在拍柄坐标，隐藏躯干、头与下肢以检查各指；用“手腕与拍柄”查看正常遮挡和手臂时序。两侧共用时钟，媒体解码可能有延迟，精查时暂停、逐帧。非成片模式可转机位、看手脚。
-3. **数值检查**按 200 Hz 重采样，不增加原捕捉的有效时间精度。`motion.windows` 按每次击球、截击和 `land` 事件输出 ±500 ms 窗口；发球上网两次触球分开算。`landing` 是发球前脚承重标签，审阅页可选，不能与步法 `land` 混淆。
+3. **数值检查**按 200 Hz 重采样，不增加原捕捉的有效时间精度。`motion.windows` 按 `reviewAnchors` 输出 64 个 ±500 ms 窗口。发球上网分 `contact`、`landing`、`volley`；步法除 `land` 外，再看跨出、第二次并步、缩步或重新出发。`landing` 是发球落地姿态，不能与步法 `land` 混淆。
 
 ## 为什么要分开处理
 
@@ -24,6 +24,10 @@ node scripts/motion-review/serve.mjs
 # 在另一终端，使用安装了 Playwright 的 Python、Chromium 与 FFmpeg
 python scripts/motion-review/smoke.py
 python scripts/motion-review/capture.py fh.topspin sv.kick fw.recovery
+# 从索引读取全部 ID；下列两次分别生成阶段对照和逐事件慢放
+ids=$(node -p "require('./content/anim3d/index.json').map(r=>r.id).join(' ')")
+python scripts/motion-review/capture.py $ids
+python scripts/motion-review/capture.py --sweep $ids
 ```
 
 打开 `http://127.0.0.1:8791/`。左为 Git 基线，右为工作区。按需加 `?stroke=sv.kick`。左右键步进，空格播放；先用净画面判断动作，再打开说明与参考编号。选择“转体不足对照”时只看两版错误动作，不显示球，也不冒充发行版成片。导出对照放在忽略目录 `.review/motion-20261214/`，不是公开资产。
@@ -38,6 +42,13 @@ node scripts/anim3d-check.mjs --all --json /tmp/afterswing-motion-check.json
 ```
 
 最终还要重跑 `npm run typecheck`、`npm test`、`npm run pages:prepare`、审阅页回归及两个 Git 差异检查。导出不是发布，浏览器小屏不是设备验收。私人参照、拼图和完整转写不进入仓库。
+
+## 读懂帧号和鞋底数据
+
+- 每个动作目录下的 `<事件>-view-<机位>.jpg` 是七个固定角度，`<事件>-quarter.mp4` 是基线与新版本并排的四分之一速片。按原动作每秒 120 次采样、每秒 30 帧编码，第 0、60、120 帧为 −500、0、+500 ms。无真人帧和插帧推断。编码成功后才替换旧慢放。净画面隐藏了正文和地面参考线，导出对照保留顶部标识。检查脚与场地时应在交互页关闭净画面。
+- `events.phase_ms` 是阶段键，`timeMs` 是最近的 200 Hz 测量点，`film_frame` 是包含该时刻的 30 fps 帧。`film_range` 是按 `Motion.phaseAt` 给各帧起始时刻分配最近阶段所得的闭区间，从 0 计。不是对真人阶段的分割。例：上旋发球 2990 ms 落在第 89 帧的时段内，但第 90 帧起点更接近该姿态。看指尖或拍面接触时用 3D 精确定位，不以 MP4 一帧定性。
+- `foot_l_r` 依次是角色左脚和右脚，镜像不交换原始数据。以后跟（鞋局部 x≤0 cm）和前掌（x≥10 cm）两区网格最低点是否在 0.5 cm 以内标注 `heel`、`forefoot`、`both`、`neither`。0.5 cm 是本模型近地观察带，不是脚底容许穿入量。结合脚尖横移、脚向、膝屈和骨盆高度的前后变化区分蹬离、支点转向、腾空、落地与缓冲；不能用单帧判断压力或受力。
+- 原 CLI 的全量检查包含所有手型切换，不给过渡单独放宽阈值。另用 `node --test --test-isolation=none scripts/motion-contact.test.mjs scripts/motion-teaching.test.mjs` 复现亚毫秒重点窗口、两段击球、收步和成片帧区间用例。
 
 ## 技术卡
 

@@ -153,3 +153,5 @@ that order and keeps the file's order within a category). `?stroke=<id>` opens a
 
 
 The grip pass also rounds the wrists, narrows the forearm skin toward the hand and joins the racket fork to the grip. The right forearm surface aims toward the palm heel without changing the sampled joints, strings or ball; the motion checker retains its conservative full-width arm envelope. `throat_release: "outward"` is a shorter arc also used for the backhand slice and bounce overhead. Two-hand backhands use a separate wrap on the upper handle. `scripts/anim3d-check.mjs` reports and checks grip mesh intersections separately from the general body capsules.
+
+The next review pass also redistributes right-arm rotation around impact in `oh.backhand`, `oh.retreat`, `oh.bounce`, `sv.pinpoint`, `sl.forehand`, `lb.topspin_fh` and `lb.recover_fh`. It adjusts stance or landing in `sv.kick`, `sv.slice`, `sv.pinpoint` and `sv.serve_volley`. These are authored corrections, not new recordings. Phase clocks and ball samples are unchanged. The [motion report](../../docs/motion/motion-quality-report.md) distinguishes render checks from reference footage and owner review.
