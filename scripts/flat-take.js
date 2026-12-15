@@ -1,6 +1,6 @@
 // Offline 2D artwork. Orthographic projection and unlit fills keep the palm, wrist and
 // occlusion exactly on the rig without baking the 3D court, perspective or lighting.
-import { Box3, CircleGeometry, Color, Mesh, MeshBasicMaterial, OrthographicCamera, Scene, SphereGeometry, Vector3, WebGLRenderer } from "../docs/design/v3/viewer3d/vendor/three.module.min.js";
+import { Box3, CircleGeometry, Color, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, SphereGeometry, Vector3, WebGLRenderer } from "../docs/design/v3/viewer3d/vendor/three.module.min.js";
 import { Figure, Outline, gripOf, outlined, themeColors } from "../docs/design/v3/viewer3d/figure.js";
 import { JOINTS, Motion, NECK, Rig } from "../docs/design/v3/viewer3d/rig.js";
 import { footDetail } from "../docs/design/v3/viewer3d/study.js";
@@ -21,7 +21,18 @@ export function flatTake(anim, style, flight = false) {
   const left = (anim.side_view ?? (anim.id.startsWith("bh.") ? "left" : "right")) === "left";
   const back = new Vector3(anim.id.startsWith("sv.") ? 0.35 : 0.9, 0.07, left ? -1 : 1).normalize();
   if (flight) back.set(0,0,1);
-  if (anim.id === "fw.adjust") back.set(-1,.13,.22).normalize();
+  const court = anim.id.startsWith("fw.") && anim.court;
+  if (["fw.adjust", "fw.side_shuffle"].includes(anim.id)) back.set(-1,.13,.22).normalize();
+  if (anim.id === "fw.recovery") back.set(1,.14,.45).normalize(); // see the racket at the split as well as the crossing feet
+  // A single stationary baseline and centre mark, in court space rather than glued to the player.
+  const chalk = new MeshBasicMaterial({ transparent: true, opacity: .4, depthWrite: false });
+  if (court) {
+    for (const [width, depth, offset] of [[6, 1097, 0], [13, 5, -8]]) {
+      const mark = new Mesh(new PlaneGeometry(width, depth).rotateX(-Math.PI / 2), chalk);
+      mark.position.set(court.baseline + offset, 0, court.centre);
+      scene.add(mark);
+    }
+  }
   const right = new Vector3().crossVectors(cam.up, back).normalize(), up = new Vector3().crossVectors(back, right);
   const pos = (t) => { const p = m.at(t); rig.pose(p); return p; };
   const track = anim.id === "sv.serve_volley"; // this take runs several metres toward the net
@@ -48,6 +59,7 @@ export function flatTake(anim, style, flight = false) {
   return {
     theme(name) {
       theme = name;
+      chalk.color.set(name === "dark" ? "#acb9a8" : "#687e70");
       const colors = themeColors(style, name); f.setColors(colors);
       for (const k of Object.keys(flat)) flat[k].color.copy(f.mats[k].color);
       ink = new Color(colors.ink); ball.material.color.set(colors.ball);

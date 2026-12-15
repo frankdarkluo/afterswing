@@ -36,7 +36,7 @@ customElements.define("flat-player", class extends HTMLElement {
       const speed = document.createElement("button");
       const label = () => { speed.textContent = `速度 · ${v.playbackRate}×`; };
       speed.type = "button";
-      speed.onclick = () => { v.defaultPlaybackRate = v.playbackRate = v.playbackRate === 1 ? 0.5 : 1; label(); };
+      speed.onclick = () => { v.defaultPlaybackRate = v.playbackRate = v.playbackRate === 1 ? 0.5 : v.playbackRate === 0.5 ? 0.25 : 1; label(); };
       label(); this.append(speed);
     }
   }

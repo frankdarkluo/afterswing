@@ -183,10 +183,12 @@ export function fist(bevel, y0, bar, { left = false, trigger = 1, more = [], hee
   const [cmc] = place(-0.55, 0.62, -0.15), tm = at(-88, 1.85, y0 - 2.2), tmeta = { a: cmc, b: tm, ra: 1.55, rb: THUMB[1][0], x: Y };
   const ax = new Vector3().subVectors(tm, cmc).normalize(), side = new Vector3().crossVectors(ax, R(-66)).normalize();
   const thumb = digit(tm, T(-88, tt, -1), R(-88).negate(), ...THUMB, [55 * D, 75 * D], obstacles());
+  // In the left palm the open mesh's +z faces inward; pair corresponding vertices, not opposite surfaces.
+  const palm = left ? slab((t,s,r,gt,gs,gr) => place(t,s,-r,gt,gs,-gr)) : slab(place);
   const [heel] = place(...hp, 0), [, back] = place(0, 0, 1, 0, 0, 1), [, wide] = place(...hp, 0, 0, 1, 0);
   return {
-    geo: merge([[slab(place)], ...parts.map((f) => f.map(taper)), [blob(cmc.clone().lerp(tm, 0.45).addScaledVector(R(-66), 0.25), ax, side, 2.8, 1.85, 1.7), taper(tmeta), ...thumb.map(taper)]]),
-    bones: [...bones, ...thumb, tmeta], heel, back, wide,
+    geo: merge([[palm], ...parts.map((f) => f.map(taper)), [blob(cmc.clone().lerp(tm, 0.45).addScaledVector(R(-66), 0.25), ax, side, 2.8, 1.85, 1.7), taper(tmeta), ...thumb.map(taper)]]),
+    bones: [...bones, ...thumb, tmeta], heel, back, wide, across: place(0, 0, 0, 0, 1, 0)[1],
   };
 }
 // The free hand open, in the hand's frame (wrist at the origin, fingers down -y, palm toward +z for the left hand at rest
@@ -240,6 +242,13 @@ export function outlined(mesh, pid) {
   mesh.layers.enable(ID_LAYER);
   mesh.userData.idm = new ShaderMaterial({ uniforms: { pid: { value: pid } }, vertexShader: ID_VERT, fragmentShader: ID_FRAG, side: mesh.material.side });
   return mesh;
+}
+
+// Cap the rendered wrist link, not the distance to the grip of a still-open hand.
+function supportWeight(rig, heel, weight) {
+  const wrist = rig.racket.worldToLocal(rig.at("hand_l", 0, 0, 0));
+  const distance = wrist.distanceTo(heel);
+  return weight * distance <= 16 ? weight : 16 / distance;
 }
 
 export class Figure {
@@ -374,15 +383,37 @@ export class Figure {
     // backhand face (two-handed backhand) (setFreeHand()).
     const free = openHand(1), out = openHand(1, 1);
     free.morphAttributes = { position: [out.attributes.position], normal: [out.attributes.normal] };
-    this.relaxed = add(j.hand_l, free, "skin");
-    this.opening = this.relaxed.isMesh ? [this.relaxed] : this.relaxed.children; // its meshes, for the morph
     this.holds = {};
-    const holds = [["throat", fist(5, -15.8, [...handle, ...throat], { left: true, trigger: 0, heel: [-0.6, -0.3], thumb: 72 })],
+    const holds = [["throat", fist(5, rig.outwardRelease ? -17.1 : -15.8, [...handle, ...throat], { left: true, trigger: 0, heel: [-0.6, -0.3], thumb: 72 })],
       ["handle", fist(7, -10.6, [...handle, ...throat], { left: true, trigger: 0.3, more: rh.bones, heel: [-0.85, -0.6] })]];
     for (const [mode, lh] of holds) {
-      const lpid = this.pid + 1, lgeo = add(rk, lh.geo, "skin");
-      this.holds[mode] = { node: rk, heel: lh.heel, back: lh.back, wide: lh.wide, link: add(rk, wristGeo, "skin", lpid), lgeo };
+      // Put the closed shape in wrist-local axes first. Rotate the palm as a rigid body while the digits curl.
+      const z = lh.back.clone().negate(), y = z.clone().cross(lh.across).normalize();
+      const orientation = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(y.clone().cross(z), y, z));
+      lh.geo.translate(-lh.heel.x, -lh.heel.y, -lh.heel.z).applyQuaternion(orientation.clone().invert());
+      const index = free.morphAttributes.position.length;
+      for (const key of ["position", "normal"]) free.morphAttributes[key].push(lh.geo.attributes[key]);
+      this.holds[mode] = { node: rk, heel: lh.heel, wide: lh.wide, link: add(rk, wristGeo, "skin"), orientation, index };
     }
+    if (rig.outwardRelease) {
+      // Corrective shape: thumb and fingers unwrap on opposite sides of the fork.
+      // Taper the offset from each knuckle to the tip, leaving the palm attached.
+      const across = new Vector3(1, 0, 0).applyQuaternion(this.holds.throat.orientation.clone().invert());
+      const pos = free.attributes.position.clone(), point = new Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        const part = free.attributes.part.getX(i);
+        if (!part) continue;
+        point.fromBufferAttribute(pos, i);
+        const reach = part === 5 ? (-point.y - 1) / 5 : (-point.y - 7) / 6;
+        point.addScaledVector(across, (part === 5 ? 3 : -4.5) * Math.min(1, Math.max(0, reach)));
+        pos.setXYZ(i, point.x, point.y, point.z);
+      }
+      this.unwrap = free.morphAttributes.position.length;
+      free.morphAttributes.position.push(pos);
+      free.morphAttributes.normal.push(free.attributes.normal);
+    }
+    this.relaxed = add(j.hand_l, free, "skin");
+    this.opening = this.relaxed.isMesh ? [this.relaxed] : this.relaxed.children; // its meshes, for the morph
     this.setFreeHand("relaxed");
     // grip "none" (footwork without a racket): no racket, and the racket hand hangs open like the free one
     if (grip === "none") rk.visible = false, add(j.hand_r, openHand(-1), "skin");
@@ -391,30 +422,51 @@ export class Figure {
   mat(key) {
     return (this.mats[key] ??= new MeshToonMaterial(SOLID));
   }
-  // "relaxed", "throat" or "handle" (the motion's hand_l, main.js); a hold falls back to relaxed when the left wrist is
-  // more than 16 cm from it (the motion did not bring the hand there).
+  // For direct pose callers without a Motion support track.
   setFreeHand(mode) {
     this.free = mode;
   }
   // Per frame, after rig.pose(): wrists, the wristband's mark and the free hand.
   update() {
-    const rig = this.rig, v = new Vector3(), w = new Vector3(), x = new Vector3(), q = new Quaternion(), m = new Matrix4(), hold = this.holds[this.free];
+    const rig = this.rig, v = new Vector3(), w = new Vector3(), x = new Vector3(), q = new Quaternion(), m = new Matrix4();
     for (const eye of this.eyes) eye.rotation.set(0, rig.eyeYaw, rig.eyePitch, "YZX");
-    let held = !!hold;
-    for (const [s, h] of [["r", this.hands.r], ["l", hold]]) {
+    const support = rig.support ?? {mode:this.free, weight:1};
+    const active = this.holds[support.mode];
+    const weight = active ? supportWeight(rig, active.heel, support.weight) : 0;
+    const outward = rig.outwardRelease && support.mode === "throat";
+    this.holdWeight = weight;
+    this.relaxed.position.set(0,0,0);
+    this.relaxed.quaternion.identity();
+    for (const [s, h] of [["r", this.hands.r], ["l", active]]) {
       if (!h) continue;
       w.setFromMatrixPosition(rig.j["hand_" + s].matrixWorld);
       h.node.worldToLocal(w).sub(h.heel); // forearm end, from the heel, in the racket's frame
-      if (s === "l" && w.length() > 16) held = false;
+      if (s === "l") {
+        const wrist = rig.j.hand_l;
+        // The palm clears the near rail before moving across it. Join the wrist
+        // to the actual palm heel, rather than leaving a gap along this arc.
+        const heel = h.heel.clone().addScaledVector(w, 1 - weight);
+        if (outward) heel.addScaledVector(v.set(1, 1.5, -8), 4 * weight * (1 - weight));
+        h.link.position.copy(heel);
+        w.add(h.heel).sub(heel);
+        this.relaxed.position.copy(wrist.worldToLocal(heel.applyMatrix4(h.node.matrixWorld)));
+        const target = wrist.getWorldQuaternion(new Quaternion()).invert().multiply(h.node.getWorldQuaternion(q)).multiply(h.orientation);
+        if (support.anchor && weight > 0 && weight < 1) {
+          const ref = support.anchor.clone().multiply(h.orientation);
+          if ((ref.dot(target) < 0) !== (ref.w < 0)) target.set(-target.x, -target.y, -target.z, -target.w);
+          const axis = new Vector3(target.x, target.y, target.z);
+          const angle = 2 * Math.atan2(axis.length(), target.w);
+          this.relaxed.quaternion.setFromAxisAngle(axis.normalize(), angle * (outward ? weight ** 1.2 : weight));
+        } else this.relaxed.quaternion.slerp(target, weight);
+      }
       const len = w.length();
-      v.copy(w).divideScalar(len); // the rod's axis; its width along the hand's
+      v.copy(w).divideScalar(len || 1); // the rod's axis; its width along the hand's
       x.copy(h.wide).addScaledVector(v, -h.wide.dot(v)).normalize();
-      h.link.position.copy(h.heel);
+      if (s === "r") h.link.position.copy(h.heel);
       h.link.quaternion.setFromRotationMatrix(m.makeBasis(x, v, w.crossVectors(x, v)));
       h.link.scale.set(1, len, 1);
     }
-    this.relaxed.visible = !held;
-    if (!held) { // the free hand opens as its arm reaches out (raised and straight, away from the racket), and rests
+    { // the free hand opens as its arm reaches out (raised and straight, away from the racket), and rests
       // curled as it hangs, bends or comes near the racket
       const sh = v.setFromMatrixPosition(rig.j.upper_arm_l.matrixWorld), el = w.setFromMatrixPosition(rig.j.forearm_l.matrixWorld);
       const up = new Vector3().subVectors(el, sh).normalize(), fore = x.setFromMatrixPosition(rig.j.hand_l.matrixWorld).sub(el).normalize();
@@ -424,9 +476,18 @@ export class Figure {
       const rest = rig.freeHandRestSpread;
       const k = rest + (1 - rest) * raised * (1 - ease(up.angleTo(fore), 45 * D, 100 * D)) * ease(apart, 10, 22);
       const release = rig.ball && rig.tossHold ? ease(rig.at("hand_l", ...rig.tossHold).distanceTo(rig.ball), 2, 14) : 1;
-      for (const o of this.opening) o.morphTargetInfluences[0] = 0.18 + (k - 0.18) * release;
+      for (const o of this.opening) {
+        const morph = o.morphTargetInfluences;
+        morph.fill(0);
+        const spread = 0.18 + (k - 0.18) * release;
+        // Fingers straighten before the arm moves away; never pull a fist through the fork.
+        const curl = outward ? weight ** 7 : weight;
+        morph[0] = (1 - curl) * (outward ? spread + (1 - spread) * weight : spread);
+        if (active) morph[active.index] = curl;
+        if (outward) morph[this.unwrap] = 4 * curl * (1 - curl);
+      }
     }
-    for (const h of Object.values(this.holds)) h.link.visible = h.lgeo.visible = held && h === hold;
+    for (const h of Object.values(this.holds)) h.link.visible = weight > 0 && h === active;
     if (this.band) { // the back of the hand turned by the forearm's twist only (the racket in the forearm's frame, split
       // into twist about the forearm's axis and swing): a bent wrist does not spin the mark, pronation still turns it
       const f = rig.j.forearm_r.getWorldQuaternion(new Quaternion()).invert().multiply(rig.racket.getWorldQuaternion(q));

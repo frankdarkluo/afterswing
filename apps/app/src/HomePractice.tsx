@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Image, Pressable, StyleSheet, useColorScheme, View } from 'react-native'
+import { Animated, Image, Pressable, StyleSheet, useColorScheme, View } from 'react-native'
 import { useVideoPlayer, VideoView } from 'expo-video'
 import ArrowLeft from 'lucide-react-native/icons/arrow-left'
 import Check from 'lucide-react-native/icons/check'
@@ -337,22 +337,48 @@ function Motion({ topic, left }: { topic: Topic; left: boolean }) {
 }
 
 function Replay({ source, left }: { source: string | number; left: boolean }) {
+  const opacity = useRef(new Animated.Value(1)).current
   const player = useVideoPlayer(source, (p) => {
-    p.loop = true
     p.muted = true
   })
-  // Expo Web attaches its video element after creating the player.
+  // Like the 3D viewer, reset only while hidden. Don't stretch or reverse the stroke.
   useEffect(() => {
+    const fade = (toValue: number) => Animated.timing(opacity, { toValue, duration: 250, useNativeDriver: false })
+    let transition: Animated.CompositeAnimation | undefined
+    const end = player.addListener('playToEnd', () => {
+      transition?.stop()
+      transition = Animated.sequence([Animated.delay(500), fade(0)])
+      transition.start(({ finished }) => {
+        if (!finished) return
+        if (player.playing || player.currentTime < player.duration - 0.1) {
+          opacity.setValue(1)
+          return
+        }
+        player.currentTime = 0
+        transition = Animated.sequence([fade(1), Animated.delay(300)])
+        transition.start(({ finished }) => {
+          if (finished && !player.playing && player.currentTime < 0.1) player.play()
+        })
+      })
+    })
+    opacity.setValue(1)
     player.play()
-  }, [player])
+    return () => {
+      end.remove()
+      transition?.stop()
+    }
+  }, [player, opacity])
   return (
-    <VideoView
-      player={player}
-      playsInline
-      nativeControls
-      contentFit="contain"
-      style={{ width: '100%', height: 230, transform: [{ scaleX: left ? -1 : 1 }] }}
-    />
+    <Animated.View style={{ opacity }}>
+      <VideoView
+        player={player}
+        playsInline
+        nativeControls
+        surfaceType="textureView"
+        contentFit="contain"
+        style={{ width: '100%', height: 230, transform: [{ scaleX: left ? -1 : 1 }] }}
+      />
+    </Animated.View>
   )
 }
 

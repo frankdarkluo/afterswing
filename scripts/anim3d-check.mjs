@@ -11,7 +11,7 @@
 //           arm (its hand only while it is open) or the legs; an upper arm (outer half) or forearm with its axis inside
 //           the torso, or its surface in the head; one leg in the other; soles, hands or racket below the court; the ball
 //           in the body or the racket (except on the strings at a contact, and in the tossing hand before the toss).
-//   jitter  outside the contact windows and the viewer's end fade: spikes in the angular acceleration of a joint's own
+//   jitter  outside the contact windows (the viewer fades only after playback): spikes in the angular acceleration of a joint's own
 //           rotation (or the racket's in the hand) or the linear acceleration of a joint or the racket head, well above
 //           the acceleration around it (angular ones sized at the bone's tip, TIP, so both compare in m/s^2); wobble (two
 //           sharp reversals of the velocity within a few frames); a motion still moving at its last key (the viewer
@@ -28,6 +28,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Matrix4, Quaternion, Vector3 } from "../docs/design/v3/viewer3d/vendor/three.module.min.js";
 import { JOINTS, Motion, NECK, Rig } from "../docs/design/v3/viewer3d/rig.js";
+import { eventWindow, motionMetrics } from "./motion-metrics.mjs";
 import { gripOf } from "../docs/design/v3/viewer3d/figure.js";
 import { BALL_R, COURT, DIR, build, contactNames, courtOf, keyTimes } from "./anim3d-ball.mjs";
 
@@ -43,7 +44,6 @@ export const TOL = {
   quietMs: 40, // ms around a contact phase without jitter checks (the snap at contact)
   spike: 6, // an acceleration this many times the median within 100 ms around it is a spike ...
   spikeTip: 150, // ... when at least this many m/s^2 at the bone's tip (TIP)
-  fadeMs: 250, // the viewer fades the end of the cycle out over this (main.js FADE): no jitter checks there
   reverse: 150, // degrees a velocity turns within 30 ms in a sharp reversal
   wobbleMs: 80, // two sharp reversals within this time are a wobble ...
   wobble: 1, // ... when the joint moves at least this many cm (at the bone's tip) between them
@@ -155,6 +155,7 @@ export function check(anim, id) {
   const m = new Motion(anim), rig = new Rig(anim), B = rig.bones, D = anim.duration_ms / 1000, n = Math.round(D * TOL.hz) + 1;
   const ts = Array.from({ length: n }, (_, i) => i / (n - 1)), dt = D / (n - 1);
   const parts = partsOf(B), { shapes: rshapes, pts: rpts } = racketOf(B), hasRacket = gripOf(anim, id) !== "none";
+  const metrics = motionMetrics(anim, rig, ST, dt);
   const contacts = m.phases.filter((p) => contactNames.includes(p.name)).map((p) => p.t);
   const near = (t, ms) => contacts.some((c) => Math.abs(c - t) * D * 1000 <= ms);
   const spec = anim.ball_spec;
@@ -177,7 +178,7 @@ export function check(anim, id) {
     rq.push(p.racket.clone());
     head.push(rig.at("racket", 0, -B.racket, 0));
     balls.push(p.ball && p.ball.clone());
-    const mode = m.freeHandAt(t), holding = mode !== "relaxed" && rig.at("racket", 0, mode === "throat" ? -15 : -6, 0).distanceTo(pos[i][JOINTS.indexOf("hand_l")]) <= 16;
+    const holding = metrics.sample(t, pos[i]);
     held.push(holding);
     // racket against the body
     if (hasRacket) {
@@ -232,6 +233,15 @@ export function check(anim, id) {
       }
     }
   }
+  F.info.motion = metrics.result();
+  const anchors = m.phases.filter(p => contactNames.includes(p.name) || p.name === "land");
+  F.info.motion.windows = anchors.map(phase => eventWindow(anim, phase, dt, pos, quat, head));
+  // Keep the original probes, and also check the outer bevel and corners of the actual shoe.
+  for (const [side, shoe] of Object.entries(F.info.motion.shoes)) {
+    if (shoe.min_cm < -TOL.floor) clip("floor", `shoe_${side} mesh in the court`, -shoe.min_cm, shoe.min_ms / anim.duration_ms);
+  }
+  if (!Number.isFinite(F.info.motion.max_bone_error_cm) || F.info.motion.max_bone_error_cm > .001)
+    throw Error(`${id}: invalid or changing bone length`);
   // merge clip findings: one per kind and what, with the worst depth and the time span
   const merged = {};
   for (const c of F.clip) { const k = c.what, g = (merged[k] ??= { ...c, from: c.t, to: c.t, n: 0 }); g.n++; g.to = c.t; if (c.depth > g.depth) Object.assign(g, { depth: c.depth, t: c.t }); }
@@ -240,7 +250,7 @@ export function check(anim, id) {
   // jitter: linear (world positions of every joint and the racket head) and angular (each joint's own rotation, the
   // racket's in the hand), sized at the bone's tip (TIP cm) so both read as what the eye sees; the free hand not while
   // it is drawn on the racket; past the last key the viewer holds the pose: a stop there is one finding
-  const quiet = (i) => near(ts[i], TOL.quietMs), fading = (i) => ts[i] > 1 - TOL.fadeMs / 1000 / D;
+  const quiet = (i) => near(ts[i], TOL.quietMs);
   const lastKey = Math.max(...keyTimes(anim)), atLast = (i) => Math.abs(ts[i] - lastKey) * D <= 0.025;
   const tracks = [...JOINTS.map((j, k) => ({ name: j, lin: pos.map((p) => p[k]), ang: quat.map((q) => q[k]) })), { name: "racket", lin: hasRacket ? head : null, ang: hasRacket ? rq : null }];
   const rotvec = (q0, q1) => { const d = q1.clone().multiply(q0.clone().invert()); if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w); const s = Math.hypot(d.x, d.y, d.z), a = 2 * Math.atan2(s, d.w); return s > 1e-12 ? new Vector3(d.x, d.y, d.z).multiplyScalar(a / s) : new Vector3(); };
@@ -251,7 +261,7 @@ export function check(anim, id) {
     const vel = x.map((_, i) => (i === 0 || i === n - 1 ? new Vector3() : kind === "lin" ? x[i + 1].clone().sub(x[i - 1]).divideScalar(2 * dt * 100) : rotvec(x[i - 1], x[i + 1]).divideScalar(2 * dt)));
     const acc = vel.map((_, i) => (i < 2 || i > n - 3 ? 0 : (vel[i + 2].clone().sub(vel[i - 2]).length() / (4 * dt)) * tip)); // m/s^2 at the tip
     for (let i = 3; i < n - 3; i++) {
-      if (quiet(i) || fading(i) || skip(i) || acc[i] < TOL.spikeTip || acc[i] < Math.max(...acc.slice(i - 3, i + 4))) continue;
+      if (quiet(i) || skip(i) || acc[i] < TOL.spikeTip || acc[i] < Math.max(...acc.slice(i - 3, i + 4))) continue;
       if (atLast(i)) { const v = vel[i - 6].length() * tip; if (!stop || v > stop.v) stop = { v, what: tr.name }; continue; }
       const base = median(acc.slice(Math.max(0, i - 20), i + 21));
       if (acc[i] >= TOL.spike * base) F.jitter.push({ kind: "spike", what: `${tr.name} ${kind}`, size: Math.round(acc[i]), base: Math.round(base), t: r3(ts[i]) });
@@ -268,7 +278,7 @@ export function check(anim, id) {
     for (let j = 1; j < rev.length; j++) {
       const i0 = (rev[j - 1].from + rev[j - 1].to) >> 1, i1 = (rev[j].from + rev[j].to) >> 1;
       const leg = kind === "lin" ? x[i1].distanceTo(x[i0]) : rotvec(x[i0], x[i1]).length() * tip * 100;
-      if ((i1 - i0) * dt * 1000 <= TOL.wobbleMs && leg >= TOL.wobble && !quiet(i0) && !quiet(i1) && !fading(i0) && !skip(i0) && !skip(i1)) F.jitter.push({ kind: "wobble", what: `${tr.name} ${kind}`, size: r1(leg), t: r3(ts[i0]), to: r3(ts[i1]) });
+      if ((i1 - i0) * dt * 1000 <= TOL.wobbleMs && leg >= TOL.wobble && !quiet(i0) && !quiet(i1) && !skip(i0) && !skip(i1)) F.jitter.push({ kind: "wobble", what: `${tr.name} ${kind}`, size: r1(leg), t: r3(ts[i0]), to: r3(ts[i1]) });
     }
   }
   if (stop && stop.v > 0.5) F.jitter.push({ kind: "stop", what: `stops dead at last key (${stop.what} ${r1(stop.v)}m/s)`, size: r1(stop.v), t: r3(lastKey) });
@@ -358,8 +368,18 @@ function line(id, F) {
   if (F.jitter.length) parts.push(`jitter ${F.jitter.length}: ` + [...F.jitter].sort((a, b) => b.size / (b.base || 1) - a.size / (a.base || 1)).slice(0, 2).map((j) => `${j.kind === "stop" ? j.what : `${j.kind} ${j.what}`}@${j.t}`).join(", "));
   if (F.racket.length) parts.push("racket " + F.racket.map((r) => r.what).join(", "));
   if (F.ball.length) parts.push("ball " + F.ball.map((b) => b.what + (b.t != null && b.kind !== "aim" && b.kind !== "spin" ? `@${b.t}` : "")).join("; "));
-  const info = [F.info.racket && "head " + F.info.racket.map((r) => `${r.contact_kmh}/${r.peak_kmh}km/h`).join(","), `loop ${F.info.loop_cm}cm`].filter(Boolean).join(", ");
+  const info = [F.info.racket?.length && "head " + F.info.racket.map((r) => `${r.contact_kmh}/${r.peak_kmh}km/h`).join(","), `loop ${F.info.loop_cm}cm`].filter(Boolean).join(", ");
   return `${id}: ${parts.length ? "FAIL " + parts.join(" | ") : "ok"} [${info}]`;
+}
+
+// The viewer overlays the error demonstration on the main take, with only one ball.
+// Keep its findings under the parent ID so consumers still see 48 independent strokes.
+export function checkStroke(anim, id) {
+  const report = check(anim, id);
+  if (anim.variants?.turn_short) {
+    report.variants = { turn_short: check({ ...anim, ...anim.variants.turn_short, ball_spec: undefined }, id) };
+  }
+  return report;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -369,11 +389,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const all = {};
   let fail = 0;
   for (const id of ids) {
-    const F = check(JSON.parse(fs.readFileSync(DIR + id + ".json", "utf8")), id);
+    const F = checkStroke(JSON.parse(fs.readFileSync(DIR + id + ".json", "utf8")), id);
     all[id] = F;
-    const l = line(id, F);
-    if (!l.includes(": ok")) fail++;
-    console.log(l);
+    const takes = [[id, F], ...Object.entries(F.variants ?? {}).map(([name, take]) => [`${id}/${name}`, take])];
+    for (const [name, take] of takes) console.log(line(name, take));
+    if (takes.some(([, take]) => take.clip.length || take.jitter.length || take.racket.length || take.ball.length)) fail++;
   }
   if (out) fs.writeFileSync(out, JSON.stringify(all, null, 1));
   console.log(`${ids.length - fail}/${ids.length} ok`);

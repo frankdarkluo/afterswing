@@ -1,0 +1,66 @@
+"""With serve.mjs running, check the internal reviewer, not the user's app or data."""
+import shutil
+import sys
+from playwright.sync_api import sync_playwright
+
+url = 'http://127.0.0.1:' + (sys.argv[1] if len(sys.argv)>1 else '8791') + '/'
+with sync_playwright() as engine:
+    browser = engine.chromium.launch(executable_path=shutil.which('chromium'),args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+    page = browser.new_page(viewport={'width':320,'height':780})
+    errors=[]
+    page.on('pageerror',lambda error: errors.append(str(error)))
+    page.on('response',lambda r: errors.append(r.url) if r.status >= 400 else None)
+    page.goto(url)
+    page.wait_for_selector('body[data-ready="fh.topspin"]')
+    ids = page.locator('#stroke option').evaluate_all('els=>els.map(el=>el.value)')
+    assert len(ids)==48 and len(set(ids))==48
+    page.select_option('#offset','-25')
+    assert page.input_value('#scrub')=='1525'
+    page.click('#variant')
+    page.wait_for_selector('body[data-ready="fh.topspin"]')
+    assert page.input_value('#scrub')=='1525' and '错误示范' in page.inner_text('#state')
+    assert page.locator('#mode option[value=film]').is_disabled()
+    page.click('#clean')
+    assert not page.locator('#stroke').is_visible() and not page.locator('nav').is_visible()
+    page.click('#clean')
+    page.select_option('#stroke','sv.serve_volley')
+    page.wait_for_selector('body[data-ready="sv.serve_volley"]')
+    assert not page.locator('#variant').is_visible()
+    assert not page.locator('#mode option[value=film]').is_disabled()
+    page.select_option('#event',label='截击 = 0')
+    page.select_option('#offset','50')
+    assert page.input_value('#scrub')=='4990'
+    page.select_option('#category','发球')
+    assert page.locator('#stroke option').count()==5
+    page.select_option('#category','')
+    for rate in ['0.25','0.5','1']:
+        page.select_option('#speed',rate)
+        page.locator('nav button').first.click()
+        page.click('#play')
+        page.wait_for_function('Number(document.querySelector("#scrub").value)>35')
+        page.click('#play')
+        page.click('#prev'); page.click('#next')
+    page.click('#night');page.click('#mirror')
+    for stroke in ids:
+        page.select_option('#stroke',stroke)
+        page.wait_for_function('id=>document.body.dataset.ready===id',arg=stroke)
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), stroke
+        assert page.locator('nav button').count()>=2
+        assert page.evaluate('''[...document.querySelectorAll('canvas')].every(c=>{
+          const g=document.createElement('canvas').getContext('2d');g.drawImage(c,0,0,150,150);
+          const p=g.getImageData(0,0,150,150).data;let blue=0;
+          for(let i=0;i<p.length;i+=4) if(p[i+2]>p[i]+50)blue++;
+          return blue>20 && getComputedStyle(c).transform.startsWith('matrix(-1')
+        })'''),stroke
+        if stroke in ['fh.topspin','sv.kick','fw.recovery']:
+            for view in ['90','-90','0','180','45','-45','top']: page.select_option('#angle',view)
+            for detail in ['elbow','hips','feet','hand_r','hand_l','hit','full']: page.select_option('#focus',detail)
+            page.select_option('#angle','45')
+            page.select_option('#mode','ink');page.click('#clean');page.click('#clean')
+        page.select_option('#mode','film')
+        page.locator('nav button').first.click();page.click('#next')
+        page.wait_for_function('''[...document.querySelectorAll('video')].every(v=>v.readyState>=2 && !v.seeking && Math.abs(v.currentTime-1/30)<.003)''')
+        page.select_option('#mode','lit')
+        assert not errors,errors
+        print(stroke,flush=True)
+    browser.close()

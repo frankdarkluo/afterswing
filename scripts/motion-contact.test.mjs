@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { Figure, gripOf } from '../docs/design/v3/viewer3d/figure.js'
+import { Motion, Rig } from '../docs/design/v3/viewer3d/rig.js'
+import { Matrix4, Plane, Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
+import { check, checkStroke } from './anim3d-check.mjs'
+import { soleProbe } from './motion-metrics.mjs'
+
+const read = name => JSON.parse(readFileSync(new URL(`../content/${name}.json`,import.meta.url)))
+const style = read('figure/flat/style')
+function sample(id,variant) {
+  const a=read('anim3d/'+id), rig=new Rig(a), motion=new Motion(a,variant)
+  const figure=new Figure(rig,style,gripOf(a,id),{color:0,opacity:1}), sole=soleProbe(figure)
+  function at(ms) {
+    rig.pose(motion.at(ms/a.duration_ms)); figure.update()
+    const palm=figure.opening[0]
+    palm.updateWorldMatrix(true,false)
+    return {weight:figure.holdWeight, palm:palm.getVertexPosition(0,new Vector3()).applyMatrix4(palm.matrixWorld)}
+  }
+  return {a,rig,motion,at,sole,figure}
+}
+
+// The handle, butt cap and two rails are convex. Test the actual morphed vertices,
+// not the wrist joint, which can be clear even when a finger passes through a rail.
+function facePlanes(geometry) {
+  geometry.computeBoundingBox()
+  const center=geometry.boundingBox.getCenter(new Vector3())
+  const vertex=i=>new Vector3().fromBufferAttribute(geometry.attributes.position,geometry.index.getX(i))
+  const planes=[]
+  for(let i=0;i<geometry.index.count;i+=3){
+    const plane=new Plane().setFromCoplanarPoints(vertex(i),vertex(i+1),vertex(i+2))
+    if(plane.normal.lengthSq()<.99)continue
+    if(plane.distanceToPoint(center)>0)plane.negate()
+    planes.push(plane)
+  }
+  assert.ok(planes.length>=4)
+  return planes
+}
+
+test('the forehand support hand unwraps outside the fork, including the error demonstration',()=>{
+  for(const variant of [undefined,'turn_short']){
+    const {rig,figure,at}=sample('fh.topspin',variant)
+    const bars=rig.racket.children.slice(0,4).map(group=>facePlanes(group.children[0].geometry))
+    const palm=figure.opening[0], point=new Vector3(), local=new Matrix4()
+    for(let ms=420;ms<=580;ms++){
+      at(ms)
+      local.copy(rig.racket.matrixWorld).invert().multiply(palm.matrixWorld)
+      for(let j=0;j<palm.geometry.attributes.position.count;j++){
+        palm.getVertexPosition(j,point).applyMatrix4(local)
+        if(bars.some(planes=>planes.every(p=>p.distanceToPoint(point)<-1e-5))){
+          assert.fail(`${variant??'main'}: hand vertex ${j} inside racket at ${ms} ms`)
+        }
+      }
+      assert.ok(figure.holds.throat.link.scale.y<=16)
+    }
+  }
+})
+
+test('left palm holds the throat through the early turn, then releases without a second catch',()=>{
+  const {at,rig}=sample('fh.topspin')
+  for(const ms of [0,200,400])assert.equal(at(ms).weight,1)
+  let last=1
+  for(let ms=400;ms<=800;ms+=5){
+    const {weight}=at(ms)
+    assert.ok(weight<=last && last-weight<.06,`unexpected grip change at ${ms}`)
+    last=weight
+    if(ms>=575){
+      const elbow=rig.at('forearm_l',0,0,0), wrist=rig.at('hand_l',0,0,0)
+      assert.ok(wrist.clone().sub(elbow).angleTo(rig.at('hand_l',0,-8,0).sub(wrist))<Math.PI/8,`folded release at ${ms}`)
+    }
+  }
+  for(const ms of [800,1100,1550,1900,2500])assert.equal(at(ms).weight,0)
+})
+
+test('support palm moves continuously and identically on backward seeks',()=>{
+  for(const [id,times] of [['fw.recovery',[380,1540]],['fh.topspin',[500]]]){
+    const {at}=sample(id)
+    for(const ms of times){
+      const window=Array.from({length:41},(_,i)=>ms-100+5*i)
+      const poses=window.map(t=>at(t).palm)
+      for(let i=window.length-1;i>0;i--){
+        assert.ok(poses[i].distanceTo(at(window[i]).palm)<1e-6,id)
+        assert.ok(poses[i].distanceTo(poses[i-1])<4,`${id}: palm discontinuity at ${window[i]}`)
+      }
+    }
+  }
+})
+
+test('unloaded shoes clear the floor, while the stance foot still supports the player',()=>{
+  for(const [id,side,start,end] of [['fh.topspin','r',570,690],['fh.topspin','r',1490,2120],['fw.recovery','l',1530,1650],['fh.run_around_ii','r',780,830]]){
+    const {at,sole}=sample(id)
+    for(let ms=start;ms<=end;ms+=5){
+      at(ms)
+      assert.ok(sole(side)>.45,`${id} swing shoe ${ms}`)
+      assert.ok(sole(side==='r'?'l':'r')<1,`${id} support shoe ${ms}`)
+    }
+  }
+})
+
+test('kick and slice: forefoot accepts the landing, heel can roll, ball contact stays airborne',()=>{
+  for(const [id,start] of [['sv.kick',3180],['sv.slice',3240]]){
+    const {a,rig,at,sole}=sample(id)
+    at(a.phases.find(p=>p.name==='contact').t*a.duration_ms)
+    assert.ok(sole('l')>5 && sole('r')>5,id)
+    at(start)
+    const anchor=rig.at('foot_l',17.5,-6.5,0)
+    for(let ms=start;ms<=a.duration_ms;ms+=5){
+      at(ms)
+      const toe=rig.at('foot_l',17.5,-6.5,0)
+      assert.ok(Math.abs(sole('l'))<.25,`${id}: clearance at ${ms}`)
+      assert.ok(Math.hypot(toe.x-anchor.x,toe.z-anchor.z)<.2,`${id}: toe drift at ${ms}`)
+    }
+  }
+})
+
+test('the trailing leg comes through after the serve and the racket returns in front',()=>{
+  for(const [id,plant] of [['sv.kick',3860],['sv.slice',3940]]){
+    const {a,rig,at,sole}=sample(id)
+    at(plant-160)
+    assert.ok(sole('r')>3,id)
+    at(plant)
+    const anchor=rig.at('foot_r',17.5,-6.5,0)
+    for(let ms=plant;ms<=a.duration_ms;ms+=5){
+      at(ms)
+      const toe=rig.at('foot_r',17.5,-6.5,0)
+      assert.ok(Math.abs(sole('r'))<.25 && Math.hypot(toe.x-anchor.x,toe.z-anchor.z)<.2,`${id} at ${ms}`)
+    }
+    assert.ok(rig.at('racket',0,-rig.bones.racket,0).x>rig.j.pelvis.position.x,id)
+    assert.ok(rig.at('foot_r',0,0,0).x>rig.at('foot_l',0,0,0).x,id)
+  }
+})
+
+test('recovery plants the right forefoot while the left shoe adjusts, then changes support',()=>{
+  const {at,rig,sole}=sample('fw.recovery')
+  at(1200)
+  const anchor=rig.at('foot_r',17.5,-6.5,0)
+  for(let ms=1200;ms<=1340;ms+=5){
+    at(ms)
+    const toe=rig.at('foot_r',17.5,-6.5,0)
+    assert.ok(Math.abs(sole('r'))<.25 && Math.hypot(toe.x-anchor.x,toe.z-anchor.z)<.2,`support at ${ms}`)
+    if(ms>=1240 && ms<=1300)assert.ok(sole('l')>1,`swing at ${ms}`)
+  }
+  for(let ms=1340;ms<=1480;ms+=5){
+    at(ms)
+    assert.ok(Math.abs(sole('l'))<.25,`replant at ${ms}`)
+  }
+})
+
+test('the turn-only ghost has less turn but no extra collisions or pose spikes',()=>{
+  const {a,at,rig}=sample('fh.topspin'), ghost=sample('fh.topspin','turn_short')
+  const yaw=r=>{const axis=r.at('upper_arm_r',0,0,0).sub(r.at('upper_arm_l',0,0,0));return Math.abs(Math.atan2(axis.x,axis.z))}
+  at(1100);ghost.at(1100);assert.ok(yaw(ghost.rig)<.6*yaw(rig))
+  // The actual viewer draws one ball on the main take, not a second shot for the ghost.
+  const report=checkStroke(a,a.id).variants.turn_short
+  assert.deepEqual(report.clip,[]);assert.deepEqual(report.jitter,[])
+  assert.equal(report.info.motion.max_bone_error_cm,0)
+})
+
+test('the final moving keys are checked even inside the last 250 ms',()=>{
+  const a=read('anim3d/fh.flat')
+  assert.deepEqual(check(a,a.id).jitter,[])
+  a.frames.samples.at(-1).root[0]+=8
+  assert.ok(check(a,a.id).jitter.some(e=>e.kind==='stop'||e.kind==='spike'))
+})
+
+test('event measurements use both hits in a combination and a landing for footwork',()=>{
+  for (const [id,expected] of [['sv.serve_volley',[2810,4940]],['fw.recovery',[1200]]]){
+    const windows=check(read('anim3d/'+id),id).info.motion.windows
+    assert.deepEqual(windows.map(w=>w.anchor_ms),expected)
+    for(const {frames,peak,jerk} of windows){
+      assert.deepEqual(frames.map(f=>f.offset_ms),[-500,-300,-200,-150,-100,-50,-25,0,25,50,100,150,200,300,500])
+      assert.equal(frames[7].hand_roll_deg,0)
+      assert.ok(Math.abs(frames[7].hand_swing_deg)<.001)
+      assert.ok(frames.every(f=>f.knee_bend_deg.every(k=>k>=0 && k<=180)))
+      assert.ok(peak.racket.m_s>0 && Number.isFinite(jerk.racket.m_s3))
+    }
+  }
+})

@@ -44,6 +44,23 @@ with sync_playwright() as engine:
         expect(page.get_by_role('button', name=first)).to_have_attribute('aria-selected', 'true')
         click('看完整动作')
         page.wait_for_function("document.querySelector('video')?.currentTime > 0")
+        # Wait for the real media end (including servers without byte ranges). The page must replay without a native hard loop.
+        page.evaluate("""() => {
+          const v = document.querySelector('video');
+          if (v.loop) throw Error('unexpected native loop');
+          window.replayProbe = { ended:false, hidden:false, restarted:false };
+          const probe = window.replayProbe;
+          v.addEventListener('ended', () => { probe.ended = true }, {once:true});
+          v.addEventListener('playing', () => { if (probe.ended && v.currentTime < .3) probe.restarted = true });
+          const tick = () => {
+            if (!v.isConnected || probe.restarted) return;
+            for (let el = v; el; el = el.parentElement)
+              if (+getComputedStyle(el).opacity < .15) probe.hidden = true;
+            requestAnimationFrame(tick);
+          };
+          tick();
+        }""")
+        page.wait_for_function('replayProbe.restarted && replayProbe.hidden', timeout=9000)
         click('返回分解')
         click('换一换')
 

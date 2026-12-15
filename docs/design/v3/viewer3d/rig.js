@@ -30,6 +30,7 @@
 //               backhand) (drawn there when the left wrist is within 16 cm of it); holds until the next key that sets it.
 //               Default "relaxed".
 //   free_hand_rest_spread 0..1: relaxed finger spread when the free elbow folds, before opening on a reach.
+//   throat_release "outward": uncurl around the fork before withdrawing the palm during a two-hand turn.
 //   side_view   "left" | "right": where the 侧面 preset looks from (main.js; default left for bh.*, right otherwise). A
 //               stroke hit on the backhand side takes "left", so that view shows its racket side.
 //   court       { baseline, centre }: x of the baseline and z of the centre mark (main.js defaults: a serve 35 and -60,
@@ -75,6 +76,7 @@ export class Rig {
     const off = restOffsets(anim.bones, anim.rest);
     this.bones = { ...BONES, ...anim.bones };
     this.freeHandRestSpread = anim.free_hand_rest_spread ?? 0.65;
+    this.outwardRelease = anim.throat_release === "outward";
     this.tossHold = anim.ball_spec?.toss?.hold;
     this.root = new Object3D();
     this.j = {};
@@ -91,6 +93,7 @@ export class Rig {
   }
   pose(p) {
     this.ball = p.ball;
+    this.support = p.support;
     this.eyeYaw = p.eyeYaw ?? 0; this.eyePitch = p.eyePitch ?? 0;
     this.j.pelvis.position.copy(p.root);
     for (const n of JOINTS) this.j[n].quaternion.copy(p.rot[n]);
@@ -170,6 +173,9 @@ export class Motion {
     const phases = src.phases.map(s => ({ t: s.t, s }));
     // At a shared timestamp the sample may change just the free-hand hold; the phase still owns the body pose.
     this.handModes = keys([...phases, ...samples], s => s.hand_l || undefined);
+    // Coalesce repeated commands, including a sample that overrides a phase at the same instant.
+    this.handModes = this.handModes.filter((k,i,a) => !a[i+1] || a[i+1].t-k.t > 1e-6)
+      .filter((k,i,a) => !i || k.v !== a[i-1].v);
     const all = [...phases.filter(k => !k.s.fade_ms), ...samples.filter(k => !this.phases.some(p => Math.abs(p.t - k.t) < 1e-6))];
     this.body = keys(all, (s) => { const p = s.pose ?? s; return { root: vec(p.root), rot: Object.fromEntries(JOINTS.map((n) => [n, quat(p.rot?.[n])])) }; });
     this.rackets = keys(all, (s) => s.racket && quat(s.racket));
@@ -181,6 +187,14 @@ export class Motion {
     });
     this.ms = anim.duration_ms;
     this.out = blank();
+    // Fix the quaternion hemisphere at each switch, not at the previous playback frame.
+    if (this.handModes.length > 1) {
+      const rig = new Rig(anim);
+      for (const key of this.handModes.slice(1)) {
+        rig.pose(this.at(key.t));
+        key.anchor = rig.j.hand_l.getWorldQuaternion(new Quaternion()).invert().multiply(rig.racket.getWorldQuaternion(new Quaternion()));
+      }
+    }
     if (this.firstBall) this.look = lookTrack(this, new Rig(anim));
   }
   // Phase chip nearest to t.
@@ -190,9 +204,25 @@ export class Motion {
   freeHandAt(t) {
     return this.handModes.findLast(k => k.t <= t + 1e-6)?.v ?? this.handModes[0]?.v ?? "relaxed";
   }
+  // Author a catch/release once; both renderers can scrub either way through the same transition.
+  supportAt(t) {
+    const keys = this.handModes;
+    for (let i = 1; i < keys.length; i++) {
+      const releasing = keys[i].v === "relaxed";
+      const dt = (t - keys[i].t) * this.ms;
+      const half = Math.min(75, (keys[i].t - keys[i-1].t) * this.ms / 2,
+        ((keys[i+1]?.t ?? 1) - keys[i].t) * this.ms / 2);
+      if (half <= 0 || Math.abs(dt) >= half) continue;
+      const u = 0.5 + (releasing ? -dt : dt) / (2 * half);
+      return { anchor: keys[i].anchor, mode: releasing ? keys[i-1].v : keys[i].v, weight: u * u * (3 - 2 * u) };
+    }
+    const mode = this.freeHandAt(t);
+    return { mode, weight: mode === "relaxed" ? 0 : 1 };
+  }
   // Pose at cycle time t in [0, 1]; past the last key it holds.
   at(t, out = this.out) {
     const [a, b, u] = around(this.body, t);
+    out.support = this.supportAt(t);
     out.root.lerpVectors(a.v.root, b.v.root, u);
     for (const n of JOINTS) out.rot[n].slerpQuaternions(a.v.rot[n], b.v.rot[n], u);
     if (this.rackets.length) { const [p, q, w] = around(this.rackets, t); out.racket.slerpQuaternions(p.v, q.v, w); }
