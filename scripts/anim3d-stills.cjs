@@ -51,6 +51,10 @@ function capture({ phase, view, parts }) {
     crop = [0, (H - W*9/16)/2, W, W*9/16]; c.width=512; c.height=288;
   } else if (parts) {
     parts.forEach(include);
+    if (anim.ball_spec?.toss && parts.includes("hand_l") && ["toss", "trophy"].includes(p.name) && rig.ball) {
+      const ball = rig.ball.clone().project(cam);
+      pts.push([(1 + ball.x) * W / 2, (1 - ball.y) * H / 2]);
+    }
     const xs = pts.map(([x]) => x), ys = pts.map(([, y]) => y);
     const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
     const w = Math.min(W, H * 16 / 9, Math.max(195, (r - l) * 1.3 + 55, ((b - t) * 1.3 + 45) * 16 / 9)), h = w * 9 / 16;
@@ -185,7 +189,8 @@ async function exportSupportHand(page, dir) {
       const items = cards ? [] : (await page.evaluate(() => viewer3d.cur.motion.phases.map(({name,frame})=>({name,frame}))))
         .map(({name,frame}) => ({ phase:name, view:"side", name:`phases/${id}-${name}`, parts:frame==="flight" ? flight?.parts : undefined }));
       for (const p of (phasesOnly ? [] : cards ?? wiki).filter((p) => p.anim?.id === id && p.closeup)) items.push({
-        phase: !["fh","bh","sv"].includes(p.id.slice(0,2)) && p.closeup.phases.includes(p.anim.phase) ? p.anim.phase : p.closeup.phases[0], view: viewNames[p.closeup.view], parts: p.closeup.parts,
+        // Match the 2D poster. The teaching moment may lie between the clip endpoints.
+        phase: p.anim.phase, view: viewNames[p.closeup.view], parts: p.closeup.parts,
         name: p.id === "fh-01" ? "fh-closeup" : `wiki/${p.id}`,
       });
       for (const theme of ["light", "dark"]) {

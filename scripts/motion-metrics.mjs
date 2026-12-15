@@ -1,5 +1,5 @@
 // Geometry observations, not estimates of ground reaction forces or anatomically calibrated angles.
-import { Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
+import { Matrix4, Plane, Quaternion, Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
 import { Figure, gripOf } from '../docs/design/v3/viewer3d/figure.js'
 import { JOINTS, PARENT } from '../docs/design/v3/viewer3d/rig.js'
 
@@ -75,9 +75,56 @@ export function soleProbe(figure) {
   }
 }
 
+// The handle, collar, butt cap and two rails are convex. Test the actual morphed vertices,
+// not the wrist joint, which can be clear even when a finger passes through a rail.
+function facePlanes(geometry) {
+  geometry.computeBoundingBox()
+  const center=geometry.boundingBox.getCenter(new Vector3())
+  const vertex=i=>new Vector3().fromBufferAttribute(geometry.attributes.position,geometry.index.getX(i))
+  const planes=[]
+  for(let i=0;i<geometry.index.count;i+=3){
+    const plane=new Plane().setFromCoplanarPoints(vertex(i),vertex(i+1),vertex(i+2))
+    if(plane.normal.lengthSq()<.99)continue
+    if(plane.distanceToPoint(center)>0)plane.negate()
+    planes.push(plane)
+  }
+  if(planes.length<4)throw Error('Incomplete grip volume')
+  return planes
+}
+
+// Positive depth means a vertex lies inside a convex part, in centimetres.
+// Work in racket coordinates so rotation and world translation cancel out.
+export function gripProbe(figure) {
+  const bars=figure.gripVolumes.map(facePlanes)
+  const local=new Matrix4(), point=new Vector3()
+  return mesh=>{
+    mesh.updateWorldMatrix(true,false)
+    local.copy(figure.rig.racket.matrixWorld).invert().multiply(mesh.matrixWorld)
+    // Conservative broad phase: open fingers, including corrective shape, reach <25 cm.
+    const e=local.elements
+    if(Math.abs(e[12])>28 || e[13]>35 || e[13]<-60 || Math.abs(e[14])>36)return 0
+    let max=0
+    for(let j=0;j<mesh.geometry.attributes.position.count;j++){
+      mesh.getVertexPosition(j,point).applyMatrix4(local)
+      for(const planes of bars){
+        let depth=Infinity
+        for(const p of planes){
+          depth=Math.min(depth,-p.distanceToPoint(point))
+          if(depth<=max)break
+        }
+        max=Math.max(max,depth)
+      }
+    }
+    return max
+  }
+}
+
 export function motionMetrics(anim, rig, style, dt) {
   // Non-textured materials keep this available to Node without a WebGL context.
   const fig=new Figure(rig,style,gripOf(anim,anim.id),{color:0,opacity:1})
+  const depth=gripProbe(fig), closed=new Set()
+  const grip={right_cm:round(depth(fig.gripHand.children[0])),left_closed_cm:0,left_open_cm:0,left_moving_cm:0,
+    closed_ms:null,open_ms:null,moving_ms:null,max_palm_step_cm:0,max_palm_turn_deg:0,turn_ms:null}
   const height=soleProbe(fig), feet={l:[],r:[]}, events=[]
   const joints=JOINTS.flatMap((name,i)=>PARENT[name]?[[i,JOINTS.indexOf(PARENT[name]),rig.j[name].position.length()]]:[])
   let boneError=0, prev, maxPalm=0, atPalm=null, turn=0, holdChange=0
@@ -90,6 +137,22 @@ export function motionMetrics(anim, rig, style, dt) {
     // Midpoint of opposite poles of the morphing palm slab (28 longitudinal segments, 20 bands).
     const palm=mesh.getVertexPosition(0,new Vector3()).lerp(mesh.getVertexPosition(20*29,new Vector3()),.5).applyMatrix4(mesh.matrixWorld)
     const weight=fig.holdWeight
+    const orientation=mesh.getWorldQuaternion(new Quaternion())
+    if(prev){
+      grip.max_palm_step_cm=Math.max(grip.max_palm_step_cm,round(palm.distanceTo(prev.palm)))
+      const change=round(degrees(orientation.angleTo(prev.orientation)))
+      if(change>grip.max_palm_turn_deg){grip.max_palm_turn_deg=change;grip.turn_ms=ms}
+    }
+    // A closed pose is rigid in racket space; sample each grip once per take.
+    if(weight!==1 || !closed.has(rig.support.mode)){
+      if(weight===1)closed.add(rig.support.mode)
+      const state=weight===1?'closed':weight===0?'open':'moving'
+      const penetration=round(depth(mesh)),key=`left_${state}_cm`
+      if(penetration>grip[key]){
+        grip[key]=penetration
+        grip[`${state}_ms`]=ms
+      }
+    }
     if(prev && weight!==prev.weight) {
       const shift=palm.distanceTo(prev.palm)
       if(shift>maxPalm){maxPalm=shift;atPalm=ms}
@@ -97,7 +160,7 @@ export function motionMetrics(anim, rig, style, dt) {
     }
     const hand=rig.j.hand_r.quaternion
     if(prev)turn=Math.max(turn,degrees(hand.angleTo(prev.hand)))
-    prev={palm,weight,hand:hand.clone()}
+    prev={palm,weight,orientation,hand:hand.clone()}
     for(const s of sides) {
       const toe=rig.at('foot_'+s,17.5,-6.5,0),heel=rig.at('foot_'+s,-6.4,-6.5,0)
       feet[s].push({ms,low:height(s),toe,yaw:Math.atan2(toe.z-heel.z,toe.x-heel.x)})
@@ -131,7 +194,7 @@ export function motionMetrics(anim, rig, style, dt) {
     }
     return {samples:feet.l.length,interval_ms:round(dt*1000),max_bone_error_cm:round(boneError),
       max_support_step:round(holdChange),max_switch_palm_step_cm:round(maxPalm),switch_time_ms:atPalm,
-      max_local_hand_step_deg:round(turn),shoes,events}
+      max_local_hand_step_deg:round(turn),grip,shoes,events}
   }
   return {sample,result}
 }

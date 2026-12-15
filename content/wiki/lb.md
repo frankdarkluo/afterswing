@@ -89,7 +89,7 @@
 ## lb-04 防守挑高和进攻挑高不分
 - 子标签：lb.defensive, lb.topspin
 - 动画：lb.defensive_fh@contact 高亮 球拍、腿
-- 3D 特写：侧面｜头、球拍、脚｜backswing→contact→follow｜0.5 倍速｜防守示范：准备余地小，把球送高、争取回位时间；再看下方进攻示范。
+- 3D 特写：侧面｜头、球拍、脚｜backswing→contact→follow｜0.5 倍速｜防守时把球送高，争取回位时间。切到进攻示范，比较两种挥拍。
 - 对照镜头：lb.topspin_fh｜backswing→contact→follow｜进攻挑高：站稳再从球下方向前上方刷过，不能只比较拍面高低。
 - 相关：lb-02, lb-03, lb-05
 - 审核：存疑：攻防挑高选择取决于来球、位置和对手站位，需战术专项审核

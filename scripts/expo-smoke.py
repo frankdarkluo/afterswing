@@ -1,7 +1,7 @@
 """Run against the local Expo export. Use an isolated browser context."""
 import shutil
 import sys
-from urllib.parse import urljoin
+from urllib.parse import parse_qs, urljoin, urlsplit
 from playwright.sync_api import sync_playwright, expect
 
 with sync_playwright() as engine:
@@ -17,6 +17,10 @@ with sync_playwright() as engine:
     def field(name):
         return page.get_by_label(name, exact=True)
 
+    def shot():
+        href = page.get_by_role('link', name='打开 3D 动作').get_attribute('href')
+        return {k: v[0] for k, v in parse_qs(urlsplit(href).query).items()}
+
     url = sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:3100/'
     page.goto(url)
     expect(page.get_by_text('今天打得怎么样？')).to_be_visible()
@@ -31,13 +35,34 @@ with sync_playwright() as engine:
     click('看动作示范')
     page.wait_for_function("document.querySelector('video')?.readyState >= 1")
     click('切换左手示范')
-    assert 'mirror=1' in page.get_by_role('link', name='打开 3D 动作').get_attribute('href')
+    assert shot() == dict(stroke='fh.topspin', view='side', speed='0.25', phase='backswing',
+                          until='forward', parts='hand_r,racket', mirror='1', **{'from':'fh-01'})
     click('恢复右手示范')
     with page.expect_popup() as opened:
         page.get_by_role("link", name='打开 3D 动作').click()
     viewer = opened.value
     viewer.locator('#pick').wait_for(state='attached')
     viewer.close()
+    click('返回技术列表')
+    click('全部技术')
+    click('反手')
+    click('够不着还死抓双手')
+    click('看动作示范')
+    assert shot()['stroke']=='bh.defensive'
+    click('看对照动作')
+    page.wait_for_function("document.querySelector('video')?.readyState >= 1")
+    assert shot()['stroke']=='sl.backhand' and shot()['until']=='through'
+    assert 'sl.backhand-light.mp4' in page.locator('video').get_attribute('src')
+    click('返回原示范')
+    assert shot()['stroke']=='bh.defensive'
+    click('返回技术列表')
+    click('全部技术')
+    click('放小球')
+    click('球过网太高、落点太深')
+    click('看动作示范')
+    page.wait_for_function("document.querySelector('video')?.videoWidth === 512")
+    assert shot()['flat']=='dr-04' and shot()['until']=='first_bounce'
+    assert 'dr-04-net_cross-light.png' in page.locator('video').get_attribute('poster')
     click('今天')
     click('记今天')
     # Simulate the browser recognition result. Never send audio while testing.

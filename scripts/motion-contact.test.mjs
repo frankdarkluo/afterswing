@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { Figure, gripOf } from '../docs/design/v3/viewer3d/figure.js'
 import { Motion, Rig } from '../docs/design/v3/viewer3d/rig.js'
-import { Matrix4, Plane, Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
+import { Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
 import { check, checkStroke } from './anim3d-check.mjs'
-import { soleProbe } from './motion-metrics.mjs'
+import { gripProbe, soleProbe } from './motion-metrics.mjs'
 
 const read = name => JSON.parse(readFileSync(new URL(`../content/${name}.json`,import.meta.url)))
 const style = read('figure/flat/style')
@@ -21,37 +21,64 @@ function sample(id,variant) {
   return {a,rig,motion,at,sole,figure}
 }
 
-// The handle, butt cap and two rails are convex. Test the actual morphed vertices,
-// not the wrist joint, which can be clear even when a finger passes through a rail.
-function facePlanes(geometry) {
-  geometry.computeBoundingBox()
-  const center=geometry.boundingBox.getCenter(new Vector3())
-  const vertex=i=>new Vector3().fromBufferAttribute(geometry.attributes.position,geometry.index.getX(i))
-  const planes=[]
-  for(let i=0;i<geometry.index.count;i+=3){
-    const plane=new Plane().setFromCoplanarPoints(vertex(i),vertex(i+1),vertex(i+2))
-    if(plane.normal.lengthSq()<.99)continue
-    if(plane.distanceToPoint(center)>0)plane.negate()
-    planes.push(plane)
+test('four grip bevels keep all digits near the handle with the thumb opposed',()=>{
+  for(const id of ['fh.topspin','fh.flat','bh.one_handed','bh.two_handed']){
+    const {figure,at}=sample(id)
+    at(0)
+    const hand=figure.gripHand.children[0],part=hand.geometry.attributes.part
+    const gap=Array(6).fill(Infinity),centers=gap.map(()=>new Vector3())
+    const v=new Vector3()
+    for(let i=0;i<part.count;i++){
+      hand.getVertexPosition(i,v)
+      const k=part.getX(i)
+      if(Math.abs(v.y)<7)gap[k]=Math.min(gap[k],Math.hypot(v.x,v.z)-style.width.grip/2)
+      centers[k].add(v.setY(0))
+    }
+    // Keep the nearest pad within a third of the narrowest fingertip radius.
+    assert.ok(gap.every(d=>d<.28),`${id}: pad gaps ${gap}`)
+    assert.equal(gripProbe(figure)(hand),0)
+    for(const finger of centers.slice(1,5))assert.ok(finger.dot(centers[5])<0,id)
   }
-  assert.ok(planes.length>=4)
-  return planes
-}
+})
+
+test('two-handed backhands approach the upper grip without folding the support wrist back',()=>{
+  for(const id of ['bh.two_handed','bh.defensive','bh.passing']){
+    const {at,a,rig,figure}=sample(id)
+    for(let ms=0;ms<=a.duration_ms;ms+=5){
+      assert.equal(at(ms).weight,1)
+      const elbow=rig.at('forearm_l',0,0,0),wrist=rig.at('hand_l',0,0,0)
+      const heel=figure.holds.handle.heel.clone().applyMatrix4(rig.racket.matrixWorld)
+      // Geometry guard for this rig, not a physiological angle limit.
+      assert.ok(wrist.clone().sub(elbow).angleTo(heel.sub(wrist))<Math.PI/3,`${id} at ${ms}`)
+    }
+  }
+})
+
+test('a chip return and backhand volley release without flipping or teleporting the palm',()=>{
+  for(const [id,start,end] of [['rt.chip',1100,1400],['vo.backhand',800,1120]]){
+    const {at,figure}=sample(id)
+    const mesh=figure.opening[0]
+    let previous
+    for(let ms=start;ms<=end;ms+=5){
+      at(ms)
+      const palm=mesh.getVertexPosition(0,new Vector3()).lerp(mesh.getVertexPosition(580,new Vector3()),.5).applyMatrix4(mesh.matrixWorld)
+      const normal=new Vector3(0,0,1).transformDirection(mesh.matrixWorld)
+      if(previous){
+        assert.ok(palm.distanceTo(previous.palm)<3,`${id} at ${ms}`)
+        assert.ok(normal.angleTo(previous.normal)<Math.PI/30,`${id} at ${ms}`)
+      }
+      previous={palm,normal}
+    }
+  }
+})
 
 test('the forehand support hand unwraps outside the fork, including the error demonstration',()=>{
   for(const variant of [undefined,'turn_short']){
     const {rig,figure,at}=sample('fh.topspin',variant)
-    const bars=rig.racket.children.slice(0,4).map(group=>facePlanes(group.children[0].geometry))
-    const palm=figure.opening[0], point=new Vector3(), local=new Matrix4()
+    const depth=gripProbe(figure)
     for(let ms=420;ms<=580;ms++){
       at(ms)
-      local.copy(rig.racket.matrixWorld).invert().multiply(palm.matrixWorld)
-      for(let j=0;j<palm.geometry.attributes.position.count;j++){
-        palm.getVertexPosition(j,point).applyMatrix4(local)
-        if(bars.some(planes=>planes.every(p=>p.distanceToPoint(point)<-1e-5))){
-          assert.fail(`${variant??'main'}: hand vertex ${j} inside racket at ${ms} ms`)
-        }
-      }
+      assert.ok(depth(figure.opening[0])<1e-5,`${variant??'main'}: palm or digit inside racket at ${ms} ms`)
       assert.ok(figure.holds.throat.link.scale.y<=16)
     }
   }

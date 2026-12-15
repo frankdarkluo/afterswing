@@ -155,6 +155,9 @@ function fit() {
       const origin = v1.lerpVectors(cur.path[j], cur.path[j + 1], x - j);
       const pose = motion.at(t);
       rig.pose(pose);
+      // A toss lesson needs the ball above the fingertips. Stop following at
+      // contact: fitting the outgoing flight would shrink the player to a dot.
+      if (toss && t <= toss && pose.ball && parts.includes("hand_l")) box.expandByPoint(pose.ball.clone().sub(origin));
       if (anim.id === "fw.adjust" && pose.ball?.distanceTo(pose.root) < 125) box.expandByPoint(pose.ball.clone().sub(origin));
       for (const n of parts) {
         if (n === "ball") {

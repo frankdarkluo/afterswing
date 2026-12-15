@@ -161,7 +161,14 @@ export function fist(bevel, y0, bar, { left = false, trigger = 1, more = [], hee
   const bones = [], parts = [], obstacles = () => [...bar, ...more.map((o) => ({ a: o.a, b: o.b, r: o.rb })), ...bones.map((o) => ({ a: o.a, b: o.b, r: o.rb - 0.2 }))];
   // index to little finger: knuckle height from y0, angle round the bar (degrees from e1 toward e2); tilt up the handle;
   // most bend at the three joints (degrees). Built from the little finger, each closing next to the last.
-  const F = [[-2.05 - 0.7 * trigger, 6, 22 + 10 * trigger, [70, 95, 65]], [0, 21, 22, [80, 105, 70]], [1.95, 36, 22, [85, 105, 70]], [3.75, 51, 22, [90, 105, 70]]];
+  // On the lower hand leave room for the index without levering the middle
+  // finger away from the bevel. The upper hand has a separate thumb clearance.
+  const F = [
+    [-2.05 - 0.7 * trigger, 6, 22 + (left ? 10 : 6) * trigger, [70, 95, 65]],
+    [0, left ? 21 : 25, left ? 22 : 24, [80, 105, 70]],
+    [1.95, 36, 22, [85, 105, 70]],
+    [3.75, 51, 22, [90, 105, 70]],
+  ];
   const TH = 1.7, off = TH + 0.15; // the palm's half thickness; knuckles in its middle
   for (let k = 3; k >= 0; k--) {
     const [dy, q, tilt, bend] = F[k], [lens, rs] = FINGERS[k];
@@ -331,10 +338,12 @@ export class Figure {
     }
     add(j.pelvis, lathe([[0, -9], [0.92, -9], [1, -6], [1, 4], [0.95, 7], [0, 7]], T.hip_depth, T.hip, undefined, 28), "shorts");
 
+    const armIds = {};
     for (const s of ["l", "r"]) {
       // legs: shorts leg, thigh, shin, sneaker with its sole (thigh and shin, and upper arm and forearm, share an
       // outline id: the joint shows by its depth crease, not by the capsules' jagged intersection)
       const leg = id(), arm = id();
+      armIds[s] = arm;
       add(j["thigh_" + s], dome(W.shorts / 2, 20).translate(0, -3, 0), "shorts");
       add(j["thigh_" + s], bone(W.leg / 2, B.thigh), "skin", leg);
       add(j["shin_" + s], bone(W.leg / 2 - 0.5, B.shin), "skin", leg);
@@ -343,16 +352,30 @@ export class Figure {
       // arms: sleeve over the upper arm, forearm
       add(j["upper_arm_" + s], dome(W.sleeve / 2, 0.5 * B.upper), "sleeve");
       add(j["upper_arm_" + s], bone(W.arm / 2, B.upper), "skin", arm);
-      add(j["forearm_" + s], bone(W.arm / 2, B.fore), "skin", arm);
+      // Narrow the sleeve-side muscle into the wrist. The racket hand has a
+      // short carpal bridge, so end the forearm skin just before the wrist joint.
+      const holding = s === "r" && grip !== "none", length = B.fore - (holding ? 3 : 0);
+      const fore = new Group();
+      j["forearm_" + s].add(fore);
+      if (holding) this.foreSkin = fore;
+      add(fore, lathe([[0, -length - 2.9], [2.2, -length - 2.1], [3.2, -length],
+        [3.65, -length + 5], [W.arm / 2, -8], [W.arm / 2, 0], [0, 0]], 1, 1), "skin", arm);
     }
 
     // Racket (shaft down -y from the grip, strings facing +x): handle and butt cap, throat, hoop, face.
     const rk = rig.racket, L = B.racket, [fa, fb] = B.face, gr = W.grip / 2;
-    add(rk, new CylinderGeometry(gr, gr, 22, 8).translate(0, -3, 0), "grip");
-    add(rk, new CylinderGeometry(gr + 0.7, gr + 0.7, 1.6, 8).translate(0, 8, 0), "grip");
+    this.gripVolumes = [];
+    const bar = (geometry, key, pid) => {
+      this.gripVolumes.push(geometry);
+      add(rk, geometry, key, pid);
+    };
+    bar(new CylinderGeometry(gr, gr, 22, 8).translate(0, -3, 0), "grip");
+    bar(new CylinderGeometry(gr + 0.55, gr + 0.55, 1.6, 8).translate(0, 8, 0), "grip");
     const th = (s) => new Vector3(0, -(L + fa * Math.cos((130 * Math.PI) / 180)), s * fb * Math.sin((130 * Math.PI) / 180));
     const frame = id();
-    for (const s of [-1, 1]) add(rk, rod(new Vector3(0, -15, 0.9 * s), th(s), (W.frame * 0.8) / 2), "frame", frame);
+    for (const s of [-1, 1]) bar(rod(new Vector3(0, -15, 0.9 * s), th(s), (W.frame * 0.8) / 2), "frame", frame);
+    // The fork starts at -15 while the grip ends at -14. Join them even in profile.
+    bar(new CylinderGeometry(1.6, 1.35, 2, 8).translate(0, -14.75, 0), "frame", frame);
     add(rk, new TubeGeometry(new Ellipse(-L, fa, fb), 48, W.frame / 2, 6, true), "frame", frame);
     if (!ghost) {
       this.face = new MeshBasicMaterial({ map: stringsTexture(), transparent: true, side: DoubleSide, depthWrite: false, ...SOLID });
@@ -363,19 +386,20 @@ export class Figure {
     // handle from the butt cap down, and the throat's two bars), joined to the forearm by a short firm wrist (a flat rod
     // turned with the palm, from the forearm's end to the heel of the hand, placed per frame). A wristband at the
     // forearm's end turns its mark toward the back of the hand, so pronation and supination show.
-    const handle = [{ a: new Vector3(0, 8, 0), b: new Vector3(0, -14, 0), r: gr - 0.05 }];
+    // Include the collar in the palm surface as well as the finger obstacles.
+    // A gap between the cylinders would pinch the palm into the shaft.
+    const handle = [{ a: new Vector3(0, 8, 0), b: new Vector3(0, -15.75, 0), r: gr - 0.05 }];
     const throat = [-1, 1].map((s) => ({ a: new Vector3(0, -15, 0.9 * s), b: th(s), r: (W.frame * 0.8) / 2 }));
     const bevel = typeof grip === "number" ? grip : GRIPS[grip] ?? 3, rh = fist(bevel, 0.6, handle);
-    const wristGeo = new CylinderGeometry(4, 4, 1, 16).translate(0, 0.5, 0).scale(1, 1, 0.65);
-    const rpid = this.pid + 1;
-    add(rk, rh.geo, "skin");
-    this.hands = { r: { node: rk, heel: rh.heel, back: rh.back, wide: rh.wide, link: add(rk, wristGeo, "skin", rpid) } };
+    const wristGeo = lathe([[0, -.1], [2.7, 0], [3.35, .23], [3.1, .73], [3.25, 1], [0, 1.1]], 1, .76);
+    this.gripHand = add(rk, rh.geo, "skin");
+    this.hands = { r: { node: rk, heel: rh.heel, back: rh.back, wide: rh.wide, link: add(rk, wristGeo, "skin", armIds.r) } };
     if (!ghost) {
       const band = new Group();
-      band.position.set(0, -B.fore + 3.2, 0);
-      j.forearm_r.add(band);
-      add(band, new CylinderGeometry(W.arm / 2 + 0.55, W.arm / 2 + 0.55, 3.6, 16), "trim");
-      add(band, new CylinderGeometry(W.arm / 2 + 0.85, W.arm / 2 + 0.85, 2.6, 6, 1, false, -0.45, 0.9), "frame");
+      band.position.set(0, -B.fore + 6.2, 0);
+      (this.foreSkin ?? j.forearm_r).add(band);
+      add(band, new CylinderGeometry(4.2, 3.85, 3.6, 16), "trim");
+      add(band, new CylinderGeometry(4.35, 4.05, 2.6, 6, 1, false, -0.45, 0.9), "frame");
       this.band = band;
     }
     // The free hand: open on its own hand joint (relaxed, opening as its arm reaches out: update()), or closed on the
@@ -384,7 +408,7 @@ export class Figure {
     const free = openHand(1), out = openHand(1, 1);
     free.morphAttributes = { position: [out.attributes.position], normal: [out.attributes.normal] };
     this.holds = {};
-    const holds = [["throat", fist(5, rig.outwardRelease ? -17.1 : -15.8, [...handle, ...throat], { left: true, trigger: 0, heel: [-0.6, -0.3], thumb: 72 })],
+    const holds = [["throat", fist(5, -17.1, [...handle, ...throat], { left: true, trigger: 0, heel: [-0.6, -0.3], thumb: 72 })],
       ["handle", fist(7, -10.6, [...handle, ...throat], { left: true, trigger: 0.3, more: rh.bones, heel: [-0.85, -0.6] })]];
     for (const [mode, lh] of holds) {
       // Put the closed shape in wrist-local axes first. Rotate the palm as a rigid body while the digits curl.
@@ -393,22 +417,29 @@ export class Figure {
       lh.geo.translate(-lh.heel.x, -lh.heel.y, -lh.heel.z).applyQuaternion(orientation.clone().invert());
       const index = free.morphAttributes.position.length;
       for (const key of ["position", "normal"]) free.morphAttributes[key].push(lh.geo.attributes[key]);
-      this.holds[mode] = { node: rk, heel: lh.heel, wide: lh.wide, link: add(rk, wristGeo, "skin"), orientation, index };
-    }
-    if (rig.outwardRelease) {
-      // Corrective shape: thumb and fingers unwrap on opposite sides of the fork.
+      const hold = this.holds[mode] = { node: rk, heel: lh.heel, wide: lh.wide, link: add(rk, wristGeo, "skin", armIds.l), orientation, index };
+      // The second hand on a return leaves the handle across a different bevel
+      // than a hand cradling the throat. Both are authored in racket coordinates.
+      const handleGrip = mode === "handle";
+      const direct = !handleGrip && rig.outwardRelease;
+      hold.arc = handleGrip ? new Vector3(5, 0, 4.5) : direct ? new Vector3(1, 1.5, -8) : new Vector3(3, 2.5, -9);
+      hold.turnPower = handleGrip ? .65 : direct ? 1.2 : .6;
+      hold.curlPower = handleGrip ? 8 : 7;
+      // Corrective shape: thumb and fingers unwrap on opposite sides of the grip.
       // Taper the offset from each knuckle to the tip, leaving the palm attached.
-      const across = new Vector3(1, 0, 0).applyQuaternion(this.holds.throat.orientation.clone().invert());
+      const across = handleGrip ? new Vector3(0, 0, 1) : new Vector3(1, 0, 0);
+      across.applyQuaternion(orientation.clone().invert());
       const pos = free.attributes.position.clone(), point = new Vector3();
       for (let i = 0; i < pos.count; i++) {
         const part = free.attributes.part.getX(i);
         if (!part) continue;
         point.fromBufferAttribute(pos, i);
         const reach = part === 5 ? (-point.y - 1) / 5 : (-point.y - 7) / 6;
-        point.addScaledVector(across, (part === 5 ? 3 : -4.5) * Math.min(1, Math.max(0, reach)));
+        const opening = part === 5 ? (direct ? 3 : 4) : (handleGrip ? -4 : direct ? -4.5 : -5);
+        point.addScaledVector(across, opening * Math.min(1, Math.max(0, reach)));
         pos.setXYZ(i, point.x, point.y, point.z);
       }
-      this.unwrap = free.morphAttributes.position.length;
+      hold.unwrap = free.morphAttributes.position.length;
       free.morphAttributes.position.push(pos);
       free.morphAttributes.normal.push(free.attributes.normal);
     }
@@ -433,20 +464,30 @@ export class Figure {
     const support = rig.support ?? {mode:this.free, weight:1};
     const active = this.holds[support.mode];
     const weight = active ? supportWeight(rig, active.heel, support.weight) : 0;
-    const outward = rig.outwardRelease && support.mode === "throat";
     this.holdWeight = weight;
     this.relaxed.position.set(0,0,0);
     this.relaxed.quaternion.identity();
     for (const [s, h] of [["r", this.hands.r], ["l", active]]) {
       if (!h) continue;
       w.setFromMatrixPosition(rig.j["hand_" + s].matrixWorld);
-      h.node.worldToLocal(w).sub(h.heel); // forearm end, from the heel, in the racket's frame
+      h.node.worldToLocal(w);
+      if (s === "r" && this.foreSkin) {
+        // Aim only the tapered skin, never the motion or racket. The palm heel
+        // determines which side of the butt the wrist approaches on each grip.
+        const fore = rig.j.forearm_r, length = rig.bones.fore - 3;
+        const end = h.heel.clone().setY(0).normalize().multiplyScalar(6.7);
+        end.y = h.heel.y + 3.5;
+        const direction = fore.worldToLocal(h.node.localToWorld(end)).normalize();
+        this.foreSkin.quaternion.setFromUnitVectors(v.set(0, -1, 0), direction);
+        w.copy(h.node.worldToLocal(fore.localToWorld(direction.multiplyScalar(length))));
+      }
+      w.sub(h.heel); // forearm end, from the heel, in the racket's frame
       if (s === "l") {
         const wrist = rig.j.hand_l;
         // The palm clears the near rail before moving across it. Join the wrist
         // to the actual palm heel, rather than leaving a gap along this arc.
         const heel = h.heel.clone().addScaledVector(w, 1 - weight);
-        if (outward) heel.addScaledVector(v.set(1, 1.5, -8), 4 * weight * (1 - weight));
+        heel.addScaledVector(h.arc, 4 * weight * (1 - weight));
         h.link.position.copy(heel);
         w.add(h.heel).sub(heel);
         this.relaxed.position.copy(wrist.worldToLocal(heel.applyMatrix4(h.node.matrixWorld)));
@@ -456,7 +497,7 @@ export class Figure {
           if ((ref.dot(target) < 0) !== (ref.w < 0)) target.set(-target.x, -target.y, -target.z, -target.w);
           const axis = new Vector3(target.x, target.y, target.z);
           const angle = 2 * Math.atan2(axis.length(), target.w);
-          this.relaxed.quaternion.setFromAxisAngle(axis.normalize(), angle * (outward ? weight ** 1.2 : weight));
+          this.relaxed.quaternion.setFromAxisAngle(axis.normalize(), angle * weight ** h.turnPower);
         } else this.relaxed.quaternion.slerp(target, weight);
       }
       const len = w.length();
@@ -481,10 +522,12 @@ export class Figure {
         morph.fill(0);
         const spread = 0.18 + (k - 0.18) * release;
         // Fingers straighten before the arm moves away; never pull a fist through the fork.
-        const curl = outward ? weight ** 7 : weight;
-        morph[0] = (1 - curl) * (outward ? spread + (1 - spread) * weight : spread);
-        if (active) morph[active.index] = curl;
-        if (outward) morph[this.unwrap] = 4 * curl * (1 - curl);
+        const curl = active ? weight ** active.curlPower : 0;
+        morph[0] = (1 - curl) * (spread + (1 - spread) * weight);
+        if (active) {
+          morph[active.index] = curl;
+          morph[active.unwrap] = 4 * curl * (1 - curl);
+        }
       }
     }
     for (const h of Object.values(this.holds)) h.link.visible = weight > 0 && h === active;

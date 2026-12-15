@@ -8,6 +8,25 @@ const {categories, media} = JSON.parse(read("content/wiki.json"));
 const cards = Object.values(categories).flat();
 const get = id => cards.find(p => p.id === id);
 
+test("the card poster is inside its clip and both mobile themes include every linked video",()=>{
+  const native=read("apps/app/src/techniqueFilms.ts")
+  const expected=new Set()
+  for(const card of cards.filter(c=>c.anim)){
+    const {id,anim,closeup}=card, meta=media[id]
+    const take=JSON.parse(read(`content/anim3d/${anim.id}.json`))
+    const phase=take.phases.find(p=>p.name===anim.phase)
+    assert.ok(phase && !phase.fade_ms,id)
+    const seconds=Number((phase.t*take.duration_ms/1000).toFixed(4))
+    assert.ok(seconds>=closeup.seconds[0] && seconds<=closeup.seconds.at(-1),id)
+    for(const film of [meta.flatId??anim.id,meta.alternate?.id].filter(Boolean)){
+      for(const theme of ["light","dark"])expected.add(`../../../docs/design/v3/flat/${film}-${theme}.mp4`)
+    }
+  }
+  assert.deepEqual(new Set([...native.matchAll(/require\('([^']+)'\)/g)].map(m=>m[1])),expected)
+  assert.equal(media["bh-23"].alternate.id,"sl.backhand")
+  assert.equal(media["dr-04"].flatId,"dr-04")
+})
+
 test("13 real lists, one canonical card per ID and no dangling related links", () => {
   const ids = new Set(cards.map(p => p.id));
   assert.equal(ids.size, cards.length);

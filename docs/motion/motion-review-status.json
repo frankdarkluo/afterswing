@@ -76,7 +76,7 @@
           "max_local_rotation_deg_per_sample": 5.311,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 2.438,
           "max_weight_step": 0.05
@@ -254,7 +254,19 @@
           "foot_l": -500,
           "foot_r": -70
         },
-        "peak_racket_jerk_offset_ms": -40
+        "peak_racket_jerk_offset_ms": -40,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 2.438,
+          "max_palm_turn_deg": 7.931,
+          "turn_ms": 495
+        }
       },
       "uncertainties": [
         "松手窗口测的是掌指顶点与拍柄、两条拍喉的几何关系，不推断接触压力；斜前方拍框会部分遮住左手。"
@@ -267,7 +279,9 @@
         "frame_by_frame": "重点窗口，非全片真人签收",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段",
+        "grip_detail": "四向手部近景或锁定拍柄特写；非真人指节测量"
       },
       "status": "visual_reviewed"
     },
@@ -304,7 +318,7 @@
           "max_local_rotation_deg_per_sample": 6.433,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -450,7 +464,19 @@
           "foot_l": -430,
           "foot_r": 490
         },
-        "peak_racket_jerk_offset_ms": -100
+        "peak_racket_jerk_offset_ms": -100,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 4.692,
+          "max_palm_turn_deg": 9.076,
+          "turn_ms": 155
+        }
       },
       "uncertainties": [
         "后续向下一拍的还原不是连续对打录像。",
@@ -465,7 +491,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "reference_missing"
     },
@@ -505,7 +532,7 @@
           "max_local_rotation_deg_per_sample": 7.146,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -563,7 +590,8 @@
         "鞋底倒角超出原四点探针覆盖，最低处低于地面 1 cm 以上。"
       ],
       "changes": [
-        "腿部 IK 修正鞋底，保持鞋的方向和水平轨迹。"
+        "腿部 IK 修正鞋底，保持鞋的方向和水平轨迹。",
+        "绕位准备时让空手避开拍喉。"
       ],
       "evidence": {
         "samples": 541,
@@ -662,7 +690,19 @@
           "foot_l": -10,
           "foot_r": -410
         },
-        "peak_racket_jerk_offset_ms": 10
+        "peak_racket_jerk_offset_ms": 10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 3.588,
+          "max_palm_turn_deg": 10.098,
+          "turn_ms": 315
+        }
       },
       "uncertainties": [
         "单独补斜后方带落点的反斜线原片。",
@@ -676,7 +716,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -713,7 +754,7 @@
           "max_local_rotation_deg_per_sample": 6.848,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -872,7 +913,19 @@
           "foot_l": 30,
           "foot_r": -490
         },
-        "peak_racket_jerk_offset_ms": -160
+        "peak_racket_jerk_offset_ms": -160,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 6.32,
+          "max_palm_turn_deg": 12.141,
+          "turn_ms": 205
+        }
       },
       "uncertainties": [
         "需同站位直线与斜线连续对照。",
@@ -886,7 +939,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作"
       },
       "status": "automated_passed"
     },
@@ -923,7 +977,7 @@
           "max_local_rotation_deg_per_sample": 7.208,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -1071,7 +1125,19 @@
           "foot_l": 70,
           "foot_r": 430
         },
-        "peak_racket_jerk_offset_ms": 10
+        "peak_racket_jerk_offset_ms": 10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 3.987,
+          "max_palm_turn_deg": 9.155,
+          "turn_ms": 185
+        }
       },
       "uncertainties": [
         "当前角色没有对手，穿越选择不可由单人画面推断。",
@@ -1086,7 +1152,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "reference_missing"
     },
@@ -1124,7 +1191,7 @@
           "max_local_rotation_deg_per_sample": 7.777,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -1259,7 +1326,19 @@
           "foot_l": 100,
           "foot_r": -450
         },
-        "peak_racket_jerk_offset_ms": 10
+        "peak_racket_jerk_offset_ms": 10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 2.554,
+          "max_palm_turn_deg": 10.391,
+          "turn_ms": 405
+        }
       },
       "uncertainties": [
         "补被动来球全身侧视。",
@@ -1274,7 +1353,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "reference_missing"
     },
@@ -1317,9 +1397,9 @@
           "max_local_rotation_deg_per_sample": 4.005,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.755,
+          "max_switch_step_cm": 2.407,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -1372,10 +1452,13 @@
         }
       },
       "issues_before": [
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。",
+        "左手退出拍喉时调整肩臂方向。"
       ],
       "evidence": {
         "samples": 405,
@@ -1463,7 +1546,19 @@
           "foot_l": 500,
           "foot_r": -390
         },
-        "peak_racket_jerk_offset_ms": -50
+        "peak_racket_jerk_offset_ms": -50,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.067,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 895,
+          "max_palm_step_cm": 2.717,
+          "max_palm_turn_deg": 5.528,
+          "turn_ms": 1055
+        }
       },
       "uncertainties": [
         "正面手掌遮挡需另看近景。",
@@ -1477,7 +1572,9 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段",
+        "grip_detail": "四向手部近景或锁定拍柄特写；非真人指节测量"
       },
       "status": "automated_passed"
     },
@@ -1503,7 +1600,8 @@
       ],
       "reference_sources": {
         "instructional": [
-          "G7"
+          "G7",
+          "G27"
         ],
         "professional": [],
         "motion_capture": [
@@ -1529,7 +1627,7 @@
           "max_local_rotation_deg_per_sample": 5.898,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -1584,10 +1682,12 @@
         }
       },
       "issues_before": [
-        "本轮未确认需要单独修改的骨架问题。"
+        "本轮未确认需要单独修改的骨架问题。",
+        "上手腕部连接在部分姿态折回。"
       ],
       "changes": [
-        "保留原骨架与球路，按统一渲染流程复导、核对阶段。"
+        "保留原骨架与球路，按统一渲染流程复导、核对阶段。",
+        "重新求解上方握柄手的肘和腕，保留掌根与拍柄相对位置。"
       ],
       "evidence": {
         "samples": 521,
@@ -1675,7 +1775,19 @@
           "foot_l": -205,
           "foot_r": 500
         },
-        "peak_racket_jerk_offset_ms": -90
+        "peak_racket_jerk_offset_ms": -90,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 5.443,
+          "max_palm_turn_deg": 9.108,
+          "turn_ms": 1585
+        }
       },
       "uncertainties": [
         "第二只手和第一只手之间的指缝仍需微距参照。",
@@ -1689,7 +1801,9 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段",
+        "grip_detail": "四向手部近景或锁定拍柄特写；非真人指节测量"
       },
       "status": "automated_passed"
     },
@@ -1727,7 +1841,7 @@
           "max_local_rotation_deg_per_sample": 4.204,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -1782,10 +1896,12 @@
         }
       },
       "issues_before": [
-        "本轮未确认需要单独修改的骨架问题。"
+        "本轮未确认需要单独修改的骨架问题。",
+        "上手腕部连接在部分姿态折回。"
       ],
       "changes": [
-        "保留原骨架与球路，按统一渲染流程复导、核对阶段。"
+        "保留原骨架与球路，按统一渲染流程复导、核对阶段。",
+        "重新求解上方握柄手的肘和腕，保留掌根与拍柄相对位置。"
       ],
       "evidence": {
         "samples": 427,
@@ -1873,7 +1989,19 @@
           "foot_l": 500,
           "foot_r": -410
         },
-        "peak_racket_jerk_offset_ms": 40
+        "peak_racket_jerk_offset_ms": 40,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 4.872,
+          "max_palm_turn_deg": 7.386,
+          "turn_ms": 1065
+        }
       },
       "uncertainties": [
         "缺同高度的双反穿越职业片段。",
@@ -1887,7 +2015,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "reference_missing"
     },
@@ -1925,7 +2054,7 @@
           "max_local_rotation_deg_per_sample": 5.019,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -1980,10 +2109,12 @@
         }
       },
       "issues_before": [
-        "鞋底倒角超出原四点探针覆盖，最低处低于地面 1 cm 以上。"
+        "鞋底倒角超出原四点探针覆盖，最低处低于地面 1 cm 以上。",
+        "上手腕部连接在部分姿态折回。"
       ],
       "changes": [
-        "腿部 IK 修正鞋底，保持鞋的方向和水平轨迹。"
+        "腿部 IK 修正鞋底，保持鞋的方向和水平轨迹。",
+        "重新求解上方握柄手的肘和腕，保留掌根与拍柄相对位置。"
       ],
       "evidence": {
         "samples": 601,
@@ -2071,7 +2202,19 @@
           "foot_l": -210,
           "foot_r": -435
         },
-        "peak_racket_jerk_offset_ms": -10
+        "peak_racket_jerk_offset_ms": -10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 3.028,
+          "max_palm_turn_deg": 7.602,
+          "turn_ms": 1380
+        }
       },
       "uncertainties": [
         "补跑动接球和恢复阶段。",
@@ -2086,7 +2229,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "reference_missing"
     },
@@ -2111,7 +2255,9 @@
       ],
       "reference_sources": {
         "instructional": [
-          "G13"
+          "G13",
+          "G25",
+          "G26"
         ],
         "professional": [
           "P6"
@@ -2139,7 +2285,7 @@
           "max_local_rotation_deg_per_sample": 12.988,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -2329,7 +2475,19 @@
           "foot_l": -30,
           "foot_r": 390
         },
-        "peak_racket_jerk_offset_ms": 0
+        "peak_racket_jerk_offset_ms": 0,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 2.309,
+          "max_palm_turn_deg": 4.158,
+          "turn_ms": 325
+        }
       },
       "uncertainties": [
         "握拍遮挡，回放不足以分离肩内旋与前臂转动。"
@@ -2342,7 +2500,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -2356,7 +2515,8 @@
       ],
       "reference_sources": {
         "instructional": [
-          "G14"
+          "G14",
+          "G26"
         ],
         "professional": [],
         "motion_capture": [
@@ -2382,7 +2542,7 @@
           "max_local_rotation_deg_per_sample": 7.952,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -2575,7 +2735,19 @@
           "foot_l": 10,
           "foot_r": 90
         },
-        "peak_racket_jerk_offset_ms": 0
+        "peak_racket_jerk_offset_ms": 0,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 3.739,
+          "max_palm_turn_deg": 4.34,
+          "turn_ms": 2825
+        }
       },
       "uncertainties": [
         "不能用球员未注明旋转的发球素材证实侧旋量。",
@@ -2589,7 +2761,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -2606,7 +2779,8 @@
       "reference_sources": {
         "instructional": [
           "G2",
-          "G3"
+          "G3",
+          "G26"
         ],
         "professional": [
           "P3"
@@ -2634,7 +2808,7 @@
           "max_local_rotation_deg_per_sample": 12.129,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -2838,7 +3012,19 @@
           "foot_l": 50,
           "foot_r": 150
         },
-        "peak_racket_jerk_offset_ms": -20
+        "peak_racket_jerk_offset_ms": -20,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 3.689,
+          "max_palm_turn_deg": 6.926,
+          "turn_ms": 2745
+        }
       },
       "uncertainties": [
         "不以单机位拆分真实肩内旋、前臂旋转和手指压力；末段是教学续接，并非对手下一拍的实测反应。"
@@ -2851,7 +3037,9 @@
         "frame_by_frame": "重点窗口，非全片真人签收",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段",
+        "grip_detail": "四向手部近景或锁定拍柄特写；非真人指节测量"
       },
       "status": "visual_reviewed"
     },
@@ -2865,7 +3053,8 @@
       ],
       "reference_sources": {
         "instructional": [
-          "G23"
+          "G23",
+          "G26"
         ],
         "professional": [],
         "motion_capture": [
@@ -2891,7 +3080,7 @@
           "max_local_rotation_deg_per_sample": 11.241,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -3092,7 +3281,19 @@
           "foot_l": -60,
           "foot_r": 400
         },
-        "peak_racket_jerk_offset_ms": -10
+        "peak_racket_jerk_offset_ms": -10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 2.53,
+          "max_palm_turn_deg": 4.158,
+          "turn_ms": 325
+        }
       },
       "uncertainties": [
         "教学窗口只覆盖抛球和后脚并上；滑距不是通用标准。",
@@ -3106,7 +3307,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -3145,9 +3347,9 @@
           "max_local_rotation_deg_per_sample": 11.288,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 3.123,
+          "max_switch_step_cm": 3.334,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -3208,11 +3410,14 @@
       },
       "issues_before": [
         "鞋底倒角超出原四点探针覆盖，最低处低于地面 1 cm 以上。",
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "腿部 IK 修正鞋底，保持鞋的方向和水平轨迹。",
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。",
+        "接稳球时持拍臂略让，向前跑动后左手绕开拍柄再扶拍。"
       ],
       "evidence": {
         "samples": 1285,
@@ -3378,7 +3583,19 @@
           "foot_l": 500,
           "foot_r": 410
         },
-        "peak_racket_jerk_offset_ms": 0
+        "peak_racket_jerk_offset_ms": 0,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.154,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 3745,
+          "max_palm_step_cm": 4.088,
+          "max_palm_turn_deg": 5.506,
+          "turn_ms": 2545
+        }
       },
       "uncertainties": [
         "缺覆盖发球至第一截击的同一职业连续镜头。",
@@ -3392,7 +3609,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "reference_missing"
     },
@@ -3429,9 +3647,9 @@
           "max_local_rotation_deg_per_sample": 14.07,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.138,
+          "max_switch_step_cm": 2.049,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -3484,10 +3702,12 @@
         }
       },
       "issues_before": [
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 445,
@@ -3586,7 +3806,19 @@
           "foot_l": -130,
           "foot_r": 90
         },
-        "peak_racket_jerk_offset_ms": -10
+        "peak_racket_jerk_offset_ms": -10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.107,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 295,
+          "max_palm_step_cm": 3.19,
+          "max_palm_turn_deg": 12.722,
+          "turn_ms": 1765
+        }
       },
       "uncertainties": [
         "需进一步复核触球前手部局部角速度峰。",
@@ -3600,7 +3832,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作"
       },
       "status": "automated_passed"
     },
@@ -3642,9 +3875,9 @@
           "max_local_rotation_deg_per_sample": 10.198,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.525,
+          "max_switch_step_cm": 2.222,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -3698,11 +3931,14 @@
       },
       "issues_before": [
         "松手或合拍附近的空手速度集中。",
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "局部平滑非持拍臂转动，不平滑拍头。",
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。",
+        "左手先松开，再向后平衡。"
       ],
       "evidence": {
         "samples": 445,
@@ -3801,7 +4037,19 @@
           "foot_l": -500,
           "foot_r": -390
         },
-        "peak_racket_jerk_offset_ms": -20
+        "peak_racket_jerk_offset_ms": -20,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.01,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 1145,
+          "max_palm_step_cm": 2.222,
+          "max_palm_turn_deg": 10.407,
+          "turn_ms": 1205
+        }
       },
       "uncertainties": [
         "持拍手手背朝向还需更多近景。",
@@ -3815,7 +4063,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -3852,9 +4101,9 @@
           "max_local_rotation_deg_per_sample": 9.404,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 3.35,
+          "max_switch_step_cm": 3.389,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -3907,10 +4156,12 @@
         }
       },
       "issues_before": [
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 541,
@@ -4009,7 +4260,19 @@
           "foot_l": -50,
           "foot_r": -210
         },
-        "peak_racket_jerk_offset_ms": -20
+        "peak_racket_jerk_offset_ms": -20,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.129,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 1905,
+          "max_palm_step_cm": 4.77,
+          "max_palm_turn_deg": 11.618,
+          "turn_ms": 1585
+        }
       },
       "uncertainties": [
         "跑动为编排，不把腿部轨迹标成原始动捕。",
@@ -4024,7 +4287,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "reference_missing"
     },
@@ -4066,9 +4330,9 @@
           "max_local_rotation_deg_per_sample": 3.213,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.522,
+          "max_switch_step_cm": 1.415,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -4121,10 +4385,13 @@
         }
       },
       "issues_before": [
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。",
+        "在已验证的下肢和持拍侧不变的前提下修正松手时的左臂。"
       ],
       "evidence": {
         "samples": 411,
@@ -4212,7 +4479,19 @@
           "foot_l": -385,
           "foot_r": 200
         },
-        "peak_racket_jerk_offset_ms": -10
+        "peak_racket_jerk_offset_ms": -10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.125,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 1785,
+          "max_palm_step_cm": 1.415,
+          "max_palm_turn_deg": 2.436,
+          "turn_ms": 585
+        }
       },
       "uncertainties": [
         "既有专项验收没有覆盖所有来球高度。",
@@ -4226,7 +4505,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -4263,9 +4543,9 @@
           "max_local_rotation_deg_per_sample": 2.041,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 4.095,
+          "max_switch_step_cm": 2.887,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -4319,11 +4599,14 @@
       },
       "issues_before": [
         "空手回收过晚。",
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "随挥后提前收回空手，保留重新扶拍时刻。",
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。",
+        "左臂在移出和重新靠拍时分段减速，防止急摆与突然翻掌。"
       ],
       "evidence": {
         "samples": 379,
@@ -4400,7 +4683,19 @@
           "foot_l": 400,
           "foot_r": -265
         },
-        "peak_racket_jerk_offset_ms": 30
+        "peak_racket_jerk_offset_ms": 30,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.126,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 1605,
+          "max_palm_step_cm": 4.805,
+          "max_palm_turn_deg": 5.287,
+          "turn_ms": 1380
+        }
       },
       "uncertainties": [
         "回收仍偏快，需对照更多连续两次截击。",
@@ -4414,7 +4709,9 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作",
+        "grip_detail": "四向手部近景或锁定拍柄特写；非真人指节测量"
       },
       "status": "automated_passed"
     },
@@ -4449,9 +4746,9 @@
           "max_local_rotation_deg_per_sample": 5.219,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 0.951,
+          "max_switch_step_cm": 1.884,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -4504,10 +4801,13 @@
         }
       },
       "issues_before": [
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。",
+        "低截时提前让开拍叉，回收时调整上臂方向。"
       ],
       "evidence": {
         "samples": 411,
@@ -4584,7 +4884,19 @@
           "foot_l": -460,
           "foot_r": 500
         },
-        "peak_racket_jerk_offset_ms": 450
+        "peak_racket_jerk_offset_ms": 450,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.137,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 275,
+          "max_palm_step_cm": 5.375,
+          "max_palm_turn_deg": 7.386,
+          "turn_ms": 900
+        }
       },
       "uncertainties": [
         "低截击改编，原动捕并非半截击。",
@@ -4599,7 +4911,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作"
       },
       "status": "reference_missing"
     },
@@ -4636,9 +4949,9 @@
           "max_local_rotation_deg_per_sample": 5.818,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 4.766,
+          "max_switch_step_cm": 2.808,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -4691,10 +5004,13 @@
         }
       },
       "issues_before": [
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。",
+        "向前跑动时提前回收左臂，合拍前手指先让过柄身。"
       ],
       "evidence": {
         "samples": 551,
@@ -4793,10 +5109,22 @@
           "foot_l": 445,
           "foot_r": 170
         },
-        "peak_racket_jerk_offset_ms": 10
+        "peak_racket_jerk_offset_ms": 10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.093,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 2125,
+          "max_palm_step_cm": 2.808,
+          "max_palm_turn_deg": 7.878,
+          "turn_ms": 2025
+        }
       },
       "uncertainties": [
-        "合拍局部速度仍较大，需近景复核。",
+        "已复看合拍近景，仍缺同路线、同拍摄角度的完整职业上网过程。",
         "未完成本动作对应的独立职业录像逐帧签收。"
       ],
       "validation": {
@@ -4807,7 +5135,9 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作",
+        "grip_detail": "四向手部近景或锁定拍柄特写；非真人指节测量"
       },
       "status": "automated_passed"
     },
@@ -4842,9 +5172,9 @@
           "max_local_rotation_deg_per_sample": 3.405,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 3.615,
+          "max_switch_step_cm": 2.928,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -4899,12 +5229,15 @@
       "issues_before": [
         "摆动或卸重时鞋尖贴地横移。",
         "松手或合拍附近的空手速度集中。",
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "跟进前支撑住右前掌，再卸重离地。",
         "局部平滑非持拍臂转动，不平滑拍头。",
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。",
+        "分腿前拉长左臂接拍的过渡。"
       ],
       "evidence": {
         "samples": 551,
@@ -5003,7 +5336,19 @@
           "foot_l": 300,
           "foot_r": 500
         },
-        "peak_racket_jerk_offset_ms": -10
+        "peak_racket_jerk_offset_ms": -10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.152,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 735,
+          "max_palm_step_cm": 4.029,
+          "max_palm_turn_deg": 8.567,
+          "turn_ms": 1005
+        }
       },
       "uncertainties": [
         "脚步为编排，需核对前移距离与落点。",
@@ -5018,7 +5363,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作"
       },
       "status": "reference_missing"
     },
@@ -5055,9 +5401,9 @@
           "max_local_rotation_deg_per_sample": 1.912,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.4,
+          "max_switch_step_cm": 2.054,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -5110,10 +5456,12 @@
         }
       },
       "issues_before": [
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 511,
@@ -5190,7 +5538,19 @@
           "foot_l": 280,
           "foot_r": -440
         },
-        "peak_racket_jerk_offset_ms": -10
+        "peak_racket_jerk_offset_ms": -10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.115,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 475,
+          "max_palm_step_cm": 5.458,
+          "max_palm_turn_deg": 10.716,
+          "turn_ms": 845
+        }
       },
       "uncertainties": [
         "仅有拍面说明；缺实球制动和同机位职业近景。"
@@ -5203,7 +5563,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作"
       },
       "status": "automated_passed"
     },
@@ -5240,9 +5601,9 @@
           "max_local_rotation_deg_per_sample": 1.693,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 0.918,
+          "max_switch_step_cm": 1.132,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -5295,10 +5656,13 @@
         }
       },
       "issues_before": [
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。",
+        "沿用第一截击的左手分离，保留第二次垫步。"
       ],
       "evidence": {
         "samples": 689,
@@ -5420,7 +5784,19 @@
           "foot_l": -385,
           "foot_r": 200
         },
-        "peak_racket_jerk_offset_ms": -10
+        "peak_racket_jerk_offset_ms": -10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.118,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 2305,
+          "max_palm_step_cm": 1.381,
+          "max_palm_turn_deg": 2.562,
+          "turn_ms": 2205
+        }
       },
       "uncertainties": [
         "后半段为教学续接，不是另一次捕捉。",
@@ -5435,7 +5811,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "reference_missing"
     },
@@ -5476,10 +5853,10 @@
           "max_local_rotation_deg_per_sample": 10.004,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 3.856,
-          "max_weight_step": 0.05
+          "max_switch_step_cm": 1.301,
+          "max_weight_step": 0.053
         },
         "hips": {
           "phase": "contact",
@@ -5532,11 +5909,14 @@
       },
       "issues_before": [
         "松手或合拍附近的空手速度集中。",
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "局部平滑非持拍臂转动，不平滑拍头。",
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。",
+        "提前松指，指球手由低向高走弧线。"
       ],
       "evidence": {
         "samples": 435,
@@ -5624,7 +6004,19 @@
           "foot_l": -500,
           "foot_r": 90
         },
-        "peak_racket_jerk_offset_ms": 20
+        "peak_racket_jerk_offset_ms": 20,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.013,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 80,
+          "max_palm_step_cm": 2.322,
+          "max_palm_turn_deg": 6.784,
+          "turn_ms": 180
+        }
       },
       "uncertainties": [
         "需前斜近景核对指向手。",
@@ -5638,7 +6030,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -5679,10 +6072,10 @@
           "max_local_rotation_deg_per_sample": 13.447,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 4.695,
-          "max_weight_step": 0.05
+          "max_switch_step_cm": 1.381,
+          "max_weight_step": 0.053
         },
         "hips": {
           "phase": "contact",
@@ -5735,11 +6128,14 @@
       },
       "issues_before": [
         "松手或合拍附近的空手速度集中。",
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "局部平滑非持拍臂转动，不平滑拍头。",
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。",
+        "提前松开拍喉，抬臂时指尖让开拍叉。"
       ],
       "evidence": {
         "samples": 481,
@@ -5767,7 +6163,7 @@
             ],
             "pelvis_cm": 89.4,
             "forearm_shaft_deg": 34.412,
-            "support_grip": 0.074
+            "support_grip": 0
           },
           {
             "phase": "retreat",
@@ -5839,10 +6235,22 @@
           "foot_l": -500,
           "foot_r": 5
         },
-        "peak_racket_jerk_offset_ms": 0
+        "peak_racket_jerk_offset_ms": 0,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.044,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 80,
+          "max_palm_step_cm": 2.861,
+          "max_palm_turn_deg": 8.501,
+          "turn_ms": 1265
+        }
       },
       "uncertainties": [
-        "指球手升起较快，需核对独立角度。",
+        "指球手改为较早放开，需更多角度确认实际指向。",
         "未完成本动作对应的独立职业录像逐帧签收。"
       ],
       "validation": {
@@ -5853,7 +6261,9 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段",
+        "grip_detail": "四向手部近景或锁定拍柄特写；非真人指节测量"
       },
       "status": "automated_passed"
     },
@@ -5890,9 +6300,9 @@
           "max_local_rotation_deg_per_sample": 18.704,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 3.695,
+          "max_switch_step_cm": 3.357,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -5947,12 +6357,15 @@
       "issues_before": [
         "鞋底倒角超出原四点探针覆盖，最低处低于地面 1 cm 以上。",
         "松手或合拍附近的空手速度集中。",
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "腿部 IK 修正鞋底，保持鞋的方向和水平轨迹。",
         "局部平滑非持拍臂转动，不平滑拍头。",
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。",
+        "先放指再撤掌，保留球弹起和击球时机。"
       ],
       "evidence": {
         "samples": 525,
@@ -6040,7 +6453,19 @@
           "foot_l": -360,
           "foot_r": 40
         },
-        "peak_racket_jerk_offset_ms": -10
+        "peak_racket_jerk_offset_ms": -10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 3.357,
+          "max_palm_turn_deg": 5.286,
+          "turn_ms": 1565
+        }
       },
       "uncertainties": [
         "需高吊球弹起至扣杀的全景实拍。",
@@ -6054,7 +6479,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作"
       },
       "status": "automated_passed"
     },
@@ -6091,9 +6517,9 @@
           "max_local_rotation_deg_per_sample": 11.033,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 3.227,
+          "max_switch_step_cm": 2.884,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -6147,11 +6573,13 @@
       },
       "issues_before": [
         "松手或合拍附近的空手速度集中。",
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "局部平滑非持拍臂转动，不平滑拍头。",
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 415,
@@ -6228,7 +6656,19 @@
           "foot_l": 340,
           "foot_r": -480
         },
-        "peak_racket_jerk_offset_ms": -10
+        "peak_racket_jerk_offset_ms": -10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.119,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 375,
+          "max_palm_step_cm": 3.736,
+          "max_palm_turn_deg": 5.251,
+          "turn_ms": 510
+        }
       },
       "uncertainties": [
         "原动作由单反支撑改编，缺近景职业反手高压。"
@@ -6241,7 +6681,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作"
       },
       "status": "automated_passed"
     },
@@ -6281,9 +6722,9 @@
           "max_local_rotation_deg_per_sample": 9.512,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 3.232,
+          "max_switch_step_cm": 3.23,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -6431,7 +6872,19 @@
           "foot_l": -340,
           "foot_r": -500
         },
-        "peak_racket_jerk_offset_ms": -110
+        "peak_racket_jerk_offset_ms": -110,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.093,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 755,
+          "max_palm_step_cm": 3.23,
+          "max_palm_turn_deg": 7.597,
+          "turn_ms": 860
+        }
       },
       "uncertainties": [
         "分腿节拍需用发接双方同框再核。",
@@ -6445,7 +6898,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -6480,9 +6934,9 @@
           "max_local_rotation_deg_per_sample": 4.764,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 3.384,
+          "max_switch_step_cm": 3.115,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -6537,12 +6991,14 @@
       "issues_before": [
         "鞋底倒角超出原四点探针覆盖，最低处低于地面 1 cm 以上。",
         "松手或合拍附近的空手速度集中。",
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "腿部 IK 修正鞋底，保持鞋的方向和水平轨迹。",
         "局部平滑非持拍臂转动，不平滑拍头。",
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 445,
@@ -6630,7 +7086,19 @@
           "foot_l": -480,
           "foot_r": -400
         },
-        "peak_racket_jerk_offset_ms": -10
+        "peak_racket_jerk_offset_ms": -10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.076,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 995,
+          "max_palm_step_cm": 3.115,
+          "max_palm_turn_deg": 5.596,
+          "turn_ms": 1130
+        }
       },
       "uncertainties": [
         "勿将双反握柄要求强加到单反准备。",
@@ -6645,7 +7113,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作"
       },
       "status": "reference_missing"
     },
@@ -6684,9 +7153,9 @@
           "max_local_rotation_deg_per_sample": 3.159,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.829,
+          "max_switch_step_cm": 1.459,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -6834,7 +7303,19 @@
           "foot_l": -350,
           "foot_r": -500
         },
-        "peak_racket_jerk_offset_ms": 10
+        "peak_racket_jerk_offset_ms": 10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.095,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 775,
+          "max_palm_step_cm": 1.562,
+          "max_palm_turn_deg": 5.768,
+          "turn_ms": 880
+        }
       },
       "uncertainties": [
         "来球速度为模拟值，需实拍对照。",
@@ -6848,7 +7329,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -6883,9 +7365,9 @@
           "max_local_rotation_deg_per_sample": 5.584,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 4.654,
+          "max_switch_step_cm": 2.711,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -6939,11 +7421,14 @@
       },
       "issues_before": [
         "鞋底倒角超出原四点探针覆盖，最低处低于地面 1 cm 以上。",
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "腿部 IK 修正鞋底，保持鞋的方向和水平轨迹。",
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。",
+        "保留击球臂，重排松手和左臂后展，消除翻掌。"
       ],
       "evidence": {
         "samples": 461,
@@ -7031,10 +7516,22 @@
           "foot_l": -500,
           "foot_r": -380
         },
-        "peak_racket_jerk_offset_ms": -10
+        "peak_racket_jerk_offset_ms": -10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.088,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 1115,
+          "max_palm_step_cm": 2.711,
+          "max_palm_turn_deg": 5.468,
+          "turn_ms": 765
+        }
       },
       "uncertainties": [
-        "放拍旋转快，需复看腕和拍喉特写。",
+        "已复看左手松开与后展，仍缺独立的切削接发真人窗口。",
         "未完成本动作对应的独立职业录像逐帧签收。",
         "未完成同技术教学片的独立逐帧签收。"
       ],
@@ -7046,7 +7543,9 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作",
+        "grip_detail": "四向手部近景或锁定拍柄特写；非真人指节测量"
       },
       "status": "reference_missing"
     },
@@ -7085,9 +7584,9 @@
           "max_local_rotation_deg_per_sample": 8.222,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 3.327,
+          "max_switch_step_cm": 3.125,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -7233,7 +7732,19 @@
           "foot_l": -290,
           "foot_r": 330
         },
-        "peak_racket_jerk_offset_ms": -10
+        "peak_racket_jerk_offset_ms": -10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.088,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 735,
+          "max_palm_step_cm": 3.125,
+          "max_palm_turn_deg": 9.486,
+          "turn_ms": 855
+        }
       },
       "uncertainties": [
         "未验证真实二发条件与落点。",
@@ -7247,7 +7758,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -7284,9 +7796,9 @@
           "max_local_rotation_deg_per_sample": 3.292,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.621,
+          "max_switch_step_cm": 2.291,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -7341,12 +7853,14 @@
       "issues_before": [
         "鞋底倒角超出原四点探针覆盖，最低处低于地面 1 cm 以上。",
         "松手或合拍附近的空手速度集中。",
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "腿部 IK 修正鞋底，保持鞋的方向和水平轨迹。",
         "局部平滑非持拍臂转动，不平滑拍头。",
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 625,
@@ -7456,7 +7970,19 @@
           "foot_l": 270,
           "foot_r": 450
         },
-        "peak_racket_jerk_offset_ms": -10
+        "peak_racket_jerk_offset_ms": -10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.118,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 1015,
+          "max_palm_step_cm": 2.291,
+          "max_palm_turn_deg": 8.323,
+          "turn_ms": 2105
+        }
       },
       "uncertainties": [
         "前跑由教学编排，缺同一回合的完整录像。",
@@ -7471,7 +7997,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "reference_missing"
     },
@@ -7510,7 +8037,7 @@
           "max_local_rotation_deg_per_sample": 3.637,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -7656,7 +8183,19 @@
           "foot_l": -500,
           "foot_r": -20
         },
-        "peak_racket_jerk_offset_ms": -50
+        "peak_racket_jerk_offset_ms": -50,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 2.658,
+          "max_palm_turn_deg": 7.308,
+          "turn_ms": 1380
+        }
       },
       "uncertainties": [
         "需可见球路的防守挑高原片。",
@@ -7671,7 +8210,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "reference_missing"
     },
@@ -7706,9 +8246,9 @@
           "max_local_rotation_deg_per_sample": 2.522,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.26,
+          "max_switch_step_cm": 1.359,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -7761,10 +8301,12 @@
         }
       },
       "issues_before": [
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 521,
@@ -7852,7 +8394,19 @@
           "foot_l": 350,
           "foot_r": -430
         },
-        "peak_racket_jerk_offset_ms": 40
+        "peak_racket_jerk_offset_ms": 40,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.161,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 675,
+          "max_palm_step_cm": 3.024,
+          "max_palm_turn_deg": 6.267,
+          "turn_ms": 780
+        }
       },
       "uncertainties": [
         "缺反手防守挑高参照，不能由普通单反代替。",
@@ -7867,7 +8421,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作"
       },
       "status": "reference_missing"
     },
@@ -7906,7 +8461,7 @@
           "max_local_rotation_deg_per_sample": 9.718,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -8052,7 +8607,19 @@
           "foot_l": -10,
           "foot_r": 70
         },
-        "peak_racket_jerk_offset_ms": -20
+        "peak_racket_jerk_offset_ms": -20,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 3.967,
+          "max_palm_turn_deg": 11.811,
+          "turn_ms": 1440
+        }
       },
       "uncertainties": [
         "连续教学挥拍不含可辨的实球接触和完整飞行。",
@@ -8066,7 +8633,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -8101,9 +8669,9 @@
           "max_local_rotation_deg_per_sample": 6.665,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.007,
+          "max_switch_step_cm": 2.296,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -8156,10 +8724,12 @@
         }
       },
       "issues_before": [
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 521,
@@ -8247,7 +8817,19 @@
           "foot_l": 450,
           "foot_r": -500
         },
-        "peak_racket_jerk_offset_ms": 20
+        "peak_racket_jerk_offset_ms": 20,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.144,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 775,
+          "max_palm_step_cm": 2.296,
+          "max_palm_turn_deg": 5.535,
+          "turn_ms": 905
+        }
       },
       "uncertainties": [
         "缺反手上旋挑高的清晰拍面参照。",
@@ -8262,7 +8844,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作"
       },
       "status": "reference_missing"
     },
@@ -8299,9 +8882,9 @@
           "max_local_rotation_deg_per_sample": 9.718,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 0.322,
+          "max_switch_step_cm": 1.095,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -8354,10 +8937,12 @@
         }
       },
       "issues_before": [
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 955,
@@ -8490,7 +9075,19 @@
           "foot_l": -10,
           "foot_r": 500
         },
-        "peak_racket_jerk_offset_ms": -20
+        "peak_racket_jerk_offset_ms": -20,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.138,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 2905,
+          "max_palm_step_cm": 3.967,
+          "max_palm_turn_deg": 11.811,
+          "turn_ms": 1440
+        }
       },
       "uncertainties": [
         "回位是续接，没有实测对手移动。",
@@ -8505,7 +9102,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "reference_missing"
     },
@@ -8549,7 +9147,7 @@
           "max_local_rotation_deg_per_sample": 3.481,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -8717,7 +9315,19 @@
           "foot_l": -500,
           "foot_r": -70
         },
-        "peak_racket_jerk_offset_ms": -60
+        "peak_racket_jerk_offset_ms": -60,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 4.341,
+          "max_palm_turn_deg": 7.212,
+          "turn_ms": 345
+        }
       },
       "uncertainties": [
         "出球模型不代表实拍旋转或落点误差。"
@@ -8730,7 +9340,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -8765,9 +9376,9 @@
           "max_local_rotation_deg_per_sample": 3.283,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.847,
+          "max_switch_step_cm": 2.276,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -8821,11 +9432,13 @@
       },
       "issues_before": [
         "鞋底倒角超出原四点探针覆盖，最低处低于地面 1 cm 以上。",
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "腿部 IK 修正鞋底，保持鞋的方向和水平轨迹。",
-        "左右手分开或重新合拍时，掌形和手指连续过渡。"
+        "左右手分开或重新合拍时，掌形和手指连续过渡。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 481,
@@ -8913,7 +9526,19 @@
           "foot_l": -60,
           "foot_r": -500
         },
-        "peak_racket_jerk_offset_ms": -160
+        "peak_racket_jerk_offset_ms": -160,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 2.276,
+          "max_palm_turn_deg": 8.899,
+          "turn_ms": 1175
+        }
       },
       "uncertainties": [
         "不同手别，不能套用正手放小球的触球角。",
@@ -8928,7 +9553,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作"
       },
       "status": "reference_missing"
     },
@@ -8967,7 +9593,7 @@
           "max_local_rotation_deg_per_sample": 0.351,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -9014,11 +9640,13 @@
         }
       },
       "issues_before": [
-        "摆动或卸重时鞋尖贴地横移。"
+        "摆动或卸重时鞋尖贴地横移。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "转向出步时抬起摆动鞋。",
-        "2D 加固定场线与中心标记。"
+        "2D 加固定场线与中心标记。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 441,
@@ -9106,7 +9734,19 @@
           "foot_l": -300,
           "foot_r": 500
         },
-        "peak_racket_jerk_offset_ms": 10
+        "peak_racket_jerk_offset_ms": 10,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 1.27,
+          "max_palm_turn_deg": 1.28,
+          "turn_ms": 1195
+        }
       },
       "uncertainties": [
         "不同来球情境下的着地先后不可一概而论。",
@@ -9120,7 +9760,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -9159,9 +9800,9 @@
           "max_local_rotation_deg_per_sample": 1.335,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.619,
+          "max_switch_step_cm": 2.085,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -9206,11 +9847,13 @@
         }
       },
       "issues_before": [
-        "旧持拍状态切换直接替换手模。"
+        "旧持拍状态切换直接替换手模。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "左右手分开或重新合拍时，掌形和手指连续过渡。",
-        "2D 加固定场线与中心标记。"
+        "2D 加固定场线与中心标记。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 343,
@@ -9309,7 +9952,19 @@
           "foot_l": 300,
           "foot_r": 470
         },
-        "peak_racket_jerk_offset_ms": 125
+        "peak_racket_jerk_offset_ms": 125,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.137,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 695,
+          "max_palm_step_cm": 2.085,
+          "max_palm_turn_deg": 4.608,
+          "turn_ms": 800
+        }
       },
       "uncertainties": [
         "旧笔记与 JSON 起始帧不一致，以 JSON 记录为准，待核原始切点。",
@@ -9323,7 +9978,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -9360,7 +10016,7 @@
           "max_local_rotation_deg_per_sample": 0.351,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -9407,10 +10063,12 @@
         }
       },
       "issues_before": [
-        "本轮未确认需要单独修改的骨架问题。"
+        "本轮未确认需要单独修改的骨架问题。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "2D 加固定场线与中心标记。"
+        "2D 加固定场线与中心标记。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 559,
@@ -9520,7 +10178,19 @@
           "foot_l": 480,
           "foot_r": 500
         },
-        "peak_racket_jerk_offset_ms": -410
+        "peak_racket_jerk_offset_ms": -410,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 1.043,
+          "max_palm_turn_deg": 0.767,
+          "turn_ms": 1445
+        }
       },
       "uncertainties": [
         "来自高压动作中的步段，非独立并步采集。",
@@ -9534,7 +10204,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "无主卡映射，单独复核母动作"
       },
       "status": "automated_passed"
     },
@@ -9573,7 +10244,7 @@
           "max_local_rotation_deg_per_sample": 0.351,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -9620,10 +10291,12 @@
         }
       },
       "issues_before": [
-        "本轮未确认需要单独修改的骨架问题。"
+        "本轮未确认需要单独修改的骨架问题。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "2D 加固定场线与中心标记。"
+        "2D 加固定场线与中心标记。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 529,
@@ -9722,7 +10395,19 @@
           "foot_l": -80,
           "foot_r": -80
         },
-        "peak_racket_jerk_offset_ms": -410
+        "peak_racket_jerk_offset_ms": -410,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 1.07,
+          "max_palm_turn_deg": 0.838,
+          "turn_ms": 1265
+        }
       },
       "uncertainties": [
         "需补同距离反向变向视频。",
@@ -9736,7 +10421,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     },
@@ -9779,9 +10465,9 @@
           "max_local_rotation_deg_per_sample": 4.773,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.662,
+          "max_switch_step_cm": 2.114,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -9828,13 +10514,15 @@
       "issues_before": [
         "收拍及出发时手掌跳变，交叉脚贴地拖动。",
         "旧持拍状态切换直接替换手模。",
-        "分腿后左脚尖在低位 120 ms 窗内横移 8.726 cm。"
+        "分腿后左脚尖在低位 120 ms 窗内横移 8.726 cm。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
         "固定并步蹬地段前掌，交叉再启动时使左鞋离地。",
         "左右手分开或重新合拍时，掌形和手指连续过渡。",
         "2D 加固定场线与中心标记。",
-        "右前掌短时支撑，左脚卸重调整后重新落地，再启动交叉步。"
+        "右前掌短时支撑，左脚卸重调整后重新落地，再启动交叉步。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 471,
@@ -9922,7 +10610,19 @@
           "foot_l": 500,
           "foot_r": 200
         },
-        "peak_racket_jerk_offset_ms": -330
+        "peak_racket_jerk_offset_ms": -330,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0.134,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": 445,
+          "max_palm_step_cm": 2.114,
+          "max_palm_turn_deg": 5.783,
+          "turn_ms": 1600
+        }
       },
       "uncertainties": [
         "1200 ms 是承重姿态，不是首次着地。职业片段未覆盖完整的下一次交叉启动。"
@@ -9935,7 +10635,9 @@
         "frame_by_frame": "重点窗口，非全片真人签收",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段",
+        "grip_detail": "四向手部近景或锁定拍柄特写；非真人指节测量"
       },
       "status": "visual_reviewed"
     },
@@ -9974,7 +10676,7 @@
           "max_local_rotation_deg_per_sample": 0.351,
           "anatomical_angle": false
         },
-        "fingers": "几何握拍；没有指压或指节动捕",
+        "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0
@@ -10021,10 +10723,12 @@
         }
       },
       "issues_before": [
-        "本轮未确认需要单独修改的骨架问题。"
+        "本轮未确认需要单独修改的骨架问题。",
+        "上一版完整扶喉时拇指局部进入拍叉。"
       ],
       "changes": [
-        "2D 加固定场线与中心标记。"
+        "2D 加固定场线与中心标记。",
+        "抬高扶喉点，拇指和四指分别绕开拍叉。"
       ],
       "evidence": {
         "samples": 717,
@@ -10156,7 +10860,19 @@
           "foot_l": 480,
           "foot_r": 500
         },
-        "peak_racket_jerk_offset_ms": -410
+        "peak_racket_jerk_offset_ms": -410,
+        "grip_mesh": {
+          "right_cm": 0,
+          "left_closed_cm": 0,
+          "left_open_cm": 0,
+          "left_moving_cm": 0,
+          "closed_ms": null,
+          "open_ms": null,
+          "moving_ms": null,
+          "max_palm_step_cm": 1.043,
+          "max_palm_turn_deg": 0.767,
+          "turn_ms": 1445
+        }
       },
       "uncertainties": [
         "教学后段与喂球为编排，非完整来球动捕。",
@@ -10170,7 +10886,8 @@
         "frame_by_frame": "自动采样，真人逐帧待补",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
-        "dark_mode": "成片解码与浏览器检查"
+        "dark_mode": "成片解码与浏览器检查",
+        "card_media": "按卡核对视频、封面、镜像和 3D 片段"
       },
       "status": "automated_passed"
     }

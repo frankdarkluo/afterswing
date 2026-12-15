@@ -39,6 +39,7 @@ export const TOL = {
   armHead: 2, // cm an arm's surface may sink into the head
   legs: 1, // cm one leg may overlap the other
   floor: 1, // cm a sole, hand or racket part may sink into the court
+  fingerPress: 0.2, // cm, the same soft pad allowance as the digit obstacles in fist(), during a grip change only
   ball: 1, // cm the ball may sink into the body or the racket
   contactMs: 15, // ms around a contact phase where the ball sits on the strings
   quietMs: 40, // ms around a contact phase without jitter checks (the snap at contact)
@@ -236,6 +237,15 @@ export function check(anim, id) {
   F.info.motion = metrics.result();
   const anchors = m.phases.filter(p => contactNames.includes(p.name) || p.name === "land");
   F.info.motion.windows = anchors.map(phase => eventWindow(anim, phase, dt, pos, quat, head));
+  if (hasRacket) {
+    const grip = F.info.motion.grip;
+    if (grip.right_cm > 0) clip("grip", "racket hand inside handle", grip.right_cm, 0);
+    for (const state of ["closed", "open", "moving"]) {
+      const depth = grip[`left_${state}_cm`];
+      if (depth > (state === "moving" ? TOL.fingerPress : 0))
+        clip("grip", `support hand inside grip (${state})`, depth, grip[`${state}_ms`] / anim.duration_ms);
+    }
+  }
   // Keep the original probes, and also check the outer bevel and corners of the actual shoe.
   for (const [side, shoe] of Object.entries(F.info.motion.shoes)) {
     if (shoe.min_cm < -TOL.floor) clip("floor", `shoe_${side} mesh in the court`, -shoe.min_cm, shoe.min_ms / anim.duration_ms);

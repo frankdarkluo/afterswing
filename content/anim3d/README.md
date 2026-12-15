@@ -121,7 +121,7 @@ The five serve takes begin with one authored left-hand dribble: push, floor impa
 
 ## Motion review (2026-12-14)
 
-This pass keeps all phase times. The `source` blocks describe the base takes; an authored edit does not create a new capture. Twenty-six take files have local changes; the opening/closing left palm shares its timed transition across renderers. The table follows the take metadata rather than old screenshot labels. The three additional demonstrations below extend existing takes. See [review scope and measurements](../../docs/motion/motion-quality-report.md) and [reference limits](../../docs/motion/motion-reference-index.md).
+This pass keeps all phase times. The `source` blocks describe the base takes; an authored edit does not create a new capture. The initial pass edited 26 takes; with the grip pass 33 differ from the baseline; the opening/closing left palm shares its timed transition across renderers. The table follows the take metadata rather than old screenshot labels. The three additional demonstrations below extend existing takes. See [review scope and measurements](../../docs/motion/motion-quality-report.md) and [reference limits](../../docs/motion/motion-reference-index.md).
 
 ## Format
 
@@ -150,3 +150,6 @@ that order and keeps the file's order within a category). `?stroke=<id>` opens a
 ## Contact and recovery pass (2026-12-15)
 
 `throat_release: "outward"` on `fh.topspin` lets the fingers open around the fork before the palm withdraws. Its `turn_short` overlay now has its own sole-clearance correction and is included in the parent stroke's check. `fw.recovery` plants the right forefoot during the short left adjustment. `sv.kick` and `sv.slice` keep the original toss and impact, then bring the trailing foot down and turn the racket back toward the court within the original duration. These finishes are authored, not a second capture. See the [system notes](../../docs/motion/animation-system.md) for reproduction and the [remaining limits](../../docs/motion/remaining-issues.md) before treating any movement as signed off.
+
+
+The grip pass also rounds the wrists, narrows the forearm skin toward the hand and joins the racket fork to the grip. The right forearm surface aims toward the palm heel without changing the sampled joints, strings or ball; the motion checker retains its conservative full-width arm envelope. `throat_release: "outward"` is a shorter arc also used for the backhand slice and bounce overhead. Two-hand backhands use a separate wrap on the upper handle. `scripts/anim3d-check.mjs` reports and checks grip mesh intersections separately from the general body capsules.

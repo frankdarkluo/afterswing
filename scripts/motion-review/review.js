@@ -29,6 +29,11 @@ function make(anim,i) {
   scene.add(camera,fig.group,ball,floor,new T.AmbientLight(0xffffff,Math.PI*.38))
   const parts=[]
   fig.group.traverse(o=>{ if (o.isMesh && o.material.isMeshToonMaterial) parts.push([o,o.material,new T.MeshBasicMaterial()]) })
+  // The grip camera rotates with the shaft. Legs, hat or torso can otherwise
+  // fill the entire close-up. Preserve deliberately hidden meshes on exit.
+  const hands=new Set()
+  for(const arm of [rig.j.forearm_l,rig.j.forearm_r])arm.traverse(o=>hands.add(o))
+  const body=parts.map(([o])=>o).filter(o=>!hands.has(o) && o.visible)
   function style() {
     const colors=api.themeColors(api.style,dark()?'dark':'light')
     fig.setColors(colors); ball.material.color.set(colors.ball)
@@ -42,6 +47,18 @@ function make(anim,i) {
     if(p.ball) ball.position.copy(p.ball)
   }
   function draw({center,extent,dir,up}) {
+    // Keep the grip upright and the two takes at equal scale. The normal
+    // hand view remains world-aligned for judging wrist/forearm timing.
+    const grip=$('focus').value==='grip'
+    for(const o of body)o.visible=!grip
+    floor.visible=!grip && !on('clean')
+    if(grip){
+      center=rig.at('racket',0,-5,0)
+      extent=20
+      const basis=rig.racket.matrixWorld
+      dir=dir.clone().transformDirection(basis)
+      up=up.clone().negate().transformDirection(basis)
+    }
     Object.assign(camera,{left:-extent,right:extent,top:extent,bottom:-extent});camera.up.copy(up)
     camera.position.copy(center).addScaledVector(dir,1500);camera.lookAt(center);camera.updateProjectionMatrix()
     const {gl,outline}=renderers[i]

@@ -54,7 +54,7 @@ with sync_playwright() as engine:
         })'''),stroke
         if stroke in ['fh.topspin','sv.kick','fw.recovery']:
             for view in ['90','-90','0','180','45','-45','top']: page.select_option('#angle',view)
-            for detail in ['elbow','hips','feet','hand_r','hand_l','hit','full']: page.select_option('#focus',detail)
+            for detail in ['elbow','hips','feet','hand_r','hand_l','grip','hit','full']: page.select_option('#focus',detail)
             page.select_option('#angle','45')
             page.select_option('#mode','ink');page.click('#clean');page.click('#clean')
         page.select_option('#mode','film')

@@ -62,7 +62,7 @@ def render(page, stroke):
         for angle in ('90','-90','0','180','45','-45','top'):
             page.select_option('#angle',angle)
             (folder/('view-'+angle+'.jpg')).write_bytes(frame(event['t']*duration,stroke))
-        for focus in ('hand_l','hand_r','elbow','hips','feet','hit'):
+        for focus in ('hand_l','hand_r','grip','elbow','hips','feet','hit'):
             camera('lit','45',focus)
             (folder/('detail-'+focus+'.jpg')).write_bytes(frame(event['t']*duration,focus))
     print('OK',stroke,flush=True)
