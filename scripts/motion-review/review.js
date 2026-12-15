@@ -92,6 +92,16 @@ function fit() {
 function framing() {
   const r=players[1].rig, at=(n,y=0)=>r.at(n,0,y,0), mid=(a,b)=>a.lerp(b,.5)
   const focus=$('focus').value
+  // A common centre and fixed scale keep hand, elbow and racket visible together.
+  // The shaft-aligned grip camera alone cannot show which way the palm turns.
+  if(focus==='arm'){
+    const box=new T.Box3()
+    for(const {rig} of players){
+      for(const joint of ['upper_arm_r','forearm_r','hand_r'])box.expandByPoint(rig.at(joint,0,0,0))
+      box.expandByPoint(rig.at('racket',0,-rig.bones.racket,0))
+    }
+    return {...frame,center:box.getCenter(v()),extent:90}
+  }
   const crops={hand_r:[at('racket',-4),32],hand_l:[at('hand_l',-5),34],elbow:[mid(at('upper_arm_r'),at('forearm_r')),50],
     hips:[mid(at('pelvis'),at('shin_r')),78],hit:[at('racket',-r.bones.racket),55],
     feet:[mid(at('foot_l'),at('foot_r')).setY(18),Math.max(72,at('foot_l').distanceTo(at('foot_r'))*.6+23)]}

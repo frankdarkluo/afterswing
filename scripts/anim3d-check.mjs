@@ -29,7 +29,7 @@ import { fileURLToPath } from "node:url";
 import { Matrix4, Quaternion, Vector3 } from "../docs/design/v3/viewer3d/vendor/three.module.min.js";
 import { JOINTS, Motion, NECK, Rig, reviewAnchors } from "../docs/design/v3/viewer3d/rig.js";
 import { eventWindow, motionMetrics } from "./motion-metrics.mjs";
-import { gripOf } from "../docs/design/v3/viewer3d/figure.js";
+import { GRIP_Y, gripOf } from "../docs/design/v3/viewer3d/figure.js";
 import { BALL_R, COURT, DIR, build, contactNames, courtOf, keyTimes } from "./anim3d-ball.mjs";
 
 export const TOL = {
@@ -95,7 +95,7 @@ function partsOf(B) {
     { name: "shin_" + s, node: "shin_" + s, cap: [[0, 0, 0], [0, -B.shin, 0]], r: W.leg / 2 - 0.5 },
     { name: "foot_" + s, node: "foot_" + s, cap: [[-3, -3, 0], [14, -3.5, 0]], r: 4 },
   );
-  P.push({ name: "hand_l", node: "hand_l", cap: [[0, -2, 0], [0, -12, 0]], r: 3.5 }, { name: "hand_r", node: "racket", sphere: [0, 0.6, 0], r: 5 });
+  P.push({ name: "hand_l", node: "hand_l", cap: [[0, -2, 0], [0, -12, 0]], r: 3.5 }, { name: "hand_r", node: "racket", sphere: [0, GRIP_Y, 0], r: 5 });
   return P;
 }
 // The racket in its own frame (figure.js): handle and butt, two throat rods, the head as a thin ellipse.
@@ -215,7 +215,7 @@ export function check(anim, id) {
       if (y < -TOL.floor) { clip("floor", `foot_${s} in the court`, -y, t); break; }
     }
     if (!holding && rig.at("hand_l", 0, -12, 0).y - 3.5 < -TOL.floor) clip("floor", "hand_l in the court", 3.5 - rig.at("hand_l", 0, -12, 0).y, t);
-    if (hasRacket && rig.at("racket", 0, 0.6, 0).y - 5 < -TOL.floor) clip("floor", "hand_r in the court", 5 - rig.at("racket", 0, 0.6, 0).y, t);
+    if (hasRacket && rig.at("racket", 0, GRIP_Y, 0).y - 5 < -TOL.floor) clip("floor", "hand_r in the court", 5 - rig.at("racket", 0, GRIP_Y, 0).y, t);
     // the ball against the body and the racket
     const b = balls[i];
     if (b) {

@@ -27,6 +27,9 @@ export function themeColors(st, theme) {
 // Grips: the bevel (1..8) the index knuckle and the heel pad sit on, right hand, counted as tennis coaches do: with the
 // strings vertical and the butt toward you, 1 is the top edge and the count runs clockwise (3 = the side behind the
 // forehand face). Strokes without a "grip" field take the default of their id prefix.
+// Racket-local centimetres, positive toward the butt. Keep both hands together.
+export const GRIP_Y = 3.25;
+const BUTT_Y = 8, BUTT_HEIGHT = 1.2, BUTT_FLARE = 0.55;
 export const GRIPS = { eastern_backhand: 1, continental: 2, eastern: 3, semi_western: 4, western: 5, semi_western_backhand: 8 };
 const GRIP_DEFAULT = { fh: "semi_western", bh: "eastern_backhand", sv: "continental" };
 export const gripOf = (anim, id) => anim.grip ?? GRIP_DEFAULT[id.split(".")[0]] ?? "eastern";
@@ -183,7 +186,10 @@ export function fist(bevel, y0, bar, { left = false, trigger = 1, more = [], hee
   // the palm's point and normal from local t (along L), s (along W), r (out), bent round the bar
   const place = (t, s, r, gt = 0, gs = 0, gr = 0) => {
     const arc = c[0] + L[0] * LH * t + W[0] * WH * s, y = c[1] + L[1] * LH * t + W[1] * WH * s, q = arc / RN / D, nt = gt / LH, ns = gs / WH;
-    return [R(q).multiplyScalar(reach(y, R(q)) + off + TH * r).setY(y), T(q, 0).multiplyScalar(L[0] * nt + W[0] * ns).addScaledVector(R(q), gr / TH).setY(L[1] * nt + W[1] * ns).normalize()];
+    // Let the heel wrap over the flared butt without sinking into its rim or
+    // pinching back to the shaft axis below the last handle sample.
+    const radius = left ? reach(y, R(q)) : reach(Math.min(y, BUTT_Y), R(q)) + BUTT_FLARE * ease(y, 6, BUTT_Y - BUTT_HEIGHT / 2 - 0.2);
+    return [R(q).multiplyScalar(radius + off + TH * r).setY(y), T(q, 0).multiplyScalar(L[0] * nt + W[0] * ns).addScaledVector(R(q), gr / TH).setY(L[1] * nt + W[1] * ns).normalize()];
   };
   // the thumb: its metacarpal from the palm's corner by the wrist and the index side, in the pad at its base, then round
   // the bar the other way, steeply up the handle
@@ -370,7 +376,7 @@ export class Figure {
       add(rk, geometry, key, pid);
     };
     bar(new CylinderGeometry(gr, gr, 22, 8).translate(0, -3, 0), "grip");
-    bar(new CylinderGeometry(gr + 0.55, gr + 0.55, 1.6, 8).translate(0, 8, 0), "grip");
+    bar(new CylinderGeometry(gr + BUTT_FLARE, gr + BUTT_FLARE, BUTT_HEIGHT, 8).translate(0, BUTT_Y, 0), "grip");
     const th = (s) => new Vector3(0, -(L + fa * Math.cos((130 * Math.PI) / 180)), s * fb * Math.sin((130 * Math.PI) / 180));
     const frame = id();
     for (const s of [-1, 1]) bar(rod(new Vector3(0, -15, 0.9 * s), th(s), (W.frame * 0.8) / 2), "frame", frame);
@@ -388,9 +394,9 @@ export class Figure {
     // forearm's end turns its mark toward the back of the hand, so pronation and supination show.
     // Include the collar in the palm surface as well as the finger obstacles.
     // A gap between the cylinders would pinch the palm into the shaft.
-    const handle = [{ a: new Vector3(0, 8, 0), b: new Vector3(0, -15.75, 0), r: gr - 0.05 }];
+    const handle = [{ a: new Vector3(0, BUTT_Y, 0), b: new Vector3(0, -15.75, 0), r: gr - 0.05 }];
     const throat = [-1, 1].map((s) => ({ a: new Vector3(0, -15, 0.9 * s), b: th(s), r: (W.frame * 0.8) / 2 }));
-    const bevel = typeof grip === "number" ? grip : GRIPS[grip] ?? 3, rh = fist(bevel, 0.6, handle);
+    const bevel = typeof grip === "number" ? grip : GRIPS[grip] ?? 3, rh = fist(bevel, GRIP_Y, handle, { littleTilt: 10 });
     const wristGeo = lathe([[0, -.1], [2.7, 0], [3.35, .23], [3.1, .73], [3.25, 1], [0, 1.1]], 1, .76);
     this.gripHand = add(rk, rh.geo, "skin");
     this.hands = { r: { node: rk, heel: rh.heel, back: rh.back, wide: rh.wide, link: add(rk, wristGeo, "skin", armIds.r) } };
@@ -410,7 +416,7 @@ export class Figure {
     this.holds = {};
     // Angle the little finger toward the head to clear the grip's upper lip as it unrolls.
     const holds = [["throat", fist(5, -17.1, [...handle, ...throat], { left: true, trigger: 0, heel: [-0.6, -0.3], thumb: 72, littleTilt: 27 })],
-      ["handle", fist(7, -10.6, [...handle, ...throat], { left: true, trigger: 0.3, more: rh.bones, heel: [-0.85, -0.6], littleTilt: 24 })]];
+      ["handle", fist(7, -8.3, [...handle, ...throat], { left: true, trigger: 0.3, more: rh.bones, heel: [-0.85, -0.2], littleTilt: 24 })]];
     for (const [mode, lh] of holds) {
       // Put the closed shape in wrist-local axes first. Rotate the palm as a rigid body while the digits curl.
       const z = lh.back.clone().negate(), y = z.clone().cross(lh.across).normalize();
@@ -436,7 +442,7 @@ export class Figure {
         if (!part) continue;
         point.fromBufferAttribute(pos, i);
         const reach = part === 5 ? (-point.y - 1) / 5 : (-point.y - 7) / 6;
-        const opening = part === 5 ? (direct ? 3.6 : 4.5) : (handleGrip ? -5.5 : direct ? -4.5 : -5.6);
+        const opening = part === 5 ? (direct ? 3.6 : 4.5) : (handleGrip ? -5.9 : direct ? -4.5 : -5.6);
         point.addScaledVector(across, opening * Math.min(1, Math.max(0, reach)));
         pos.setXYZ(i, point.x, point.y, point.z);
       }

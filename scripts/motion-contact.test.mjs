@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { Figure, gripOf } from '../docs/design/v3/viewer3d/figure.js'
 import { Motion, Rig } from '../docs/design/v3/viewer3d/rig.js'
-import { Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
+import { Quaternion, Triangle, Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
 import { check, checkStroke } from './anim3d-check.mjs'
 import { gripProbe, soleProbe } from './motion-metrics.mjs'
 
@@ -86,7 +86,7 @@ test('the forehand support hand unwraps outside the fork, including the error de
 
 test('support thumb and little finger clear the rails and handle between 5 ms samples',()=>{
   // The grip lip can catch the little finger for less than a millisecond.
-  for(const id of ['sl.approach','vo.approach_bh','vo.approach_fh','lb.defensive_bh','rt.block','sv.serve_volley','sl.backhand','fw.recovery']){
+  for(const id of ['sl.approach','vo.approach_bh','vo.approach_fh','lb.defensive_bh','rt.block','rt.forehand','rt.attack','sv.serve_volley','sl.backhand','fw.recovery']){
     const {a,motion,figure,at}=sample(id)
     const depth=gripProbe(figure)
     assert.ok(motion.handModes.length>1,id)
@@ -260,6 +260,90 @@ test('review windows distinguish both hits, landings and the following step',()=
       assert.ok(Math.abs(frames[7].hand_swing_deg)<.001)
       assert.ok(frames.every(f=>f.knee_bend_deg.every(k=>k>=0 && k<=180)))
       assert.ok(peak.racket.m_s>0 && Number.isFinite(jerk.racket.m_s3))
+    }
+  }
+})
+
+// Bounds below describe the cartoon, not target angles or distances for players.
+test('the heel covers the butt and the little finger reaches the flared rim on every grip',()=>{
+  for(const id of ['sv.kick','fh.flat','fh.topspin','bh.one_handed','bh.two_handed','vo.forehand']){
+    const {figure}=sample(id), hand=figure.gripHand.children[0], part=hand.geometry.attributes.part
+    const cap=figure.gripVolumes[1], point=new Vector3(), near=new Vector3(), tri=new Triangle()
+    cap.computeBoundingBox()
+    let heel=-Infinity, gap=Infinity
+    for(let j=0;j<part.count;j++){
+      hand.getVertexPosition(j,point)
+      if(part.getX(j)===0)heel=Math.max(heel,point.y)
+      if(part.getX(j)!==4)continue
+      for(let i=0;i<cap.index.count;i+=3){
+        tri.setFromAttributeAndIndices(cap.attributes.position,cap.index.getX(i),cap.index.getX(i+1),cap.index.getX(i+2))
+        gap=Math.min(gap,tri.closestPointToPoint(point,near).distanceTo(point))
+      }
+    }
+    assert.ok(heel>=cap.boundingBox.max.y && gap<.12,`${id}: heel ${heel}, little finger gap ${gap}`)
+    assert.equal(gripProbe(figure)(hand),0,id)
+  }
+})
+
+test('five serves: palm outward, strings side-on and a quiet wrist during the trophy window',()=>{
+  for(const {id} of read('anim3d/index').filter(x=>x.id.startsWith('sv.'))){
+    const {a,at,figure,rig}=sample(id), phase=n=>a.phases.find(p=>p.name===n)?.t*a.duration_ms
+    const trophy=phase('trophy'), contact=phase('contact')
+    // Use the rendered forearm: its tapered skin aims at the grip heel, not the joint centre.
+    const wrist=()=>figure.foreSkin.getWorldQuaternion(new Quaternion()).invert().multiply(rig.racket.getWorldQuaternion(new Quaternion()))
+    at(trophy)
+    const reference=wrist()
+    for(let ms=trophy-100;ms<=trophy+80;ms+=5){
+      at(ms)
+      const M=rig.racket.matrixWorld, shoulder=rig.at('upper_arm_r',0,0,0).sub(rig.at('upper_arm_l',0,0,0)).normalize()
+      const palm=figure.hands.r.back.clone().negate().transformDirection(M)
+      const face=new Vector3(1,0,0).transformDirection(M), shaft=new Vector3(0,-1,0).transformDirection(M)
+      assert.ok(palm.dot(shoulder)>.4 && palm.z>.25 && Math.abs(face.x)<.35 && shaft.y>.93,`${id} at ${ms}`)
+      assert.ok(reference.angleTo(wrist())<5*Math.PI/180,`${id} wrist at ${ms}`)
+    }
+    const drop=Number.isFinite(phase('drop'))?phase('drop'):contact-120
+    // Don't straighten the arm, fold it again for the drop, then extend a second time.
+    for(let ms=trophy;ms<drop;ms+=5){
+      at(ms)
+      const elbow=rig.at('forearm_r',0,0,0)
+      const bend=rig.at('upper_arm_r',0,0,0).sub(elbow).angleTo(rig.at('hand_r',0,0,0).sub(elbow))
+      assert.ok(bend<110*Math.PI/180,`${id} early extension at ${ms}`)
+    }
+    at(drop)
+    assert.ok(rig.at('forearm_r',0,0,0).y>rig.at('upper_arm_r',0,0,0).y,id)
+    assert.ok(rig.at('racket',0,-43,0).y<rig.at('hand_r',0,0,0).y-30,id)
+    at(contact)
+    assert.ok(new Vector3(1,0,0).transformDirection(rig.racket.matrixWorld).x>.9,id)
+  }
+})
+
+test('both topspin takes settle over the moving left shoulder without a second swing',()=>{
+  for(const variant of [undefined,'turn_short']){
+    const {at,rig,a}=sample('fh.topspin',variant)
+    const offset=()=>rig.at('racket',0,-43,0).sub(rig.at('upper_arm_l',0,0,0))
+    at(a.phases.find(p=>p.name==='follow').t*a.duration_ms)
+    const start=offset(), face=rig.racket.getWorldQuaternion(new Quaternion())
+    for(let ms=1900;ms<=a.duration_ms;ms+=5){
+      at(ms)
+      assert.ok(offset().distanceTo(start)<10 && face.angleTo(rig.racket.getWorldQuaternion(new Quaternion()))<.05,`${variant??'main'} at ${ms}`)
+    }
+  }
+})
+
+test('forehand slice keeps cutting forward without rolling the strings skyward; volley stays high',()=>{
+  for(const id of ['sl.forehand','vo.forehand']){
+    const {at,rig,a}=sample(id), hit=a.phases.find(p=>p.name==='contact').t*a.duration_ms
+    let prev=-Infinity
+    for(let dt=-50;dt<=110;dt+=5){
+      at(hit+dt)
+      const face=new Vector3(1,0,0).transformDirection(rig.racket.matrixWorld), head=rig.at('racket',0,-43,0)
+      assert.ok(head.x>prev,`${id} reversed at ${dt}`);prev=head.x
+      if(id==='sl.forehand')assert.ok(face.y<.5 && face.x>.6,`flipped slice at ${dt}`)
+      else {
+        const wrist=rig.at('hand_r',0,0,0), fore=wrist.clone().sub(rig.at('forearm_r',0,0,0))
+        const angle=fore.angleTo(head.sub(rig.at('racket',0,0,0)))*180/Math.PI
+        assert.ok(angle>40 && angle<50 && rig.at('racket',0,-43,0).y>wrist.y+20,`volley at ${dt}`)
+      }
     }
   }
 })
