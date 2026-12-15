@@ -58,8 +58,21 @@ node scripts/anim3d-check.mjs --all --json /tmp/afterswing-motion-check.json
 
 在 `npm run pages:prepare` 后执行 `python scripts/motion-review/cards.py`。它从本地导出目录启动临时回环服务，遍历关联卡和对照，检查深色 320 px Web 播放、左手镜像、链接机位、实际 WebGL 动作与特写时间，再比较 iOS 和 Android 导出文件的 SHA-256。此检查需要 Python Playwright 和 Chromium，不需要登录或提交数据。它不会将审阅工具放到 App 导航。
 
-## 第五轮审阅入口
+## 第六轮：可重建的离线审阅页
 
-本机离线文件 `.review/motion-20261214/AfterSwing-Review.html` 内嵌上版 `6f3abe6` 与候选版的 48 套数据、两套手模、同一渲染器与两版明暗成片。下载后用支持 WebGL 2 与 gzip DecompressionStream 的桌面浏览器打开。默认定位正手截击，快捷按钮可切到底握、奖杯、掉拍、切穿、左肩和放短。新「肩肘到拍头」保持世界方向和同一比例，不代替固定全景的脚步检查。跟拍柄机位不能判断掌心相对人体的朝向。
+根目录 `AfterSwing-Review.html` 是本轮已验收的本机副本，不加入 Git、Pages 或 App 导航。用支持 WebGL 2、ES 模块及 import map 的桌面浏览器直接打开。默认是正手上旋；「重点复核」提供 15 个定位点。选一个会同步切换动作、镜头、时刻和 0.25× 速度；点播放才开始。想看原始节奏请切到 1×。「握拍特写」随拍柄转，不能判断掌心相对人体的朝向；改用「肩肘到拍头」。
 
-本机 `node scripts/motion-review/serve.mjs 8795` 仍比较更早的 `bfb375a`，以保留整体项目基线；`python scripts/motion-review/smoke.py 8795` 检查交互。离线交付件、参考片与生成中间结果不随仓库发布。
+- 离线左侧为上一版 `660b96b`，右侧为生成时的工作区；本次送审代码 `83b4bae`。内嵌两版动作、骨架、人物、两主题 MP4、字体与许可。运行以下命令只会重建忽略目录的候选，不会覆盖根目录审阅件。需有完整 Git 对象和已重导媒体。
+- 本机服务仍用项目初始 `bfb375a` 作左侧。两种对照回答的是不同问题。两边同事件、同速；成片有自己的固定导出镜头，严格同构图对读用 2D 正交或 3D。
+
+```sh
+node scripts/motion-review/offline.mjs
+python scripts/motion-review/smoke.py --offline
+# 通过后核对 .review/motion-20261214/AfterSwing-Review.html，再备份并替换本机审阅件。
+```
+
+### 衣服与手部检查
+
+`Figure.update()` 按本帧骨盆、脊柱和胸部旋转重新放置衣身各截面。下摆从骨盆出发，上端跟随胸，胸片与衣身共享三角面而非叠两件衣服。指侧、袖口和裤脚的顶点色要在观摩、平涂导出与审阅三个材质路径保留。没有改头、帽和原有手型过渡的时间规则。
+
+`motion.clothing` 逐次将两只手的已变形顶点变换到衣身、短裤腰臀、两袖、两裤腿各自的局部坐标。沿局部 +X 发射射线，最近交点朝外表示从内部穿出。`max_exit_cm` 是该方向到出口的距离，不是法向穿入深度；有命中时同时记录手别、部位和毫秒并触发 `clip`。检查依赖闭合、朝外的三角面，仅覆盖手部顶点对指定服装面，不是所有三角形、腕带、布料自碰或指间的连续碰撞证明。
