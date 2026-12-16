@@ -163,3 +163,11 @@ The sixth pass rekeys both run-around forehands, the three slices, the chip retu
 ## Serve takeback and slice pass (2026-12-16)
 
 All five serve takebacks now pass below the hand before the elbow leads the lift. The three `sl.*` takes use the actual striking side of the string bed, not the absolute inclination. Ball positions for those three were rebuilt with `scripts/anim3d-ball.mjs` from their original specifications. The descriptions in `source.changes` are chronological; initial face estimates and reference availability there are historical, not current measurements. See the [review notes](../../docs/motion/biomechanics-review.md) for the current signed angles, reference limits and release timing.
+
+## Striking side from preparation to impact (2026-12-16, pass 8)
+
+`strikingSide(id)` in `rig.js` fixes a **material** face before ball generation: A = racket-local +X, B = −X. The shaft points down local −Y. In world coordinates +X is toward the net, +Y up, +Z to the right of the unmirrored player. Neither the camera, the outgoing target nor mirroring selects the striking side. `trackedFace` defines the takes with an additional preparation check. A serve can go edge-on and turn away from the net behind the head. Test the toss separately from the drive; check the second hit of `sv.serve_volley` in its own `volley_face` window.
+
+The five serves, three `sl.*` cuts, `rt.chip`, `dr.backhand`, `vo.forehand` and `vo.first_recovery` have new arm keys. The two volley lessons share the first 1.50 s, then recover separately. Only the three cuts need new ball samples; the feed, target, event times and grip types stay fixed. `taper_release` reduces the opening palm's clearance arc after uncurling, while `throat_release` selects geometry at figure construction and belongs in the cache key. The patch is fixed to the drawn forearm, not rotated by the hand. These are authored teaching motions, not measured wrist angles or finger forces.
+
+For rendered media use `filmSamples(duration_ms, motion.phases)`, not `i / 30` for the exposure time. For the playback frame use `filmFrameAt(ms, duration_ms)`. See the [rebuild and review guide](../../docs/motion/animation-system.md). The original attributions and CC BY-SA 3.0 terms still apply.
