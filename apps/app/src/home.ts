@@ -5,10 +5,16 @@ export const sections = ['focus', 'drill', 'motion'] as const
 export type Section = (typeof sections)[number]
 export type Topic = keyof typeof lessons
 export const topics = Object.keys(lessons) as Topic[]
-export type HomeState = { section: Section; pinned?: Section; focus?: Topic; remaining?: Topic[] }
+export type HomeState = {
+  section: Section
+  pinned?: Section
+  focus?: Topic
+  alternate?: boolean
+  remaining?: Topic[]
+}
 export const batchSize = 3
 
-function shuffle(input: Topic[], random: () => number) {
+export function shuffle(input: Topic[], random: () => number) {
   const copy = [...input]
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1))
@@ -52,6 +58,7 @@ export function openHome(raw: string | null, random = Math.random): HomeState {
   const focus = topics.includes(saved.focus) ? saved.focus : undefined
   const other = sections.filter((s) => s !== saved.section)
   const state: HomeState = { section: pinned ?? other[Math.floor(random() * other.length)], pinned, focus }
+  if (focus && saved.alternate === true) state.alternate = true
   const rows = saved.remaining
   if (
     Array.isArray(rows) &&

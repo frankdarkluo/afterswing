@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native'
 import { QuestionIcon } from './QuestionIcon'
-import { Replay, ShoulderTurn } from './PracticeMedia'
+import { Replay, CoachVisual } from './PracticeMedia'
 import ArrowLeft from 'lucide-react-native/icons/arrow-left'
 import Check from 'lucide-react-native/icons/check'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
@@ -39,7 +39,9 @@ import {
   type Section,
   type Topic,
 } from './home'
-import { homeMedia, illustration } from './homeMedia'
+import { homeMedia } from './homeMedia'
+import { drillRound, exercise, type Exercise } from './drills'
+import { PracticeArt } from './PracticeCourt'
 import { Button, font, Label, useColors } from './ui'
 
 const titles = { focus: '下次想练什么？', drill: '上场试一试', motion: '动作拆解' }
@@ -64,7 +66,11 @@ export function useHomePractice(owner: string) {
         return null
       })
       .then((raw) => {
-        if (live) set(openHome(raw))
+        if (!live) return
+        const next = openHome(raw)
+        if (previewOnly && new URLSearchParams(location.search).get('section') === 'drill')
+          next.section = 'drill'
+        set(next)
       })
     return () => {
       live = false
@@ -77,9 +83,13 @@ export function useHomePractice(owner: string) {
       .then(() => storage.setItem(key, JSON.stringify(state)))
       .catch(() => setTemporary(true))
   }, [state, key, temporary])
-  function toggleFocus(topic: Topic) {
+  function toggleFocus(topic: Topic, alternate = false) {
     practiceTap()
-    set((current) => current && { ...current, focus: current.focus === topic ? undefined : topic })
+    set((current) => {
+      if (!current) return current
+      const clear = current.focus === topic && !!current.alternate === alternate
+      return { ...current, focus: clear ? undefined : topic, alternate: !clear && alternate }
+    })
   }
   return state && { state, set, lesson, study, toggleFocus, temporary: temporary || previewOnly }
 }
@@ -87,24 +97,46 @@ export function useHomePractice(owner: string) {
 type Practice = NonNullable<ReturnType<typeof useHomePractice>> & {
   left: boolean
   library: (id: string) => void
+  record: (pick: Exercise) => void
 }
-export function HomePractice({ state, set, lesson, study, toggleFocus, temporary, left, library }: Practice) {
+export function HomePractice({
+  state,
+  set,
+  lesson,
+  study,
+  toggleFocus,
+  temporary,
+  left,
+  library,
+  record,
+}: Practice) {
   const { section, pinned, focus } = state
   const [menu, showMenu] = useState(false)
   const [all, browse] = useState(false)
   const [sample, preview] = useState<Topic>()
-  const topic = sample ?? focus ?? (state.remaining ?? topics)[0]
+  const initial = focus ?? (state.remaining ?? topics)[0]
+  const [deck, deal] = useState<Exercise[]>([])
+  const current = deck[0] ?? { topic: initial, alternate: !!state.alternate }
+  const topic = section === 'drill' ? current.topic : (sample ?? initial)
+  function changeExercise() {
+    practiceTap()
+    const next = { ...current, alternate: !current.alternate }
+    deal([next, ...deck.slice(1).map((p) => (p.topic === current.topic ? current : p))])
+  }
   function swap() {
     practiceTap()
     if (section === 'focus') set(changeQuestions(state))
-    else {
+    else if (section === 'drill') {
+      deal((deck.length > 1 ? deck : drillRound(current)).slice(1))
+    } else {
       const rest = topics.filter((t) => t !== topic)
       preview(rest[Math.floor(Math.random() * rest.length)])
     }
   }
-  function saveFocus(key: Topic) {
-    toggleFocus(key)
+  function saveFocus(key: Topic, alternate = false) {
+    toggleFocus(key, alternate)
     preview(undefined)
+    deal([])
     study(undefined)
     browse(false)
   }
@@ -112,6 +144,7 @@ export function HomePractice({ state, set, lesson, study, toggleFocus, temporary
   function choose(next: Section) {
     practiceTap()
     preview(undefined)
+    deal([])
     set({ ...state, section: next })
     showMenu(false)
   }
@@ -223,7 +256,8 @@ export function HomePractice({ state, set, lesson, study, toggleFocus, temporary
             <Questions items={(state.remaining ?? topics).slice(0, batchSize)} focus={focus} select={study} />
           ) : section === 'drill' ? (
             <Drill
-              topic={topic}
+              pick={current}
+              change={changeExercise}
               left={left}
               open={() => {
                 practiceTap()
@@ -237,12 +271,19 @@ export function HomePractice({ state, set, lesson, study, toggleFocus, temporary
       )}
       {(all || lesson) && (
         <StudySheet
+          alternate={
+            section === 'drill' && lesson === current.topic
+              ? current.alternate
+              : lesson === focus && !!state.alternate
+          }
+          focusedAlternate={state.alternate}
           topic={lesson}
           left={left}
           focus={focus}
           temporary={temporary}
           select={study}
           save={saveFocus}
+          record={record}
           close={() => {
             study(undefined)
             browse(false)
@@ -330,14 +371,33 @@ function Questions({ items, focus, select }: QuestionsProps) {
 
 type SheetProps = Omit<QuestionsProps, 'items'> & {
   topic?: Topic
+  alternate?: boolean
+  record?: (pick: Exercise) => void
   left: boolean
   temporary: boolean
-  save: (topic: Topic) => void
+  save: (topic: Topic, alternate?: boolean) => void
+  focusedAlternate?: boolean
   library: (id: string) => void
   close: () => void
   back?: () => void
 }
-function StudySheet({ topic, left, focus, temporary, select, save, library, close, back }: SheetProps) {
+export function StudySheet({
+  topic,
+  focusedAlternate = false,
+  alternate = false,
+  record,
+  left,
+  focus,
+  temporary,
+  select,
+  save,
+  library,
+  close,
+  back,
+}: SheetProps) {
+  const [other, change] = useState(alternate)
+  useEffect(() => change(alternate), [topic, alternate])
+  const drill = topic && exercise({ topic, alternate: other })
   const c = useColors()
   const item = topic && content[topic]
   const category = item?.card.split('-')[0]
@@ -406,43 +466,68 @@ function StudySheet({ topic, left, focus, temporary, select, save, library, clos
               <Questions items={topics} select={select} focus={focus} />
             </ScrollView>
           )}
-          {topic && item && (
+          {topic && item && drill && (
             <>
               <ScrollView key={topic} contentContainerStyle={{ gap: 9, paddingBottom: 8 }}>
                 <Label size={24}>{item.question}</Label>
                 {topic === 'backhand' ? (
-                  <ShoulderTurn left={left} />
+                  <CoachVisual kind="bhReady" left={left} hideDrill={other} />
                 ) : (
                   <>
                     <Label>{item.cue}</Label>
                     <Motion topic={topic} left={left} />
-                    <View
-                      style={{ borderTopWidth: 1, borderColor: c.line, marginTop: 6, paddingTop: 14, gap: 7 }}
-                    >
-                      <View style={[s.row, { gap: 10, flexWrap: 'wrap' }]}>
-                        <Label size={19}>{item.drill}</Label>
-                        <Label size={15} muted>
-                          {item.count}
-                        </Label>
-                      </View>
-                      <Label>{item.instruction}</Label>
-                    </View>
                   </>
                 )}
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="看相关技术卡"
-                  style={s.action}
-                  onPress={() => library(item.card)}
-                >
-                  <Label muted size={15}>
-                    看相关技术卡
-                  </Label>
-                  <ChevronRight color={c.accent} size={17} />
-                </Pressable>
+                {(topic !== 'backhand' || other) && (
+                  <View
+                    style={{ borderTopWidth: 1, borderColor: c.line, marginTop: 6, paddingTop: 14, gap: 7 }}
+                  >
+                    <View style={[s.row, { gap: 10, flexWrap: 'wrap' }]}>
+                      <Label size={19}>{drill.drill}</Label>
+                      <Label size={15} muted>
+                        {drill.count}
+                      </Label>
+                    </View>
+                    <Label>{drill.instruction}</Label>
+                  </View>
+                )}
+                <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
+                  <SwitchDrill
+                    onPress={() => {
+                      practiceTap()
+                      change(!other)
+                    }}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="看相关技术卡"
+                    style={s.action}
+                    onPress={() => library(item.card)}
+                  >
+                    <Label muted size={15}>
+                      看相关技术卡
+                    </Label>
+                    <ChevronRight color={c.accent} size={17} />
+                  </Pressable>
+                </View>
+                {record && (
+                  <Button
+                    title="记下这次练习"
+                    onPress={() => {
+                      close()
+                      record({ topic, alternate: other })
+                    }}
+                  />
+                )}
               </ScrollView>
               <View style={{ paddingBottom: 18, paddingTop: 8 }}>
-                <FocusButton topic={topic} focus={focus} temporary={temporary} save={save} />
+                <FocusButton
+                  topic={topic}
+                  focus={focus}
+                  different={focusedAlternate !== other}
+                  temporary={temporary}
+                  save={(t) => save(t, other)}
+                />
               </View>
             </>
           )}
@@ -454,10 +539,11 @@ function StudySheet({ topic, left, focus, temporary, select, save, library, clos
 
 export function FocusButton({
   topic,
+  different = false,
   focus,
   temporary,
   save,
-}: Pick<SheetProps, 'focus' | 'temporary' | 'save'> & { topic: Topic }) {
+}: Pick<SheetProps, 'focus' | 'temporary' | 'save'> & { topic: Topic; different?: boolean }) {
   return (
     <View style={{ gap: 6 }}>
       {temporary && (
@@ -466,7 +552,7 @@ export function FocusButton({
         </Label>
       )}
       <Button
-        title={focus === topic ? '取消下次重点' : focus ? '改为下次重点' : '记作下次重点'}
+        title={focus === topic && !different ? '取消下次重点' : focus ? '改为下次重点' : '记作下次重点'}
         primary
         onPress={() => save(topic)}
       />
@@ -474,30 +560,71 @@ export function FocusButton({
   )
 }
 
-function Drill({ topic, left, open }: { topic: Topic; left: boolean; open: () => void }) {
+function SwitchDrill({ onPress }: { onPress: () => void }) {
   const c = useColors()
-  const item = content[topic]
-  const dark = useColorScheme() === 'dark'
   return (
-    <View style={[s.row, { gap: 12, minHeight: 220 }]}>
-      <View style={{ flex: 1, gap: 10 }}>
-        <Label size={23}>{item.drill}</Label>
-        <Label size={15} muted>
-          {item.name} · {item.count}
-        </Label>
-        <Label size={15}>{item.instruction}</Label>
+    <Pressable
+      accessibilityRole="button"
+      style={({ pressed }) => [s.action, pressed && { opacity: 0.6 }]}
+      onPress={onPress}
+    >
+      <Shuffle size={15} color={c.accent} />
+      <Label muted size={15}>
+        换个练法
+      </Label>
+    </Pressable>
+  )
+}
+
+function Drill({
+  pick,
+  left,
+  open,
+  change,
+}: {
+  pick: Exercise
+  left: boolean
+  open: () => void
+  change: () => void
+}) {
+  const c = useColors()
+  const item = exercise(pick)
+  return (
+    <View style={{ gap: 2 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={item.drill}
+        style={({ pressed }) => [
+          s.row,
+          {
+            gap: 10,
+            minHeight: 182,
+            opacity: pressed ? 0.72 : 1,
+            transform: [{ scale: pressed ? 0.98 : 1 }],
+          },
+        ]}
+        onPress={open}
+      >
+        <View style={{ flex: 1, gap: 8 }}>
+          <Label size={23}>{item.drill}</Label>
+          <Label size={15} muted>
+            {content[pick.topic].name} · {item.count}
+          </Label>
+          <Label size={15}>{item.instruction}</Label>
+        </View>
+        <View style={{ width: '34%', maxWidth: 122 }}>
+          <PracticeArt pick={pick} left={left} />
+        </View>
+      </Pressable>
+      <View style={[s.row, { justifyContent: 'space-between' }]}>
         <Pressable accessibilityRole="button" style={s.action} onPress={open}>
           <Play color={c.accent} size={16} />
           <Label muted size={15}>
             看动作拆解
           </Label>
         </Pressable>
+        <SwitchDrill onPress={change} />
       </View>
-      <Image
-        source={topic === 'rally' ? illustration('court') : homeMedia(topic, dark).frames[1]}
-        resizeMode="contain"
-        style={{ width: '35%', maxWidth: 142, height: 212, transform: [{ scaleX: left ? -1 : 1 }] }}
-      />
     </View>
   )
 }

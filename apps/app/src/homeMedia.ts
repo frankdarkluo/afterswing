@@ -1,6 +1,7 @@
 import { designRoot } from './design'
-import { nativeAssets, motions } from './homeAssets'
+import { demos, nativeAssets, motions } from './homeAssets'
 import { lessons } from './homeLessons'
+import { pictures, type Picture } from './teaching'
 import type { Topic } from './home'
 
 function image(file: string) {
@@ -13,12 +14,19 @@ export function illustration(topic: Topic | 'court') {
 
 export function homeMedia(topic: Topic, dark: boolean) {
   const motion = motions[topic]
+  return { ...media(motion.id, lessons[topic].phases, dark), steps: motion.steps }
+}
+
+export function coachMedia(key: Picture, dark: boolean) {
+  return media(demos[key], pictures[key].phases, dark)
+}
+
+function media(id: string, phases: readonly string[], dark: boolean) {
   const theme = dark ? 'dark' : 'light'
-  const base = 'flat/' + motion.id + '-'
+  const base = 'flat/' + id + '-'
   const file = base + theme + '.mp4'
   return {
-    frames: lessons[topic].phases.map((phase) => image(base + phase + '-' + theme + '.png')),
+    frames: phases.map((phase) => image(base + phase + '-' + theme + '.png')),
     video: nativeAssets ? nativeAssets[file] : designRoot + file,
-    steps: motion.steps,
   }
 }

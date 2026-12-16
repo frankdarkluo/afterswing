@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
-import { Platform } from 'react-native'
+import { useEffect, useRef, useState, useMemo } from 'react'
+import { Platform, View, Pressable, useColorScheme } from 'react-native'
 import { launchImageLibraryAsync } from 'expo-image-picker'
-import { useVideoPlayer, VideoView } from 'expo-video'
+import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video'
 import { useEvent } from 'expo'
 import { Line } from './Ledger'
-import { Button, Label } from './ui'
+import { Button, Label, styles, useColors } from './ui'
+import { homeMedia } from './homeMedia'
+import { comparison, comparisons, type Shot } from './comparison'
+import { mirrorCue } from './Technique'
+import { practiceTap } from './practiceTap'
 
 export function ChooseVideo({ select, row }: { row?: boolean; select: (uri: string) => void }) {
   const [failed, setFailed] = useState(false)
@@ -50,48 +54,360 @@ export function ChooseVideo({ select, row }: { row?: boolean; select: (uri: stri
   )
 }
 
+// Some static hosts cannot serve byte ranges. Buffer just the selected public
+// film so seeking works. The user's local URL never goes through fetch.
+function useDemoSource(file: string | number | null) {
+  const [loaded, update] = useState<{ file: string; uri: string | null }>()
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof file !== 'string') return
+    const controller = new AbortController()
+    let uri: string | undefined
+    async function load() {
+      try {
+        const r = await fetch(file as string, { signal: controller.signal })
+        if (!r.ok) throw Error()
+        const blob = await r.blob()
+        if (controller.signal.aborted) return
+        uri = URL.createObjectURL(blob)
+        update({ file: file as string, uri })
+      } catch {
+        if (!controller.signal.aborted) update({ file: file as string, uri: null })
+      }
+    }
+    void load()
+    return () => {
+      controller.abort()
+      if (uri) URL.revokeObjectURL(uri)
+      update(undefined)
+    }
+  }, [file])
+  if (Platform.OS !== 'web' || typeof file !== 'string') return file
+  return loaded?.file === file ? loaded.uri : undefined
+}
+
 export function Clip({
   uri,
   visible,
   mark,
   close,
+  left,
 }: {
   uri: string
   visible: boolean
-  mark: (time: string) => void
+  mark: (time: string, description?: string) => void
   close: () => void
+  left: boolean
 }) {
+  const c = useColors()
+  const dark = useColorScheme() === 'dark'
   const player = useVideoPlayer(uri)
   const { status } = useEvent(player, 'statusChange', { status: player.status })
+  const [shot, choose] = useState<Shot>()
+  const [picker, pick] = useState(false)
+  const [anchor, align] = useState(0)
+  const [mirrored, mirror] = useState(left)
+  const source = useDemoSource(shot ? homeMedia(shot, dark).video : null)
+  const demo = useVideoPlayer(source ?? null, (p) => {
+    p.muted = true
+  })
   useEffect(() => {
-    if (!visible) player.pause()
-  }, [visible, player])
+    if (!visible || source == null) player.pause()
+  }, [visible, player, source])
+  function reset() {
+    player.pause()
+    demo.pause()
+    player.playbackRate = 1
+    pick(false)
+    choose(undefined)
+  }
+  function select(next: Shot) {
+    player.pause()
+    demo.pause()
+    if (!shot) align(player.currentTime)
+    choose(next)
+    pick(false)
+    practiceTap()
+  }
   return (
     <>
-      <VideoView
-        player={player}
-        playsInline
-        nativeControls
-        contentFit="contain"
-        style={{ width: '100%', height: 260, backgroundColor: '#101713' }}
-      />
-      {status === 'error' ? (
-        <Label>无法播放，请尝试 MP4 格式。</Label>
-      ) : (
-        <>
-          <Label muted>暂停在想回看的一拍。视频仅在本机播放，保存时只记文字和时间点。</Label>
-          {status === 'readyToPlay' && (
-            <Button
-              title="标记这一拍"
-              onPress={() => {
-                player.pause()
-                mark(player.currentTime.toFixed(1))
+      {shot && (
+        <View style={[styles.row, { justifyContent: 'space-between' }]}>
+          <Label size={21}>这一拍</Label>
+          <Button
+            title={picker ? '收起选择' : '换动作'}
+            onPress={() => {
+              player.pause()
+              demo.pause()
+              pick(!picker)
+            }}
+          />
+        </View>
+      )}
+      {picker && (
+        <View style={{ gap: 6 }}>
+          <Label muted>选一项对照，示范会对齐你暂停的时刻。</Label>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {(Object.keys(comparisons) as Shot[]).map((key) => (
+              <View key={key} style={{ width: '33.33%' }}>
+                <Button title={comparisons[key][0]} active={key === shot} onPress={() => select(key)} />
+              </View>
+            ))}
+          </View>
+          {!shot && <Button title="取消对照" onPress={() => pick(false)} />}
+        </View>
+      )}
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        <View style={{ flex: 1, gap: 6 }}>
+          {shot && <Label size={15}>我的录像</Label>}
+          <VideoView
+            player={player}
+            playsInline
+            nativeControls={!shot}
+            contentFit="contain"
+            style={{ width: '100%', height: shot ? 196 : 260, backgroundColor: '#101713', borderRadius: 12 }}
+          />
+        </View>
+        {shot && source != null && (
+          <View style={{ flex: 1, gap: 6 }}>
+            <Label size={15}>{comparisons[shot][0]} · 示范</Label>
+            <VideoView
+              player={demo}
+              key={source}
+              playsInline
+              nativeControls={false}
+              contentFit="contain"
+              style={{
+                width: '100%',
+                height: 196,
+                backgroundColor: c.paper,
+                borderRadius: 12,
+                transform: [{ scaleX: mirrored ? -1 : 1 }],
               }}
             />
-          )}
-        </>
+          </View>
+        )}
+      </View>
+      {status === 'error' ? (
+        <Label>无法播放，请尝试 MP4 格式。</Label>
+      ) : shot && source == null ? (
+        <Label muted>{source === null ? '示范暂时无法播放，请稍后重试。' : '正在载入示范…'}</Label>
+      ) : shot ? (
+        <Compare
+          key={source}
+          {...{ player, demo, shot, anchor, align, mirrored, mirror, mark }}
+          active={visible && !picker}
+        />
+      ) : (
+        !picker && (
+          <>
+            <Label muted>暂停在击球或想回看的那一刻。录像只在本机播放，保存时只记文字和时间点。</Label>
+            {status === 'readyToPlay' && (
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <Button
+                    primary
+                    title="和示范对照"
+                    onPress={() => {
+                      player.pause()
+                      pick(true)
+                    }}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button
+                    title="标记这一拍"
+                    onPress={() => {
+                      player.pause()
+                      mark(player.currentTime.toFixed(1))
+                    }}
+                  />
+                </View>
+              </View>
+            )}
+          </>
+        )
       )}
-      <Button title="移除视频" onPress={close} />
+      {shot && <Button title="只看我的录像" onPress={reset} />}
+      <Button
+        title="移除视频"
+        onPress={() => {
+          reset()
+          close()
+        }}
+      />
+    </>
+  )
+}
+
+function Compare({
+  player,
+  demo,
+  shot,
+  anchor,
+  align,
+  mirrored,
+  mirror,
+  active,
+  mark,
+}: {
+  player: VideoPlayer
+  demo: VideoPlayer
+  shot: Shot
+  anchor: number
+  align: (n: number) => void
+  mirrored: boolean
+  mirror: (b: boolean) => void
+  active: boolean
+  mark: (s: string, note: string) => void
+}) {
+  const c = useColors()
+  const { steps } = homeMedia(shot, useColorScheme() === 'dark')
+  const [label, index] = comparisons[shot]
+  const [phase, show] = useState<number>(index)
+  const [playing, play] = useState(false)
+  const [added, confirm] = useState(false)
+  const [position, positionAt] = useState(anchor)
+  const { status } = useEvent(demo, 'statusChange', { status: demo.status })
+  const duration = player.duration
+  const reference = demo.duration
+  const fraction = steps[index][2]
+  const sync = useMemo(
+    () => comparison(anchor, duration, reference, fraction),
+    [anchor, duration, reference, fraction],
+  )
+  function pause() {
+    player.pause()
+    demo.pause()
+    play(false)
+  }
+  function seek(t: number) {
+    if (!sync) return
+    player.currentTime = t
+    demo.currentTime = sync.demoTime(t)
+    positionAt(t)
+  }
+  useEffect(() => {
+    if (!active) {
+      pause()
+      return
+    }
+    if (sync && status === 'readyToPlay' && !playing) {
+      seek(sync.anchor)
+      show(index)
+      confirm(false)
+    }
+  }, [sync, active, status])
+  useEffect(() => {
+    if (!playing || !sync) return
+    const timer = setInterval(() => {
+      const t = player.currentTime
+      positionAt(t)
+      if (t >= sync.end - 0.02 || !active) {
+        pause()
+        seek(sync.anchor)
+        show(index)
+      } else if (Math.abs(demo.currentTime - sync.demoTime(t)) > 0.085) {
+        demo.currentTime = sync.demoTime(t)
+      }
+    }, 70)
+    return () => clearInterval(timer)
+  }, [playing, sync, active, player, demo])
+  if (status === 'error') return <Label>示范暂时无法播放，你仍可单独回看自己的录像。</Label>
+  if (!sync || status !== 'readyToPlay') return <Label muted>正在准备对照…</Label>
+  const step = steps[phase]
+  const caption = (s: string) => (mirrored ? mirrorCue(s) : s)
+  return (
+    <>
+      <View style={{ flexDirection: 'row' }}>
+        {steps.map(([name, , time], i) => (
+          <Pressable
+            accessibilityRole="button"
+            aria-selected={i === phase && !playing}
+            accessibilityLabel={'对照' + caption(name)}
+            key={i}
+            disabled={!sync.available(time)}
+            onPress={() => {
+              pause()
+              show(i)
+              seek(sync.localTime(time))
+              practiceTap()
+            }}
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: 44,
+              borderBottomWidth: i === phase && !playing ? 2 : 1,
+              borderColor: i === phase && !playing ? c.accent : c.line,
+              opacity: sync.available(time) ? 1 : 0.4,
+            }}
+          >
+            <Label size={15} muted={i !== phase}>
+              {caption(name)}
+            </Label>
+          </Pressable>
+        ))}
+      </View>
+      <View style={{ height: 3, backgroundColor: c.line }}>
+        <View
+          style={{
+            width: (Math.min(100, Math.max(0, (100 * (position - sync.start)) / (sync.end - sync.start))) +
+              '%') as `${number}%`,
+            height: 3,
+            backgroundColor: c.accent,
+          }}
+        />
+      </View>
+      <Label size={19}>{playing ? '留意两边动作的先后顺序' : caption(step[1])}</Label>
+      <Button
+        primary
+        title={playing ? '暂停对照' : '同步慢放 · 0.5×'}
+        onPress={() => {
+          if (playing) {
+            pause()
+            const t = Math.max(sync.start, Math.min(sync.end, player.currentTime))
+            seek(t)
+            const distance = (i: number) => Math.abs(steps[i][2] * reference - sync.demoTime(t))
+            show(
+              [0, 1, 2]
+                .filter((i) => sync.available(steps[i][2]))
+                .sort((i, j) => distance(i) - distance(j))[0] ?? index,
+            )
+            return
+          }
+          seek(sync.start)
+          player.playbackRate = 0.5
+          demo.playbackRate = 0.5
+          demo.play()
+          player.play()
+          play(true)
+        }}
+      />
+      <Label muted size={14}>
+        手动对齐 · 录像 {sync.anchor.toFixed(2)} 秒 ↔ 示范「{caption(steps[index][0])}」
+      </Label>
+      <View style={[styles.row, { justifyContent: 'space-between', gap: 0 }]}>
+        {[-1, 1].map((dir) => (
+          <Button
+            key={dir}
+            title={dir < 0 ? '早 0.04 秒' : '晚 0.04 秒'}
+            onPress={() => {
+              pause()
+              align(Math.min(duration, Math.max(0, sync.anchor + dir * 0.04)))
+            }}
+          />
+        ))}
+        <Button title={mirrored ? '右手示范' : '左手示范'} onPress={() => mirror(!mirrored)} />
+      </View>
+      <Button
+        title={added ? '已写入笔记' : '把对照时间记到笔记'}
+        disabled={added}
+        onPress={() => {
+          pause()
+          mark(sync.anchor.toFixed(2), label + ' · ' + caption(steps[index][0]) + '（手动对齐）')
+          confirm(true)
+        }}
+      />
     </>
   )
 }

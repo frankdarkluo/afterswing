@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { linked } from './review'
+import { exercise } from './drills'
 import { Dictation } from './Dictation'
 import { Platform, View } from 'react-native'
 import { kinds, methods, strokes, session, type Block, type Training } from '@afterswing/core'
@@ -108,7 +110,9 @@ export function Editor({
   clip,
   setClip,
   visible,
+  left,
 }: {
+  left: boolean
   clip?: string
   setClip: (uri?: string) => void
   visible: boolean
@@ -157,6 +161,7 @@ export function Editor({
               : '请填写每组球数（1–9999）与有效的进球数',
     )
   }
+  const pick = linked(row)
   const last = row.blocks.at(-1)
   const summary = [
     row.kind,
@@ -167,12 +172,21 @@ export function Editor({
     .join(' · ')
   return (
     <View style={styles.stack}>
+      {pick && (
+        <View style={[styles.row, { justifyContent: 'space-between' }]}>
+          <Label muted>练习 · {exercise(pick).drill}</Label>
+          <Button title="取消关联" onPress={() => edit({ practice: undefined })} />
+        </View>
+      )}
       {clip && (
         <Clip
           uri={clip}
+          left={left}
           visible={visible}
           close={() => setClip(undefined)}
-          mark={(time) => edit({ text: [row.text, '视频 · ' + time + ' 秒　'].filter(Boolean).join('\n') })}
+          mark={(time, description = '') =>
+            edit({ text: [row.text, '视频 · ' + time + ' 秒　' + description].filter(Boolean).join('\n') })
+          }
         />
       )}
       {initial.rawText && initial.rawText !== row.text && <Label muted>原文 · {initial.rawText}</Label>}
