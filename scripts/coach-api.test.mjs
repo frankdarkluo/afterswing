@@ -1,3 +1,8 @@
+import { lessons } from '../apps/app/src/homeLessons.ts'
+import { starters } from '../apps/app/src/coach/starters.ts'
+import { personalModel } from '../packages/core/src/personal.ts'
+import wiki from '../content/wiki.json' with { type: 'json' }
+import { shortlist, lessonFor } from '../apps/app/src/coach/library.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import 'fake-indexeddb/auto'
@@ -44,6 +49,7 @@ test('Gemini 3.8 Flash uses generateContent, only the latest six messages, no ke
     assert.ok(!init.body.includes(key) && !init.body.includes('profile'))
     const body = JSON.parse(init.body)
     assert.equal(body.generationConfig.responseMimeType, 'application/json')
+    assert.equal(body.generationConfig.thinkingConfig.thinkingLevel, 'LOW')
     const data = JSON.parse(body.contents[0].parts[0].text)
     assert.deepEqual(
       data.recent,
@@ -165,5 +171,146 @@ test('browser vault encrypts per owner with non-exportable keys and supports rem
     await bob.remove()
   } finally {
     db.close()
+  }
+})
+
+const cards = Object.values(wiki.categories).flat()
+const dialogue = [
+  { role: 'user', text: '遇到深球，双反总是来不及。' },
+  { role: 'assistant', text: '遇到深球你想怎么处理？' },
+]
+const follow = '想留在底线借力，但引拍太大被挤到'
+
+test('the latest choice narrows deep backhands to compact preparation and a real six-rep lesson', () => {
+  const matches = shortlist(cards, dialogue, follow)
+  assert.equal(matches[0].id, 'bh-05')
+  assert.equal(lessonFor(matches[0].id), 'loop')
+  assert.match(matches[0].practice, /6 次/)
+  assert.ok(matches.length <= 5 && matches.every((m) => m.id.startsWith('bh-')))
+  assert.equal(shortlist(cards, dialogue, '现在想问发球抛球不稳')[0].id, 'sv-01')
+  assert.equal(shortlist(cards, [], '正手引拍过大')[0].id, 'fh-04')
+  assert.equal(shortlist(cards, [], '接一发来不及')[0].id, 'rt-01')
+  assert.ok(!shortlist(cards, [], '单反引拍晚').some((m) => m.id === 'bh-05' || m.practice))
+  assert.deepEqual(shortlist(cards, [], '天气怎么样'), [])
+})
+
+test('only allow shortlisted IDs on complete recommendations, never actionable URLs or invented drills', () => {
+  const matches = shortlist(cards, dialogue, follow)
+  const selection = {
+    text: '试着让肩带拍走。',
+    options: [],
+    cardId: 'bh-05',
+    url: 'https://example.com',
+    practice: 'invented',
+  }
+  const parse = (fields) => parseAnswer(JSON.stringify({ ...selection, ...fields }), matches)
+  assert.deepEqual(parse({}), { text: selection.text, options: [], cardId: 'bh-05', hasPractice: true })
+  for (const fields of [
+    { cardId: 'sv-01' },
+    { cardId: 'unknown' },
+    { options: ['会', '不会'] },
+    { text: '手肘痛请先休息。' },
+  ])
+    assert.equal(parse(fields).cardId, undefined)
+})
+
+test('Gemini streams visible text across UTF-8 and JSON boundaries before exposing a card', async (t) => {
+  const matches = shortlist(cards, dialogue, follow)
+  const event = (part) =>
+    'data: ' + JSON.stringify({ candidates: [{ content: { parts: [part] } }] }) + '\r\n\r\n'
+  const frames = [
+    { thought: true, text: 'hidden' },
+    { text: '{"text":"第一' },
+    { text: '步\\' },
+    { text: 'n转肩","options":[],"cardId":"bh-05"}' },
+  ]
+  const bytes = new TextEncoder().encode(frames.map(event).join(''))
+  const seen = []
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(url, google + '/models/gemini-3.8-flash:streamGenerateContent?alt=sse')
+    const data = JSON.parse(JSON.parse(init.body).contents[0].parts[0].text)
+    assert.equal(data.cards[0].id, 'bh-05')
+    assert.ok(!init.body.includes('https://'))
+    const body = new ReadableStream({
+      start(ctrl) {
+        for (let i = 0; i < bytes.length; i += 2) ctrl.enqueue(bytes.slice(i, i + 2))
+        ctrl.close()
+      },
+    })
+    return new Response(body, { headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } })
+  })
+  const result = await askModel(c, dialogue, follow, undefined, matches, (s) => seen.push(s))
+  assert.deepEqual(seen, ['第一', '第一步', '第一步\n转肩'])
+  assert.equal(result.cardId, 'bh-05')
+})
+
+test('incomplete stream drops pending recommendations, no second paid request', async (t) => {
+  const frame = { candidates: [{ content: { parts: [{ text: '{"text":"先转肩","cardId":"bh-05"' }] } }] }
+  const f = t.mock.method(
+    globalThis,
+    'fetch',
+    async () =>
+      new Response('data: ' + JSON.stringify(frame) + '\n\n', {
+        headers: { 'Content-Type': 'text/event-stream' },
+      }),
+  )
+  await assert.rejects(
+    askModel(c, dialogue, follow, undefined, shortlist(cards, dialogue, follow), () => {}),
+    /有效的教练回复/,
+  )
+  assert.equal(f.mock.callCount(), 1)
+})
+
+test('compatible chat also receives local candidates and can select a real library card', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(JSON.parse(JSON.parse(init.body).messages[1].content).cards[0].id, 'bh-05')
+    return Response.json({
+      choices: [{ message: { content: JSON.stringify({ text: '先转肩', cardId: 'bh-05' }) } }],
+    })
+  })
+  const result = await askModel(alt, dialogue, follow, undefined, shortlist(cards, dialogue, follow))
+  assert.equal(result.cardId, 'bh-05')
+})
+
+test('three editable prompts use local focus, active coach requirements and goals without copying the diary', () => {
+  const profile = {
+    id: 'profile',
+    type: 'profile',
+    goal: '和小林打球要减少双误',
+    hasCoach: true,
+    coachNote: '老王要求练截击',
+  }
+  const suggestions = starters(personalModel([profile]), 'loop')
+  assert.deepEqual(
+    suggestions.map((s) => s.topic),
+    ['loop', 'volley', 'serve'],
+  )
+  assert.doesNotMatch(JSON.stringify(suggestions), /小林|老王/)
+  const changed = starters(personalModel([{ ...profile, hasCoach: false, backhand: '单反' }]), 'loop')
+  assert.equal(changed.length, 3)
+  assert.doesNotMatch(JSON.stringify(changed), /双反|截击/)
+  assert.equal(new Set(starters(personalModel([])).map((s) => s.question)).size, 3)
+})
+
+test('questions rebuild after deletion and do not resurface an unsuccessful cue', () => {
+  const record = { id: 't', date: '2026-12-16', blocks: [], text: '和老王对拉，正手快球又晚了' }
+  const active = starters(personalModel([record]))
+  assert.match(active[0].question, /正手遇快球/)
+  assert.doesNotMatch(JSON.stringify(active), /老王/)
+  assert.deepEqual(starters(personalModel([record, { id: 't', deleted: true }])), starters(personalModel([])))
+  const model = personalModel([record])
+  model.responses.push({ at: '2026-12-17', lessonId: 'early', result: '没帮助' })
+  assert.doesNotMatch(JSON.stringify(starters(model)), /架好拍/)
+  model.strategies.push({ lessonId: 'toss' })
+  assert.match(starters(model)[0].question, /接上挥拍/)
+})
+
+test('each of the 24 focus starters brings its own real technique into the shortlist', () => {
+  for (const [topic, lesson] of Object.entries(lessons)) {
+    const prompts = starters(personalModel([]), topic)
+    assert.equal(new Set(prompts.map((q) => q.question)).size, 3)
+    const match = shortlist(cards, [], prompts[0].question)
+    assert.equal(match[0]?.id, lesson.card, topic)
+    assert.ok(match[0]?.practice, topic)
   }
 })

@@ -1,3 +1,4 @@
+import type { Candidate } from './library.ts'
 // Shared between the on-device coach and the private CLI. Credentials go only in headers.
 export const google = 'https://generativelanguage.googleapis.com/v1beta'
 export const defaultModel = 'gemini-3.8-flash'
@@ -10,7 +11,7 @@ export type Connection = {
   enabled: boolean
 }
 export type Message = { role: 'assistant' | 'user'; text: string }
-export type Answer = { text: string; options: string[] }
+export type Answer = { text: string; options: string[]; cardId?: string; hasPractice?: boolean }
 export type PublicSettings = Omit<Connection, 'key'>
 export function settingsOf({ provider, base, model, enabled }: Connection): PublicSettings {
   return { provider, base, model, enabled }
@@ -54,7 +55,79 @@ export function credential(draft: Connection, previous?: Connection | null): Con
   return { ...draft, key, base }
 }
 
-async function request(c: Connection, route: string, payload?: object, signal?: AbortSignal) {
+type Preview = (text: string) => void
+// Only surface the first string in the JSON envelope. A split escape sequence
+// waits for the next delta. No buttons or links are created from partial data.
+function partialText(json: string) {
+  const match = /(?:^\s*\{|,)\s*"text"\s*:\s*"((?:[^"\\]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*)/.exec(json)
+  if (!match) return ''
+  try {
+    return JSON.parse('"' + match[1] + '"') as string
+  } catch {
+    return ''
+  }
+}
+
+function geminiText(
+  frame: { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] } | null,
+) {
+  const parts = frame?.candidates?.[0]?.content?.parts
+  return Array.isArray(parts)
+    ? parts
+        .filter((p) => !p?.thought)
+        .map((p) => p.text)
+        .join('')
+    : ''
+}
+
+async function streamReply(resp: Response, key: string, preview: Preview, signal: AbortSignal) {
+  const reader = resp.body!.getReader()
+  const decoder = new TextDecoder()
+  let buffer = '',
+    result = '',
+    shown = ''
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (signal.aborted) throw Error()
+      buffer += decoder.decode(value, { stream: !done }) + (done ? '\n\n' : '')
+      const events = buffer.split(/\r?\n\r?\n/)
+      buffer = events.pop()!
+      if (buffer.length > 131072) throw Error()
+      for (const event of events) {
+        const data = event
+          .split(/\r?\n/)
+          .filter((line) => line.startsWith('data:'))
+          .map((line) => line.slice(5).trim())
+          .join('\n')
+        if (!data || data === '[DONE]') continue
+        const frame = JSON.parse(data)
+        if (frame.error) throw Error()
+        result += geminiText(frame)
+        if (result.length > 20000) throw Error()
+      }
+      const text = partialText(result)
+      if (result.includes(key) || text.includes(key)) throw new CoachError('服务返回了敏感内容，已停止显示。')
+      if (text && text !== shown && text.length <= 2400 && !text.includes(key.slice(0, 6))) {
+        shown = text
+        preview(text)
+      }
+      if (done) return result
+    }
+  } catch (e) {
+    await reader.cancel().catch(() => {})
+    if (e instanceof CoachError || signal.aborted) throw e
+    throw new CoachError('回复中断，请再试一次。')
+  }
+}
+
+async function request(
+  c: Connection,
+  route: string,
+  payload?: object,
+  signal?: AbortSignal,
+  preview?: Preview,
+) {
   const base = serviceBase(c.provider, c.base)
   if (c.base !== base || !c.key) throw new CoachError('请重新连接教练服务。')
   const control = new AbortController()
@@ -82,6 +155,8 @@ async function request(c: Connection, route: string, payload?: object, signal?: 
     if (response.status === 404 || response.status === 400)
       throw new CoachError('请检查模型 ID、接口地址和密钥，或重新选择可用模型。')
     if (!response.ok) throw new CoachError('服务暂时不可用，请稍后再试。')
+    if (preview && response.body && response.headers.get('content-type')?.includes('text/event-stream'))
+      return await streamReply(response, c.key, preview, control.signal)
     const raw = await response.text()
     if (raw.includes(c.key)) throw new CoachError('服务返回了敏感内容，已停止显示。')
     if (control.signal.aborted) throw Error()
@@ -141,9 +216,9 @@ export async function availableModels(c: Connection, signal?: AbortSignal) {
 }
 
 const prompt =
-  '你是随挥笔记的网球教练，用球友的语言简洁回答。区分来球、意图、主观感受和推测。只在不同答案会改变建议时，问一个有用的问题，提供 2 到 3 个简短可点的选项并停下，允许用户自己补充。信息足够时直接解释或给一个画面、一个可行的小练习和一个观察点，选项留空。打分时优先熟悉的战术。用户纠正就修正。一次奏效不能证明原因。不要编造录像观察、档案或保存结果。疼痛或受伤时建议暂停相关动作并视情况专业评估，不诊断或带痛试练。只返回 JSON 对象 {"text":"回复或一个问题","options":["选项一","选项二"]}。'
+  '你是随挥笔记的网球教练。只返回 JSON，按顺序输出 {"text":"给球友的话","options":[],"cardId":null}。用日常中文，先回应这一次的具体困惑。不同答案会改变建议时才追问一个问题，给 2–3 个简短选项并停下，cardId 留空。信息够了就直接回答，options 留空。优先用用户最新纠正。仅从提供的 cards 选一张最贴合的卡，cardId 填其 id。无关或不确定就填 null。技术卡只作参考，不可当成诊断。用一个画面讲清一个动作和一个可观察的变化，尽量在 90 字内。若卡片有 practice，界面会显示它，避免重复或另给练法。否则可补一个小练习。不编造录像、档案、保存结果、链接或卡号。疼痛受伤建议暂停并视情况就医，不诊断、不带痛试练。'
 
-export function parseAnswer(value: unknown): Answer {
+export function parseAnswer(value: unknown, cards: Candidate[] = []): Answer {
   try {
     if (typeof value !== 'string') throw Error()
     const r = JSON.parse(value.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi, ''))
@@ -157,7 +232,16 @@ export function parseAnswer(value: unknown): Answer {
       options.some((x) => typeof x !== 'string' || !x.trim() || x.length > 80)
     )
       throw Error()
-    return { text: r.text.trim(), options: [...new Set<string>(options.map((x) => x.trim()))] }
+    const answer: Answer = {
+      text: r.text.trim(),
+      options: [...new Set<string>(options.map((x) => x.trim()))],
+    }
+    const selected = cards.find((card) => card.id === r.cardId)
+    if (selected && !options.length && !safety(answer.text)) {
+      answer.cardId = selected.id
+      answer.hasPractice = !!selected.practice
+    }
+    return answer
   } catch {
     throw new CoachError('模型未返回有效的教练回复，请重试或换一个模型。')
   }
@@ -177,6 +261,8 @@ export async function askModel(
   history: Message[],
   question: string,
   signal?: AbortSignal,
+  cards: Candidate[] = [],
+  preview?: Preview,
 ): Promise<Answer> {
   const safe = safety(question)
   if (safe) return safe
@@ -186,10 +272,11 @@ export async function askModel(
   const input = JSON.stringify({
     recent: history.slice(-6).map(({ role, text }) => ({ role, text: text.slice(0, 2400) })),
     question: question.slice(0, 2400),
+    cards: cards.length ? cards : undefined,
   })
   if (input.includes(c.key)) throw new CoachError('消息中包含当前密钥，请删除后重试。')
   function answer(value: unknown) {
-    const result = parseAnswer(value)
+    const result = parseAnswer(value, cards)
     if ([result.text, ...result.options].some((s) => s.includes(c.key)))
       throw new CoachError('服务返回了敏感内容，已停止显示。')
     return result
@@ -197,23 +284,19 @@ export async function askModel(
   if (c.provider === 'gemini') {
     const r = await request(
       c,
-      '/models/' + model + ':generateContent',
+      '/models/' + model + (preview ? ':streamGenerateContent?alt=sse' : ':generateContent'),
       {
         systemInstruction: { parts: [{ text: prompt }] },
         contents: [{ role: 'user', parts: [{ text: input }] }],
-        generationConfig: { responseMimeType: 'application/json' },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          ...(model === defaultModel ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}),
+        },
       },
       signal,
+      preview,
     )
-    const parts = r?.candidates?.[0]?.content?.parts
-    return answer(
-      Array.isArray(parts)
-        ? parts
-            .filter((x) => !x?.thought)
-            .map((x) => x.text)
-            .join('')
-        : null,
-    )
+    return answer(preview && typeof r === 'string' ? r : geminiText(r))
   }
   const r = await request(
     c,

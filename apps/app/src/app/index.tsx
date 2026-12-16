@@ -614,7 +614,9 @@ function Notebook({
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={[
           styles.wrap,
-          page === '教练' && !tech && remote ? { flexGrow: 1, paddingBottom: 34 } : null,
+          page === '教练' && !tech && remote
+            ? { flexGrow: 1, paddingBottom: 34, maxWidth: 490, gap: 14 }
+            : null,
         ]}
       >
         {detail || page === '日历' ? null : page === '教练' ? (
@@ -765,6 +767,26 @@ function Notebook({
             />
           </View>
         )}
+        {(page === '日历' || page === '教练') && review && practice && (
+          <StudySheet
+            {...review}
+            record={page === '教练' ? record : undefined}
+            focus={practice.state.focus}
+            left={profile?.hand === '左手'}
+            temporary={practice.temporary}
+            select={(topic) => reviewDrill({ topic, alternate: false })}
+            focusedAlternate={practice.state.alternate}
+            save={(topic, alternate) => {
+              practice.toggleFocus(topic, alternate)
+              reviewDrill(undefined)
+            }}
+            library={(id) => {
+              reviewDrill(undefined)
+              library(id)
+            }}
+            close={() => reviewDrill(undefined)}
+          />
+        )}
         {page === '日历' && (
           <>
             <CalendarReview
@@ -778,25 +800,6 @@ function Notebook({
               save={(s) => persist(s, '日历', '已更新练习反馈')}
               study={reviewDrill}
             />
-            {review && practice && (
-              <StudySheet
-                {...review}
-                focus={practice.state.focus}
-                left={profile?.hand === '左手'}
-                temporary={practice.temporary}
-                select={(topic) => reviewDrill({ topic, alternate: false })}
-                focusedAlternate={practice.state.alternate}
-                save={(topic, alternate) => {
-                  practice.toggleFocus(topic, alternate)
-                  reviewDrill(undefined)
-                }}
-                library={(id) => {
-                  reviewDrill(undefined)
-                  library(id)
-                }}
-                close={() => reviewDrill(undefined)}
-              />
-            )}
             {rates.length > 0 && (
               <>
                 <Label size={19}>每周练习</Label>
@@ -822,8 +825,16 @@ function Notebook({
         {page === '教练' && tech && (
           <Technique initial={card} top={top} leftHanded={profile?.hand === '左手'} />
         )}
-        {page === '教练' && !tech && remote && (
+        {page === '教练' && remote && (
           <Conversation
+            model={model}
+            visible={!tech}
+            learning={{
+              left: profile?.hand === '左手',
+              focus,
+              library,
+              study: (topic) => reviewDrill({ topic, alternate: false }),
+            }}
             key={connection.config?.base}
             connection={connection}
             text={question}

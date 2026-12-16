@@ -10,6 +10,8 @@ import { Button, Field, Label, styles, useColors } from '../ui'
 import { Line } from '../Ledger'
 import { previewOnly } from '../design'
 import { CoachMark } from './CoachMark'
+import { shortlist } from './library'
+import { cards } from '../Technique'
 import { vault } from './vault'
 import {
   askModel,
@@ -66,7 +68,14 @@ export function useCoachConnection(owner: string) {
     setConfig(value ? settingsOf(value) : null)
     setFault(false)
   }
-  async function query(history: Message[], text: string, signal: AbortSignal) {
+  async function query(
+    history: Message[],
+    text: string,
+    signal: AbortSignal,
+    preview: (text: string) => void,
+  ) {
+    const clock = Platform.OS === 'web' ? globalThis.performance : undefined
+    const started = clock?.now()
     const value = await store.read()
     if (
       !value?.enabled ||
@@ -75,7 +84,38 @@ export function useCoachConnection(owner: string) {
       value.provider !== config.provider
     )
       throw Error('Connection changed')
-    return askModel(value, history, text, signal)
+    const streaming =
+      Platform.OS === 'web' && typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined'
+    const matches = shortlist(cards, history, text)
+    const sent = clock?.now()
+    // Local DevTools timings only. Never log credentials, questions or answers.
+    function measure(name: string, start?: number) {
+      if (start === undefined || !clock?.measure) return
+      try {
+        clock.measure('afterswing.coach.' + name, { start, end: clock.now() })
+      } catch {
+        /* Older browsers. */
+      }
+    }
+    measure('prepare', started)
+    let received = false
+    const answer = await askModel(
+      value,
+      history,
+      text,
+      signal,
+      matches,
+      streaming
+        ? (partial) => {
+            if (!received) measure('firstText', sent)
+            received = true
+            preview(partial)
+          }
+        : undefined,
+    )
+    if (!received) measure('firstText', sent)
+    measure('total', started)
+    return answer
   }
   return { config, mode, show, update, read: store.read, fault, loaded, query }
 }
@@ -228,7 +268,7 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
     onChat()
   }
   const link = 'https://aistudio.google.com/apikey'
-  const split = { ...styles.row, justifyContent: 'space-between' as const }
+  const split = { ...styles.row, flexWrap: 'nowrap' as const, justifyContent: 'space-between' as const }
   const field = {
     ...split,
     borderRadius: 12,
@@ -236,7 +276,8 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
     borderColor: c.line,
     backgroundColor: c.panel,
     paddingHorizontal: 13,
-    minHeight: 50,
+    minHeight: 46,
+    flexWrap: 'nowrap' as const,
   }
   const target = googleMode ? 'Google' : address.trim()
   return (
@@ -252,7 +293,7 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
             maxHeight: '95%',
             width: '100%',
             alignSelf: 'center',
-            maxWidth: 500,
+            maxWidth: 412,
             backgroundColor: c.paper,
             borderTopLeftRadius: 26,
             borderTopRightRadius: 26,
@@ -268,7 +309,7 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
               backgroundColor: c.line,
             }}
           />
-          <View style={[styles.row, { marginHorizontal: 22, paddingTop: 8 }]}>
+          <View style={[styles.row, { marginHorizontal: 20, paddingTop: 6 }]}>
             <CoachMark size={28} active={busy} />
             <Label size={22}>{title}</Label>
             <Pressable
@@ -290,7 +331,7 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
             ref={scroll}
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
-            contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 10, paddingBottom: 26, gap: 15 }}
+            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 20, gap: 10 }}
           >
             {mode === 'saved' && config && (
               <>
@@ -350,9 +391,6 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
             {mode === 'edit' && (
               <>
                 <View style={{ gap: 6 }}>
-                  <Label size={14} muted>
-                    模型
-                  </Label>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="选择模型"
@@ -361,7 +399,10 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
                     style={({ pressed }) => [field, { opacity: pressed ? 0.6 : 1 }]}
                     onPress={() => expand(!expanded)}
                   >
-                    <View style={{ flex: 1 }}>
+                    <Label size={14} muted>
+                      模型
+                    </Label>
+                    <View style={{ flex: 1, alignItems: 'flex-end' }}>
                       <Label>
                         {googleMode ? modelName(model) || '选择 Gemini 模型' : model || 'OpenAI 兼容接口'}
                       </Label>
@@ -447,7 +488,7 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel="获取密钥"
-                        style={[styles.row, { minHeight: 40, gap: 2 }]}
+                        style={[styles.row, { minHeight: 38, flexWrap: 'nowrap', gap: 2 }]}
                         onPress={() =>
                           void Linking.openURL(link).catch(() => report('请在浏览器打开 Google AI Studio。'))
                         }

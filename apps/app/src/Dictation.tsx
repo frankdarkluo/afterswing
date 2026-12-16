@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable } from 'react-native'
 import Mic from 'lucide-react-native/icons/mic'
 import Square from 'lucide-react-native/icons/square'
 import { Button, Label, useColors } from './ui'
@@ -21,16 +21,19 @@ type SpeechBrowser = {
 export function Dictation({
   append,
   compact = false,
+  onNotice,
 }: {
   append: (text: string) => void
   compact?: boolean
+  onNotice?: (message: string) => void
 }) {
   const c = useColors()
   const current = useRef<Recognition | null>(null)
   const accept = useRef(append)
   accept.current = append
   const [listening, listen] = useState(false)
-  const [message, tell] = useState('')
+  const [message, setMessage] = useState('')
+  const tell = onNotice ?? setMessage
   useEffect(
     () => () => {
       const voice = current.current
@@ -54,7 +57,11 @@ export function Dictation({
         if (current.current === voice) accept.current(e.results[0][0].transcript)
       }
       voice.onerror = () => {
-        if (current.current === voice) tell('未能识别，可以用键盘继续输入。')
+        if (current.current === voice) {
+          current.current = null
+          listen(false)
+          tell('未能识别，可以用键盘继续输入。')
+        }
       }
       voice.onend = () => {
         if (current.current === voice) {
@@ -62,8 +69,8 @@ export function Dictation({
           listen(false)
         }
       }
-      voice.start()
       listen(true)
+      voice.start()
     } catch {
       current.current = null
       listen(false)
@@ -96,11 +103,9 @@ export function Dictation({
         <Button title={listening ? '停止录音' : '语音输入'} onPress={dictate} />
       )}
       {!!message && (
-        <View style={compact ? { width: '100%', paddingHorizontal: 8 } : undefined}>
-          <Label size={14} muted>
-            {message}
-          </Label>
-        </View>
+        <Label size={14} muted>
+          {message}
+        </Label>
       )}
     </>
   )

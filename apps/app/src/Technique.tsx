@@ -8,7 +8,7 @@ import { TechniqueGlyph } from './TechniqueGlyph'
 import { practiceTap } from './practiceTap'
 import { Button, Field, Label, useColors, font } from './ui'
 
-const cards = Object.values(wiki.categories).flat()
+export const cards = Object.values(wiki.categories).flat()
 function Categories({ open }: { open: (key: string) => void }) {
   const c = useColors()
   const keys = Object.keys(strokes)

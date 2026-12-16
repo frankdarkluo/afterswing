@@ -57,7 +57,25 @@ def service(route):
         if value == "双反很赶"
         else {"text": "先把球送回中路。", "options": []}
     )
+    if value == "遇到深球，双反总是来不及。":
+        reply = {
+            "text": "遇到深球，你更想怎么处理？",
+            "options": ["想留在底线借力，但引拍太大被挤到", "想退一步再打"],
+            "cardId": "bh-02",
+        }
+    if value.startswith("想留在底线"):
+        assert data["cards"][0]["id"] == "bh-05"
+        reply = {
+            "text": "想留在底线借力，可以先缩短引拍。像转动方向盘一样，让肩膀带着两只手一起转。看看来球落地时，拍子是不是已经准备好了。",
+            "options": [],
+            "cardId": "bh-05",
+        }
     text = json.dumps(reply)
+    if host == google and "streamGenerateContent" in request.url:
+        packet = lambda s: (
+            "data: " + json.dumps({"candidates": [{"content": {"parts": [{"text": s}]}}]}) + "\n\n"
+        )
+        return route.fulfill(content_type="text/event-stream", body=packet(text[:24]) + packet(text[24:]))
     if host == google:
         route.fulfill(json={"candidates": [{"content": {"parts": [{"text": text}]}}]})
     else:
@@ -83,7 +101,21 @@ with sync_playwright() as pw:
     # Hold one request in the page so cancellation and motion are deterministic.
     page.add_init_script("""
       const originalFetch = window.fetch
-      window.fetch = (url, init) => init?.body?.includes('请稍等')
+      function partialResponse() {
+        const enc = new TextEncoder()
+        const frame = text => enc.encode('data: ' + JSON.stringify({candidates:[{content:{parts:[{text}]}}]}) + '\\n\\n')
+        const body = new ReadableStream({start(controller) {
+          controller.enqueue(frame('{"text":"先看这一拍'))
+          window.finishReply = () => {
+            controller.enqueue(frame('，再看下一拍。","options":[],"cardId":"bh-05"}'))
+            controller.close()
+          }
+        }})
+        return Promise.resolve(new Response(body,{headers:{'Content-Type':'text/event-stream'}}))
+      }
+      window.fetch = (url, init) => init?.body?.includes('双反分段验证') && url.includes('streamGenerateContent')
+        ? partialResponse()
+        : init?.body?.includes('请稍等')
         ? new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)))
         : originalFetch(url, init)
     """)
@@ -97,6 +129,25 @@ with sync_playwright() as pw:
     see("已连接教练")
     click("开始问教练")
     assert len(calls) == 1 and calls[0]["recent"] == []
+    see("遇到深球，双反怎么提前准备？")
+    see("正手对拉怎么打得又深又稳？")
+    see("二发紧张时，怎么减少双误？")
+    page.set_viewport_size({"width": 590, "height": 770})
+    page.evaluate("""() => { window.confirm=()=>true
+        window.SpeechRecognition=class {
+          start(){this.onerror();this.onend()}
+          abort(){}
+        } }""")
+    click("语音输入")
+    see("未能识别，可以用键盘继续输入。")
+    expect(page.get_by_role("button", name="语音输入", exact=True)).to_be_visible()
+    box = field("问教练或补充…").locator("..").bounding_box()
+    assert box["width"] <= 375 and box["height"] <= 52, box
+    click("遇到深球，双反怎么提前准备？")
+    expect(field("问教练或补充…")).to_have_value("遇到深球，双反怎么提前准备？")
+    expect(page.get_by_text("未能识别，可以用键盘继续输入。")).to_have_count(0)
+    assert len(calls) == 1
+    page.set_viewport_size({"width": 390, "height": 844})
     field("问教练或补充…").fill("双反很赶")
     click("发送")
     see("平时对拉也会吗？")
@@ -111,6 +162,42 @@ with sync_playwright() as pw:
         field("问教练或补充…").fill(value)
         click("发送")
 
+    click("新对话")
+    send("遇到深球，双反总是来不及。")
+    see("遇到深球，你更想怎么处理？")
+    expect(page.get_by_text("技术卡", exact=True)).to_have_count(0)
+    page.get_by_text("想留在底线借力，但引拍太大被挤到", exact=True).click()
+    see("转肩带拍走 · 6 次")
+    click("动作拆解 · 双反引拍更紧凑")
+    see("双反引拍总绕大圈？")
+    click("看完整动作")
+    click("半速播放")
+    click("返回分解")
+    click("换个练法")
+    see("拍头留在窗里")
+    click("换个练法")
+    click("记作下次重点")
+    see("已设为重点")
+    click("看技术卡 · 引拍绕大圈")
+    see("转身带拍，不举高")
+    click("看动作示范")
+    expect(page.get_by_label("动作示范")).to_be_visible()
+    click("问教练")
+    see("已设为重点")
+    click("新对话")
+    see("双反引拍怎么做得更紧凑？")
+    send("双反分段验证，引拍太大")
+    see("先看这一拍")
+    page.wait_for_timeout(600)
+    expect(page.get_by_text("技术卡", exact=True)).to_have_count(0)
+    page.evaluate("window.finishReply()")
+    see("先看这一拍，再看下一拍。")
+    times = page.evaluate(
+        """Object.fromEntries(performance.getEntriesByType("measure").filter(m=>m.name.startsWith("afterswing.coach.")).map(m=>[m.name.split(".").pop(),m.duration]))"""
+    )
+    assert times["total"] - times["firstText"] - times["prepare"] > 500, times
+    see("转肩带拍走 · 6 次")
+    click("新对话")
     send("请稍等")
     orbit = page.get_by_test_id("coach-orbit")
     expect(orbit).to_be_visible()
