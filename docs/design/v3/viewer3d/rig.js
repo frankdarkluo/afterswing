@@ -31,6 +31,7 @@
 //               Default "relaxed".
 //   free_hand_rest_spread 0..1: relaxed finger spread when the free elbow folds, before opening on a reach.
 //   throat_release "outward": uncurl around the fork before withdrawing the palm during a two-hand turn.
+//   taper_release: shorten the clearance arc once the free fingers have uncurled; no effect on a later catch.
 //   side_view   "left" | "right": where the 侧面 preset looks from (main.js; default left for bh.*, right otherwise). A
 //               stroke hit on the backhand side takes "left", so that view shows its racket side.
 //   court       { baseline, centre }: x of the baseline and z of the centre mark (main.js defaults: a serve 35 and -60,
@@ -159,10 +160,47 @@ function lookTrack(motion, rig) {
 }
 const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), turn = new Quaternion();
 
+// Material side of the bed in the right-handed takes, not a world direction.
+// Both contacts in sv.serve_volley use +X. Mirroring the view never swaps faces.
+export function strikingSide(id) {
+  const backhand = id.startsWith("bh.") || id.endsWith(".backhand") || id.endsWith("_bh")
+    || ["sl.approach", "vo.drop_volley", "rt.chip", "rt.chip_charge"].includes(id);
+  return backhand ? -1 : 1;
+}
+
+// These takes have a defined preparation-to-contact review window.
+export function trackedFace(id) {
+  return /^(sv|sl|dr)\./.test(id) || ["rt.chip", "rt.chip_charge"].includes(id) ? strikingSide(id) : 0;
+}
+
 // Keep the numerical windows and the review camera on the same events.
 export function reviewAnchors(id, phases) {
   return phases.filter(p => ["contact", "volley", "land", "landing"].includes(p.name) ||
     (id.startsWith("fw.") && ["step", "cross", "step2", "adjust1", "go"].includes(p.name)));
+}
+
+// A film frame represents a time interval. Expose the whole pose at impact
+// inside its own interval, not just the ball, and keep the 30 Hz clock intact.
+export const FILM_FPS = 30;
+export function filmFrameAt(ms, duration) {
+  return clamp(Math.floor(ms * FILM_FPS / 1000 + 1e-7), 0, Math.ceil(duration * FILM_FPS / 1000) - 1);
+}
+
+export function filmSamples(duration, phases) {
+  const frames = duration * FILM_FPS / 1000;
+  const times = Array.from({ length: Math.ceil(frames) }, (_, i) => i / frames);
+  for (const p of phases) {
+    if (p.name !== "contact" && p.name !== "volley") continue;
+    const hit = filmFrameAt(p.t * duration, duration);
+    // Hold the shutter offset constant for ±100 ms. Ease it out over the
+    // surrounding 20 frames, avoiding a single long step followed by a short one.
+    const delay = p.t - hit / frames, fade = 20, span = 3 + fade;
+    for (let i = Math.max(0, hit - span); i < times.length && i <= hit + span; i++) {
+      const u = Math.min(1, (span - Math.abs(i - hit)) / fade);
+      times[i] = i === hit ? p.t : i / frames + delay * u * u * (3 - 2 * u);
+    }
+  }
+  return times;
 }
 
 export class Motion {
@@ -192,6 +230,7 @@ export class Motion {
       return p?.ball ? [{ t: p.t, point: vec(p.ball), incoming: h.in?.t }] : [];
     });
     this.ms = anim.duration_ms;
+    this.taperRelease = anim.taper_release === true;
     this.out = blank();
     // Fix the quaternion hemisphere at each switch, not at the previous playback frame.
     if (this.handModes.length > 1) {
@@ -220,7 +259,8 @@ export class Motion {
         ((keys[i+1]?.t ?? 1) - keys[i].t) * this.ms / 2);
       if (half <= 0 || Math.abs(dt) >= half) continue;
       const u = 0.5 + (releasing ? -dt : dt) / (2 * half);
-      return { anchor: keys[i].anchor, mode: releasing ? keys[i-1].v : keys[i].v, weight: u * u * (3 - 2 * u) };
+      return { anchor: keys[i].anchor, mode: releasing ? keys[i-1].v : keys[i].v, weight: u * u * (3 - 2 * u),
+        taper: releasing && this.taperRelease };
     }
     const mode = this.freeHandAt(t);
     return { mode, weight: mode === "relaxed" ? 0 : 1 };

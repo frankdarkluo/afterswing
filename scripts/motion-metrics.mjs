@@ -1,7 +1,7 @@
 // Geometry observations, not estimates of ground reaction forces or anatomically calibrated angles.
 import { Box3, Matrix4, Plane, Quaternion, Ray, Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
 import { Figure, gripOf } from '../docs/design/v3/viewer3d/figure.js'
-import { JOINTS, PARENT } from '../docs/design/v3/viewer3d/rig.js'
+import { JOINTS, PARENT, trackedFace, filmFrameAt, filmSamples } from '../docs/design/v3/viewer3d/rig.js'
 
 const round = x => Number(x.toFixed(3))
 const degrees = angle => angle * 180 / Math.PI
@@ -111,9 +111,9 @@ export function gripProbe(figure) {
   return mesh=>{
     mesh.updateWorldMatrix(true,false)
     local.copy(figure.rig.racket.matrixWorld).invert().multiply(mesh.matrixWorld)
-    // Conservative broad phase: open fingers, including corrective shape, reach <25 cm.
+    // Only hands have this bound. The elbow can be outside it when the wrist isn't.
     const e=local.elements
-    if(Math.abs(e[12])>28 || e[13]>35 || e[13]<-60 || Math.abs(e[14])>36)return 0
+    if(mesh.geometry.attributes.part && (Math.abs(e[12])>28 || e[13]>35 || e[13]<-60 || Math.abs(e[14])>36))return 0
     let max=0
     for(let j=0;j<mesh.geometry.attributes.position.count;j++){
       mesh.getVertexPosition(j,point).applyMatrix4(local)
@@ -195,18 +195,85 @@ export function clothingProbe(fig) {
   }
 }
 
+// Use a fixed material face, not the nearer of two indistinguishable string-bed
+// normals. A serve can circle behind the head. Record the set separately
+// from the drive: the toss can cross the extended plane well away from the hoop.
+function faceProbe(anim, rig, fig, motion, dt) {
+  const side=trackedFace(anim.id)
+  if(!side)return
+  const serve=anim.id.startsWith('sv.'), slice=anim.id.startsWith('sl.')
+  const times=Object.fromEntries(motion.phases.map(p=>[p.name,Math.round(p.t*anim.duration_ms)]))
+  const hit=times.contact, start=serve?times.ready:slice?0:times.unit_turn
+  const approach=serve?(times.drop??hit-120):start
+  const span=Math.round(.1/dt), wrists=[]
+  const result={side,start_ms:start,approach_ms:approach,contact_ms:hit,end_ms:hit+200}
+  const peaks={}
+  let mount,prev,roll=0,lo=0,hi=0
+  function sample(ms) {
+    if(ms<start || ms>result.end_ms)return
+    const observe=(key,value,min=false)=>{
+      const last=peaks[key]?.value
+      if(last==null || (min?value<last:value>last))peaks[key]={value,time_ms:ms}
+    }
+    const racket=rig.racket.getWorldQuaternion(new Quaternion())
+    const face=new Vector3(side,0,0).applyQuaternion(racket)
+    const shaft=new Vector3(0,-1,0).applyQuaternion(racket)
+    mount??=rig.racket.quaternion.clone()
+    observe('mount_drift_deg',degrees(mount.angleTo(rig.racket.quaternion)))
+    if(ms>=approach && ms<=hit)observe('min_net_dot',face.x,true)
+    if(rig.ball && ms>=(serve?times.trophy:approach) && ms<=hit){
+      const head=rig.at('racket',0,-rig.bones.racket,0)
+      const towardBall=face.dot(rig.ball.clone().sub(head).normalize())
+      if(serve)observe('min_trophy_to_hit_ball_dot',towardBall,true)
+      if(ms>=approach)observe('min_ball_dot',towardBall,true)
+    }
+    // The drawn wrist joins the end of the tapered forearm to the heel of
+    // the palm. The invisible skeleton's hand quaternion alone misses a fold.
+    const fore=fig.foreSkin.getWorldQuaternion(new Quaternion())
+    const wrist=fore.clone().invert().multiply(racket)
+    const bridge=new Vector3(0,-1,0).applyQuaternion(fig.hands.r.link.quaternion).applyQuaternion(racket)
+    observe('bridge_deg',degrees(bridge.angleTo(new Vector3(0,-1,0).applyQuaternion(fore))))
+    if(prev){
+      // Parallel transport removes the swing of the shaft. Integrate the
+      // remaining signed twist: many small steps can hide a half revolution.
+      const carried=prev.face.applyQuaternion(new Quaternion().setFromUnitVectors(prev.shaft,shaft))
+      const twist=degrees(Math.atan2(shaft.dot(new Vector3().crossVectors(carried,face)),carried.dot(face)))
+      observe('shaft_roll_step_deg',Math.abs(twist))
+      if(ms<=hit){
+        roll+=twist
+        lo=Math.min(lo,roll); hi=Math.max(hi,roll)
+      }
+      observe('wrist_step_deg',degrees(prev.wrist.angleTo(wrist)))
+    }
+    if(wrists.length===span)observe('wrist_100ms_deg',degrees(wrists.shift().angleTo(wrist)))
+    wrists.push(wrist)
+    prev={face,shaft,wrist}
+  }
+  function summary() {
+    const values={...result,pre_hit_roll_range_deg:round(hi-lo)}
+    for(const [key,{value,time_ms}] of Object.entries(peaks))values[key]={value:round(value),time_ms}
+    return values
+  }
+  return {sample,summary}
+}
+
 export function motionMetrics(anim, rig, style, dt, motion) {
   // Non-textured materials keep this available to Node without a WebGL context.
   const fig=new Figure(rig,style,gripOf(anim,anim.id),{color:0,opacity:1})
+  const face=faceProbe(anim,rig,fig,motion,dt)
   const depth=gripProbe(fig), closed=new Set()
+  // Ghost geometry has separate depth/colour meshes backed by the same buffer.
+  const skin=node=>node.getObjectByProperty('isMesh',true)
+  const fore=fig.foreSkin && skin(fig.foreSkin), wrist=skin(fig.hands.r.link)
   const cloth=clothingProbe(fig), clothing={max_exit_cm:0,side:null,part:null,time_ms:null}
   const grip={right_cm:round(depth(fig.gripHand.children[0])),left_closed_cm:0,left_open_cm:0,left_moving_cm:0,
+    right_wrist_cm:0,right_wrist_ms:null,left_wrist_cm:0,left_wrist_ms:null,
     closed_ms:null,open_ms:null,moving_ms:null,max_palm_step_cm:0,max_palm_turn_deg:0,turn_ms:null}
   const height=soleProbe(fig), feet={l:[],r:[]}, events=[]
   // The viewer highlights the nearest phase. These are display ranges, not measured phase boundaries.
-  const ranges=motion.phases.map(()=>null)
-  for(let i=0;i<Math.ceil(anim.duration_ms*.03);i++){
-    const k=motion.phaseAt(i/(.03*anim.duration_ms))
+  const ranges=motion.phases.map(()=>null), samples=filmSamples(anim.duration_ms,motion.phases)
+  for(const [i,t] of samples.entries()){
+    const k=motion.phaseAt(t)
     ranges[k]??=[i,i]
     ranges[k][1]=i
   }
@@ -215,6 +282,15 @@ export function motionMetrics(anim, rig, style, dt, motion) {
   function sample(t,points) {
     fig.update()
     const ms=Math.round(t*anim.duration_ms)
+    face?.sample(ms)
+    if(fore){
+      const right=round(Math.max(depth(fore),depth(wrist)))
+      if(right>grip.right_wrist_cm){grip.right_wrist_cm=right;grip.right_wrist_ms=ms}
+      if(fig.holdWeight>0){
+        const left=round(depth(skin(fig.holds[rig.support.mode].link)))
+        if(left>grip.left_wrist_cm){grip.left_wrist_cm=left;grip.left_wrist_ms=ms}
+      }
+    }
     const contact=cloth()
     if(round(contact.depth)>clothing.max_exit_cm){
       clothing.max_exit_cm=round(contact.depth)
@@ -260,8 +336,9 @@ export function motionMetrics(anim, rig, style, dt, motion) {
       const forearm=rig.at('hand_r',0,0,0).sub(rig.at('forearm_r',0,0,0))
       const shaft=rig.at('racket',0,-rig.bones.racket,0).sub(rig.at('racket',0,0,0))
       const foot_l_r=sides.map(s=>{const regions={};height(s,regions);return regions})
+      const frame=filmFrameAt(p.t*anim.duration_ms,anim.duration_ms)
       events.push({phase:p.name,timeMs:ms,phase_ms:round(p.t*anim.duration_ms),film_range:ranges[i],
-        film_frame:Math.min(Math.ceil(anim.duration_ms*.03)-1,Math.floor(p.t*anim.duration_ms*.03+1e-7)),
+        film_frame:frame,film_sample_ms:round(samples[frame]*anim.duration_ms),
         foot_l_r,sole_cm:sides.map(s=>round(feet[s].at(-1).low)),
         pelvis_cm:round(rig.j.pelvis.position.y),forearm_shaft_deg:round(degrees(forearm.angleTo(shaft))),support_grip:round(weight)})
     }
@@ -288,7 +365,7 @@ export function motionMetrics(anim, rig, style, dt, motion) {
     }
     return {samples:feet.l.length,interval_ms:round(dt*1000),max_bone_error_cm:round(boneError),
       max_support_step:round(holdChange),max_switch_palm_step_cm:round(maxPalm),switch_time_ms:atPalm,
-      max_local_hand_step_deg:round(turn),grip,clothing,shoes,events}
+      max_local_hand_step_deg:round(turn),grip,clothing,shoes,events,striking_face:face?.summary()}
   }
   return {sample,result}
 }

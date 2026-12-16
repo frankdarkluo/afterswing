@@ -5,6 +5,16 @@ import { Figure, Outline, gripOf, outlined, themeColors } from "../docs/design/v
 import { JOINTS, Motion, NECK, Rig } from "../docs/design/v3/viewer3d/rig.js";
 import { footDetail } from "../docs/design/v3/viewer3d/study.js";
 
+// Fixed views, not a camera that orbits to keep the strings facing us.
+// Separate the shoes on the turn. Use the same inset angle through release.
+export function cutView(id, inset = false) {
+  if (!id.startsWith("sl.") && id !== "dr.backhand") return null;
+  const side = id === "sl.forehand" ? 1 : -1;
+  if (inset) return new Vector3(1, .18, side * .15).normalize();
+  return id === "sl.backhand" || id === "sl.approach"
+    ? new Vector3(1, .45, -.74).normalize() : new Vector3(1, .30, side * .35).normalize();
+}
+
 export function flatTake(anim, style, flight = false) {
   const rig = new Rig(anim), m = new Motion(anim), f = new Figure(rig, style, gripOf(anim, anim.id));
   const scene = new Scene(), gl = new WebGLRenderer({ alpha: true, antialias: true }), outline = new Outline();
@@ -19,7 +29,7 @@ export function flatTake(anim, style, flight = false) {
   });
   const cam = new OrthographicCamera(-1, 1, 1, -1, 1, 4000), B = rig.bones;
   const left = (anim.side_view ?? (anim.id.startsWith("bh.") ? "left" : "right")) === "left";
-  const back = new Vector3(anim.id.startsWith("sv.") ? 0.35 : 0.9, 0.07, left ? -1 : 1).normalize();
+  const back = cutView(anim.id) ?? new Vector3(anim.id.startsWith("sv.") ? 0.35 : 0.9, 0.07, left ? -1 : 1).normalize();
   if (flight) back.set(0,0,1);
   const court = anim.id.startsWith("fw.") && anim.court;
   if (["fw.adjust", "fw.side_shuffle"].includes(anim.id)) back.set(-1,.13,.22).normalize();
@@ -86,7 +96,8 @@ export function flatTake(anim, style, flight = false) {
         if (detailPhase === "through" || showReach)
           points.splice(0,points.length,rig.at("upper_arm_r",0,0,0),rig.at("forearm_r",0,0,0),rig.at("hand_r",0,-6,0),rig.at("racket",0,-B.racket,0));
         if (showReach) points.push(rig.at("racket",0,-B.racket-B.face[0],0));
-        if (["contact","volley"].includes(detailPhase) && anim.id !== "bh.two_handed" && p.ball) {
+        const impact = ["contact","volley"].includes(detailPhase) && anim.id !== "bh.two_handed" && p.ball;
+        if (impact) {
           points[1] = p.ball; // impact inset: hitting heel and strings, not the distant counterbalancing arm
           if (anim.id === "vo.half_volley") points.push(p.ball.clone().setY(0));
         }
@@ -96,9 +107,12 @@ export function flatTake(anim, style, flight = false) {
         if (anim.id === "fh.topspin" && detailPhase === "follow") points.splice(0,points.length,rig.at("forearm_l",0,0,0),rig.at("hand_l",0,-9,0),rig.at("pelvis",0,5,-12));
         const box = new Box3().setFromPoints(points);
         target = box.getCenter(new Vector3());
-        extent = Math.max(19, ...points.map(q => q.distanceTo(target))) + (feet ? 14 : 9);
+        // A hit framed on the ball needs room for the entire hoop, not just the strings' centre.
+        const pad = (impact && !serveArm) || detailPhase === "through" ? B.face[0] + 2 : feet ? 14 : 9;
+        extent = Math.max(19, ...points.map(q => q.distanceTo(target))) + pad;
         direction = new Vector3(1, feet ? .12 : .23, anim.id === "bh.two_handed" || anim.id === "vo.backhand" ? -1 : .65).normalize();
-        if (detailPhase === "landing" || detailPhase === "through") direction.set(.22,.09,anim.id === "sl.backhand" ? -1 : 1).normalize();
+        if (impact || detailPhase === "through") direction = cutView(anim.id, true) ?? direction;
+        if (detailPhase === "landing") direction.set(.22,.09,1).normalize();
         if (showReach || serveArm) direction.set(serveArm && detailPhase === "contact" ? .62 : .12,.15,1).normalize();
       }
       Object.assign(cam, { left: -extent, right: extent, top: extent * (flight ? 9/16 : 1), bottom: -extent * (flight ? 9/16 : 1) }); cam.updateProjectionMatrix();

@@ -9,7 +9,7 @@
 // layer where its parts overlap, and the stencil keeps it behind the solid figure (it only shows where that is not).
 import {
   BufferAttribute, BufferGeometry, NearestFilter, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Color, Curve, CylinderGeometry, DepthTexture,
-  DoubleSide, ExtrudeGeometry, Group, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshToonMaterial, NotEqualStencilFunc,
+  DoubleSide, ExtrudeGeometry, Group, LatheGeometry, Matrix3, Matrix4, Mesh, MeshBasicMaterial, MeshToonMaterial, NotEqualStencilFunc,
   Quaternion, ReplaceStencilOp, Scene, Shape, ShaderMaterial, SphereGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderTarget,
 } from "./vendor/three.module.min.js";
 import { NECK } from "./rig.js";
@@ -346,6 +346,38 @@ function supportWeight(rig, heel, weight) {
   return weight * distance <= 16 ? weight : 16 / distance;
 }
 
+// Yield only the inner skin against the grip. In centimetres, the last 1 cm
+// of approach softens into a curved compressible pad: t²/(1+t) has zero
+// slope at entry, leaves thickness, and never folds two depths onto one plane.
+function wristPad(node, geo, radius, fore = false) {
+  const { position, normal } = geo.attributes, rest = position.clone(), normals = normal.clone();
+  const m = new Matrix4(), linear = new Matrix3(), p = new Vector3(), n = new Vector3(), push = new Vector3(), grad = new Vector3();
+  return (inv, out) => {
+    node.updateWorldMatrix(true, false);
+    m.multiplyMatrices(inv, node.matrixWorld);
+    push.copy(out).applyMatrix3(linear.setFromMatrix4(m).invert());
+    linear.setFromMatrix4(m).transpose();
+    position.array.set(rest.array);
+    normal.array.set(normals.array);
+    for (let i = 0; i < rest.count; i++) {
+      if (fore && i % 7 > 2) continue; // only the three distal lathe rings
+      p.fromBufferAttribute(rest, i).applyMatrix4(m);
+      const side = p.x * out.z - p.z * out.x, beyond = Math.max(0, p.y - BUTT_Y - BUTT_HEIGHT / 2);
+      const t = radius + 1.1 - p.dot(out) - (side * side + beyond * beyond) / 16;
+      if (t <= 0) continue;
+      p.fromBufferAttribute(rest, i).addScaledVector(push, t * t / (1 + t));
+      position.setXYZ(i, p.x, p.y, p.z);
+      // Inverse-transpose of the soft compression (including the link's axial scale).
+      grad.set(out.x + side * out.z / 8, beyond / 8, out.z - side * out.x / 8).applyMatrix3(linear);
+      n.fromBufferAttribute(normals, i);
+      n.addScaledVector(grad, t * (t + 2) * n.dot(push)).normalize();
+      normal.setXYZ(i, n.x, n.y, n.z);
+    }
+    position.needsUpdate = normal.needsUpdate = true;
+    geo.boundingSphere = null;
+  };
+}
+
 export class Figure {
   // rig: a Rig; st: parsed style.json; grip: a GRIPS name or bevel; ghost: { color, opacity } for the mistake figure.
   constructor(rig, st, grip, ghost) {
@@ -443,9 +475,13 @@ export class Figure {
       const holding = s === "r" && grip !== "none", length = B.fore - (holding ? 3 : 0);
       const fore = new Group();
       j["forearm_" + s].add(fore);
-      if (holding) this.foreSkin = fore;
-      add(fore, lathe([[0, -length - 2.9], [2.2, -length - 2.1], [3.2, -length],
-        [3.65, -length + 5], [W.arm / 2, -8], [W.arm / 2, 0], [0, 0]], 1, 1), "skin", arm);
+      const foreGeo = lathe([[0, -length - 2.9], [2.2, -length - 2.1], [3.2, -length],
+        [3.65, -length + 5], [W.arm / 2, -8], [W.arm / 2, 0], [0, 0]], 1, 1);
+      add(fore, foreGeo, "skin", arm);
+      if (holding) {
+        this.foreSkin = fore;
+        this.fitFore = wristPad(fore, foreGeo, W.grip / 2 + BUTT_FLARE, true);
+      }
     }
 
     // Racket (shaft down -y from the grip, strings facing +x): handle and butt cap, throat, hoop, face.
@@ -479,7 +515,9 @@ export class Figure {
     const bevel = typeof grip === "number" ? grip : GRIPS[grip] ?? 3, rh = fist(bevel, GRIP_Y, handle, { littleTilt: 10 });
     const wristGeo = lathe([[0, -.1], [2.7, 0], [3.35, .23], [3.1, .73], [3.25, 1], [0, 1.1]], 1, .76);
     this.gripHand = add(rk, rh.geo, "hand");
-    this.hands = { r: { node: rk, heel: rh.heel, back: rh.back, wide: rh.wide, link: add(rk, wristGeo, "skin", armIds.r) } };
+    const gripLink = wristGeo.clone();
+    this.hands = { r: { node: rk, heel: rh.heel, back: rh.back, wide: rh.wide, link: add(rk, gripLink, "skin", armIds.r) } };
+    if (this.foreSkin) this.hands.r.fit = wristPad(this.hands.r.link, gripLink, gr + BUTT_FLARE);
     if (!ghost) {
       const band = new Group();
       band.position.set(0, -B.fore + 6.2, 0);
@@ -504,7 +542,12 @@ export class Figure {
       lh.geo.translate(-lh.heel.x, -lh.heel.y, -lh.heel.z).applyQuaternion(orientation.clone().invert());
       const index = free.morphAttributes.position.length;
       for (const key of ["position", "normal"]) free.morphAttributes[key].push(lh.geo.attributes[key]);
-      const hold = this.holds[mode] = { node: rk, heel: lh.heel, wide: lh.wide, link: add(rk, wristGeo, "skin", armIds.l), orientation, index };
+      // The two support modes need independent rest buffers when seeking backwards.
+      const bridge = mode === "throat" ? wristGeo : wristGeo.clone();
+      const hold = this.holds[mode] = { node: rk, heel: lh.heel, wide: lh.wide, link: add(rk, bridge, "skin", armIds.l), orientation, index };
+      // The support hand contacts the straight grip/collar, not the flare.
+      // Narrow the pad's stand-off by 3.5 mm to avoid pushing the wrist away.
+      hold.fit = wristPad(hold.link, bridge, gr - .35);
       // The second hand on a return leaves the handle across a different bevel
       // than a hand cradling the throat. Both are authored in racket coordinates.
       const handleGrip = mode === "handle";
@@ -578,7 +621,10 @@ export class Figure {
         // The palm clears the near rail before moving across it. Join the wrist
         // to the actual palm heel, rather than leaving a gap along this arc.
         const heel = h.heel.clone().addScaledVector(w, 1 - weight);
-        heel.addScaledVector(h.arc, 4 * weight * (1 - weight));
+        // Once the fingers are clear, don't keep levering the heel away from
+        // the wrist. Keep the full clearance while the fingertips unwrap.
+        const clearance = support.taper ? ease(weight, .1, .8) : 1;
+        heel.addScaledVector(h.arc, 4 * weight * (1 - weight) * clearance);
         h.link.position.copy(heel);
         w.add(h.heel).sub(heel);
         this.relaxed.position.copy(wrist.worldToLocal(heel.applyMatrix4(h.node.matrixWorld)));
@@ -597,6 +643,15 @@ export class Figure {
       if (s === "r") h.link.position.copy(h.heel);
       h.link.quaternion.setFromRotationMatrix(m.makeBasis(x, v, w.crossVectors(x, v)));
       h.link.scale.set(1, len, 1);
+      if (h.fit && len > 0) {
+        // Aim out from the axis toward the nearest point on the bridge's
+        // projected centreline. A 1 cm bias toward the heel steadies short links.
+        const span = v.setY(0).multiplyScalar(len), out = x.copy(h.link.position).setY(0);
+        out.addScaledVector(span, Math.min(1, Math.max(0, -out.dot(span) / (1 + span.lengthSq())))).normalize();
+        m.copy(h.node.matrixWorld).invert();
+        if (s === "r") this.fitFore(m, out);
+        h.fit(m, out);
+      }
     }
     { // the free hand opens as its arm reaches out (raised and straight, away from the racket), and rests
       // curled as it hangs, bends or comes near the racket

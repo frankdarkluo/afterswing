@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 const root=join(import.meta.dirname,'../..'), ui='scripts/motion-review/'
 const viewer='docs/design/v3/viewer3d/', fonts='docs/design/v3/type/'
-const before='6ca9a610c9cd8d1470074de52c51959ff1194d0d'
+const before='466978a082504250bfc505f5a92822cad5511340'
 const read=(path,old=false)=>old
   ? execFileSync('git',['show',`${before}:${path}`],{cwd:root,maxBuffer:16*1024*1024})
   : readFileSync(join(root,path))

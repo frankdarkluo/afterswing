@@ -47,7 +47,7 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Quaternion, Vector3 } from "../docs/design/v3/viewer3d/vendor/three.module.min.js";
-import { Motion, Rig } from "../docs/design/v3/viewer3d/rig.js";
+import { Motion, Rig, strikingSide } from "../docs/design/v3/viewer3d/rig.js";
 
 export const DIR = fileURLToPath(new URL("../content/anim3d/", import.meta.url));
 export const BALL_R = 4.2; // cm, the ball stage.js draws
@@ -177,9 +177,11 @@ export function build(anim, id) {
   const segs = [], hits = [];
   for (const [k, h] of S.hits.entries()) {
     const tc = anim.phases.find((p) => p.name === h.phase).t, rep = { phase: h.phase, tc };
-    // the strings' centre, face normal and velocity at contact; the ball sits on the face that looks at the target
+    // The intended side belongs to the stroke. Never repair a reversed racket by
+    // putting the ball on whichever face happens to look toward the target.
     const H = pt(tc, "racket", 0, -L, 0), N = unit(add(pt(tc, "racket", 1, 0, 0), pt(tc, "racket", 0, 0, 0), -1)), V = vel(tc, "racket", 0, -L, 0);
-    const T = h.out.target && world(h.out.target[0], 0, h.out.target[1]), n = dot(N, T ? add(T, H, -1) : [1, 0, 0]) >= 0 ? N : mul(N, -1);
+    const T = h.out.target && world(h.out.target[0], 0, h.out.target[1]), n = mul(N, strikingSide(id));
+    if (dot(n, T ? add(T, H, -1) : [1, 0, 0]) <= 0) throw Error(`${id} ${h.phase}: reversed striking face`);
     const C = add(H, n, BR);
     let inc;
     if (k === 0 && S.toss) {

@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { Figure, gripOf } from '../docs/design/v3/viewer3d/figure.js'
-import { Motion, Rig } from '../docs/design/v3/viewer3d/rig.js'
+import { Motion, Rig, filmSamples, filmFrameAt } from '../docs/design/v3/viewer3d/rig.js'
 import { Quaternion, Triangle, Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
 import { check, checkStroke } from './anim3d-check.mjs'
+import { build } from './anim3d-ball.mjs'
+import { cutView } from './flat-take.js'
 import { gripProbe, clothingProbe, soleProbe } from './motion-metrics.mjs'
 
 const read = name => JSON.parse(readFileSync(new URL(`../content/${name}.json`,import.meta.url)))
@@ -40,6 +42,28 @@ test('four grip bevels keep all digits near the handle with the thumb opposed',(
     assert.ok(Math.max(gap[2],gap[3])<.14,`${id}: middle/ring gaps ${gap}`)
     assert.equal(gripProbe(figure)(hand),0)
     for(const finger of centers.slice(1,5))assert.ok(finger.dot(centers[5])<0,id)
+  }
+})
+
+test('the wrist skin yields at the grip without moving fingers or accumulating deformation on rewind',()=>{
+  for(const [id,ms] of [['bh.defensive',1740],['vo.approach_fh',2400],['fh.topspin',425],['rt.chip',1105]]){
+    const {figure,at,rig}=sample(id), depth=gripProbe(figure)
+    const fingers=figure.gripHand.children[0].geometry.attributes.position.array.slice()
+    at(ms)
+    const links=[figure.foreSkin,figure.hands.r.link,figure.holds[rig.support.mode].link]
+    const meshes=links.map(o=>o.getObjectByProperty('isMesh',true))
+    const pose=()=>meshes.map(mesh=>{
+      const {position,normal}=mesh.geometry.attributes
+      assert.ok(position.array.every(Number.isFinite) && normal.array.every(Number.isFinite),id)
+      assert.ok(depth(mesh)<1e-5,id)
+      return [position.array.slice(),normal.array.slice()]
+    })
+    const snapshot=pose()
+    at(ms-150)
+    at(ms+90)
+    at(ms)
+    assert.deepEqual(pose(),snapshot,id)
+    assert.deepEqual(figure.gripHand.children[0].geometry.attributes.position.array,fingers,id)
   }
 })
 
@@ -110,6 +134,92 @@ test('the striking side stays slightly open through the slice, not closed then f
       assert.ok(face.x>.75 && face.y>.03 && face.y<.22,`${id} at ${dt}`)
     }
   }
+})
+
+test('serves and cuts keep the selected face through preparation without a compensating wrist roll',()=>{
+  // Independent of strikingSide(): a change in the generator must not redefine the expected side.
+  const serves=['sv.flat','sv.slice','sv.kick','sv.pinpoint','sv.serve_volley']
+  const cuts=['sl.backhand','sl.approach','sl.forehand','rt.chip','rt.chip_charge','dr.backhand','dr.forehand']
+  for(const id of [...serves,...cuts]){
+    const {a,rig,at}=sample(id), serve=serves.includes(id)
+    const side=serve || id.endsWith('.forehand')?1:-1
+    const {info,racket}=check(a,id), f=info.motion.striking_face
+    assert.deepEqual(racket,[],id)
+    assert.equal(f.side,side,id)
+    assert.ok(f.min_ball_dot.value>.1 && f.min_net_dot.value>.1,id)
+    assert.ok(f.mount_drift_deg.value<.01 && f.shaft_roll_step_deg.value<(serve?6:3),id)
+    assert.ok(f.wrist_step_deg.value<5.5 && f.wrist_100ms_deg.value<60,id)
+    assert.ok(f.bridge_deg.value<(id==='rt.chip_charge'?75:65),id)
+    if(serve)assert.ok(f.min_trophy_to_hit_ball_dot.value>0,id)
+    else assert.ok(f.pre_hit_roll_range_deg<75,id)
+    for(const {phase} of a.ball_spec.hits){
+      const hit=a.phases.find(p=>p.name===phase)
+      at(hit.t*a.duration_ms)
+      assert.ok(side*rig.racket.worldToLocal(new Vector3(...hit.ball)).x>3,`${id} ${phase}`)
+    }
+  }
+})
+
+test('a flipped contact is rejected, and a flipped takeback cannot hide behind a correct contact',()=>{
+  const a=read('anim3d/sl.backhand'), halfTurn=new Quaternion(0,1,0,0)
+  const turn=a.phases.find(p=>p.name==='unit_turn'), hit=a.phases.find(p=>p.name==='contact')
+  // Roll the hand and racket together. The mount still has zero drift.
+  const grip=new Quaternion().fromArray(turn.racket).normalize()
+  turn.pose.rot.hand_r=new Quaternion().fromArray(turn.pose.rot.hand_r)
+    .multiply(grip).multiply(halfTurn).multiply(grip.invert()).toArray()
+  const report=check(a,a.id)
+  assert.ok(report.info.motion.striking_face.mount_drift_deg.value<.01)
+  assert.ok(report.racket.some(e=>e.kind==='face' && e.what.startsWith('min_ball_dot')))
+  hit.racket=new Quaternion().fromArray(hit.racket).multiply(halfTurn).toArray()
+  assert.throws(()=>build(a,a.id),/reversed striking face/)
+})
+
+test('the forearm leads the last 10 ms of a serve instead of an isolated wrist snap',()=>{
+  for(const {id} of read('anim3d/index').filter(row=>row.id.startsWith('sv.'))){
+    const {a,at,rig}=sample(id), hit=a.phases.find(p=>p.name==='contact').t*a.duration_ms
+    at(hit-10)
+    const fore=rig.j.forearm_r.getWorldQuaternion(new Quaternion()), wrist=rig.j.hand_r.quaternion.clone()
+    at(hit)
+    const armTurn=fore.angleTo(rig.j.forearm_r.getWorldQuaternion(new Quaternion()))
+    const wristTurn=wrist.angleTo(rig.j.hand_r.quaternion)
+    assert.ok(armTurn>wristTurn && wristTurn<9*Math.PI/180,id)
+  }
+})
+
+test('slice elbows stay on one continuous arc and the supporting wrist follows the opening palm',()=>{
+  for(const id of ['sl.backhand','sl.forehand','sl.approach','rt.chip']){
+    const {a,at,rig,figure}=sample(id), hit=a.phases.find(p=>p.name==='contact').t*a.duration_ms
+    let pole, palm
+    for(let ms=0;ms<=a.duration_ms;ms+=5){
+      const {weight}=at(ms), hand=figure.opening[0].getWorldQuaternion(new Quaternion())
+      if(palm)assert.ok(palm.angleTo(hand)<6*Math.PI/180,`${id} left hand at ${ms}`)
+      palm=hand
+      if(weight>0){
+        const bridge=figure.holds[rig.support.mode].link
+        assert.ok(bridge.scale.y<(id==='rt.chip'?10:8),`${id} left wrist at ${ms}`)
+      }
+      if(ms<hit-250 || ms>hit+140)continue
+      const e=rig.at('forearm_r',0,0,0), fore=rig.at('hand_r',0,0,0).sub(e)
+      const upper=e.sub(rig.at('upper_arm_r',0,0,0))
+      assert.ok(upper.angleTo(fore)>8*Math.PI/180,`${id} straight elbow at ${ms}`)
+      const normal=upper.cross(fore).normalize()
+      if(pole)assert.ok(normal.dot(pole)>.99,`${id} elbow switch at ${ms}`)
+      pole=normal
+    }
+  }
+})
+
+test('near-coincident volley keys cannot hide a jump between 5 ms samples',()=>{
+  const {a,motion,at,rig}=sample('sv.serve_volley')
+  const hit=motion.phases.find(p=>p.name==='volley').t*a.duration_ms
+  const index=Math.round(hit*a.frames.fps/1000)
+  at(index*1000/a.frames.fps)
+  const elbow=rig.at('forearm_r',0,0,0)
+  at(hit)
+  assert.ok(elbow.distanceTo(rig.at('forearm_r',0,0,0))<.01)
+  const rot=a.frames.samples[index].rot
+  rot.forearm_r=new Quaternion().fromArray(rot.forearm_r).multiply(new Quaternion(0,.15,0,.989)).toArray()
+  assert.ok(check(a,a.id).jitter.some(e=>e.kind==='key_jump' && e.what.startsWith('forearm_r')))
 })
 
 test('backhand slices spread the arms while the hoop still trails the hand',()=>{
@@ -368,11 +478,12 @@ test('serve stance, first landing and volley each have a supporting foot',()=>{
 test('review windows distinguish both hits, landings and the following step',()=>{
   for (const [id,expected] of [['sv.serve_volley',[2810,3060,4940]],['fw.recovery',[1200,1740]]]){
     const a=read('anim3d/'+id),{windows,events}=check(a,id).info.motion
-    const motion=new Motion(a)
+    const motion=new Motion(a), times=filmSamples(a.duration_ms,motion.phases)
     let frame=0
     for(const [i,event] of events.entries()){
       assert.equal(event.film_range[0],frame)
-      for(;frame<=event.film_range[1];frame++)assert.equal(motion.phaseAt(frame/(a.duration_ms*.03)),i)
+      for(;frame<=event.film_range[1];frame++)assert.equal(motion.phaseAt(times[frame]),i)
+      if(['contact','volley'].includes(event.phase))assert.equal(event.film_sample_ms,event.phase_ms)
     }
     assert.equal(frame,Math.ceil(a.duration_ms*.03))
     if(id==='sv.serve_volley'){
@@ -388,6 +499,45 @@ test('review windows distinguish both hits, landings and the following step',()=
       assert.ok(Math.abs(frames[7].hand_swing_deg)<.001)
       assert.ok(frames.every(f=>f.knee_bend_deg.every(k=>k>=0 && k<=180)))
       assert.ok(peak.racket.m_s>0 && Number.isFinite(jerk.racket.m_s3))
+    }
+  }
+})
+
+test('every 30 fps contact frame exposes the exact whole pose, without skipping or doubling a step',()=>{
+  let hits=0
+  for(const {id} of read('anim3d/index')){
+    const a=read('anim3d/'+id), ms=a.duration_ms, times=filmSamples(ms,a.phases)
+    assert.equal(times.length,Math.ceil(ms*30/1000))
+    assert.equal(times[0],0)
+    assert.equal(times.at(-1),(times.length-1)/(ms*30/1000))
+    for(const [i,t] of times.entries()){
+      assert.equal(filmFrameAt(t*ms,ms),i,`${id} outside frame ${i}`)
+      if(i)assert.ok(Math.abs((t-times[i-1])*ms*30/1000-1)<.08,`${id} uneven step ${i}`)
+    }
+    for(const {phase} of a.ball_spec?.hits??[]){
+      const hit=a.phases.find(p=>p.name===phase), frame=Math.floor(hit.t*ms*30/1000)
+      assert.equal(times[frame],hit.t,`${id} ${phase}`)
+      for(let d=-3;d<=3;d++)assert.ok(Math.abs((times[frame+d]-hit.t)*ms-d*1000/30)<1e-5,id)
+      hits++
+    }
+  }
+  assert.equal(hits,43)
+})
+
+test('flat cut views stay on the same side through extension, even in the detail crop',()=>{
+  for(const id of ['sl.backhand','sl.approach','sl.forehand','dr.backhand']){
+    const {a,at,rig}=sample(id), side=id==='sl.forehand'?1:-1
+    const phase=name=>a.phases.find(p=>p.name===name)?.t*a.duration_ms
+    const hit=phase('contact'), start=phase('unit_turn') || phase('move')
+    const full=cutView(id), detail=cutView(id,true)
+    const horizontal=new Vector3(0,1,0).cross(detail).normalize()
+    for(let ms=start;ms<=hit+110;ms+=5){
+      at(ms)
+      const face=new Vector3(side,0,0).transformDirection(rig.racket.matrixWorld)
+      assert.ok(face.dot(full)>.1,`${id} crossed edge-on at ${ms}`)
+      if(ms<hit)continue
+      const shaft=new Vector3(0,-1,0).transformDirection(rig.racket.matrixWorld)
+      assert.ok(face.dot(detail)>.5 && side*shaft.dot(horizontal)<0,`${id} reversed inset at ${ms}`)
     }
   }
 })

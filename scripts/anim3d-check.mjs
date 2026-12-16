@@ -15,9 +15,9 @@
 //           rotation (or the racket's in the hand) or the linear acceleration of a joint or the racket head, well above
 //           the acceleration around it (angular ones sized at the bone's tip, TIP, so both compare in m/s^2); wobble (two
 //           sharp reversals of the velocity within a few frames); a motion still moving at its last key (the viewer
-//           holds the pose from there: it stops dead). The free hand counts only while it is drawn open.
+//           holds the pose from there: it stops dead). Also test near-coincident source keys, even at contact.
 //   racket  the head's speed peak not within 25 ms of the contact; drop shots (dr.*, vo.drop_volley) instead must slow
-//           through the contact and stay above a floor speed.
+//           through the contact and stay above a floor speed. Serves and cuts: wrong striking side or a slipping grip.
 //   ball    below its radius above the court; off the physics of anim3d-ball.mjs (the file's ball against build() from
 //           its ball_spec: stale after a motion change, or edited by hand); jumps; at contact not on the hitting face
 //           near the strings' centre; a serve's ball not in the tossing hand before the toss; incoming: the wrong number
@@ -237,8 +237,19 @@ export function check(anim, id) {
   const anchors = reviewAnchors(id, m.phases);
   F.info.motion.windows = anchors.map(phase => eventWindow(anim, phase, dt, pos, quat, head));
   if (hasRacket) {
-    const grip = F.info.motion.grip;
+    const { grip, striking_face: face } = F.info.motion;
     if (grip.right_cm > 0) clip("grip", "racket hand inside handle", grip.right_cm, 0);
+    for (const hand of ["right", "left"]) {
+      const depth = grip[`${hand}_wrist_cm`];
+      if (depth > 0) clip("grip", `${hand} wrist inside grip`, depth, grip[`${hand}_wrist_ms`] / anim.duration_ms);
+    }
+    if (face) {
+      for (const key of ["min_ball_dot", "min_net_dot", "mount_drift_deg"]) {
+        const point = face[key];
+        if (!(key === "mount_drift_deg" ? point?.value < .01 : point?.value > 0))
+          F.racket.push({ kind: "face", what: `${key} ${point?.value ?? "missing"} at ${point?.time_ms ?? face.approach_ms}ms` });
+      }
+    }
     for (const state of ["closed", "open", "moving"]) {
       const depth = grip[`left_${state}_cm`];
       if (depth > 0)
@@ -262,6 +273,18 @@ export function check(anim, id) {
   // jitter: linear (world positions of every joint and the racket head) and angular (each joint's own rotation, the
   // racket's in the hand), sized at the bone's tip (TIP cm) so both read as what the eye sees; the free hand not while
   // it is drawn on the racket; past the last key the viewer holds the pose: a stop there is one finding
+  // A phase can land just off a dense sample. Opposite elbow and wrist jumps
+  // can cancel at the racket and occur entirely between two 5 ms observations.
+  for (const keys of [m.body, m.rackets]) for (let i = 1; i < keys.length; i++) {
+    const a = keys[i-1], b = keys[i];
+    if ((b.t - a.t) * anim.duration_ms > 1 + 1e-6) continue;
+    const jump = (what, size) => F.jitter.push({ kind: "key_jump", what, size: r3(size), t: r3(b.t) });
+    if (keys === m.body && a.v.root.distanceTo(b.v.root) > .25) jump("root cm", a.v.root.distanceTo(b.v.root));
+    for (const j of keys === m.body ? JOINTS : ["racket"]) {
+      const angle = (j === "racket" ? a.v.angleTo(b.v) : a.v.rot[j].angleTo(b.v.rot[j])) * 180 / Math.PI;
+      if (angle > 1) jump(`${j} deg`, angle);
+    }
+  }
   const quiet = (i) => near(ts[i], TOL.quietMs);
   const lastKey = Math.max(...keyTimes(anim)), atLast = (i) => Math.abs(ts[i] - lastKey) * D <= 0.025;
   const tracks = [...JOINTS.map((j, k) => ({ name: j, lin: pos.map((p) => p[k]), ang: quat.map((q) => q[k]) })), { name: "racket", lin: hasRacket ? head : null, ang: hasRacket ? rq : null }];

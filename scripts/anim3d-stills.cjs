@@ -68,12 +68,14 @@ function capture({ phase, view, parts }) {
 // --flat exports actual 2D media for devices without WebGL (also used by the technique cards).
 async function exportFlat(page, id, onlyDetails, flightCard) {
   const dir = path.join(root, "docs/design/v3/flat"); fs.mkdirSync(dir, { recursive: true });
-  const { phases, ms, details } = await page.evaluate(async (flight) => {
+  const { phases, fps, samples, details } = await page.evaluate(async (flight) => {
     viewer3d.S.playing = false;
     const { flatTake } = await import("/scripts/flat-take.js"), { anim, motion } = viewer3d.cur;
     window.take = flatTake(anim, await (await fetch("/content/figure/flat/style.json")).json(), flight);
     const { studyFor } = await import("/docs/design/v3/viewer3d/study.js");
-    return { phases: motion.phases.map(({ t, name }) => ({ t, name })), ms: anim.duration_ms, details: flight ? {} : studyFor(anim.id) };
+    const { filmSamples, FILM_FPS } = await import("/docs/design/v3/viewer3d/rig.js");
+    return { phases: motion.phases.map(({ t, name }) => ({ t, name })), fps: FILM_FPS,
+      samples: filmSamples(anim.duration_ms, motion.phases), details: flight ? {} : studyFor(anim.id) };
   }, !!flightCard);
   if (flightCard) id = flightCard.id;
   for (const theme of ["light", "dark"]) {
@@ -87,12 +89,12 @@ async function exportFlat(page, id, onlyDetails, flightCard) {
       fs.writeFileSync(path.join(dir, `${id}-${name}-${theme}.png`), png);
       if (flightCard && ["net_cross","first_bounce"].includes(name)) fs.writeFileSync(path.join(dir, `${flightCard.anim.id}-${name}-${theme}.png`), png);
     }
-    const fps = 30, count = Math.ceil(ms * fps / 1000), bg = theme === "light" ? "#f3f2ea" : "#0d1210";
+    const bg = theme === "light" ? "#f3f2ea" : "#0d1210";
     const enc = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", String(fps), "-i", "pipe:0", "-c:v", "libx264", "-threads", "2", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", path.join(dir, `${id}-${theme}.mp4`)], { stdio: ["pipe", "ignore", "inherit"] });
     const done = once(enc, "close");
     try {
-      for (let i = 0; i < count; i += 12) {
-        const frames = await page.evaluate(([i, count, bg, ms, fps]) => Array.from({ length: Math.min(12, count - i) }, (_, j) => take.frame((i+j)*1000/(fps*ms), bg)), [i,count,bg,ms,fps]);
+      for (let i = 0; i < samples.length; i += 12) {
+        const frames = await page.evaluate(([times, bg]) => times.map(t => take.frame(t, bg)), [samples.slice(i,i+12),bg]);
         for (const img of frames) if (!enc.stdin.write(Buffer.from(img, "base64"))) await once(enc.stdin, "drain");
       }
     } finally { enc.stdin.end(); }
