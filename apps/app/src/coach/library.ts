@@ -5,7 +5,8 @@ import type { Message } from './api.ts'
 
 type Card = { id: string; name: string; cue: string; tags: string[]; sections: { 表现: string } }
 
-export const lessonFor = (id: string) => topics.find((t) => lessons[t].card === id)
+const topicByCard = new Map(topics.map((topic) => [lessons[topic].card, topic]))
+export const lessonFor = (id: string) => topicByCard.get(id)
 
 const subjects: Record<string, RegExp> = {
   bh: /双反|单反|反手|反拍|backhand/i,
@@ -30,6 +31,9 @@ const signals: Record<string, RegExp> = {
   'bh-03': /击球点|挤|贴身/,
   'fh-03': /击球点|挤|贴身|打短/,
   'sv-01': /抛球|抛不准/,
+  'sv-15': /下网|挂网|不过网/,
+  'sv-18': /上旋|往上刷|刷不|不转|没旋转/,
+  'sv-19': /上旋.{0,6}(侧旋|拐)/,
   'sv-20': /二发.{0,6}(怕|不敢|双误)|双误/,
   'fh-17': /上旋|下网/,
   'rt-01': /赶|引拍|快球|来不及/,
@@ -61,7 +65,13 @@ export function shortlist(cards: Card[], history: Message[], question: string) {
   const active = groups(topic)
   const linked = starterCard(topic)
   const input = turns.slice(0, turns.indexOf(topic) + 1).join(' ')
-  const pairs = new Set(Array.from(input.matchAll(/(?=([\u4e00-\u9fff]{2}))/g), (m) => m[1]))
+  // "二发总..." shares "发总" with "一发总发不进". Match the symptom
+  // separately from the type of serve. A bare result can have no good card yet.
+  const serving = active.includes('sv')
+  const first = /一发/.test(input)
+  const second = /二发|双误/.test(input)
+  const detail = serving ? input.replace(/一发|二发|发球/g, ' ') : input
+  const pairs = new Set(Array.from(detail.matchAll(/(?=([\u4e00-\u9fff]{2}))/g), (m) => m[1]))
   const single = /单反|单手反/.test(topic)
   const double = /双反|双手反/.test(topic)
   return cards
@@ -74,9 +84,7 @@ export function shortlist(cards: Card[], history: Message[], question: string) {
       )
         return []
       const { id, name, cue } = card
-      const topicId = lessonFor(id)
-      const lesson = topicId && !(single && group === 'bh') ? lessons[topicId] : undefined
-      const practice = lesson ? lesson.count + ' · ' + lesson.instruction : undefined
+      if (group === 'sv' && first !== second && name.includes(first ? '二发' : '一发')) return []
       const symptom = card.sections.表现
       let score = input.includes(name) ? 60 : 0
       if (id === linked) score += question === topic ? 80 : 10
@@ -84,10 +92,15 @@ export function shortlist(cards: Card[], history: Message[], question: string) {
       else if (signals[id]?.test(input)) score += 12
       for (const term of pairs)
         score += name.includes(term) ? 5 : cue.includes(term) ? 3 : symptom.includes(term) ? 1 : 0
-      return [{ score, card: { id, name, cue, symptom: symptom.slice(0, 60), practice } }]
+      return score >= 3 ? [{ score, card }] : []
     })
     .sort((a, b) => b.score - a.score)
-    .slice(0, 5)
-    .map((x) => x.card)
+    .slice(0, 3)
+    .map(({ card: { id, name, cue, sections } }) => {
+      const topicId = single && id.startsWith('bh-') ? undefined : lessonFor(id)
+      const lesson = topicId && lessons[topicId]
+      const practice = lesson ? lesson.count + ' · ' + lesson.drill : undefined
+      return { id, name, cue, symptom: sections.表现.slice(0, 30), practice }
+    })
 }
 export type Candidate = ReturnType<typeof shortlist>[number]

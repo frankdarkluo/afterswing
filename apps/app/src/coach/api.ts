@@ -18,6 +18,7 @@ export function settingsOf({ provider, base, model, enabled }: Connection): Publ
 }
 
 class CoachError extends Error {}
+export class CoachTimeout extends CoachError {}
 export function problem(e: unknown) {
   return e instanceof CoachError ? e.message : '无法保存或读取本机设置，请检查设备的存储权限。'
 }
@@ -134,7 +135,15 @@ async function request(
   const stop = () => control.abort()
   if (signal?.aborted) stop()
   signal?.addEventListener('abort', stop)
-  const timer = setTimeout(stop, 25000)
+  // A slow first token and a stalled stream are different failures.
+  let streaming = false
+  let timer = setTimeout(stop, payload ? 45000 : 25000)
+  function onText(text: string) {
+    streaming = true
+    clearTimeout(timer)
+    timer = setTimeout(stop, 20000)
+    preview?.(text)
+  }
   try {
     const headers: Record<string, string> =
       c.provider === 'gemini' ? { 'x-goog-api-key': c.key } : { Authorization: 'Bearer ' + c.key }
@@ -156,7 +165,7 @@ async function request(
       throw new CoachError('请检查模型 ID、接口地址和密钥，或重新选择可用模型。')
     if (!response.ok) throw new CoachError('服务暂时不可用，请稍后再试。')
     if (preview && response.body && response.headers.get('content-type')?.includes('text/event-stream'))
-      return await streamReply(response, c.key, preview, control.signal)
+      return await streamReply(response, c.key, onText, control.signal)
     const raw = await response.text()
     if (raw.includes(c.key)) throw new CoachError('服务返回了敏感内容，已停止显示。')
     if (control.signal.aborted) throw Error()
@@ -166,12 +175,11 @@ async function request(
       throw new CoachError('响应格式不正确，请核对接口地址。')
     }
   } catch (e) {
+    if (signal?.aborted) throw new CoachError('已取消请求。')
+    if (control.signal.aborted)
+      throw new CoachTimeout(streaming ? '回复中断，20 秒没有新内容。' : '等待服务回复超时，请稍后重试。')
     if (e instanceof CoachError) throw e
-    throw new CoachError(
-      control.signal.aborted
-        ? '请求已取消或超时。'
-        : '无法连接，请检查网络，以及服务商是否允许从浏览器访问。',
-    )
+    throw new CoachError('无法连接，请检查网络，以及服务商是否允许从浏览器访问。')
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', stop)
@@ -216,7 +224,7 @@ export async function availableModels(c: Connection, signal?: AbortSignal) {
 }
 
 const prompt =
-  '你是随挥笔记的网球教练。只返回 JSON，按顺序输出 {"text":"给球友的话","options":[],"cardId":null}。用日常中文，先回应这一次的具体困惑。不同答案会改变建议时才追问一个问题，给 2–3 个简短选项并停下，cardId 留空。信息够了就直接回答，options 留空。优先用用户最新纠正。仅从提供的 cards 选一张最贴合的卡，cardId 填其 id。无关或不确定就填 null。技术卡只作参考，不可当成诊断。用一个画面讲清一个动作和一个可观察的变化，尽量在 90 字内。若卡片有 practice，界面会显示它，避免重复或另给练法。否则可补一个小练习。不编造录像、档案、保存结果、链接或卡号。疼痛受伤建议暂停并视情况就医，不诊断、不带痛试练。'
+  '你是随挥笔记的网球教练。只返回 JSON，按顺序输出 {"text":"给球友的话","options":[],"cardId":null}。用日常中文，回应眼前的困惑，单凭结果不推断原因。二发出界方向不明时，先问过了发球线还是偏出侧线。不同答案会改变建议时才追问一个问题，给 2–3 个简短选项并停下，cardId 留空。信息够了就直接回答，options 留空。优先用用户最新纠正。仅从提供的 cards 选一张最贴合的卡，cardId 填其 id。无关或不确定就填 null。技术卡只作参考，不可当成诊断。用一个画面讲清一个动作和一个可观察的变化，尽量在 90 字内。若卡片有 practice，界面会显示它，避免重复或另给练法。否则可补一个小练习。不编造录像、档案、保存结果、链接或卡号。疼痛受伤建议暂停并视情况就医，不诊断、不带痛试练。'
 
 export function parseAnswer(value: unknown, cards: Candidate[] = []): Answer {
   try {

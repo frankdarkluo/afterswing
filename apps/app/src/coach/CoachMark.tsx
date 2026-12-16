@@ -9,12 +9,13 @@ export function CoachMark({ active = false, size = 30 }: { active?: boolean; siz
   const angle = useRef(new Animated.Value(0)).current
   const [reduce, setReduce] = useState(true)
   useEffect(() => {
+    if (!active) return
     AccessibilityInfo.isReduceMotionEnabled()
       .then(setReduce)
       .catch(() => {})
     const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce)
     return () => listener.remove()
-  }, [])
+  }, [active])
   useEffect(() => {
     if (!active || reduce) return
     const animation = Animated.loop(
@@ -66,8 +67,8 @@ export function CoachMark({ active = false, size = 30 }: { active?: boolean; siz
 }
 export function Working({ text }: { text: string }) {
   return (
-    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <CoachMark active />
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <CoachMark active size={24} />
       <Label muted>{text}</Label>
     </View>
   )

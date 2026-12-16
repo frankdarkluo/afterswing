@@ -157,6 +157,7 @@ const literal: Record<Picture, string> = {
 }
 
 export function CoachVisual({
+  chat = false,
   left,
   kind,
   hideDrill = false,
@@ -165,6 +166,7 @@ export function CoachVisual({
   left: boolean
   kind: Picture
   hideDrill?: boolean
+  chat?: boolean
   intro?: string
 }) {
   const [playing, play] = useState(false)
@@ -174,13 +176,17 @@ export function CoachVisual({
   const picture = pictures[kind]
   return (
     <View style={{ gap: 10 }}>
-      <View style={s.row}>
-        <View style={{ backgroundColor: c.ball, width: 11, height: 11, borderRadius: 6 }} />
-        <View style={{ flex: 1 }}>
-          <Label muted>{intro}</Label>
+      {chat ? (
+        <Label>{intro}</Label>
+      ) : (
+        <View style={s.row}>
+          <View style={{ backgroundColor: c.ball, width: 11, height: 11, borderRadius: 6 }} />
+          <View style={{ flex: 1 }}>
+            <Label muted>{intro}</Label>
+          </View>
         </View>
-      </View>
-      <Label size={24}>{plain ? literal[kind] : picture.title}</Label>
+      )}
+      <Label size={chat ? 16 : 24}>{plain ? literal[kind] : picture.title}</Label>
       {playing ? <Replay source={video} left={left} slow /> : <PictureFrames left={left} kind={kind} />}
       <Label>{plain ? picture.plain : picture.image}</Label>
       <View
@@ -198,7 +204,7 @@ export function CoachVisual({
           }}
         >
           {playing ? <ArrowLeft size={20} color={c.ink} /> : <CirclePlay size={21} color={c.ink} />}
-          <Label size={18}>{playing ? '返回分解' : '看慢动作'}</Label>
+          <Label size={chat ? 16 : 18}>{playing ? '返回分解' : '看慢动作'}</Label>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -213,7 +219,7 @@ export function CoachVisual({
       </View>
       {kind === 'bhReady' && !hideDrill && (
         <>
-          <Label size={21}>下次试 {lessons.backhand.count}</Label>
+          <Label size={chat ? 16 : 21}>下次试 {lessons.backhand.count}</Label>
           <Label>只看一件事，球落地前转好肩了吗？</Label>
         </>
       )}

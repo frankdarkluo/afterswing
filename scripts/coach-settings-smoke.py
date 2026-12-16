@@ -98,6 +98,11 @@ with sync_playwright() as pw:
     def see(s):
         expect(page.get_by_text(s, exact=True).last).to_be_visible()
 
+    def check_chat_size(*messages):
+        for message in messages:
+            expect(page.get_by_text(message, exact=True).last).to_have_css("font-size", "16px")
+        expect(field("问教练或补充…")).to_have_css("font-size", "16px")
+
     # Hold one request in the page so cancellation and motion are deterministic.
     page.add_init_script("""
       const originalFetch = window.fetch
@@ -151,6 +156,17 @@ with sync_playwright() as pw:
     field("问教练或补充…").fill("双反很赶")
     click("发送")
     see("平时对拉也会吗？")
+    check_chat_size(
+        "本次对话 · 不存入笔记",
+        "新对话",
+        "双反很赶",
+        "随挥教练",
+        "平时对拉也会吗？",
+        "也会",
+        "只有比赛会",
+        "A",
+        "B",
+    )
     page.get_by_text("只有比赛会", exact=True).click()
     see("先把球送回中路。")
     assert calls[-1]["recent"] == [
@@ -168,6 +184,7 @@ with sync_playwright() as pw:
     expect(page.get_by_text("技术卡", exact=True)).to_have_count(0)
     page.get_by_text("想留在底线借力，但引拍太大被挤到", exact=True).click()
     see("转肩带拍走 · 6 次")
+    check_chat_size("转肩带拍走 · 6 次", "动作拆解", "技术卡")
     click("动作拆解 · 双反引拍更紧凑")
     see("双反引拍总绕大圈？")
     click("看完整动作")
@@ -201,12 +218,38 @@ with sync_playwright() as pw:
     send("请稍等")
     orbit = page.get_by_test_id("coach-orbit")
     expect(orbit).to_be_visible()
+    check_chat_size("教练正在思考…", "取消")
     page.wait_for_timeout(220)
     matrix = orbit.evaluate("(el)=>getComputedStyle(el).transform")
     page.wait_for_timeout(240)
     assert matrix != orbit.evaluate("(el)=>getComputedStyle(el).transform")
     click("取消")
     expect(orbit).to_have_count(0)
+    # Simulate one slow request, then let the manual retry reach the mock API.
+    page.evaluate("""() => {
+      const timer = window.setTimeout
+      const fetch = window.fetch
+      window.setTimeout = (fn, ms, ...args) => {
+        if (ms === 45000) {
+          window.setTimeout = timer
+          window.expireCoach = fn
+        }
+        return timer(fn, ms, ...args)
+      }
+      window.fetch = (url, init) => {
+        if (!url.includes('streamGenerateContent')) return fetch(url, init)
+        window.fetch = fetch
+        return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)))
+      }
+    }""")
+    send("双反怎么提前准备？")
+    page.wait_for_function("typeof window.expireCoach === 'function'")
+    page.evaluate("window.expireCoach()")
+    see("等待服务回复超时，请稍后重试。")
+    expect(field("问教练或补充…")).to_have_value("双反怎么提前准备？")
+    click("重新发送")
+    see("先把球送回中路。")
+    click("新对话")
     send("触发失败")
     see("密钥未通过验证，或没有这个模型的权限。")
     assert key not in page.content() and key not in page.evaluate("JSON.stringify(localStorage)")
@@ -249,6 +292,22 @@ with sync_playwright() as pw:
     click("切换模型")
     page.get_by_text("本地教练", exact=True).last.click()
     see("本地")
+    see("今天想聊哪一拍？")
+    count = len(calls)
+    send("正手老下网怎么办？")
+    see("慢球也下网，还是主要在快速对拉时下网？")
+    check_chat_size("正手老下网怎么办？", "随挥教练", "主要在快速对拉时", "慢球喂球时也会", "还不确定", "A", "B", "C")
+    click("修改问题")
+    expect(field("问教练或补充…")).to_have_value("正手老下网怎么办？")
+    click("发送")
+    send("慢球喂球时也会")
+    see("过网留一点余地")
+    see("技术卡")
+    click("新对话")
+    see("今天想聊哪一拍？")
+    click("提问历史")
+    see("收起提问历史")
+    assert len(calls) == count
     click("切换模型")
     page.get_by_text("custom-model", exact=True).click()
     see("自定义")

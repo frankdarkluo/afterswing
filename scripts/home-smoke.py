@@ -160,7 +160,7 @@ with sync_playwright() as engine:
     expect(text('想象胸前有盏手电筒')).to_be_visible()
     inside('关闭学习页')
     click('问教练')
-    click('遇到深球，双反总是来不及。')
+    click('遇到深球，双反怎么提前准备？')
     click('发送')
     expect(text('想象胸前有盏手电筒')).to_be_visible()
     click('记作下次重点')

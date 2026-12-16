@@ -1,4 +1,4 @@
-import { useMemo, useEffect, useRef, useState } from 'react'
+import { useCallback, useMemo, useEffect, useRef, useState } from 'react'
 import { Modal, Platform, Image, useColorScheme, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { randomUUID } from 'expo-crypto'
@@ -15,7 +15,7 @@ import {
 import { advise, applyFeedback, quiet } from '../../../../journal/coach.mjs'
 import { StrategyCard, StrategyDetail } from '../Strategy'
 import { CoachSettings, ModelButton, useCoachConnection } from '../coach/Settings'
-import { Conversation } from '../coach/Conversation'
+import { CoachCard, Conversation } from '../coach/Conversation'
 import { Account } from '../Account'
 import { guest } from '../data/replica'
 import { selectedOwner, watchLinks } from '../data/cloud'
@@ -35,7 +35,6 @@ import { lessons } from '../homeLessons'
 import { homeMedia } from '../homeMedia'
 import { CalendarReview } from '../CalendarReview'
 import type { Exercise } from '../drills'
-import Clock from 'lucide-react-native/icons/clock'
 import { Technique } from '../Technique'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -426,6 +425,9 @@ function Notebook({
   const [saved, showSaved] = useState<Training>()
   const [followUp, clarify] = useState<{ text: string; prompt: string }>()
   const [question, ask] = useState('')
+  useEffect(() => {
+    if (remote) clarify(undefined)
+  }, [remote])
   const [message, tell] = useState('')
   const [confirm, setConfirm] = useState(false)
   const saving = useRef(false)
@@ -444,7 +446,6 @@ function Notebook({
   for (const strategy of model.strategies) paused.delete(methodKey(strategy))
   const hidden = new Set(model.responses.filter((r) => paused.has(methodKey(r))).map((r) => r.ref))
   const last = turns.at(-1)
-  const historyTop = useRef(0)
   const activeLesson =
     last?.lesson && !hidden.has(last.id) && !last.rejected && last.result !== '没帮助'
       ? last.lesson
@@ -470,9 +471,9 @@ function Notebook({
     if (linkError) tell('登录链接无效或已过期，请在“我的”里重新登录。')
   }, [linkError])
 
-  function top() {
+  const top = useCallback(() => {
     scroll.current?.scrollTo({ y: 0, animated: false })
-  }
+  }, [])
   function go(p: Page) {
     inspect(undefined)
     showSaved(undefined)
@@ -539,11 +540,13 @@ function Notebook({
   function send(text = question, answer?: string) {
     if (!text.trim()) return tell('先写下你想问的问题。')
     if (quiet(text)) {
+      clarify(undefined)
       return persist({ ...blank(), text, rawText: text, ...noteFields(text) }, '今天')
     }
     const input = answer ? text + ' · ' + answer : text
     const response = advise(input, entries, profile, undefined, { model, practiceContext }) as Turn
     if (response.question && !answer) {
+      ask('')
       clarify({ text, prompt: response.question })
       tell('')
       top()
@@ -575,11 +578,28 @@ function Notebook({
     setClip(uri)
     go('＋')
   }
-  function library(id?: string) {
+  const openCard = useCallback((id?: string) => {
     selectCard(id)
     setTech(true)
+  }, [])
+  function library(id?: string) {
+    openCard(id)
     go('教练')
   }
+  // Keep previous replies stable while typing. Inside the coach tab a
+  // technique link only switches the subview, preserving the conversation.
+  const learning = useMemo(
+    () => ({
+      left: profile?.hand === '左手',
+      focus,
+      library: (id: string) => {
+        openCard(id)
+        top()
+      },
+      study: (topic: Exercise['topic']) => reviewDrill({ topic, alternate: false }),
+    }),
+    [profile?.hand, focus, openCard, top],
+  )
   const videoRow = clip ? (
     <Line icon="video" title="继续视频回看" onPress={() => go('＋')} />
   ) : (
@@ -614,9 +634,7 @@ function Notebook({
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={[
           styles.wrap,
-          page === '教练' && !tech && remote
-            ? { flexGrow: 1, paddingBottom: 34, maxWidth: 490, gap: 14 }
-            : null,
+          page === '教练' && !tech ? { flexGrow: 1, paddingBottom: 34, maxWidth: 490, gap: 14 } : null,
         ]}
       >
         {detail || page === '日历' ? null : page === '教练' ? (
@@ -654,22 +672,6 @@ function Notebook({
                 <ModelButton connection={connection} />
               </View>
             )}
-            {!remote && !tech && !followUp && turns.length > 1 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="查看提问历史"
-                style={{
-                  marginLeft: 'auto',
-                  minHeight: 44,
-                  minWidth: 44,
-                  alignItems: 'flex-end',
-                  justifyContent: 'center',
-                }}
-                onPress={() => scroll.current?.scrollTo({ y: historyTop.current, animated: true })}
-              >
-                <Clock color={c.ink} size={23} />
-              </Pressable>
-            )}
           </View>
         ) : (
           <View style={[styles.row, { justifyContent: 'space-between' }]}>
@@ -691,7 +693,7 @@ function Notebook({
           </Label>
         )}
         {message && (
-          <Label muted size={14}>
+          <Label muted size={page === '教练' ? 16 : 14}>
             {message}
           </Label>
         )}
@@ -825,134 +827,86 @@ function Notebook({
         {page === '教练' && tech && (
           <Technique initial={card} top={top} leftHanded={profile?.hand === '左手'} />
         )}
-        {page === '教练' && remote && (
+        {page === '教练' && (
           <Conversation
             model={model}
             visible={!tech}
-            learning={{
-              left: profile?.hand === '左手',
-              focus,
-              library,
-              study: (topic) => reviewDrill({ topic, alternate: false }),
-            }}
-            key={connection.config?.base}
+            learning={learning}
+            key={remote ? connection.config?.base : 'local'}
             connection={connection}
             text={question}
             edit={ask}
             bottom={() => scroll.current?.scrollToEnd({ animated: false })}
+            local={
+              remote
+                ? undefined
+                : {
+                    turns,
+                    followUp,
+                    showAt: (y) => scroll.current?.scrollTo({ y: Math.max(0, y - 16), animated: false }),
+                    reset: () => {
+                      clarify(undefined)
+                      tell('')
+                      top()
+                    },
+                    send: (value) => (followUp ? send(followUp.text, value) : send(value)),
+                    answer: last && (
+                      <>
+                        {picture ? (
+                          <>
+                            <CoachVisual
+                              chat
+                              kind={picture}
+                              key={last.id}
+                              left={profile?.hand === '左手'}
+                              intro={last.reply}
+                            />
+                            {showTurn && practice && (
+                              <FocusButton
+                                topic="backhand"
+                                different={practice.state.alternate}
+                                focus={practice.state.focus}
+                                temporary={practice.temporary}
+                                save={practice.toggleFocus}
+                              />
+                            )}
+                          </>
+                        ) : last.lesson && !activeLesson ? (
+                          <Label muted>已记下，先放下这个练习。</Label>
+                        ) : (
+                          <Label>{last.reply}</Label>
+                        )}
+                        {last.lesson && activeLesson && (
+                          <>
+                            {!showTurn && (
+                              <View style={{ gap: 7 }}>
+                                <Label>{last.lesson.cue}</Label>
+                                <Label>{last.lesson.how}</Label>
+                                <Label muted>{last.lesson.check}</Label>
+                              </View>
+                            )}
+                            <View>
+                              <Label muted>待验证 · {last.lesson.guess}</Label>
+                              <CoachCard learning={learning} cardId={last.lesson.card} />
+                            </View>
+                          </>
+                        )}
+                        {last.lesson && !last.rejected && (
+                          <Reflection key={last.id} turn={last} save={(value) => persist(value, '教练')} />
+                        )}
+                        {last.lesson && (
+                          <Button
+                            title={last.rejected ? '撤销否定' : '这个猜想不对'}
+                            onPress={() =>
+                              persist({ ...last, rejected: !last.rejected, correctedOn: day() }, '教练')
+                            }
+                          />
+                        )}
+                      </>
+                    ),
+                  }
+            }
           />
-        )}
-        {page === '教练' && !tech && !remote && followUp && (
-          <>
-            <Label muted>{followUp.text}</Label>
-            <Label size={22}>{followUp.prompt}</Label>
-            {['主要在快速对拉时', '慢球喂球时也会', '还不确定'].map((answer) => (
-              <Line key={answer} title={answer} onPress={() => send(followUp.text, answer)} />
-            ))}
-            <Button title="修改问题" onPress={() => clarify(undefined)} />
-          </>
-        )}
-        {page === '教练' && !tech && !remote && !followUp && (
-          <>
-            {!picture && <Label muted>本地教练 · 正手、双手反拍和发球</Label>}
-            {!last && (
-              <View>
-                <Label size={22}>最近哪一拍不顺手？</Label>
-                {['正手老下网怎么办？', '遇到深球，双反总是来不及。', '发球抛不准，怎么练？'].map((q) => (
-                  <Line key={q} title={q} onPress={() => ask(q)} />
-                ))}
-              </View>
-            )}
-            {last && (
-              <>
-                <View
-                  style={{
-                    backgroundColor: c.soft,
-                    padding: 14,
-                    borderRadius: 16,
-                    alignSelf: 'flex-end',
-                    maxWidth: '90%',
-                  }}
-                >
-                  <Label>{last.text}</Label>
-                </View>
-                {picture ? (
-                  <>
-                    <CoachVisual
-                      kind={picture}
-                      key={last.id}
-                      left={profile?.hand === '左手'}
-                      intro={last.reply}
-                    />
-                    {showTurn && practice && (
-                      <FocusButton
-                        topic="backhand"
-                        different={practice.state.alternate}
-                        focus={practice.state.focus}
-                        temporary={practice.temporary}
-                        save={practice.toggleFocus}
-                      />
-                    )}
-                  </>
-                ) : last.lesson && !activeLesson ? (
-                  <Label muted>已记下，先放下这个练习。</Label>
-                ) : (
-                  <Label>{last.reply}</Label>
-                )}
-                {last.lesson && activeLesson && (
-                  <>
-                    {!showTurn && (
-                      <View style={{ gap: 7 }}>
-                        <Label size={21}>{last.lesson.cue}</Label>
-                        <Label>{last.lesson.how}</Label>
-                        <Label muted>{last.lesson.check}</Label>
-                      </View>
-                    )}
-                    <View>
-                      <Label muted size={14}>
-                        待验证 · {last.lesson.guess}
-                      </Label>
-                      <Line title="看技术难点" onPress={() => library(last.lesson?.card)} />
-                    </View>
-                  </>
-                )}
-                {last.lesson && !last.rejected && (
-                  <Reflection key={last.id} turn={last} save={(value) => persist(value, '教练')} />
-                )}
-                {last.lesson && (
-                  <Button
-                    title={last.rejected ? '撤销否定' : '这个猜想不对'}
-                    onPress={() => persist({ ...last, rejected: !last.rejected, correctedOn: day() }, '教练')}
-                  />
-                )}
-              </>
-            )}
-            <Field multiline label="我刚学两个月，正手老下网怎么办？" value={question} onChangeText={ask} />
-            <Button primary title="发送" onPress={() => send()} />
-            {turns.length > 1 && (
-              <View
-                onLayout={(e) => {
-                  historyTop.current = e.nativeEvent.layout.y
-                }}
-              >
-                <Label size={20}>提问历史</Label>
-                {turns
-                  .slice(0, -1)
-                  .reverse()
-                  .map((t) => (
-                    <View style={[styles.line, { borderColor: c.line }]} key={t.id}>
-                      <Label muted>
-                        {t.date} · {t.text}
-                      </Label>
-                      <Label>
-                        {t.lesson?.cue ?? t.reply} {t.rejected ? '已否定' : t.result}
-                      </Label>
-                      {t.reflection && <Label muted>{t.reflection}</Label>}
-                    </View>
-                  ))}
-              </View>
-            )}
-          </>
         )}
         {page === '我的' && detail && (
           <StrategyDetail

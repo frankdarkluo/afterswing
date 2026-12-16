@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Image, Platform, Pressable, View, useColorScheme } from 'react-native'
 import ArrowUp from 'lucide-react-native/icons/arrow-up'
 import { Button, Field, Label, styles, useColors, font } from '../ui'
@@ -9,7 +9,7 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right'
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right'
 import { QuestionIcon } from '../QuestionIcon'
 import { starters } from './starters'
-import { strokes, type PersonalModel } from '@afterswing/core'
+import { strokes, type Turn, type PersonalModel } from '@afterswing/core'
 import { cards } from '../Technique'
 import { TechniqueGlyph } from '../TechniqueGlyph'
 import { practiceTap } from '../practiceTap'
@@ -17,22 +17,73 @@ import { lessons } from '../homeLessons'
 import { homeMedia } from '../homeMedia'
 import type { Topic } from '../home'
 import { lessonFor } from './library'
-import { problem, type Answer, type Message } from './api'
+import { CoachTimeout, problem, type Answer, type Message } from './api'
 
 type Bubble = Message & Partial<Answer>
+type LocalChat = {
+  turns: Turn[]
+  followUp?: { text: string; prompt: string }
+  send: (value: string) => void
+  reset: () => void
+  answer: ReactNode
+  showAt: (y: number) => void
+}
+
+// Reconstruct the exchange from the same persisted turns used for feedback.
+// A new chat only changes which turns are shown, never the stored evidence.
+function localMessages(local: LocalChat, archived: Set<string>) {
+  const rows: Bubble[] = []
+  for (const turn of local.turns) {
+    if (archived.has(turn.id)) continue
+    const split = turn.question ? turn.text.indexOf(' · ') : -1
+    if (turn.question && split >= 0) {
+      rows.push(
+        { role: 'user', text: turn.text.slice(0, split) },
+        { role: 'assistant', text: turn.question },
+        { role: 'user', text: turn.text.slice(split + 3) },
+      )
+    } else rows.push({ role: 'user', text: turn.text })
+    rows.push({
+      role: 'assistant',
+      text: turn.lesson
+        ? [turn.lesson.cue, turn.rejected ? '已否定' : turn.result].filter(Boolean).join(' · ')
+        : turn.reply,
+    })
+  }
+  if (local.followUp) {
+    rows.push(
+      { role: 'user', text: local.followUp.text },
+      {
+        role: 'assistant',
+        text: local.followUp.prompt,
+        options: ['主要在快速对拉时', '慢球喂球时也会', '还不确定'],
+      },
+    )
+  }
+  return rows
+}
+
 type Learning = {
   library: (id: string) => void
   study: (topic: Topic) => void
   left: boolean
   focus?: Topic
 }
-function Suggestion({ message, learning }: { message: Bubble; learning: Learning }) {
+export function CoachCard({
+  cardId,
+  hasPractice,
+  learning,
+}: {
+  cardId: string
+  hasPractice?: boolean
+  learning: Learning
+}) {
   const c = useColors()
   const dark = useColorScheme() === 'dark'
-  const card = cards.find((item) => item.id === message.cardId)
+  const card = cards.find((item) => item.id === cardId)
   if (!card) return null
   const group = card.id.split('-')[0]
-  const topic = message.hasPractice ? lessonFor(card.id) : undefined
+  const topic = hasPractice ? lessonFor(card.id) : undefined
   const lesson = topic && lessons[topic]
   return (
     <View
@@ -57,13 +108,11 @@ function Suggestion({ message, learning }: { message: Bubble; learning: Learning
         >
           <View style={[styles.row, { flexWrap: 'nowrap' }]}>
             <View style={{ flex: 1 }}>
-              <Label size={18}>
+              <Label>
                 {lesson.drill} · {lesson.count}
               </Label>
             </View>
-            <Label size={14} muted>
-              {learning.focus === topic ? '已设为重点' : '动作拆解'}
-            </Label>
+            <Label muted>{learning.focus === topic ? '已设为重点' : '动作拆解'}</Label>
             <ChevronRight size={16} color={c.accent} />
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-evenly' }}>
@@ -81,7 +130,7 @@ function Suggestion({ message, learning }: { message: Bubble; learning: Learning
               />
             ))}
           </View>
-          <Label size={15}>{lesson.instruction}</Label>
+          <Label>{lesson.instruction}</Label>
         </Pressable>
       )}
       <Pressable
@@ -105,20 +154,62 @@ function Suggestion({ message, learning }: { message: Bubble; learning: Learning
       >
         <TechniqueGlyph category={group} size={34} />
         <View style={{ flex: 1 }}>
-          <Label size={15}>
+          <Label>
             {strokes[group].name} · {card.name}
           </Label>
         </View>
-        <Label size={14} muted>
-          技术卡
-        </Label>
+        <Label muted>技术卡</Label>
         <ChevronRight size={16} color={c.accent} />
       </Pressable>
     </View>
   )
 }
 
+function UserMessage({ value }: { value: string }) {
+  const c = useColors()
+  return (
+    <View
+      style={{
+        alignSelf: 'flex-end',
+        padding: 13,
+        maxWidth: '92%',
+        backgroundColor: c.soft,
+        borderRadius: 16,
+      }}
+    >
+      <Label>{value}</Label>
+    </View>
+  )
+}
+
+// A streaming delta should only update the in-flight reply. Keep previous
+// messages and their diagrams mounted while the next message is arriving.
+const MessageRow = memo(function MessageRow({
+  message,
+  learning,
+  children,
+}: {
+  message: Bubble
+  learning: Learning
+  children?: ReactNode
+}) {
+  if (message.role === 'user') return <UserMessage value={message.text} />
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={styles.row}>
+        <CoachMark size={24} />
+        <Label muted>随挥教练</Label>
+      </View>
+      {children ?? <Label>{message.text}</Label>}
+      {!!message.cardId && (
+        <CoachCard learning={learning} cardId={message.cardId} hasPractice={message.hasPractice} />
+      )}
+    </View>
+  )
+})
+
 export function Conversation({
+  local,
   connection,
   text,
   edit,
@@ -127,6 +218,7 @@ export function Conversation({
   learning,
   model,
 }: {
+  local?: LocalChat
   model: PersonalModel
   visible: boolean
   learning: Learning
@@ -140,31 +232,51 @@ export function Conversation({
   const [notice, notify] = useState('')
   function compose(value: string) {
     notify('')
+    setFailure(undefined)
     edit(value)
   }
-  const [history, setHistory] = useState<Bubble[]>([])
+  const positioned = useRef<string | undefined>(undefined)
+  const [online, setHistory] = useState<Bubble[]>([])
+  const [archived, archive] = useState(() => new Set(local?.turns.slice(0, -1).map((t) => t.id)))
+  const [expanded, expand] = useState(false)
+  const older = local?.turns.filter((turn) => archived.has(turn.id))
+  const history = local ? localMessages(local, archived) : online
   const [partial, display] = useState('')
   const [pending, setPending] = useState('')
-  const [failure, setFailure] = useState('')
+  const [failure, setFailure] = useState<{ message: string; retry: boolean }>()
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!pending) return
+    const timer = setTimeout(() => setSlow(true), 8000)
+    return () => clearTimeout(timer)
+  }, [pending])
   const job = useRef<AbortController | null>(null)
   const last = history.at(-1)
   useEffect(() => () => job.current?.abort(), [])
   useEffect(() => {
+    if (local && !local.followUp) return
     if (!visible || (!pending && !history.length && !failure)) return
     const id = requestAnimationFrame(bottom)
     return () => cancelAnimationFrame(id)
-  }, [pending, history, failure, visible, partial])
+  }, [pending, online, local?.followUp, failure, visible, partial])
   if (!visible) return null
 
   async function send(value: string) {
     const q = value.trim()
     if (!q || job.current) return
+    if (local) {
+      notify('')
+      expand(false)
+      local.send(q)
+      return
+    }
     const ctrl = new AbortController()
     job.current = ctrl
     display('')
     notify('')
+    setSlow(false)
     setPending(q)
-    setFailure('')
+    setFailure(undefined)
     try {
       const response = await connection.query(history, q, ctrl.signal, (part) => {
         if (!ctrl.signal.aborted) display(part)
@@ -174,7 +286,7 @@ export function Conversation({
       if (value === text) edit('')
     } catch (e) {
       if (!ctrl.signal.aborted) {
-        setFailure(problem(e))
+        setFailure({ message: problem(e), retry: e instanceof CoachTimeout })
         if (!text) edit(q)
       }
     } finally {
@@ -184,23 +296,28 @@ export function Conversation({
       }
     }
   }
-  const user = (value: string) => (
-    <View
-      style={{
-        alignSelf: 'flex-end',
-        padding: 13,
-        maxWidth: '92%',
-        backgroundColor: c.soft,
-        borderRadius: 16,
-      }}
-    >
-      <Label>{value}</Label>
-    </View>
-  )
-  const empty = !history.length && !pending
+  const empty = !history.length && !pending && !failure
+  const latest = local?.turns.at(-1)
   const disabled = !!pending || !text.trim()
   return (
     <>
+      {!!older?.length && (
+        <View>
+          <Button title={expanded ? '收起提问历史' : '提问历史'} onPress={() => expand(!expanded)} />
+          {expanded &&
+            [...older].reverse().map((t) => (
+              <View key={t.id} style={[styles.line, { borderColor: c.line }]}>
+                <Label muted>
+                  {t.date} · {t.text}
+                </Label>
+                <Label>
+                  {t.lesson?.cue ?? t.reply} {t.rejected ? '已否定' : t.result}
+                </Label>
+                {t.reflection && <Label muted>{t.reflection}</Label>}
+              </View>
+            ))}
+        </View>
+      )}
       {empty ? (
         <View
           style={{
@@ -213,54 +330,58 @@ export function Conversation({
         >
           <CoachMark size={46} />
           <Label size={24}>今天想聊哪一拍？</Label>
-          <Label muted size={14}>
-            选一句改改，或直接说说你的问题
-          </Label>
+          <Label muted>选一句改改，或直接说说你的问题</Label>
         </View>
       ) : (
         <View style={[styles.row, { justifyContent: 'space-between' }]}>
           <View style={{ flex: 1 }}>
-            <Label muted size={14}>
-              本次对话 · 不存入笔记
-            </Label>
+            <Label muted>{local ? '提问保存在本机' : '本次对话 · 不存入笔记'}</Label>
           </View>
           {!!history.length && (
             <Button
               disabled={!!pending}
               title="新对话"
               onPress={() => {
+                if (local) {
+                  archive(new Set(local.turns.map((t) => t.id)))
+                  expand(false)
+                  local.reset()
+                }
                 setHistory([])
                 notify('')
-                setFailure('')
+                setFailure(undefined)
                 edit('')
               }}
             />
           )}
         </View>
       )}
-      {history.map((m, i) => (
-        <View key={i}>
-          {m.role === 'user' ? (
-            user(m.text)
-          ) : (
-            <View style={{ gap: 8 }}>
-              <View style={styles.row}>
-                <CoachMark size={24} />
-                <Label muted size={14}>
-                  随挥教练
-                </Label>
-              </View>
-              <Label>{m.text}</Label>
-              {!!m.cardId && <Suggestion learning={learning} message={m} />}
-            </View>
-          )}
-        </View>
-      ))}
+      {history.map((message, i) => {
+        const row = (
+          <MessageRow key={i} message={message} learning={learning}>
+            {local && !local.followUp && i === history.length - 1 ? local.answer : undefined}
+          </MessageRow>
+        )
+        if (!local || local.followUp || !latest || i !== history.length - 2 || i === 0) return row
+        return (
+          <View
+            key={latest.id}
+            onLayout={(event) => {
+              if (positioned.current === latest.id) return
+              positioned.current = latest.id
+              local.showAt(event.nativeEvent.layout.y)
+            }}
+          >
+            {row}
+          </View>
+        )
+      })}
       {!pending &&
         last?.options?.map((o, i) => (
           <Pressable
             accessibilityRole="button"
             key={i}
+            accessibilityLabel={o}
             onPress={() => send(o)}
             style={({ pressed }) => [
               styles.row,
@@ -275,25 +396,35 @@ export function Conversation({
           >
             <View
               style={{
-                width: 26,
-                height: 26,
+                minWidth: 28,
+                minHeight: 28,
+                justifyContent: 'center',
                 alignItems: 'center',
-                borderRadius: 13,
+                borderRadius: 14,
                 backgroundColor: c.soft,
               }}
             >
-              <Label size={15}>{'ABC'[i]}</Label>
+              <Label>{'ABC'[i]}</Label>
             </View>
             <View style={{ flex: 1 }}>
               <Label>{o}</Label>
             </View>
           </Pressable>
         ))}
+      {local?.followUp && (
+        <Button
+          title="修改问题"
+          onPress={() => {
+            edit(local.followUp!.text)
+            local.reset()
+          }}
+        />
+      )}
       {!!pending && (
         <>
-          {user(pending)}
+          <UserMessage value={pending} />
           <View style={[styles.row, { justifyContent: 'space-between' }]}>
-            <Working text={partial ? '随挥教练' : '教练正在思考…'} />
+            <Working text={partial ? '随挥教练' : slow ? '还在等模型回复…' : '教练正在思考…'} />
             <Button
               title="取消"
               onPress={() => {
@@ -309,8 +440,12 @@ export function Conversation({
       )}
       {!!failure && (
         <View accessibilityLiveRegion="polite">
-          <Label>{failure}</Label>
-          <Button title="检查 API 设置" onPress={() => connection.show('edit')} />
+          <Label>{failure.message}</Label>
+          {failure.retry ? (
+            <Button title="重新发送" onPress={() => send(text)} />
+          ) : (
+            <Button title="检查 API 设置" onPress={() => connection.show('edit')} />
+          )}
         </View>
       )}
       <View
@@ -351,7 +486,7 @@ export function Conversation({
               >
                 <QuestionIcon topic={topic} compact />
                 <View style={{ flex: 1 }}>
-                  <Label size={15}>{question}</Label>
+                  <Label>{question}</Label>
                 </View>
                 <ArrowUpRight size={16} color={c.muted} />
               </Pressable>
@@ -360,9 +495,7 @@ export function Conversation({
         )}
         {!!notice && (
           <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: 10 }}>
-            <Label muted size={14}>
-              {notice}
-            </Label>
+            <Label muted>{notice}</Label>
           </View>
         )}
         <View

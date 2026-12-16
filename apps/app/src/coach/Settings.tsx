@@ -144,7 +144,7 @@ export function ModelButton({ connection }: { connection: CoachConnection }) {
           { gap: 3, borderRadius: 20, backgroundColor: c.soft, paddingHorizontal: 10, paddingVertical: 5 },
         ]}
       >
-        <Label size={14}>{name}</Label>
+        <Label>{name}</Label>
         <ChevronDown size={15} color={c.ink} />
       </View>
     </Pressable>

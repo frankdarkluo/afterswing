@@ -186,12 +186,28 @@ test('the latest choice narrows deep backhands to compact preparation and a real
   assert.equal(matches[0].id, 'bh-05')
   assert.equal(lessonFor(matches[0].id), 'loop')
   assert.match(matches[0].practice, /6 次/)
-  assert.ok(matches.length <= 5 && matches.every((m) => m.id.startsWith('bh-')))
+  assert.ok(matches.length <= 3 && matches.every((m) => m.id.startsWith('bh-')))
   assert.equal(shortlist(cards, dialogue, '现在想问发球抛球不稳')[0].id, 'sv-01')
   assert.equal(shortlist(cards, [], '正手引拍过大')[0].id, 'fh-04')
   assert.equal(shortlist(cards, [], '接一发来不及')[0].id, 'rt-01')
   assert.ok(!shortlist(cards, [], '单反引拍晚').some((m) => m.id === 'bh-05' || m.practice))
   assert.deepEqual(shortlist(cards, [], '天气怎么样'), [])
+})
+
+test('a vague second serve miss does not imply a cause, a follow-up about spin finds the brush drill', () => {
+  const question = '我二发总是出界，怎么办？'
+  assert.deepEqual(shortlist(cards, [], question), [])
+  assert.equal(shortlist(cards, [], '二发总是下网')[0].id, 'sv-15')
+  const history = [
+    { role: 'user', text: question },
+    { role: 'assistant', text: '过了发球线还是偏出侧线？' },
+  ]
+  const matches = shortlist(cards, history, '想往上刷，但刷不转还飞长')
+  assert.equal(matches[0].id, 'sv-18')
+  assert.equal(lessonFor(matches[0].id), 'brush')
+  assert.match(matches[0].practice, /先感受向上挥/)
+  assert.ok(!matches.some((m) => m.id === 'sv-21'))
+  assert.equal(shortlist(cards, history, '一发总发不进怎么办？')[0].id, 'sv-21')
 })
 
 test('only allow shortlisted IDs on complete recommendations, never actionable URLs or invented drills', () => {
@@ -313,4 +329,47 @@ test('each of the 24 focus starters brings its own real technique into the short
     assert.equal(match[0]?.id, lesson.card, topic)
     assert.ok(match[0]?.practice, topic)
   }
+})
+
+test('first text timeout and user cancellation are distinct and do not retry', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const fetch = t.mock.method(globalThis, 'fetch', (_, { signal }) =>
+    new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))),
+  )
+  const pending = askModel(c, [], follow)
+  t.mock.timers.tick(45000)
+  await assert.rejects(pending, /等待服务回复超时/)
+  const control = new AbortController()
+  const second = askModel(c, [], follow, control.signal)
+  control.abort()
+  await assert.rejects(second, /已取消请求/)
+  assert.equal(fetch.mock.callCount(), 2)
+})
+
+test('visible progress refreshes the idle deadline beyond the initial wait', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let stream
+  t.mock.method(globalThis, 'fetch', async (_, { signal }) => {
+    const body = new ReadableStream({
+      start(controller) {
+        stream = controller
+        signal.addEventListener('abort', () => controller.error(signal.reason))
+      },
+    })
+    return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })
+  })
+  const seen = []
+  const pending = askModel(c, [], follow, undefined, [], (text) => seen.push(text))
+  async function delta(text) {
+    const frame = { candidates: [{ content: { parts: [{ text }] } }] }
+    stream.enqueue(new TextEncoder().encode('data: ' + JSON.stringify(frame) + '\n\n'))
+    await new Promise((resolve) => setImmediate(resolve))
+  }
+  t.mock.timers.tick(35000)
+  await delta('{"text":"先')
+  t.mock.timers.tick(15000)
+  await delta('转肩')
+  assert.deepEqual(seen, ['先', '先转肩'])
+  t.mock.timers.tick(20000)
+  await assert.rejects(pending, /20 秒没有新内容/)
 })
