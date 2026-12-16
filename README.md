@@ -30,6 +30,8 @@
 
 [首次体验](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html?welcome=1) 用独立的临时笔记，刷新后清空。平时记训练请使用上面的普通链接，在同一浏览器中打开。升级时若提示等待，请关闭其他旧版标签页，保留网站数据。
 
+[连接自己的教练模型](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html?settings=coach) 可使用 Gemini 3.8 Flash 或 OpenAI 兼容接口。默认使用本地教练，连接后提问会把问题与最近六条对话文字发送给所选服务商。参见[密钥保存、切换与本机 `.env` 说明](docs/handoff/coach-api.md)。
+
 ### 更新公开体验页
 
 在仓库根目录运行 `npm run pages:prepare`，需要 Node 24、Python Playwright 和 Chromium。它会排除私有项目配置，跑类型检查、测试、三端导出、`node scripts/package-pages.mjs` 和浏览器验收。用 `python -m http.server 3200 --bind 127.0.0.1 --directory apps/app/dist` 可在本机预览 `/docs/design/v3/prototype.html`。

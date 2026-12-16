@@ -31,5 +31,6 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(dist))
         subprocess.run([sys.executable, 'scripts/expo-smoke.py', url], check=True)
         subprocess.run([sys.executable, 'scripts/home-smoke.py', url], check=True)
         subprocess.run([sys.executable, 'scripts/review-smoke.py', url], check=True)
+        subprocess.run([sys.executable, 'scripts/coach-settings-smoke.py', url], check=True)
     finally:
         server.shutdown()

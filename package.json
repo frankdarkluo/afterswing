@@ -14,6 +14,8 @@
     "test": "node --test scripts/*.test.mjs packages/core/src/anim/*.test.ts packages/core/src/*.test.ts",
     "export": "npm run export -w @afterswing/app",
     "pages:prepare": "node scripts/prepare-pages.mjs",
+    "coach:models": "node scripts/coach-api.mjs models",
+    "coach:check": "node scripts/coach-api.mjs check",
     "postexport": "node scripts/assemble-web.mjs",
     "journal": "node scripts/journal.mjs",
     "test:supabase": "python3 scripts/supabase-p03a-integration.py"

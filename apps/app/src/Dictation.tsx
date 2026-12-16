@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Label } from './ui'
+import { Pressable, View } from 'react-native'
+import Mic from 'lucide-react-native/icons/mic'
+import Square from 'lucide-react-native/icons/square'
+import { Button, Label, useColors } from './ui'
 
 type Recognition = {
   lang: string
@@ -15,7 +18,14 @@ type SpeechBrowser = {
   webkitSpeechRecognition?: new () => Recognition
 }
 
-export function Dictation({ append }: { append: (text: string) => void }) {
+export function Dictation({
+  append,
+  compact = false,
+}: {
+  append: (text: string) => void
+  compact?: boolean
+}) {
+  const c = useColors()
   const current = useRef<Recognition | null>(null)
   const accept = useRef(append)
   accept.current = append
@@ -62,11 +72,35 @@ export function Dictation({ append }: { append: (text: string) => void }) {
   }
   return (
     <>
-      <Button title={listening ? '停止录音' : '语音输入'} onPress={dictate} />
+      {compact ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={listening ? '停止录音' : '语音输入'}
+          onPress={dictate}
+          style={({ pressed }) => ({
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: listening || pressed ? c.soft : 'transparent',
+          })}
+        >
+          {listening ? (
+            <Square size={18} fill={c.accent} color={c.accent} />
+          ) : (
+            <Mic size={21} color={c.accent} />
+          )}
+        </Pressable>
+      ) : (
+        <Button title={listening ? '停止录音' : '语音输入'} onPress={dictate} />
+      )}
       {!!message && (
-        <Label size={14} muted>
-          {message}
-        </Label>
+        <View style={compact ? { width: '100%', paddingHorizontal: 8 } : undefined}>
+          <Label size={14} muted>
+            {message}
+          </Label>
+        </View>
       )}
     </>
   )

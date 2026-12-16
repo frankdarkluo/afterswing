@@ -14,6 +14,8 @@ import {
 } from '@afterswing/core'
 import { advise, applyFeedback, quiet } from '../../../../journal/coach.mjs'
 import { StrategyCard, StrategyDetail } from '../Strategy'
+import { CoachSettings, ModelButton, useCoachConnection } from '../coach/Settings'
+import { Conversation } from '../coach/Conversation'
 import { Account } from '../Account'
 import { guest } from '../data/replica'
 import { selectedOwner, watchLinks } from '../data/cloud'
@@ -396,6 +398,11 @@ function Notebook({
 }) {
   const c = useColors()
   const notebook = useNotebook(owner)
+  const connection = useCoachConnection(owner)
+  const remote = connection.config?.enabled
+  const params = Platform.OS === 'web' ? new URLSearchParams(location.search) : null
+  const initialCoach = !previewOnly && params?.get('coach') === '1'
+  const initialSettings = !previewOnly && params?.get('settings') === 'coach'
   const practice = useHomePractice(owner)
   const { ready, entries, write, failed } = notebook
   const [menu, setMenu] = useState(false)
@@ -403,7 +410,9 @@ function Notebook({
   const [tech, setTech] = useState(startInLibrary)
   const [card, selectCard] = useState<string>()
   const calendarSample = previewOnly && new URLSearchParams(location.search).get('section') === 'calendar'
-  const [page, setPage] = useState<Page>(startInLibrary ? '教练' : calendarSample ? '日历' : '今天')
+  const [page, setPage] = useState<Page>(
+    initialSettings ? '我的' : startInLibrary || initialCoach ? '教练' : calendarSample ? '日历' : '今天',
+  )
   const [review, reviewDrill] = useState<Exercise>()
   const original = useRef<Training | undefined>(undefined)
   const [draft, setDraft] = useState<Training>()
@@ -557,7 +566,8 @@ function Notebook({
         ? issue
         : row.text
     ask(text)
-    send(text)
+    // Never auto-send a saved training note to an external provider.
+    if (!remote) send(text)
   }
   const first = !sessions.length && !profile && !turns.length
   const now = new Date()
@@ -602,13 +612,16 @@ function Notebook({
         ref={scroll}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={styles.wrap}
+        contentContainerStyle={[
+          styles.wrap,
+          page === '教练' && !tech && remote ? { flexGrow: 1, paddingBottom: 34 } : null,
+        ]}
       >
         {detail || page === '日历' ? null : page === '教练' ? (
           <View
             style={[
               styles.row,
-              { gap: 28, borderBottomWidth: 1, borderColor: c.line, alignItems: 'flex-end' },
+              { gap: 12, borderBottomWidth: 1, borderColor: c.line, alignItems: 'flex-end' },
             ]}
           >
             {['问教练', '技术'].map((title, i) => (
@@ -634,7 +647,12 @@ function Notebook({
                 </Label>
               </Pressable>
             ))}
-            {!tech && !followUp && turns.length > 1 && (
+            {!tech && !previewOnly && (
+              <View style={{ marginLeft: 'auto' }}>
+                <ModelButton connection={connection} />
+              </View>
+            )}
+            {!remote && !tech && !followUp && turns.length > 1 && (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="查看提问历史"
@@ -804,7 +822,16 @@ function Notebook({
         {page === '教练' && tech && (
           <Technique initial={card} top={top} leftHanded={profile?.hand === '左手'} />
         )}
-        {page === '教练' && !tech && followUp && (
+        {page === '教练' && !tech && remote && (
+          <Conversation
+            key={connection.config?.base}
+            connection={connection}
+            text={question}
+            edit={ask}
+            bottom={() => scroll.current?.scrollToEnd({ animated: false })}
+          />
+        )}
+        {page === '教练' && !tech && !remote && followUp && (
           <>
             <Label muted>{followUp.text}</Label>
             <Label size={22}>{followUp.prompt}</Label>
@@ -814,7 +841,7 @@ function Notebook({
             <Button title="修改问题" onPress={() => clarify(undefined)} />
           </>
         )}
-        {page === '教练' && !tech && !followUp && (
+        {page === '教练' && !tech && !remote && !followUp && (
           <>
             {!picture && <Label muted>本地教练 · 正手、双手反拍和发球</Label>}
             {!last && (
@@ -959,10 +986,29 @@ function Notebook({
                   ? '当前仅保存在此设备，尚未同步。'
                   : '已打开账号笔记，保存优先写入本机。'}
             </Label>
+            {!previewOnly && connection.loaded && (
+              <View>
+                <Label size={20}>设置</Label>
+                <Line
+                  title="教练 API 设置"
+                  detail={remote ? '已连接' : connection.config ? '已停用' : '本地教练'}
+                  onPress={() => connection.show('edit')}
+                />
+              </View>
+            )}
             <Account notebook={notebook} owner={owner} switchTo={switchTo} editing={!!draft} />
           </>
         )}
       </ScrollView>
+      {connection.mode && (
+        <CoachSettings
+          connection={connection}
+          onChat={() => {
+            setTech(false)
+            go('教练')
+          }}
+        />
+      )}
       <Tabs page={page} go={(p) => (p === '＋' ? setMenu(true) : go(p))} />
       <Modal transparent visible={menu} animationType="slide" onRequestClose={() => setMenu(false)}>
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
