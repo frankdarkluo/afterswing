@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { Platform, View, useColorScheme } from 'react-native'
+import { Platform, Pressable, View, useColorScheme } from 'react-native'
 import { strokes } from '@afterswing/core'
 import wiki from '../../../content/wiki.json'
 import { designRoot } from './design'
 import { Replay } from './Replay'
 import { techniqueFilm } from './techniqueFilms'
 import { Line } from './Ledger'
+import { TechniqueGlyph } from './TechniqueGlyph'
+import { practiceTap } from './practiceTap'
 import { Button, Field, Label, useColors, font } from './ui'
 
-const cards = Object.values(wiki.categories).flat()
+export const cards = Object.values(wiki.categories).flat()
 const views: Record<string, string> = { 正面: 'front', 背后: 'back', 前斜: 'front3q', 侧面: 'side', 俯视: 'top' }
 const clips: Record<string, {
   video: boolean
@@ -16,21 +18,68 @@ const clips: Record<string, {
   alternate?: { id: string; phases: string[]; cue: string; video: boolean }
 }> = wiki.media
 
-export function Technique({ initial, top }: { initial?: string; top: () => void }) {
+function Categories({ open }: { open: (key: string) => void }) {
+  const c = useColors()
+  const keys = Object.keys(strokes)
+  return (
+    <View>
+      <Label size={19}>全部技术</Label>
+      {[keys.slice(0, 3), keys.slice(3, 6), keys.slice(6, 9), keys.slice(9)].map((row) => (
+        <View key={row[0]} style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: c.line }}>
+          {row.map((key) => (
+            <Pressable
+              key={key}
+              accessibilityRole="button"
+              accessibilityLabel={strokes[key].name}
+              onPress={() => {
+                practiceTap()
+                open(key)
+              }}
+              style={({ pressed }) => ({
+                flex: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+                minHeight: 93,
+                gap: 6,
+                backgroundColor: pressed ? c.soft : undefined,
+                transform: [{ scale: pressed ? 0.96 : 1 }],
+              })}
+            >
+              <TechniqueGlyph category={key} />
+              <Label>{strokes[key].name}</Label>
+            </Pressable>
+          ))}
+        </View>
+      ))}
+    </View>
+  )
+}
+
+export function mirrorCue(text: string) {
+  return text
+    .replace(/左右|右左|[左右]/g, (m) => (m === '左' ? '右' : m === '右' ? '左' : m))
+    .replace(/\d+(?=\s*点)/g, (h) => (+h > 0 && +h < 12 ? String(12 - Number(h)) : h))
+}
+
+export function Technique({
+  initial,
+  top,
+  leftHanded,
+}: {
+  initial?: string
+  top: () => void
+  leftHanded?: boolean
+}) {
   const [card, setCard] = useState(cards.find((item) => item.id === initial))
   const [group, setGroup] = useState(initial?.split('-')[0])
   const [details, showDetails] = useState(false)
   const [media, showMedia] = useState(false)
   const [comparing, compare] = useState(false)
   const [references, showReferences] = useState(false)
-  const [left, setLeft] = useState(false)
+  const [left, setLeft] = useState(!!leftHanded)
   // Same left/right and clock conventions as V3 mirror.js. Keep source titles verbatim.
   function cue(text: string) {
-    return left && card?.anim
-      ? text
-          .replace(/左右|右左|[左右]/g, (m) => (m === '左' ? '右' : m === '右' ? '左' : m))
-          .replace(/\d+(?=\s*点)/g, (h) => (+h > 0 && +h < 12 ? String(12 - Number(h)) : h))
-      : text
+    return left && card?.anim ? mirrorCue(text) : text
   }
   const [search, setSearch] = useState('')
   const c = useColors()
@@ -62,7 +111,12 @@ export function Technique({ initial, top }: { initial?: string; top: () => void 
             top()
           }}
         />
-        <Label size={26}>{cue(card.name)}</Label>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <TechniqueGlyph category={card.id.split('-')[0]} />
+          <View style={{ flex: 1 }}>
+            <Label size={26}>{cue(card.name)}</Label>
+          </View>
+        </View>
         <Label muted size={14}>
           {card.review.status}
           {'question' in card.review ? ' · ' + card.review.question : ' · 练习建议仅供参考'}
@@ -170,35 +224,38 @@ export function Technique({ initial, top }: { initial?: string; top: () => void 
           }}
         />
       )}
+      {group && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <TechniqueGlyph category={group} />
+          <Label size={22}>{strokes[group].name}</Label>
+        </View>
+      )}
       <Field label="搜索动作或问题，比如下网" value={search} onChangeText={setSearch} />
       <View>
-        {!group && !search.trim()
-          ? Object.entries(strokes).map(([key, stroke]) => (
-              <Line
-                key={key}
-                title={stroke.name}
-                detail={cards.filter((item) => item.id.startsWith(key + '-')).length + ' 项'}
-                onPress={() => {
-                  setGroup(key)
-                  top()
-                }}
-              />
-            ))
-          : matches.map((item) => (
-              <Line
-                key={item.id}
-                title={item.name}
-                detail={item.review.status}
-                onPress={() => {
-                  showDetails(false)
-                  showMedia(false)
-                  compare(false)
-                  showReferences(false)
-                  setCard(item)
-                  top()
-                }}
-              />
-            ))}
+        {!group && !search.trim() ? (
+          <Categories
+            open={(key) => {
+              setGroup(key)
+              top()
+            }}
+          />
+        ) : (
+          matches.map((item) => (
+            <Line
+              key={item.id}
+              title={item.name}
+              detail={item.review.status}
+              onPress={() => {
+                showDetails(false)
+                showMedia(false)
+                compare(false)
+                showReferences(false)
+                setCard(item)
+                top()
+              }}
+            />
+          ))
+        )}
       </View>
       {!matches.length && <Label muted>没找到相关动作，换个词试试。</Label>}
     </>

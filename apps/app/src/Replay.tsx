@@ -2,11 +2,23 @@ import { useEffect, useRef } from 'react'
 import { Animated } from 'react-native'
 import { useVideoPlayer, VideoView } from 'expo-video'
 
-export function Replay({ source, left }: { source: string | number; left: boolean }) {
+export function Replay({
+  source,
+  left,
+  slow = false,
+}: {
+  source: string | number
+  left: boolean
+  slow?: boolean
+}) {
   const opacity = useRef(new Animated.Value(1)).current
   const player = useVideoPlayer(source, (p) => {
+    p.loop = false
     p.muted = true
   })
+  useEffect(() => {
+    player.playbackRate = slow ? 0.5 : 1
+  }, [player, slow])
   // Like the 3D viewer, reset only while hidden. Don't stretch or reverse the stroke.
   useEffect(() => {
     const fade = (toValue: number) => Animated.timing(opacity, { toValue, duration: 250, useNativeDriver: false })

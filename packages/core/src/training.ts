@@ -25,6 +25,14 @@ export const session = z
     kind: z.enum(kinds),
     text: z.string(),
     rawText: z.string().optional(),
+    // An explicit exercise link. Calendar reactions are not coaching evidence.
+    practice: z
+      .object({
+        topic: z.string().min(1).max(64),
+        alternate: z.boolean(),
+        result: z.enum(['有帮助', '还不确定', '没帮助']).optional(),
+      })
+      .optional(),
     minutes: z.int().positive().max(1440).optional(),
     place: z.string().optional(),
     partner: z.string().optional(),

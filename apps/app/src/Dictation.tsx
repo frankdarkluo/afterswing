@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Label } from './ui'
+import { Pressable } from 'react-native'
+import Mic from 'lucide-react-native/icons/mic'
+import Square from 'lucide-react-native/icons/square'
+import { Button, Label, useColors } from './ui'
 
 type Recognition = {
   lang: string
@@ -15,12 +18,22 @@ type SpeechBrowser = {
   webkitSpeechRecognition?: new () => Recognition
 }
 
-export function Dictation({ append }: { append: (text: string) => void }) {
+export function Dictation({
+  append,
+  compact = false,
+  onNotice,
+}: {
+  append: (text: string) => void
+  compact?: boolean
+  onNotice?: (message: string) => void
+}) {
+  const c = useColors()
   const current = useRef<Recognition | null>(null)
   const accept = useRef(append)
   accept.current = append
   const [listening, listen] = useState(false)
-  const [message, tell] = useState('')
+  const [message, setMessage] = useState('')
+  const tell = onNotice ?? setMessage
   useEffect(
     () => () => {
       const voice = current.current
@@ -44,7 +57,11 @@ export function Dictation({ append }: { append: (text: string) => void }) {
         if (current.current === voice) accept.current(e.results[0][0].transcript)
       }
       voice.onerror = () => {
-        if (current.current === voice) tell('未能识别，可以用键盘继续输入。')
+        if (current.current === voice) {
+          current.current = null
+          listen(false)
+          tell('未能识别，可以用键盘继续输入。')
+        }
       }
       voice.onend = () => {
         if (current.current === voice) {
@@ -52,8 +69,8 @@ export function Dictation({ append }: { append: (text: string) => void }) {
           listen(false)
         }
       }
-      voice.start()
       listen(true)
+      voice.start()
     } catch {
       current.current = null
       listen(false)
@@ -62,7 +79,29 @@ export function Dictation({ append }: { append: (text: string) => void }) {
   }
   return (
     <>
-      <Button title={listening ? '停止录音' : '语音输入'} onPress={dictate} />
+      {compact ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={listening ? '停止录音' : '语音输入'}
+          onPress={dictate}
+          style={({ pressed }) => ({
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: listening || pressed ? c.soft : 'transparent',
+          })}
+        >
+          {listening ? (
+            <Square size={18} fill={c.accent} color={c.accent} />
+          ) : (
+            <Mic size={21} color={c.accent} />
+          )}
+        </Pressable>
+      ) : (
+        <Button title={listening ? '停止录音' : '语音输入'} onPress={dictate} />
+      )}
       {!!message && (
         <Label size={14} muted>
           {message}

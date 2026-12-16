@@ -9,10 +9,11 @@ const match = html.match(/\/_expo\/static\/js\/web\/index-([a-f0-9]+)\.js/)
 if (!match || !html.includes('/docs/design/v3/type/type.css')) throw Error('Run npm run export first')
 const bundle = readFileSync(join(dist, match[0]), 'utf8')
 const configured = Object.entries(process.env).some(
-  ([k, v]) => k.startsWith('EXPO_PUBLIC_SUPABASE_') && v && bundle.includes(v),
+  ([k, v]) => (k.startsWith('EXPO_PUBLIC_SUPABASE_') || k.endsWith('_API_KEY')) && v && bundle.includes(v),
 )
 if (
   configured ||
+  /AIza[0-9A-Za-z_-]{35}|sk-(?:proj-)?[a-zA-Z0-9_-]{30,}/.test(bundle) ||
   /https?:\/\/[a-z0-9-]+\.supabase\.co|sb_(?:publishable|secret)_[\w-]{10,}|eyJ[\w-]{12,}\.[\w-]+\.[\w-]+|offline-test-placeholder/i.test(
     bundle,
   )

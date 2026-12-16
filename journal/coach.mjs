@@ -61,6 +61,14 @@ const drills = {
     '留足空间，不拿拍、不跳，慢慢模仿发球至自然收手，做 5 次。',
     '看能否有 4 次轻松连贯，不用猛发力。',
   ],
+  bhReady: [
+    '反手',
+    'bh-02',
+    '落地前先转肩',
+    '转肩可能晚了。',
+    '请球友往反手轻喂 5 球。想象胸前有盏手电筒，球落地前让光照向侧网。',
+    '只看一件事，球落地前转好肩了吗？',
+  ],
   back: [
     '反手',
     'bh-03',
@@ -86,7 +94,10 @@ export const lessons = Object.fromEntries(
 )
 export const quiet = (text) => /只(想|要|是)?(记录|记|保存)|别分析|不用分析|不要分析/.test(text)
 export const topicOf = (text) =>
-  text.match(/正手|反手|发球|一发|二发|抛球/)?.[0].replace(/一发|二发|抛球/, '发球')
+  text
+    .match(/正手|反手|双反|双手反拍|发球|一发|二发|抛球/)?.[0]
+    .replace(/双反|双手反拍/, '反手')
+    .replace(/一发|二发|抛球/, '发球')
 
 // The optional model can only route the current question. Never render generated claims.
 export async function route(text, key, request = fetch) {
@@ -138,7 +149,7 @@ function feedbackFor(text, previous) {
   if (!previous || /[?？]|是不是|并非|不是没|如果/.test(text)) return
   if (
     /猜想不对|猜错|判断错/.test(text) ||
-    (previous.lesson.id === 'early' && /不是准备|准备不晚|准备够早|很早就准备/.test(text))
+    (['early', 'bhReady'].includes(previous.lesson.id) && /不是准备|准备不晚|准备够早|很早就准备/.test(text))
   )
     return { rejected: true }
   if (/没(有)?(用|效果|帮助)|无效|不管用/.test(text)) return { result: '没帮助' }
@@ -147,7 +158,11 @@ function feedbackFor(text, previous) {
 
 function candidates(topic, text, pace) {
   if (topic === '发球') return /二发|双误/.test(text) ? ['serve', 'toss'] : ['toss', 'serve']
-  if (topic === '反手') return ['back', 'turn']
+  if (topic === '反手') {
+    if (/双反|双手反[拍手]/.test(text) && /来不及|慢半拍|[打太很偏总是易]晚|赶不上|迟了|深球/.test(text))
+      return ['bhReady', 'back', 'turn']
+    return ['back', 'turn']
+  }
   if (/挤|击球点/.test(text)) return ['space', 'early', 'height']
   if (/快球|快速/.test(pace || '')) return ['early', 'height', 'space']
   return ['height', 'space', 'early']
@@ -268,8 +283,12 @@ export function advise(text, history, profile = {}, label, memory) {
       (!memory || base.feedback || memory.practiceContext(last.text, !!last.limited) === context))
   )
     blocked.add(last.lesson.id)
-  if (/不是准备|准备不晚|准备够早|很早就准备/.test(text)) blocked.add('early')
+  if (/不是准备|准备不晚|准备够早|很早就准备/.test(text)) {
+    blocked.add('early')
+    blocked.add('bhReady')
+  }
   if (limited) {
+    blocked.add('bhReady')
     blocked.add('height')
     blocked.add('toss')
   }
@@ -298,7 +317,9 @@ export function advise(text, history, profile = {}, label, memory) {
                 ? '上次提到这个练习。试过的话，可以记下感受。'
                 : /下网/.test(text)
                   ? '球下网只告诉我们结果。先试一个小变化，看看球路会不会变。'
-                  : '先做一个小实验，只看一件事。'
+                  : lesson.id === 'bhReady'
+                    ? '试试这个感觉'
+                    : '先做一个小实验，只看一件事。'
   const question =
     topic === '正手' && /下网/.test(text) && !limited && !pace && !related.some((e) => e.question)
       ? '慢球也下网，还是主要在快速对拉时下网？'
