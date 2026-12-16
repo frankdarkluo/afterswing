@@ -1,7 +1,7 @@
 {
   "baseline": "bfb375a17fd8861b90267e0a05f61a592eea54ac",
   "date": "2026-12-16",
-  "scope": "第六轮 83b4bae。基线 bfb375a；离线对照为 660b96b。全套重新解码和复看缩图，12 套另查首事件连续帧。旧版观察与本轮抽查均不等于真人、真机或用户签收。context_only 与 serve_preparation_only 只作局部参照。",
+  "scope": "第七轮 578bf56。初始基线 bfb375a，离线对照 6ca9a61。五套发球引拍、三套切削重导；全库复测。局部参考 36 套，缺匹配 12 套。context_only 和 serve_preparation_only 不作整套证据。真机与业主审核仍待完成。",
   "unmapped_cards": [
     "dr-05",
     "ft-01",
@@ -3651,7 +3651,9 @@
           "P8",
           "P9",
           "P10",
-          "P11"
+          "P11",
+          "P18",
+          "P19"
         ]
       },
       "review": {
@@ -3726,17 +3728,19 @@
           "last_visible_phase": "follow",
           "root_reset_cm": 66
         },
-        "visual_notes": "抛球、蹬起和前跨落地依次可辨；正面看后腿会被前腿遮住。 蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。"
+        "visual_notes": "抛球、蹬起和前跨落地依次可辨；正面看后腿会被前腿遮住。 蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。 让拍头先经腿外低点，肘向后引，再一次举起。"
       },
       "issues_before": [
         "鞋底倒角超出原四点探针覆盖，最低处低于地面 1 cm 以上。",
-        "奖杯位掌心朝身体，靠腕部翻动倒拍。"
+        "奖杯位掌心朝身体，靠腕部翻动倒拍。",
+        "分手后拍头提前到头旁，又落回腰侧。"
       ],
       "changes": [
         "腿部 IK 修正鞋底，保持鞋的方向和水平轨迹。",
         "蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。",
         "小指靠底盖，掌根沿尾盖外缘包覆；手指随拍柄保持相对位置。",
-        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。"
+        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。",
+        "让拍头先经腿外低点，肘向后引，再一次举起。"
       ],
       "evidence": {
         "samples": 849,
@@ -3886,7 +3890,7 @@
               -0.574
             ],
             "pelvis_cm": 90.5,
-            "forearm_shaft_deg": 24.8,
+            "forearm_shaft_deg": 13.966,
             "support_grip": 0
           },
           {
@@ -4079,6 +4083,30 @@
           "side": null,
           "part": null,
           "time_ms": null
+        },
+        "racket_jerk_m_s3": {
+          "6ca9a61": 37553.146,
+          "578bf56": 37553.146
+        },
+        "pass7_5ms": {
+          "before": {
+            "release_ms": 2167,
+            "shaft_y": 0.1,
+            "low_cm": 74.06,
+            "peak_before_release_cm": 187.59,
+            "wrist_peak_deg": 1.58,
+            "turn_peak_deg": 3.75,
+            "total_wrist_deg": 209.66
+          },
+          "after": {
+            "release_ms": 2167,
+            "shaft_y": -0.19,
+            "low_cm": 46.44,
+            "peak_before_release_cm": 115.39,
+            "wrist_peak_deg": 0.78,
+            "turn_peak_deg": 2.52,
+            "total_wrist_deg": 96.81
+          }
         }
       },
       "uncertainties": [
@@ -4089,7 +4117,7 @@
         "visual_2d": "深色发行成片阶段抽帧；双主题解码",
         "visual_3d": "逐事件七机位与阶段对照",
         "slow_motion": "0.25× 影片抽帧复看，非全片人工签收",
-        "frame_by_frame": "成片与慢放逐帧解码，指定镜头抽帧复看",
+        "frame_by_frame": "以往检查见历史报告；本轮全片解码，指定窗口抽帧复核。",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
         "dark_mode": "成片解码与浏览器检查",
@@ -4097,7 +4125,8 @@
         "reference_video": "partial",
         "owner_review": "pending",
         "pass5": "200 Hz、双主题成片解码、首事件七机位与慢放缩图抽看。另渲染七机位肩肘至拍头序列，抽看两个方向。",
-        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。"
+        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。",
+        "pass7": "双主题逐帧解码，原版与本轮多视角动作拼图复看，另查持拍臂和球拍；非真人角度标定。"
       },
       "status": "visual_reviewed"
     },
@@ -4122,7 +4151,9 @@
           "P8",
           "P9",
           "P10",
-          "P11"
+          "P11",
+          "P18",
+          "P19"
         ]
       },
       "review": {
@@ -4198,13 +4229,14 @@
           "root_reset_cm": 80,
           "finish": "两脚接地，躯干朝回球方向转回，拍头在身前。"
         },
-        "visual_notes": "颠球时后鞋不再悬在场面上，腾空后前腿先落，后脚从身后收回。 蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。"
+        "visual_notes": "颠球时后鞋不再悬在场面上，腾空后前腿先落，后脚从身后收回。 蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。 先低引，等上臂抬起后再让拍头跟上，延续原侧旋击球。"
       },
       "issues_before": [
         "前脚承重帧鞋底离地 3.75 cm。",
         "前脚承重后，后脚与球拍停在身后，缺回收动作。",
         "颠球时后鞋悬空。",
-        "奖杯位掌心朝身体，靠腕部翻动倒拍。"
+        "奖杯位掌心朝身体，靠腕部翻动倒拍。",
+        "分手时球拍过早转宽，抬臂与立拍几乎同步。"
       ],
       "changes": [
         "从 3140 ms 过渡至 3240 ms 左前掌承重。",
@@ -4212,7 +4244,8 @@
         "颠球阶段调整后踝与膝盖，双鞋先落稳再转入抛球。",
         "蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。",
         "小指靠底盖，掌根沿尾盖外缘包覆；手指随拍柄保持相对位置。",
-        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。"
+        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。",
+        "先低引，等上臂抬起后再让拍头跟上，延续原侧旋击球。"
       ],
       "evidence": {
         "samples": 885,
@@ -4362,7 +4395,7 @@
               -0.51
             ],
             "pelvis_cm": 91.2,
-            "forearm_shaft_deg": 24.8,
+            "forearm_shaft_deg": 12.301,
             "support_grip": 0
           },
           {
@@ -4555,6 +4588,30 @@
           "side": null,
           "part": null,
           "time_ms": null
+        },
+        "racket_jerk_m_s3": {
+          "6ca9a61": 43270.139,
+          "578bf56": 43270.139
+        },
+        "pass7_5ms": {
+          "before": {
+            "release_ms": 1966,
+            "shaft_y": -0.45,
+            "low_cm": 58.67,
+            "peak_before_release_cm": 71.77,
+            "wrist_peak_deg": 1.4,
+            "turn_peak_deg": 2.46,
+            "total_wrist_deg": 162.57
+          },
+          "after": {
+            "release_ms": 1966,
+            "shaft_y": -0.68,
+            "low_cm": 41.51,
+            "peak_before_release_cm": 77.67,
+            "wrist_peak_deg": 0.66,
+            "turn_peak_deg": 1.78,
+            "total_wrist_deg": 84.29
+          }
         }
       },
       "uncertainties": [
@@ -4566,7 +4623,7 @@
         "visual_2d": "深色发行成片阶段抽帧；双主题解码",
         "visual_3d": "逐事件七机位与阶段对照",
         "slow_motion": "0.25× 影片抽帧复看，非全片人工签收",
-        "frame_by_frame": "成片与慢放逐帧解码，指定镜头抽帧复看",
+        "frame_by_frame": "以往检查见历史报告；本轮全片解码，指定窗口抽帧复核。",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
         "dark_mode": "成片解码与浏览器检查",
@@ -4574,7 +4631,8 @@
         "reference_video": "partial",
         "owner_review": "pending",
         "pass5": "200 Hz、双主题成片解码、首事件七机位与慢放缩图抽看。另渲染七机位肩肘至拍头序列，抽看两个方向。",
-        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。"
+        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。",
+        "pass7": "双主题逐帧解码，原版与本轮多视角动作拼图复看，另查持拍臂和球拍；非真人角度标定。"
       },
       "status": "visual_reviewed"
     },
@@ -4604,7 +4662,9 @@
           "P8",
           "P9",
           "P10",
-          "P11"
+          "P11",
+          "P18",
+          "P19"
         ]
       },
       "review": {
@@ -4680,13 +4740,14 @@
           "root_reset_cm": 90,
           "finish": "两脚接地，躯干朝回球方向转回，拍头在身前。"
         },
-        "visual_notes": "颠球后指尖放开，拍头从身后上绕，前脚落地时后腿仍高；指节改看跟拍柄机位。 蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。后斜位手被头部遮挡时，切到持拍侧看 2540、2800、2890 和 2990 ms。"
+        "visual_notes": "颠球后指尖放开，拍头从身后上绕，前脚落地时后腿仍高；指节改看跟拍柄机位。 蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。后斜位手被头部遮挡时，切到持拍侧看 2540、2800、2890 和 2990 ms。 低位让拍框先转窄，肘带起前臂，再立拍；保留原抛球和背后掉拍。"
       },
       "issues_before": [
         "前脚承重帧鞋底离地 2.89 cm。",
         "前脚承重后，后脚与球拍停在身后，缺回收动作。",
         "颠球时后鞋悬空。",
-        "奖杯位掌心朝身体，靠腕部翻动倒拍。"
+        "奖杯位掌心朝身体，靠腕部翻动倒拍。",
+        "拍头横扫时掌向变化偏急。"
       ],
       "changes": [
         "从 3080 ms 过渡至 3180 ms 左前掌承重，保留原触球与脚跟转动。",
@@ -4694,7 +4755,8 @@
         "颠球至准备时让双鞋接近场地，保留随后重心后移与抛球。",
         "蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。后斜位手被头部遮挡时，切到持拍侧看 2540、2800、2890 和 2990 ms。",
         "小指靠底盖，掌根沿尾盖外缘包覆；手指随拍柄保持相对位置。",
-        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。"
+        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。",
+        "低位让拍框先转窄，肘带起前臂，再立拍；保留原抛球和背后掉拍。"
       ],
       "evidence": {
         "samples": 869,
@@ -4844,7 +4906,7 @@
               -0.487
             ],
             "pelvis_cm": 90.8,
-            "forearm_shaft_deg": 24.8,
+            "forearm_shaft_deg": 12.159,
             "support_grip": 0
           },
           {
@@ -5066,6 +5128,30 @@
           "side": null,
           "part": null,
           "time_ms": null
+        },
+        "racket_jerk_m_s3": {
+          "6ca9a61": 39166.716,
+          "578bf56": 39166.716
+        },
+        "pass7_5ms": {
+          "before": {
+            "release_ms": 1932,
+            "shaft_y": -0.49,
+            "low_cm": 57.69,
+            "peak_before_release_cm": 70.18,
+            "wrist_peak_deg": 1.45,
+            "turn_peak_deg": 2.66,
+            "total_wrist_deg": 163.11
+          },
+          "after": {
+            "release_ms": 1932,
+            "shaft_y": -0.69,
+            "low_cm": 42.36,
+            "peak_before_release_cm": 78.02,
+            "wrist_peak_deg": 0.64,
+            "turn_peak_deg": 1.83,
+            "total_wrist_deg": 74.95
+          }
         }
       },
       "uncertainties": [
@@ -5076,7 +5162,7 @@
         "visual_2d": "深色发行成片阶段抽帧；双主题解码",
         "visual_3d": "逐事件七机位与阶段对照",
         "slow_motion": "0.25× 影片抽帧复看，非全片人工签收",
-        "frame_by_frame": "首事件慢放第 43–77 帧连续拼图复看；其他窗口抽查",
+        "frame_by_frame": "以往检查见历史报告；本轮全片解码，指定窗口抽帧复核。",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
         "dark_mode": "成片解码与浏览器检查",
@@ -5085,7 +5171,8 @@
         "reference_video": "partial",
         "owner_review": "pending",
         "pass5": "200 Hz、双主题成片解码、首事件七机位与慢放缩图抽看。另渲染七机位肩肘至拍头序列，抽看两个方向。",
-        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。"
+        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。",
+        "pass7": "双主题逐帧解码，原版与本轮多视角动作拼图复看，另查持拍臂和球拍；非真人角度标定。"
       },
       "status": "visual_reviewed"
     },
@@ -5110,7 +5197,9 @@
           "P8",
           "P9",
           "P10",
-          "P11"
+          "P11",
+          "P18",
+          "P19"
         ]
       },
       "review": {
@@ -5185,13 +5274,14 @@
           "last_visible_phase": "landing",
           "root_reset_cm": 88
         },
-        "visual_notes": "后脚并上后双腿同向蹬起；落地后前脚持续支撑，没有把并步段锁死。 蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。"
+        "visual_notes": "后脚并上后双腿同向蹬起；落地后前脚持续支撑，没有把并步段锁死。 蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。 放低最初的引拍弧线；球离手后加快屈肘，并脚时拍头已竖起。"
       },
       "issues_before": [
         "本轮未确认需要单独修改的骨架问题。",
         "触球前后少量持拍臂关键帧承担了较大的转动变化。",
         "落地后前鞋仍有一段悬空。",
-        "奖杯位掌心朝身体，靠腕部翻动倒拍。"
+        "奖杯位掌心朝身体，靠腕部翻动倒拍。",
+        "球未离手，拍子已经竖起等待。"
       ],
       "changes": [
         "保留原骨架与球路，按统一渲染流程复导、核对阶段。",
@@ -5199,7 +5289,8 @@
         "前脚落地后维持支撑，待后脚收回再双脚站稳。",
         "蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。",
         "小指靠底盖，掌根沿尾盖外缘包覆；手指随拍柄保持相对位置。",
-        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。"
+        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。",
+        "放低最初的引拍弧线；球离手后加快屈肘，并脚时拍头已竖起。"
       ],
       "evidence": {
         "samples": 841,
@@ -5349,7 +5440,7 @@
               -0.541
             ],
             "pelvis_cm": 89,
-            "forearm_shaft_deg": 25.424,
+            "forearm_shaft_deg": 22.091,
             "support_grip": 0
           },
           {
@@ -5569,13 +5660,35 @@
         "racket_jerk_m_s3": {
           "629e90d": 67220.892,
           "721e77a": 28089.589,
-          "1c8ebdc": 27300.498
+          "1c8ebdc": 27300.498,
+          "6ca9a61": 27300.498,
+          "578bf56": 27300.498
         },
         "hand_clothing": {
           "max_exit_cm": 0,
           "side": null,
           "part": null,
           "time_ms": null
+        },
+        "pass7_5ms": {
+          "before": {
+            "release_ms": 1995,
+            "shaft_y": 0.95,
+            "low_cm": 76.77,
+            "peak_before_release_cm": 193.73,
+            "wrist_peak_deg": 2.34,
+            "turn_peak_deg": 3.24,
+            "total_wrist_deg": 225.62
+          },
+          "after": {
+            "release_ms": 1995,
+            "shaft_y": -0.06,
+            "low_cm": 45.63,
+            "peak_before_release_cm": 123.28,
+            "wrist_peak_deg": 1.31,
+            "turn_peak_deg": 3.16,
+            "total_wrist_deg": 159.54
+          }
         }
       },
       "uncertainties": [
@@ -5587,7 +5700,7 @@
         "visual_2d": "深色发行成片阶段抽帧；双主题解码",
         "visual_3d": "逐事件七机位与阶段对照",
         "slow_motion": "0.25× 影片抽帧复看，非全片人工签收",
-        "frame_by_frame": "成片与慢放逐帧解码，指定镜头抽帧复看",
+        "frame_by_frame": "以往检查见历史报告；本轮全片解码，指定窗口抽帧复核。",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
         "dark_mode": "成片解码与浏览器检查",
@@ -5595,7 +5708,8 @@
         "reference_video": "partial",
         "owner_review": "pending",
         "pass5": "200 Hz、双主题成片解码、首事件七机位与慢放缩图抽看。另渲染七机位肩肘至拍头序列，抽看两个方向。",
-        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。"
+        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。",
+        "pass7": "双主题逐帧解码，原版与本轮多视角动作拼图复看，另查持拍臂和球拍；非真人角度标定。"
       },
       "status": "visual_reviewed"
     },
@@ -5621,7 +5735,9 @@
           "P8",
           "P9",
           "P10",
-          "P11"
+          "P11",
+          "P18",
+          "P19"
         ]
       },
       "review": {
@@ -5703,7 +5819,7 @@
           "last_visible_phase": "volley_settle",
           "root_reset_cm": 507
         },
-        "visual_notes": "两段击球中间有落地和跑进；固定全景人物小，第二次触球另看手腕镜头。 蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。"
+        "visual_notes": "两段击球中间有落地和跑进；固定全景人物小，第二次触球另看手腕镜头。 蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。 延长手从腿侧往后引的过渡，保留发球后的跟进和截击。"
       },
       "issues_before": [
         "鞋底倒角超出原四点探针覆盖，最低处低于地面 1 cm 以上。",
@@ -5711,7 +5827,8 @@
         "上一版完整扶喉时拇指局部进入拍叉。",
         "落地后前鞋仍有一段悬空。",
         "629e90d 切换手型时，200 Hz 采样最大顶点交叠 0.154 cm。",
-        "奖杯位掌心朝身体，靠腕部翻动倒拍。"
+        "奖杯位掌心朝身体，靠腕部翻动倒拍。",
+        "起抛后右手迅速横扫，准备弧线太急。"
       ],
       "changes": [
         "腿部 IK 修正鞋底，保持鞋的方向和水平轨迹。",
@@ -5722,7 +5839,8 @@
         "非持拍手小指向拍头倾斜，拇指与四指绕开拍柄或拍叉。",
         "蓄力时屈肘立拍，掌心向角色右外侧；抬肘后落拍再向上伸展。",
         "小指靠底盖，掌根沿尾盖外缘包覆；手指随拍柄保持相对位置。",
-        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。"
+        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。",
+        "延长手从腿侧往后引的过渡，保留发球后的跟进和截击。"
       ],
       "evidence": {
         "samples": 1285,
@@ -5872,7 +5990,7 @@
               -0.541
             ],
             "pelvis_cm": 91.4,
-            "forearm_shaft_deg": 24.8,
+            "forearm_shaft_deg": 12.729,
             "support_grip": 0
           },
           {
@@ -6165,6 +6283,30 @@
           "side": null,
           "part": null,
           "time_ms": null
+        },
+        "racket_jerk_m_s3": {
+          "6ca9a61": 41271.134,
+          "578bf56": 41271.134
+        },
+        "pass7_5ms": {
+          "before": {
+            "release_ms": 1736,
+            "shaft_y": -0.42,
+            "low_cm": 55.24,
+            "peak_before_release_cm": 75.44,
+            "wrist_peak_deg": 1.42,
+            "turn_peak_deg": 2.64,
+            "total_wrist_deg": 112.25
+          },
+          "after": {
+            "release_ms": 1736,
+            "shaft_y": -0.93,
+            "low_cm": 43.37,
+            "peak_before_release_cm": 55.24,
+            "wrist_peak_deg": 0.84,
+            "turn_peak_deg": 2.43,
+            "total_wrist_deg": 96.02
+          }
         }
       },
       "uncertainties": [
@@ -6176,7 +6318,7 @@
         "visual_2d": "深色发行成片阶段抽帧；双主题解码",
         "visual_3d": "逐事件七机位与阶段对照",
         "slow_motion": "0.25× 影片抽帧复看，非全片人工签收",
-        "frame_by_frame": "成片与慢放逐帧解码，指定镜头抽帧复看",
+        "frame_by_frame": "以往检查见历史报告；本轮全片解码，指定窗口抽帧复核。",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
         "dark_mode": "成片解码与浏览器检查",
@@ -6185,7 +6327,8 @@
         "reference_video": "missing",
         "owner_review": "pending",
         "pass5": "200 Hz、双主题成片解码、首事件七机位与慢放缩图抽看。另渲染七机位肩肘至拍头序列，抽看两个方向。",
-        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。"
+        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。",
+        "pass7": "双主题逐帧解码，原版与本轮多视角动作拼图复看，另查持拍臂和球拍；非真人角度标定。"
       },
       "status": "reference_missing"
     },
@@ -6218,11 +6361,11 @@
           "load_measured": false
         },
         "forearm": {
-          "shaft_angle_deg": 78.712,
+          "shaft_angle_deg": 79.713,
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 5.517,
+          "max_local_rotation_deg_per_sample": 5.233,
           "anatomical_angle": false
         },
         "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
@@ -6265,10 +6408,10 @@
           "hits": [
             {
               "tc": 0.6261,
-              "peak_kmh": 59,
+              "peak_kmh": 60,
               "peak_ms": -5,
-              "contact_kmh": 55,
-              "share": 0.93
+              "contact_kmh": 56,
+              "share": 0.92
             }
           ]
         },
@@ -6278,7 +6421,7 @@
           "last_visible_phase": "follow",
           "root_reset_cm": 8
         },
-        "visual_notes": "前臂从高位带拍向下向前穿过，左手在外侧展开；改看后斜以避开躯干。 下切后向前送，避免把拍面翻平；空手移离面颊。 高引时右前臂稍离开袖子，拍头沿身前的低弧切送，再随身体回收。"
+        "visual_notes": "前臂从高位带拍向下向前穿过，左手在外侧展开；改看后斜以避开躯干。 下切后向前送，避免把拍面翻平；空手移离面颊。 高引时右前臂稍离开袖子，拍头沿身前的低弧切送，再随身体回收。 微开拍面穿过球，手臂一起前下送；同一落点重算球路。"
       },
       "issues_before": [
         "旧持拍状态切换直接替换手模。",
@@ -6286,7 +6429,8 @@
         "触球前后少量持拍臂关键帧承担了较大的转动变化。",
         "629e90d 切换手型时，200 Hz 采样最大顶点交叠 0.107 cm。",
         "前送阶段拍面过早翻向天空。",
-        "高举时右掌擦袖口，离球后拍面过早上翻。"
+        "高举时右掌擦袖口，离球后拍面过早上翻。",
+        "迎球面在触球时略朝下，随后突然上翻。"
       ],
       "changes": [
         "左右手分开或重新合拍时，掌形和手指连续过渡。",
@@ -6296,7 +6440,8 @@
         "下切后向前送，避免把拍面翻平；空手移离面颊。",
         "小指靠底盖，掌根沿尾盖外缘包覆；手指随拍柄保持相对位置。",
         "高引时右前臂稍离开袖子，拍头沿身前的低弧切送，再随身体回收。",
-        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。"
+        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。",
+        "微开拍面穿过球，手臂一起前下送；同一落点重算球路。"
       ],
       "evidence": {
         "samples": 445,
@@ -6417,7 +6562,7 @@
               -0.498
             ],
             "pelvis_cm": 76.84,
-            "forearm_shaft_deg": 75.464,
+            "forearm_shaft_deg": 75.083,
             "support_grip": 0
           },
           {
@@ -6446,7 +6591,7 @@
               0.069
             ],
             "pelvis_cm": 77.781,
-            "forearm_shaft_deg": 78.712,
+            "forearm_shaft_deg": 79.713,
             "support_grip": 0
           },
           {
@@ -6475,7 +6620,7 @@
               0.704
             ],
             "pelvis_cm": 78.87,
-            "forearm_shaft_deg": 50.542,
+            "forearm_shaft_deg": 50.218,
             "support_grip": 0
           },
           {
@@ -6521,7 +6666,7 @@
           "foot_l": -130,
           "foot_r": 90
         },
-        "peak_racket_jerk_offset_ms": 0,
+        "peak_racket_jerk_offset_ms": -10,
         "grip_mesh": {
           "right_cm": 0,
           "left_closed_cm": 0,
@@ -6550,7 +6695,9 @@
           "721e77a": 20110.656,
           "1c8ebdc": 24801.864,
           "660b96b": 24801.864,
-          "83b4bae": 25830.13
+          "83b4bae": 25830.13,
+          "6ca9a61": 25830.13,
+          "578bf56": 24207.677
         },
         "grip_transitions": {
           "count": 1,
@@ -6562,6 +6709,56 @@
           "side": null,
           "part": null,
           "time_ms": null
+        },
+        "pass7_5ms": {
+          "before": {
+            "contact_ms": 1390,
+            "open_deg": -0.83,
+            "min_open_40ms": -1.68,
+            "max_open_40ms": 20.79,
+            "delta_110ms": [
+              47.29,
+              -5.87,
+              -18.17
+            ],
+            "arm_spread_150ms": 73.99,
+            "left_wrist_rel_shoulder_150ms": -11.33,
+            "peak_wrist_deg": 7.76,
+            "y_after_cm": [
+              84.5,
+              78.62,
+              78.15,
+              81.24,
+              87.82,
+              103.46,
+              105.09,
+              118.52
+            ]
+          },
+          "after": {
+            "contact_ms": 1390,
+            "open_deg": 3.9,
+            "min_open_40ms": 3.9,
+            "max_open_40ms": 9.95,
+            "delta_110ms": [
+              47.49,
+              -8.86,
+              -21.58
+            ],
+            "arm_spread_150ms": 73.56,
+            "left_wrist_rel_shoulder_150ms": -11.33,
+            "peak_wrist_deg": 7.3,
+            "y_after_cm": [
+              84.09,
+              71.5,
+              73.65,
+              80.68,
+              87.8,
+              103.46,
+              105.09,
+              118.52
+            ]
+          }
         }
       },
       "uncertainties": [
@@ -6573,7 +6770,7 @@
         "visual_2d": "深色发行成片阶段抽帧；双主题解码",
         "visual_3d": "逐事件七机位与阶段对照",
         "slow_motion": "0.25× 影片抽帧复看，非全片人工签收",
-        "frame_by_frame": "首事件慢放第 43–77 帧连续拼图复看；其他窗口抽查",
+        "frame_by_frame": "以往检查见历史报告；本轮全片解码，指定窗口抽帧复核。",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
         "dark_mode": "成片解码与浏览器检查",
@@ -6581,7 +6778,8 @@
         "reference_video": "partial",
         "owner_review": "pending",
         "pass5": "200 Hz、双主题成片解码、首事件七机位与慢放缩图抽看。另渲染七机位肩肘至拍头序列，抽看两个方向。",
-        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。"
+        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。",
+        "pass7": "双主题逐帧解码，原版与本轮多视角动作拼图复看，另查持拍臂和球拍；非真人角度标定。"
       },
       "status": "visual_reviewed"
     },
@@ -6600,10 +6798,15 @@
           "G8"
         ],
         "professional": [
-          "P14"
+          "P14",
+          "P20",
+          "P21"
         ],
         "motion_capture": [
           "RG-B take 3 842-1014"
+        ],
+        "context_only": [
+          "P22"
         ]
       },
       "review": {
@@ -6614,20 +6817,20 @@
           "scapula_measured": false
         },
         "elbow": {
-          "right_joint_speed_peak_offset_ms": -130,
+          "right_joint_speed_peak_offset_ms": 20,
           "load_measured": false
         },
         "forearm": {
-          "shaft_angle_deg": 59.67,
+          "shaft_angle_deg": 59.509,
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 5.555,
+          "max_local_rotation_deg_per_sample": 5.724,
           "anatomical_angle": false
         },
         "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.29,
+          "max_switch_step_cm": 2.177,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -6678,14 +6881,15 @@
           "last_visible_phase": "follow",
           "root_reset_cm": 14
         },
-        "visual_notes": "拍头过身前低点后伸远，左臂向后配平，未套用正手的上绕。 先向前下方切穿，左臂后展、后跟渐起，过低点再自然上收。"
+        "visual_notes": "拍头过身前低点后伸远，左臂向后配平，未套用正手的上绕。 先向前下方切穿，左臂后展、后跟渐起，过低点再自然上收。 击球面微开；松开拍喉后左臂早些展开，右手向外送，拍头稍后再抬。"
       },
       "issues_before": [
         "松手或合拍附近的空手速度集中。",
         "旧持拍状态切换直接替换手模。",
         "上一版完整扶喉时拇指局部进入拍叉。",
         "629e90d 切换手型时，200 Hz 采样最大顶点交叠 0.01 cm。",
-        "触球后先跳高再下沉；前臂与拍面急转。"
+        "触球后先跳高再下沉；前臂与拍面急转。",
+        "触球时迎球面微闭，左手低，拍头很快追到手的高度。"
       ],
       "changes": [
         "局部平滑非持拍臂转动，不平滑拍头。",
@@ -6695,7 +6899,8 @@
         "非持拍手小指向拍头倾斜，拇指与四指绕开拍柄或拍叉。",
         "小指靠底盖，掌根沿尾盖外缘包覆；手指随拍柄保持相对位置。",
         "先向前下方切穿，左臂后展、后跟渐起，过低点再自然上收。",
-        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。"
+        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。",
+        "击球面微开；松开拍喉后左臂早些展开，右手向外送，拍头稍后再抬。"
       ],
       "evidence": {
         "samples": 445,
@@ -6816,7 +7021,7 @@
               -0.504
             ],
             "pelvis_cm": 75.674,
-            "forearm_shaft_deg": 21.001,
+            "forearm_shaft_deg": 20.896,
             "support_grip": 0.216
           },
           {
@@ -6845,7 +7050,7 @@
               -0.504
             ],
             "pelvis_cm": 73.32,
-            "forearm_shaft_deg": 59.67,
+            "forearm_shaft_deg": 59.509,
             "support_grip": 0
           },
           {
@@ -6874,7 +7079,7 @@
               -0.504
             ],
             "pelvis_cm": 72.93,
-            "forearm_shaft_deg": 22.819,
+            "forearm_shaft_deg": 28.674,
             "support_grip": 0
           },
           {
@@ -6903,7 +7108,7 @@
               -0.498
             ],
             "pelvis_cm": 79.018,
-            "forearm_shaft_deg": 53.281,
+            "forearm_shaft_deg": 53.61,
             "support_grip": 0
           }
         ],
@@ -6914,8 +7119,8 @@
         "speed_peak_offset_ms": {
           "pelvis": -230,
           "upper_arm_r": -110,
-          "forearm_r": -130,
-          "hand_r": -60,
+          "forearm_r": 20,
+          "hand_r": 10,
           "racket": -10,
           "foot_l": -500,
           "foot_r": -390
@@ -6929,9 +7134,9 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 2.29,
-          "max_palm_turn_deg": 10.34,
-          "turn_ms": 1205
+          "max_palm_step_cm": 2.177,
+          "max_palm_turn_deg": 10.218,
+          "turn_ms": 1200
         },
         "bvh_window_check": [
           {
@@ -6957,19 +7162,70 @@
         },
         "racket_jerk_m_s3": {
           "660b96b": 29531.347,
-          "83b4bae": 25913.79
+          "83b4bae": 25913.79,
+          "6ca9a61": 25913.79,
+          "578bf56": 22111.515
+        },
+        "pass7_5ms": {
+          "before": {
+            "contact_ms": 1310,
+            "open_deg": -1.38,
+            "min_open_40ms": -2.33,
+            "max_open_40ms": 11.11,
+            "delta_110ms": [
+              49.92,
+              -8.51,
+              40.11
+            ],
+            "arm_spread_150ms": 128.13,
+            "left_wrist_rel_shoulder_150ms": -12.77,
+            "peak_wrist_deg": 6.55,
+            "y_after_cm": [
+              91.9,
+              88.88,
+              83.85,
+              83.87,
+              87.82,
+              104.48,
+              130.08,
+              143.92
+            ]
+          },
+          "after": {
+            "contact_ms": 1310,
+            "open_deg": 4,
+            "min_open_40ms": 4,
+            "max_open_40ms": 9.82,
+            "delta_110ms": [
+              51.06,
+              -13.97,
+              54.04
+            ],
+            "arm_spread_150ms": 137.78,
+            "left_wrist_rel_shoulder_150ms": 5.51,
+            "peak_wrist_deg": 6.82,
+            "y_after_cm": [
+              92.39,
+              77.03,
+              77.38,
+              82.52,
+              85.51,
+              92.65,
+              113.35,
+              135.59
+            ]
+          }
         }
       },
       "uncertainties": [
-        "持拍手手背朝向还需更多近景。",
-        "未完成本动作对应的独立职业录像逐帧签收。"
+        "P20 不同击球不能拼成同一拍的三维轨迹；不能从远景分辨指压或精确拍面角。"
       ],
       "validation": {
         "automated": "passed",
         "visual_2d": "深色发行成片阶段抽帧；双主题解码",
         "visual_3d": "逐事件七机位与阶段对照",
         "slow_motion": "0.25× 影片抽帧复看，非全片人工签收",
-        "frame_by_frame": "首事件慢放第 43–77 帧连续拼图复看；其他窗口抽查",
+        "frame_by_frame": "以往检查见历史报告；本轮全片解码，指定窗口抽帧复核。",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
         "dark_mode": "成片解码与浏览器检查",
@@ -6977,7 +7233,8 @@
         "reference_video": "partial",
         "owner_review": "pending",
         "pass5": "200 Hz、双主题成片解码、首事件七机位与慢放缩图抽看。另渲染七机位肩肘至拍头序列，抽看两个方向。",
-        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。"
+        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。",
+        "pass7": "双主题逐帧解码，原版与本轮多视角动作拼图复看，另查持拍臂和球拍；非真人角度标定。"
       },
       "status": "visual_reviewed"
     },
@@ -6996,7 +7253,9 @@
         ],
         "context_only": [
           "G29",
-          "P14"
+          "P14",
+          "P20",
+          "P21"
         ]
       },
       "review": {
@@ -7007,20 +7266,20 @@
           "scapula_measured": false
         },
         "elbow": {
-          "right_joint_speed_peak_offset_ms": -20,
+          "right_joint_speed_peak_offset_ms": 20,
           "load_measured": false
         },
         "forearm": {
-          "shaft_angle_deg": 60.879,
+          "shaft_angle_deg": 61.406,
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 5.825,
+          "max_local_rotation_deg_per_sample": 5.72,
           "anatomical_angle": false
         },
         "fingers": "持拍手独立拇指与四指环握；见 grip_mesh。无真实指压和指节捕捉。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 3.387,
+          "max_switch_step_cm": 3.431,
           "max_weight_step": 0.05
         },
         "hips": {
@@ -7061,7 +7320,7 @@
               "peak_kmh": 54,
               "peak_ms": 5,
               "contact_kmh": 50,
-              "share": 0.92
+              "share": 0.93
             }
           ]
         },
@@ -7071,13 +7330,14 @@
           "last_visible_phase": "set",
           "root_reset_cm": 240
         },
-        "visual_notes": "左手先让开拍叉，击后前移再扶拍；非持拍侧可辨移臂与小指张开不是同一动作。 过球后仍向前下方走，跟步时再抬拍。保留交叉、跑动、扶拍和网前准备。"
+        "visual_notes": "左手先让开拍叉，击后前移再扶拍；非持拍侧可辨移臂与小指张开不是同一动作。 过球后仍向前下方走，跟步时再抬拍。保留交叉、跑动、扶拍和网前准备。 微开切送，左臂提前配平；迈步时让拍头留在手下方。"
       },
       "issues_before": [
         "旧持拍状态切换直接替换手模。",
         "上一版完整扶喉时拇指局部进入拍叉。",
         "629e90d 切换手型时，200 Hz 采样最大顶点交叠 0.129 cm。",
-        "交叉步时拍头过早反弹上扬。"
+        "交叉步时拍头过早反弹上扬。",
+        "来球一侧在触球处向下，离球后急着回抬。"
       ],
       "changes": [
         "左右手分开或重新合拍时，掌形和手指连续过渡。",
@@ -7085,7 +7345,8 @@
         "非持拍手小指向拍头倾斜，拇指与四指绕开拍柄或拍叉。",
         "小指靠底盖，掌根沿尾盖外缘包覆；手指随拍柄保持相对位置。",
         "过球后仍向前下方走，跟步时再抬拍。保留交叉、跑动、扶拍和网前准备。",
-        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。"
+        "中指和无名指更贴柄，保留小指贴尾盖；胸片与衣身共面，袖口与裤脚收边。",
+        "微开切送，左臂提前配平；迈步时让拍头留在手下方。"
       ],
       "evidence": {
         "samples": 541,
@@ -7206,7 +7467,7 @@
               -0.501
             ],
             "pelvis_cm": 72.211,
-            "forearm_shaft_deg": 60.879,
+            "forearm_shaft_deg": 61.406,
             "support_grip": 0
           },
           {
@@ -7235,7 +7496,7 @@
               -0.499
             ],
             "pelvis_cm": 71.2,
-            "forearm_shaft_deg": 29.403,
+            "forearm_shaft_deg": 31.944,
             "support_grip": 0
           },
           {
@@ -7264,7 +7525,7 @@
               -0.507
             ],
             "pelvis_cm": 80.84,
-            "forearm_shaft_deg": 56.344,
+            "forearm_shaft_deg": 45.242,
             "support_grip": 0
           },
           {
@@ -7304,13 +7565,13 @@
         "speed_peak_offset_ms": {
           "pelvis": 350,
           "upper_arm_r": 270,
-          "forearm_r": -20,
+          "forearm_r": 20,
           "hand_r": 10,
           "racket": -25,
           "foot_l": -50,
           "foot_r": -210
         },
-        "peak_racket_jerk_offset_ms": 10,
+        "peak_racket_jerk_offset_ms": -20,
         "grip_mesh": {
           "right_cm": 0,
           "left_closed_cm": 0,
@@ -7347,20 +7608,73 @@
         },
         "racket_jerk_m_s3": {
           "660b96b": 25696.827,
-          "83b4bae": 18845.178
+          "83b4bae": 18845.178,
+          "6ca9a61": 18845.178,
+          "578bf56": 18270.112
+        },
+        "pass7_5ms": {
+          "before": {
+            "contact_ms": 1230,
+            "open_deg": -4.15,
+            "min_open_40ms": -4.15,
+            "max_open_40ms": 10.63,
+            "delta_110ms": [
+              69.39,
+              -8.59,
+              45.32
+            ],
+            "arm_spread_150ms": 129.9,
+            "left_wrist_rel_shoulder_150ms": -12.69,
+            "peak_wrist_deg": 6.53,
+            "y_after_cm": [
+              89.89,
+              87.91,
+              82.09,
+              83.42,
+              96.51,
+              130.57,
+              143.24,
+              139.83
+            ]
+          },
+          "after": {
+            "contact_ms": 1230,
+            "open_deg": 3.6,
+            "min_open_40ms": 3.6,
+            "max_open_40ms": 10.21,
+            "delta_110ms": [
+              72.95,
+              -13.92,
+              59.8
+            ],
+            "arm_spread_150ms": 137.42,
+            "left_wrist_rel_shoulder_150ms": -0.19,
+            "peak_wrist_deg": 6.74,
+            "y_after_cm": [
+              90.58,
+              75.26,
+              75.81,
+              82.31,
+              92.49,
+              121.31,
+              139.81,
+              139.83
+            ]
+          }
         }
       },
       "uncertainties": [
         "跑动为编排，不把腿部轨迹标成原始动捕。",
         "未完成本动作对应的独立职业录像逐帧签收。",
-        "未完成同技术教学片的独立逐帧签收。"
+        "未完成同技术教学片的独立逐帧签收。",
+        "P20 侧向跨步后切镜，没有接到网前分腿。"
       ],
       "validation": {
         "automated": "passed",
         "visual_2d": "深色发行成片阶段抽帧；双主题解码",
         "visual_3d": "逐事件七机位与阶段对照",
         "slow_motion": "0.25× 影片抽帧复看，非全片人工签收",
-        "frame_by_frame": "首事件慢放第 43–77 帧连续拼图复看；其他窗口抽查",
+        "frame_by_frame": "以往检查见历史报告；本轮全片解码，指定窗口抽帧复核。",
         "mobile": "Chromium 320px，非真机",
         "left_handed": "镜像控件与画面自动检查",
         "dark_mode": "成片解码与浏览器检查",
@@ -7369,7 +7683,8 @@
         "reference_video": "missing",
         "owner_review": "pending",
         "pass5": "200 Hz、双主题成片解码、首事件七机位与慢放缩图抽看。另渲染七机位肩肘至拍头序列，抽看两个方向。",
-        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。"
+        "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。",
+        "pass7": "双主题逐帧解码，原版与本轮多视角动作拼图复看，另查持拍臂和球拍；非真人角度标定。"
       },
       "status": "reference_missing"
     },
@@ -15863,7 +16178,9 @@
       "cards": [],
       "reference_sources": {
         "instructional": [],
-        "professional": [],
+        "professional": [
+          "P23"
+        ],
         "motion_capture": [
           "RG-B take 3 [842, 970]"
         ],
@@ -16196,9 +16513,7 @@
         }
       },
       "uncertainties": [
-        "不同手别，不能套用正手放小球的触球角。",
-        "未完成本动作对应的独立职业录像逐帧签收。",
-        "未完成同技术教学片的独立逐帧签收。"
+        "P23 可核对反手放短引拍与短送，不能从转播慢放测出真实转速或握力。仍缺同技术教学近景。"
       ],
       "validation": {
         "automated": "passed",
@@ -16210,12 +16525,12 @@
         "left_handed": "镜像控件与画面自动检查",
         "dark_mode": "成片解码与浏览器检查",
         "card_media": "无主卡映射，单独复核母动作",
-        "reference_video": "missing",
+        "reference_video": "partial",
         "owner_review": "pending",
         "pass5": "200 Hz、双主题成片解码、首事件七机位与慢放缩图抽看。另渲染七机位肩肘至拍头序列，抽看两个方向。",
         "pass6": "200 Hz 双手与六段服装网格检查、两主题成片解码、深色阶段图与七视角及慢放缩图复看。"
       },
-      "status": "reference_missing"
+      "status": "visual_reviewed"
     },
     {
       "stroke_id": "fw.split_step",

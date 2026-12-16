@@ -45,9 +45,9 @@ details.
 | `sv.kick.json` | 上旋发球 | HP-A take 4, 954-1166 | contact moved 20 ms before the hand's highest point; toss above the head; kicking ball | CC BY-SA 3.0 |
 | `sv.pinpoint.json` | 上步式发球 | HP-C take 4, 1375-1576 | body moved forward against the capture's drift until the trophy, so the front foot stays planted while the back foot slides up | CC BY-SA 3.0 |
 | `sv.serve_volley.json` | 发球上网 | HP-A take 4, 2302-2471 (serve) and HP-A take 5, 1340-1450 (forehand volley) | three running steps and the split step; the volley capture turned to face the net; the blend between the two captures; loop restarts with a 20 ms cut | CC BY-SA 3.0 |
-| `sl.forehand.json` | 正手切削 | HP-A take 1, 875-1047 (a topspin forehand; the dataset has no slices) | the slice: high-to-low racket path, face about 22 degrees open at contact, face-up finish; less hip and shoulder turn; net-facing ready | CC BY-SA 3.0 |
-| `sl.backhand.json` | 反手切削 | RG-B take 3, 842-1014 (a topspin one-handed backhand) | the slice: high take-back, high-to-low swing, face about 22 degrees open; less shoulder turn; net-facing ready | CC BY-SA 3.0 |
-| `sl.approach.json` | 切削上网 | RG-B take 3, 842-1014, upper body only | all legs and footsteps, the path across the court (about 2.3 m), the body turn and the split step; the slice as in 反手切削 | CC BY-SA 3.0 |
+| `sl.forehand.json` | 正手切削 | HP-A take 1, 875-1047 (a topspin forehand; the dataset has no slices) | the slice: high-to-low racket path, striking face 3.9 degrees open at contact, descending extension; less hip and shoulder turn; net-facing ready | CC BY-SA 3.0 |
+| `sl.backhand.json` | 反手切削 | RG-B take 3, 842-1014 (a topspin one-handed backhand) | the slice: high take-back, high-to-low swing, striking face 4 degrees open at contact; less shoulder turn; net-facing ready | CC BY-SA 3.0 |
+| `sl.approach.json` | 切削上网 | RG-B take 3, 842-1014, upper body only | all legs and footsteps, the path across the court (about 2.3 m), the body turn and the approach to a low ready stance; striking face 3.6 degrees open at contact | CC BY-SA 3.0 |
 | `vo.forehand.json` | 正手截击 | HP-A take 5, 1305-1480 | net-facing ready; left-foot step; shortened follow-through and recovery; firm wrist through contact | CC BY-SA 3.0 |
 | `vo.backhand.json` | 反手截击 | HP-A take 6, 2840-2999 | net-facing ready; right-foot crossover step; knees bent and forward lean to lower the contact; shortened follow-through | CC BY-SA 3.0 |
 | `vo.half_volley.json` | 半截击 | HP-C take 5, 164-339 (a low volley, not a half volley) | crouch and forward lean, a long left-foot lunge, the bounce; contact about 35 cm above the court | CC BY-SA 3.0 |
@@ -159,3 +159,7 @@ The next review pass also redistributes right-arm rotation around impact in `oh.
 ## Grip, clothing and release pass (2026-12-16)
 
 The sixth pass rekeys both run-around forehands, the three slices, the chip return, the recovery step, the retreating overhead, the blocked return and the backhand drop shot. These are authored edits, not additional measured finger or wrist data. Timings and stored ball trajectories are unchanged. The hand and clothing geometry is shared by the viewer and the orthographic exports. See the [measurement notes](../../docs/motion/biomechanics-review.md) and [reference limitations](../../docs/motion/remaining-issues.md). The attribution and CC BY-SA 3.0 terms above still apply.
+
+## Serve takeback and slice pass (2026-12-16)
+
+All five serve takebacks now pass below the hand before the elbow leads the lift. The three `sl.*` takes use the actual striking side of the string bed, not the absolute inclination. Ball positions for those three were rebuilt with `scripts/anim3d-ball.mjs` from their original specifications. The descriptions in `source.changes` are chronological; initial face estimates and reference availability there are historical, not current measurements. See the [review notes](../../docs/motion/biomechanics-review.md) for the current signed angles, reference limits and release timing.
