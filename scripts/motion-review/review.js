@@ -23,6 +23,7 @@ let players = [], time = 0, duration = 0, run = false, last, generation = 0, fra
 const dark = () => document.body.classList.contains('dark')
 const on = id => $(id).getAttribute('aria-pressed')==='true'
 const film = () => $('mode').value==='film'
+const faceView = () => on('face') && !film() && $('focus').value!=='grip'
 const v = (x=0,y=0,z=0) => new T.Vector3(x,y,z)
 function make(anim,i) {
   const api=versions[i], rig=new api.Rig(anim), motion=new api.Motion(anim,on('variant')?'turn_short':undefined), fig=new api.Figure(rig,api.style,api.gripOf(anim,anim.id))
@@ -33,6 +34,17 @@ function make(anim,i) {
   floor.material.transparent=true; floor.material.opacity=.36
   const ball=api.outlined(new T.Mesh(new T.SphereGeometry(4.2,16,12),new T.MeshBasicMaterial()),254)
   scene.add(camera,fig.group,ball,floor,new T.AmbientLight(0xffffff,Math.PI*.38))
+  // Choose the physical striking side once. Re-selecting the net-facing
+  // normal every frame would manufacture a flip during the takeback.
+  const caption=document.querySelectorAll('figcaption')[i], label=i?'修后':'修前'
+  const hit=motion.hits[0]
+  let side,arrow
+  if(hit && /^(sv|sl)\./.test(anim.id)){
+    rig.pose(motion.at(hit.t))
+    side=Math.sign(rig.racket.worldToLocal(hit.point.clone()).x)
+    arrow=new T.ArrowHelper(v(1),v(),34,0x009e91,7,4)
+    scene.add(arrow)
+  }
   const parts=[]
   fig.group.traverse(o=>{ if (o.isMesh && o.material.isMeshToonMaterial) parts.push([o,o.material,new T.MeshBasicMaterial({vertexColors:o.material.vertexColors})]) })
   // The grip camera rotates with the shaft. Legs, hat or torso can otherwise
@@ -41,6 +53,7 @@ function make(anim,i) {
   for(const arm of [rig.j.forearm_l,rig.j.forearm_r])arm.traverse(o=>hands.add(o))
   const body=parts.map(([o])=>o).filter(o=>!hands.has(o) && o.visible)
   function style() {
+    if(!faceView())caption.textContent=label
     const colors=api.themeColors(api.style,dark()?'dark':'light')
     fig.setColors(colors); ball.material.color.set(colors.ball)
     scene.background = new T.Color(dark()?0x101914:0xfaf9f3)
@@ -53,6 +66,14 @@ function make(anim,i) {
     if(p.ball) ball.position.copy(p.ball)
   }
   function draw({center,extent,dir,up}) {
+    if(arrow)arrow.visible=faceView()
+    if(arrow?.visible){
+      const normal=v(side).transformDirection(rig.racket.matrixWorld)
+      arrow.position.copy(rig.at('racket',0,-rig.bones.racket,0))
+      arrow.setDirection(normal)
+      const angle=Math.asin(normal.y)*180/Math.PI
+      caption.textContent=`${label}　${angle>0?'+':''}${angle.toFixed(1)}°`
+    }
     // Keep the grip upright and the two takes at equal scale. The normal
     // hand view remains world-aligned for judging wrist/forearm timing.
     const grip=$('focus').value==='grip'
@@ -75,12 +96,12 @@ function make(anim,i) {
     scene.traverse(o=>{if(o.geometry){objects.add(o.geometry);objects.add(o.material);objects.add(o.material.map);objects.add(o.userData.idm)}})
     for(const o of objects)o?.dispose()
   }
-  return {anim,rig,motion,style,pose,draw,dispose}
+  return {anim,rig,motion,style,pose,draw,dispose,side}
 }
 // Frame both versions against the same world-space box. Never track a drifting support foot.
 function fit() {
   const top=$('angle').value==='top', az=Number(top?-90:$('angle').value)*Math.PI/180
-  const dir=top?v(0,1,0):v(Math.sin(az),.18,Math.cos(az)).normalize()
+  const dir=top?v(0,1,0):v(Math.sin(az),faceView()?0:.18,Math.cos(az)).normalize()
   const right=v().crossVectors(top?v(1,0,0):v(0,1,0),dir).normalize(),up=v().crossVectors(dir,right)
   const box=new T.Box3()
   for (const p of players) for(let i=0;i<=120;i++) {
@@ -134,6 +155,8 @@ function show(ms) {
 }
 function appearance() {
   $('variant').disabled=film()
+  $('face').disabled=film() || $('focus').value==='grip'
+  $('face-help').hidden=!faceView()
   for(const name of ['focus','angle']) $(name).disabled=film()
   players.forEach((p,i)=>{
     const video=films[i];video.hidden=!film();renderers[i].gl.domElement.hidden=film();p.style()
@@ -173,6 +196,8 @@ async function load(keepTime=false){
     const clock=a=>JSON.stringify([a.duration_ms,(on('variant')?a.variants.turn_short:a).phases.map(p=>[p.name,p.t])])
     if(clock(data[0])!==clock(data[1]))throw Error('两版事件时间不同，请先重新对齐。')
     players.forEach(p=>p.dispose());players=data.map(make);duration=data[1].duration_ms;$('scrub').max=duration
+    $('face').hidden=!players.every(p=>p.side)
+    if($('face').hidden)$('face').setAttribute('aria-pressed','false')
     const phases=players[1].motion.phases, nav=document.querySelector('nav');nav.replaceChildren()
     for(const p of phases){const btn=document.createElement('button');btn.textContent=p.label||p.name;btn.value=p.t*duration;btn.onclick=()=>seek(+btn.value);nav.append(btn)}
     const events=versions[1].reviewAnchors(id,phases)
@@ -209,6 +234,10 @@ $('variant').onclick=()=>{$('variant').setAttribute('aria-pressed',!on('variant'
 $('category').onchange=()=>{list();load()};$('stroke').onchange=()=>load()
 // These bookmarks only choose the camera and clock. Both views still sample the same take.
 const picks=[
+  ['反手切削拍面','sl.backhand','hit','180',1310,true],['切削上网拍面','sl.approach','hit','180',1230,true],
+  ['正手切削拍面','sl.forehand','hit','0',1390,true],['切削双臂展开','sl.backhand','full','180',1100],
+  ['平发分手引拍','sv.flat','arm','0',1400,true],['上步引拍','sv.pinpoint','arm','0',1450,true],
+  ['上旋发球引拍','sv.kick','arm','0',1550,true],
   ['看握到底','vo.forehand','grip','-90',1100],['双反两手','bh.two_handed','grip','-90',1600],
   ['侧身斜线','fh.run_around_io','full','45',1330],['侧身直线','fh.run_around_ii','full','45',1100],
   ['反手切穿','sl.backhand','full','180',1210],['正手切穿','sl.forehand','arm','0',1310],
@@ -225,14 +254,17 @@ picks.forEach(([label],i)=>bookmarks.add(new Option(label,String(i))))
 document.querySelector('header').append(bookmarks)
 bookmarks.onchange=async()=>{
   if(!bookmarks.value)return
-  const [,id,focus,angle,ms]=picks[bookmarks.value]
+  const [,id,focus,angle,ms,face=false]=picks[bookmarks.value]
+  $('face').setAttribute('aria-pressed',face)
   bookmarks.value=''
   $('category').value='';list();$('stroke').value=id
   $('angle').value=angle;$('focus').value=focus;$('mode').value='lit';$('speed').value='0.25'
   await load()
   if(document.body.dataset.ready===id)seek(ms)
 }
-$('angle').onchange=()=>{fit();show(time)};$('focus').onchange=()=>show(time);$('mode').onchange=appearance
+$('face').onclick=()=>{$('face').setAttribute('aria-pressed',!on('face'));fit();appearance()}
+$('angle').onchange=()=>{fit();show(time)}
+$('focus').onchange=$('mode').onchange=()=>{if(on('face'))fit();appearance()}
 for(const [id,cls] of Object.entries({mirror:'left',night:'dark',clean:'clean',loop:null}))$(id).onclick=()=>{
   $(id).setAttribute('aria-pressed',!on(id));if(cls)document.body.classList.toggle(cls,on(id));appearance()
 }

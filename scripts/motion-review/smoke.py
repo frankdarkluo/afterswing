@@ -38,6 +38,21 @@ with sync_playwright() as engine:
             assert page.input_value('#focus')=='grip' and page.input_value('#scrub')=='1100'
         if label=='反手切穿':
             assert page.input_value('#stroke')=='sl.backhand' and page.input_value('#scrub')=='1210'
+        if label=='反手切削拍面':
+            assert page.locator('#face-help').is_visible()
+            assert page.locator('figcaption').last.inner_text().endswith('+4.0°')
+            if offline:
+                assert page.locator('figcaption').first.inner_text().endswith('-1.4°')
+            page.select_option('#mode','film')
+            assert page.locator('#face').is_disabled() and page.locator('figcaption').last.inner_text()=='修后'
+            page.select_option('#mode','lit')
+            assert page.locator('figcaption').last.inner_text().endswith('+4.0°')
+            page.click('#face')
+            assert page.locator('#face-help').is_hidden()
+            assert page.locator('figcaption').last.inner_text()=='修后'
+        if label=='平发分手引拍':
+            assert page.input_value('#stroke')=='sv.flat' and page.input_value('#scrub')=='1400'
+            assert page.get_attribute('#face','aria-pressed')=='true'
     page.select_option('#focus','full')
     page.select_option('#stroke','sv.serve_volley')
     page.wait_for_selector('body[data-ready="sv.serve_volley"]')

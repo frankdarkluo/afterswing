@@ -96,6 +96,35 @@ test('run-around forehands load, pivot on the right forefoot and absorb the fini
   }
 })
 
+test('the striking side stays slightly open through the slice, not closed then flipped',()=>{
+  for(const id of ['sl.backhand','sl.approach','sl.forehand']){
+    const {a,at,rig}=sample(id), contact=a.phases.find(p=>p.name==='contact')
+    const hit=contact.t*a.duration_ms
+    at(hit)
+    // The two sides of the same string bed have opposite signed inclinations.
+    const side=id==='sl.forehand'?1:-1
+    assert.ok(side*rig.racket.worldToLocal(new Vector3(...contact.ball)).x>0,id)
+    for(let dt=-40;dt<=40;dt+=5){
+      at(hit+dt)
+      const face=new Vector3(side,0,0).transformDirection(rig.racket.matrixWorld)
+      assert.ok(face.x>.75 && face.y>.03 && face.y<.22,`${id} at ${dt}`)
+    }
+  }
+})
+
+test('backhand slices spread the arms while the hoop still trails the hand',()=>{
+  for(const id of ['sl.backhand','sl.approach']){
+    const {a,at,rig}=sample(id), hit=a.phases.find(p=>p.name==='contact').t*a.duration_ms
+    at(hit)
+    const left=()=>rig.at('hand_l',0,0,0)
+    assert.ok(left().y>rig.at('upper_arm_l',0,0,0).y-15,id)
+    at(hit+150)
+    const wrist=rig.at('hand_r',0,0,0)
+    assert.ok(wrist.distanceTo(left())>132,id)
+    assert.ok(rig.at('racket',0,-rig.bones.racket,0).y<wrist.y-15,id)
+  }
+})
+
 test('slice releases forward below impact without an early rebound, including the approach',()=>{
   for(const id of ['sl.backhand','sl.forehand','sl.approach']){
     const {a,at,rig}=sample(id), hit=a.phases.find(p=>p.name==='contact').t*a.duration_ms
@@ -381,6 +410,28 @@ test('the heel covers the butt and the little finger reaches the flared rim on e
     }
     assert.ok(heel>=cap.boundingBox.max.y && gap<.12,`${id}: heel ${heel}, little finger gap ${gap}`)
     assert.equal(gripProbe(figure)(hand),0,id)
+  }
+})
+
+test('serve takebacks make one low arc before lifting, without a second windup',()=>{
+  for(const {id} of read('anim3d/index').filter(x=>x.id.startsWith('sv.'))){
+    const {a,at,rig,figure}=sample(id), phase=n=>a.phases.find(p=>p.name===n).t*a.duration_ms
+    const release=a.ball_spec.toss.release*a.duration_ms
+    let low=Infinity, previous
+    for(let ms=phase('ready');ms<phase('trophy');ms+=5){
+      at(ms)
+      const y=rig.at('racket',0,-rig.bones.racket,0).y
+      if(ms<release){
+        low=Math.min(low,y)
+        assert.ok(y<rig.at('upper_arm_r',0,0,0).y,`${id} lifted before release at ${ms}`)
+      }
+      const wrist=figure.foreSkin.getWorldQuaternion(new Quaternion()).invert().multiply(rig.racket.getWorldQuaternion(new Quaternion()))
+      if(previous)assert.ok(previous.angleTo(wrist)<1.5*Math.PI/180,`${id} wrist at ${ms}`)
+      previous=wrist
+    }
+    assert.ok(low<52,id)
+    at(release)
+    assert.ok(rig.at('racket',0,-rig.bones.racket,0).y<rig.at('racket',0,0,0).y,id)
   }
 })
 
