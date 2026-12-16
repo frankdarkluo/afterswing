@@ -31,7 +31,7 @@ function blobTexture() {
   return new CanvasTexture(c);
 }
 
-// A path through samples taken at equal time steps, parameterized by time (not arc length), so a tube's uv.x is time.
+// Place one tube ring at each sample index, not at equal distances along the path.
 class Track extends Curve {
   constructor(pts) { super(); this.pts = pts; }
   getPoint(u, out = new Vector3()) {
@@ -105,27 +105,53 @@ export class Stage {
     this.court.add(net, tape, ...[-1, 1].map((k) => new Mesh(new PlaneGeometry(7, 107).rotateY(Math.PI / 2).translate(n - 1, 53.5, c + k * post), this.mLine)));
   }
 
+  // Never draw a chord from the incoming ball to the outgoing one across impact.
+  static trackSamples(motion, rig) {
+    const times = new Set(Array.from({ length: 241 }, (_, i) => (i / 240) * 0.9999));
+    for (const hit of motion.hits) for (let ms = -100; ms <= 100; ms += 5) {
+      const t = hit.t + ms / motion.ms;
+      if (t >= 0 && t <= 1) times.add(t);
+    }
+    return [...times].sort((a, b) => a - b).map(t => {
+      const p = motion.at(t);
+      rig.pose(p);
+      return { t, racket: rig.at("racket", 0, -rig.bones.racket, 0), ball: p.ball && p.ball.clone() };
+    });
+  }
+
   // Trails of one stroke from samples over the cycle: [{ t, racket: Vector3, ball: Vector3 | null }].
   setTracks(samples, serveContact) {
-    const build = (mesh, pts, t0, t1, radius) => {
+    const build = (mesh, keys, part, radius) => {
       mesh.geometry.dispose();
-      mesh.geometry = pts.length >= 2 ? new TubeGeometry(new Track(pts), pts.length * 2, radius, 5, false) : new BufferGeometry();
+      if (keys.length < 2) { mesh.geometry = new BufferGeometry(); return; }
+      const t0 = keys[0].t, t1 = keys.at(-1).t, sides = 5;
+      mesh.geometry = new TubeGeometry(new Track(keys.map(s => s[part])), keys.length - 1, radius, sides, false);
+      // The shader clips by time. Densely sampled hits must not retime the rest of the stroke.
+      const uv = mesh.geometry.attributes.uv;
+      for (let i = 0; i < keys.length; i++) {
+        const u = (keys[i].t - t0) / (t1 - t0);
+        for (let j = 0; j <= sides; j++) uv.setX(i * (sides + 1) + j, u);
+      }
       mesh.material.uniforms.t0.value = t0;
       mesh.material.uniforms.t1.value = t1;
     };
-    build(this.trails.racket, samples.map((s) => s.racket), samples[0].t, samples.at(-1).t, 0.85);
+    // A stationary start gives TubeGeometry a zero tangent and collapses the entire trail.
+    let first = 0;
+    while (first + 1 < samples.length && samples[first].racket.distanceToSquared(samples[first + 1].racket) <= 1e-8) first++;
+    build(this.trails.racket, samples.slice(first), "racket", 0.85);
     const balls = this.trails.ball;
     for (const mesh of balls.children) { mesh.geometry.dispose(); mesh.material.dispose(); }
     balls.clear();
     // Break at held/missing balls: a tube starting with a zero tangent has no usable cross-section.
     // Do not connect a serve's flight to the later return in serve-and-volley.
+    const serve = serveContact == null ? -1 : samples.findIndex(s => s.t >= serveContact);
     const moves = j => samples[j-1].ball && samples[j].ball && samples[j-1].ball.distanceToSquared(samples[j].ball) > 1e-8;
     for (let i = 1; i < samples.length;) {
       if (!moves(i)) { i++; continue; }
-      const lo = i - 1, flight = serveContact != null && samples[i].t >= serveContact && samples[lo].t <= serveContact;
-      do { i++; } while (i < samples.length && moves(i) && !(samples[i-1].t < serveContact && samples[i].t >= serveContact));
+      const lo = i - 1, flight = lo === serve;
+      do { i++; } while (i < samples.length && moves(i) && i - 1 !== serve);
       const mesh = new Mesh(new BufferGeometry(), trailMaterial()), u = mesh.material.uniforms;
-      build(mesh, samples.slice(lo, i).map(s => s.ball), samples[lo].t, samples[i-1].t, flight ? 1.8 : 1.1);
+      build(mesh, samples.slice(lo, i), "ball", flight ? 1.8 : 1.1);
       u.span.value = flight ? 2 : 0.12; u.color.value = this.ballTrailColor;
       balls.add(mesh);
     }

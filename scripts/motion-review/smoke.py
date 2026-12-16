@@ -107,6 +107,13 @@ with sync_playwright() as engine:
                 page.locator('nav').get_by_role('button',name=point,exact=True).click()
                 assert 'A 面' in page.locator('figcaption').last.inner_text()
                 assert '球心 A 侧' in page.locator('.relation').last.inner_text()
+        if label=='发球上网 · 第二拍':
+            assert page.input_value('#scrub')=='4790' and page.input_value('#offset')=='-150'
+            assert page.locator('#event option:checked').get_attribute('data-phase')=='volley'
+            for offset in ['0', '150', '-150']:
+                page.select_option('#offset', offset)
+                assert 'A 面' in page.locator('figcaption').last.inner_text()
+                assert '球心 A 侧' in page.locator('.relation').last.inner_text()
         if label=='反手切削拍面':
             assert page.locator('#face-help').is_visible()
             assert page.locator('figcaption').last.inner_text().endswith('+4.0°')
@@ -157,10 +164,10 @@ with sync_playwright() as engine:
         phases=page.locator('#event option').evaluate_all('opts=>opts.map(o=>o.dataset.phase)')
         assert phases and all(phases) and len(phases)==len(set(phases)), stroke
         anchors+=len(phases)
-        supported=stroke.startswith(('sv.','sl.','dr.')) or stroke in ['rt.chip','rt.chip_charge']
+        supported=stroke.startswith(('sv.','sl.','dr.')) or stroke in ['rt.chip','rt.chip_charge','vo.forehand','vo.first_recovery']
         assert page.locator('#face').is_visible()==supported,stroke
         if supported:
-            side='A' if stroke.startswith('sv.') or stroke.endswith('.forehand') else 'B'
+            side='A' if stroke.startswith(('sv.','vo.')) or stroke.endswith('.forehand') else 'B'
             page.click('#face')
             assert all(f'{side} 面' in text for text in page.locator('figcaption').all_text_contents()),stroke
             assert all(f'球心 {side} 侧' in text for text in page.locator('.relation').all_text_contents()),stroke

@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { Figure, gripOf } from '../docs/design/v3/viewer3d/figure.js'
 import { Motion, Rig, filmSamples, filmFrameAt } from '../docs/design/v3/viewer3d/rig.js'
-import { Quaternion, Triangle, Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
+import { Quaternion, Ray, Triangle, Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
 import { check, checkStroke } from './anim3d-check.mjs'
-import { build } from './anim3d-ball.mjs'
-import { cutView } from './flat-take.js'
+import { BALL_R, build } from './anim3d-ball.mjs'
+import { cutView, detailView } from './flat-take.js'
 import { gripProbe, clothingProbe, soleProbe } from './motion-metrics.mjs'
 
 const read = name => JSON.parse(readFileSync(new URL(`../content/${name}.json`,import.meta.url)))
@@ -160,6 +160,31 @@ test('serves and cuts keep the selected face through preparation without a compe
   }
 })
 
+test('the forehand volley and its recovery lesson keep the same grip and short punch',()=>{
+  const takes=['vo.forehand','vo.first_recovery'].map(id=>sample(id))
+  for(const {a,motion,rig,figure,at} of takes){
+    const {info,racket}=check(a,a.id), f=info.motion.striking_face
+    assert.deepEqual(racket,[],a.id)
+    assert.equal(f.side,1)
+    assert.ok(f.min_ball_dot.value>.4 && f.min_net_dot.value>.3 && f.bridge_deg.value<60)
+    const from=motion.phases.find(p=>p.name==='step').t*a.duration_ms, hit=motion.hits[0].t*a.duration_ms
+    const wrists=[]
+    for(let ms=from;ms<=hit;ms+=5){
+      at(ms)
+      const wrist=figure.foreSkin.getWorldQuaternion(new Quaternion()).invert().multiply(rig.racket.getWorldQuaternion(new Quaternion()))
+      if(wrists.length===20)assert.ok(wrists.shift().angleTo(wrist)<5*Math.PI/180,`${a.id} at ${ms}`)
+      wrists.push(wrist)
+    }
+  }
+  for(let ms=0;ms<=1500;ms+=5){
+    const [first,next]=takes.map(({a,motion,rig})=>{
+      rig.pose(motion.at(ms/a.duration_ms))
+      return rig.racket.matrixWorld.elements
+    })
+    assert.ok(first.every((x,i)=>Math.abs(x-next[i])<.01),`volley at ${ms}`)
+  }
+})
+
 test('a flipped contact is rejected, and a flipped takeback cannot hide behind a correct contact',()=>{
   const a=read('anim3d/sl.backhand'), halfTurn=new Quaternion(0,1,0,0)
   const turn=a.phases.find(p=>p.name==='unit_turn'), hit=a.phases.find(p=>p.name==='contact')
@@ -172,6 +197,30 @@ test('a flipped contact is rejected, and a flipped takeback cannot hide behind a
   assert.ok(report.racket.some(e=>e.kind==='face' && e.what.startsWith('min_ball_dot')))
   hit.racket=new Quaternion().fromArray(hit.racket).multiply(halfTurn).toArray()
   assert.throws(()=>build(a,a.id),/reversed striking face/)
+})
+
+test('the played ball approaches and leaves the intended material side at every impact',()=>{
+  // Independent of the generator's normal, the review overlay and the stored phase ball.
+  const backhands=new Set([
+    'bh.one_handed','bh.two_handed','bh.passing','bh.defensive','sl.backhand','sl.approach',
+    'vo.backhand','vo.approach_bh','vo.drop_volley','oh.backhand','rt.backhand','rt.chip',
+    'rt.chip_charge','lb.defensive_bh','lb.topspin_bh','dr.backhand',
+  ])
+  for(const {id} of read('anim3d/index')){
+    const a=read('anim3d/'+id), motion=new Motion(a), rig=new Rig(a), side=backhands.has(id)?-1:1
+    assert.equal(motion.hits.length,a.ball_spec?.hits.length??0,id)
+    for(const hit of motion.hits){
+      const local=ms=>{
+        const pose=motion.at(hit.t+ms/a.duration_ms)
+        rig.pose(pose)
+        return rig.racket.worldToLocal(pose.ball.clone())
+      }
+      const p=local(0)
+      // Stored ball positions are quantized to tenths of a centimetre.
+      assert.ok(Math.abs(side*p.x-BALL_R)<.1 && Math.hypot(p.y+rig.bones.racket,p.z)<.1,id)
+      for(const ms of [-.5,.5])assert.ok(side*(local(ms).x-p.x)>0,`${id} at ${ms} ms`)
+    }
+  }
 })
 
 test('the forearm leads the last 10 ms of a serve instead of an isolated wrist snap',()=>{
@@ -220,6 +269,21 @@ test('near-coincident volley keys cannot hide a jump between 5 ms samples',()=>{
   const rot=a.frames.samples[index].rot
   rot.forearm_r=new Quaternion().fromArray(rot.forearm_r).multiply(new Quaternion(0,.15,0,.989)).toArray()
   assert.ok(check(a,a.id).jitter.some(e=>e.kind==='key_jump' && e.what.startsWith('forearm_r')))
+})
+
+test('the first volley has its own short, steady drive after the serve and split',()=>{
+  const a=read('anim3d/sv.serve_volley'), step=a.phases.find(p=>p.name==='step')
+  const f=check(a,a.id).info.motion.volley_face
+  assert.equal(f.start_ms,Math.round(step.t*a.duration_ms))
+  assert.equal(f.side,1)
+  assert.ok(f.min_ball_dot.value>.9 && f.min_net_dot.value>.9 && f.pre_hit_roll_range_deg<25)
+  assert.ok(f.bridge_deg.value<60 && f.wrist_100ms_deg.value<10 && f.wrist_step_deg.value<1)
+  // Spoil the second preparation only. A passing serve must not mask this.
+  step.pose.rot.hand_r=new Quaternion().fromArray(step.pose.rot.hand_r)
+    .multiply(new Quaternion(0,1,0,0)).toArray()
+  const bad=check(a,a.id)
+  assert.ok(bad.info.motion.striking_face.min_ball_dot.value>0)
+  assert.ok(bad.racket.some(e=>e.kind==='face' && e.what.startsWith('min_ball_dot')))
 })
 
 test('backhand slices spread the arms while the hoop still trails the hand',()=>{
@@ -277,6 +341,28 @@ test('chip return finishes low and ahead before resetting, without the full slic
   at(hit+200)
   const travel=head().sub(start)
   assert.ok(travel.x>20 && travel.x<35 && travel.y<0)
+})
+
+test('the butt rim clears the supporting forearm on the two-handed finish',()=>{
+  const {at,rig,figure}=sample('bh.two_handed')
+  const arm=rig.j.forearm_l.children.find(o=>o.isGroup).getObjectByProperty('isMesh',true)
+  const geo=arm.geometry, cap=figure.gripVolumes[1], tri=new Triangle(), ray=new Ray(), hit=new Vector3()
+  cap.computeBoundingBox()
+  // The rim can pierce the middle of a forearm triangle without enclosing any of its vertices.
+  const toArm=v=>arm.worldToLocal(rig.racket.localToWorld(v))
+  for(let ms=1856;ms<=1862;ms+=.5){
+    at(ms)
+    const center=toArm(cap.boundingBox.getCenter(new Vector3()))
+    for(let i=0;i<cap.attributes.position.count;i++){
+      const corner=toArm(new Vector3().fromBufferAttribute(cap.attributes.position,i))
+      ray.set(center,corner.clone().sub(center).normalize())
+      for(let j=0;j<geo.index.count;j+=3){
+        tri.setFromAttributeAndIndices(geo.attributes.position,geo.index.getX(j),geo.index.getX(j+1),geo.index.getX(j+2))
+        if(ray.intersectTriangle(tri.a,tri.b,tri.c,false,hit))
+          assert.ok(center.distanceTo(hit)>center.distanceTo(corner),`butt cap at ${ms} ms`)
+      }
+    }
+  }
 })
 
 test('two-handed backhands approach the upper grip without folding the support wrist back',()=>{
@@ -529,7 +615,8 @@ test('flat cut views stay on the same side through extension, even in the detail
     const {a,at,rig}=sample(id), side=id==='sl.forehand'?1:-1
     const phase=name=>a.phases.find(p=>p.name===name)?.t*a.duration_ms
     const hit=phase('contact'), start=phase('unit_turn') || phase('move')
-    const full=cutView(id), detail=cutView(id,true)
+    const full=cutView(id), detail=detailView(id,'contact')
+    if(phase('through'))assert.deepEqual(detail,detailView(id,'through'),id)
     const horizontal=new Vector3(0,1,0).cross(detail).normalize()
     for(let ms=start;ms<=hit+110;ms+=5){
       at(ms)
@@ -538,6 +625,21 @@ test('flat cut views stay on the same side through extension, even in the detail
       if(ms<hit)continue
       const shaft=new Vector3(0,-1,0).transformDirection(rig.racket.matrixWorld)
       assert.ok(face.dot(detail)>.5 && side*shaft.dot(horizontal)<0,`${id} reversed inset at ${ms}`)
+    }
+  }
+})
+
+test('paired arm insets keep one viewing direction from the set or contact to the next stop',()=>{
+  for(const [id,first,last] of [
+    ['sv.pinpoint','trophy','contact'],['sv.serve_volley','volley','volley_settle'],
+    ['fh.run_around_ii','contact','extend'],['fh.run_around_io','contact','extend'],
+  ]){
+    const {a,at,rig}=sample(id), view=detailView(id,first)
+    assert.deepEqual(detailView(id,last),view,id)
+    for(const name of [first,last]){
+      at(a.phases.find(p=>p.name===name).t*a.duration_ms)
+      const face=new Vector3(1,0,0).transformDirection(rig.racket.matrixWorld)
+      assert.ok(face.dot(view)>.25,`${id} ${name}`)
     }
   }
 })

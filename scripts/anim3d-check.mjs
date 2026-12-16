@@ -237,13 +237,14 @@ export function check(anim, id) {
   const anchors = reviewAnchors(id, m.phases);
   F.info.motion.windows = anchors.map(phase => eventWindow(anim, phase, dt, pos, quat, head));
   if (hasRacket) {
-    const { grip, striking_face: face } = F.info.motion;
+    const { grip, striking_face, volley_face } = F.info.motion;
     if (grip.right_cm > 0) clip("grip", "racket hand inside handle", grip.right_cm, 0);
     for (const hand of ["right", "left"]) {
       const depth = grip[`${hand}_wrist_cm`];
       if (depth > 0) clip("grip", `${hand} wrist inside grip`, depth, grip[`${hand}_wrist_ms`] / anim.duration_ms);
     }
-    if (face) {
+    for (const face of [striking_face, volley_face]) {
+      if (!face) continue;
       for (const key of ["min_ball_dot", "min_net_dot", "mount_drift_deg"]) {
         const point = face[key];
         if (!(key === "mount_drift_deg" ? point?.value < .01 : point?.value > 0))

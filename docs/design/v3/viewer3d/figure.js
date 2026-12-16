@@ -476,7 +476,7 @@ export class Figure {
       const fore = new Group();
       j["forearm_" + s].add(fore);
       const foreGeo = lathe([[0, -length - 2.9], [2.2, -length - 2.1], [3.2, -length],
-        [3.65, -length + 5], [W.arm / 2, -8], [W.arm / 2, 0], [0, 0]], 1, 1);
+        [s === "l" ? 3.6 : 3.65, -length + 5], [W.arm / 2, -8], [W.arm / 2, 0], [0, 0]], 1, 1);
       add(fore, foreGeo, "skin", arm);
       if (holding) {
         this.foreSkin = fore;
@@ -506,8 +506,7 @@ export class Figure {
 
     // Hands. The racket hand closes on the handle at the grip's bevel (in the racket's frame; what a hand closes on: the
     // handle from the butt cap down, and the throat's two bars), joined to the forearm by a short firm wrist (a flat rod
-    // turned with the palm, from the forearm's end to the heel of the hand, placed per frame). A wristband at the
-    // forearm's end turns its mark toward the back of the hand, so pronation and supination show.
+    // turned with the palm, from the forearm's end to the heel of the hand, placed per frame).
     // Include the collar in the palm surface as well as the finger obstacles.
     // A gap between the cylinders would pinch the palm into the shaft.
     const handle = [{ a: new Vector3(0, BUTT_Y, 0), b: new Vector3(0, -15.75, 0), r: gr - 0.05 }];
@@ -520,7 +519,9 @@ export class Figure {
     if (this.foreSkin) this.hands.r.fit = wristPad(this.hands.r.link, gripLink, gr + BUTT_FLARE);
     if (!ghost) {
       const band = new Group();
-      band.position.set(0, -B.fore + 6.2, 0);
+      // Keep the patch sewn to the rendered forearm. Driving it from the racket
+      // would make a bend of the hand look like rotation of the arm.
+      band.position.set(0, -B.fore + 6.35, 0);
       (this.foreSkin ?? j.forearm_r).add(band);
       add(band, new CylinderGeometry(4.2, 3.85, 3.6, 16), "trim");
       add(band, new CylinderGeometry(4.35, 4.05, 2.6, 6, 1, false, -0.45, 0.9), "frame");
@@ -590,7 +591,7 @@ export class Figure {
   setFreeHand(mode) {
     this.free = mode;
   }
-  // Per frame, after rig.pose(): wrists, the wristband's mark and the free hand.
+  // Per frame, after rig.pose(): wrists and the free hand.
   update() {
     const rig = this.rig, v = new Vector3(), w = new Vector3(), x = new Vector3(), q = new Quaternion(), m = new Matrix4();
     this.jersey.fit();
@@ -677,12 +678,6 @@ export class Figure {
       }
     }
     for (const h of Object.values(this.holds)) h.link.visible = weight > 0 && h === active;
-    if (this.band) { // the back of the hand turned by the forearm's twist only (the racket in the forearm's frame, split
-      // into twist about the forearm's axis and swing): a bent wrist does not spin the mark, pronation still turns it
-      const f = rig.j.forearm_r.getWorldQuaternion(new Quaternion()).invert().multiply(rig.racket.getWorldQuaternion(q));
-      v.copy(this.hands.r.back).applyQuaternion(q.set(0, f.y, 0, f.w).normalize());
-      this.band.rotation.y = Math.atan2(v.x, v.z);
-    }
   }
   // The jersey carries its own theme colours; the other meshes tint their base material.
   setColors(c) {

@@ -117,4 +117,8 @@ test('seeking an authored phase survives native millisecond truncation without r
   }
   const chip = comparison(8.125, 20, 2, 1.29996 / 2)
   assert.equal(Math.floor(chip.demoTime(chip.anchor) * 30), 38)
+  // The landing would be just beyond the recording. Clamping it would show frame 95, not 96.
+  const short = comparison(1.37, 1.6, film, phase('contact'), seconds)
+  assert.ok(short.available(phase('contact')))
+  assert.equal(short.available(phase('landing')), false)
 })

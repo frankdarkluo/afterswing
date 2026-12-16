@@ -26,7 +26,7 @@ export function comparison(
     // Remove cancellation noise before Android truncates the seek to milliseconds.
     demoTime: (time: number) => Math.min(reference, Math.max(0, Math.round((time - offset) * 1e9) / 1e9)),
     localTime: (phase: number) => Math.max(start, Math.min(end, local(phase))),
-    available: (phase: number) => local(phase) >= start - 0.001 && local(phase) <= end + 0.001,
+    available: (phase: number) => local(phase) >= start - 1e-9 && local(phase) <= end + 1e-9,
   }
 }
 

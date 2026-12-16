@@ -15,6 +15,19 @@ export function cutView(id, inset = false) {
     ? new Vector3(1, .45, -.74).normalize() : new Vector3(1, .30, side * .35).normalize();
 }
 
+// A change of crop must not turn the camera around the grip between adjacent stills.
+export function detailView(id, phase) {
+  if (phase === "landing") return new Vector3(.22, .09, 1).normalize();
+  if (id === "sv.pinpoint" && (phase === "trophy" || phase === "contact"))
+    return new Vector3(.62, .15, 1).normalize();
+  if (phase === "volley" || phase === "volley_settle" ||
+      (id.startsWith("fh.run_around_") && (phase === "contact" || phase === "extend")))
+    return new Vector3(1, .2, -.15).normalize();
+  const cut = (phase === "contact" || phase === "through") && cutView(id, true);
+  return cut || new Vector3(1, footDetail(id, phase) ? .12 : .23,
+    id === "bh.two_handed" || id === "vo.backhand" ? -1 : .65).normalize();
+}
+
 export function flatTake(anim, style, flight = false) {
   const rig = new Rig(anim), m = new Motion(anim), f = new Figure(rig, style, gripOf(anim, anim.id));
   const scene = new Scene(), gl = new WebGLRenderer({ alpha: true, antialias: true }), outline = new Outline();
@@ -110,10 +123,7 @@ export function flatTake(anim, style, flight = false) {
         // A hit framed on the ball needs room for the entire hoop, not just the strings' centre.
         const pad = (impact && !serveArm) || detailPhase === "through" ? B.face[0] + 2 : feet ? 14 : 9;
         extent = Math.max(19, ...points.map(q => q.distanceTo(target))) + pad;
-        direction = new Vector3(1, feet ? .12 : .23, anim.id === "bh.two_handed" || anim.id === "vo.backhand" ? -1 : .65).normalize();
-        if (impact || detailPhase === "through") direction = cutView(anim.id, true) ?? direction;
-        if (detailPhase === "landing") direction.set(.22,.09,1).normalize();
-        if (showReach || serveArm) direction.set(serveArm && detailPhase === "contact" ? .62 : .12,.15,1).normalize();
+        direction = detailView(anim.id, detailPhase);
       }
       Object.assign(cam, { left: -extent, right: extent, top: extent * (flight ? 9/16 : 1), bottom: -extent * (flight ? 9/16 : 1) }); cam.updateProjectionMatrix();
       cam.position.copy(target).addScaledVector(direction, 1600); cam.lookAt(target);

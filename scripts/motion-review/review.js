@@ -289,6 +289,7 @@ const picks=[
   ['正切握拍 · 跟拍柄','sl.forehand','grip','90',510,true],
   ['平发蓄力 · 跟踪 A 面','sv.flat','arm','-45',2540,true],
   ['上旋蓄力 · 跟踪 A 面','sv.kick','arm','0',2540,true],
+  ['发球上网 · 第二拍','sv.serve_volley','arm','90',4790,true,'volley'],
   ['反手切削拍面','sl.backhand','hit','180',1310,true],['切削上网拍面','sl.approach','hit','180',1230,true],
   ['正手切削拍面','sl.forehand','hit','0',1390,true],['切削双臂展开','sl.backhand','full','180',1100],
   ['平发分手引拍','sv.flat','arm','0',1400,true],['上步引拍','sv.pinpoint','arm','0',1450,true],
@@ -309,13 +310,18 @@ picks.forEach(([label],i)=>bookmarks.add(new Option(label,String(i))))
 document.querySelector('header').append(bookmarks)
 bookmarks.onchange=async()=>{
   if(!bookmarks.value)return
-  const [,id,focus,angle,ms,face=false]=picks[bookmarks.value]
+  const [,id,focus,angle,ms,face=false,anchor]=picks[bookmarks.value]
   $('face').setAttribute('aria-pressed',face)
   bookmarks.value=''
   $('category').value='';list();$('stroke').value=id
   $('angle').value=angle;$('focus').value=focus;$('mode').value='lit';$('speed').value='0.25'
   await load()
-  if(document.body.dataset.ready===id)seek(ms)
+  if(document.body.dataset.ready!==id)return
+  if(anchor){
+    $('event').querySelector(`[data-phase="${anchor}"]`).selected=true
+    setOffsets()
+  }
+  seek(ms)
 }
 $('face').onclick=()=>{$('face').setAttribute('aria-pressed',!on('face'));appearance()}
 $('angle').onchange=()=>{fit();show(time)}

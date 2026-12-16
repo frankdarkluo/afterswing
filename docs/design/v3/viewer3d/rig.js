@@ -170,7 +170,7 @@ export function strikingSide(id) {
 
 // These takes have a defined preparation-to-contact review window.
 export function trackedFace(id) {
-  return /^(sv|sl|dr)\./.test(id) || ["rt.chip", "rt.chip_charge"].includes(id) ? strikingSide(id) : 0;
+  return /^(sv|sl|dr)\./.test(id) || ["rt.chip", "rt.chip_charge", "vo.forehand", "vo.first_recovery"].includes(id) ? strikingSide(id) : 0;
 }
 
 // Keep the numerical windows and the review camera on the same events.

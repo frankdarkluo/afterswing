@@ -80,7 +80,7 @@ function PictureFrames({ left, kind }: { left: boolean; kind: Picture }) {
                       fill="none"
                       strokeLinecap="round"
                     />
-                    <Circle cx={216} cy={138} r={16} stroke={c.accent} fill="none" strokeWidth={2} />
+                    <Circle cx={216} cy={138} r={10} stroke={c.accent} fill="none" strokeWidth={2} />
                   </>
                 )}
                 {kind === 'bhReady' && (

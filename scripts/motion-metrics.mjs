@@ -198,12 +198,14 @@ export function clothingProbe(fig) {
 // Use a fixed material face, not the nearer of two indistinguishable string-bed
 // normals. A serve can circle behind the head. Record the set separately
 // from the drive: the toss can cross the extended plane well away from the hoop.
-function faceProbe(anim, rig, fig, motion, dt) {
+function faceProbe(anim, rig, fig, motion, dt, phase='contact') {
   const side=trackedFace(anim.id)
   if(!side)return
-  const serve=anim.id.startsWith('sv.'), slice=anim.id.startsWith('sl.')
+  const volley=phase==='volley', serve=!volley && anim.id.startsWith('sv.'), slice=anim.id.startsWith('sl.')
   const times=Object.fromEntries(motion.phases.map(p=>[p.name,Math.round(p.t*anim.duration_ms)]))
-  const hit=times.contact, start=serve?times.ready:slice?0:times.unit_turn
+  // During the split the player is still carrying the racket in both hands.
+  // Check the next strike independently, from its own step into the volley.
+  const hit=times[phase], start=volley?times.step:serve?times.ready:slice?0:times.unit_turn
   const approach=serve?(times.drop??hit-120):start
   const span=Math.round(.1/dt), wrists=[]
   const result={side,start_ms:start,approach_ms:approach,contact_ms:hit,end_ms:hit+200}
@@ -261,6 +263,7 @@ export function motionMetrics(anim, rig, style, dt, motion) {
   // Non-textured materials keep this available to Node without a WebGL context.
   const fig=new Figure(rig,style,gripOf(anim,anim.id),{color:0,opacity:1})
   const face=faceProbe(anim,rig,fig,motion,dt)
+  const volley=anim.id==='sv.serve_volley' ? faceProbe(anim,rig,fig,motion,dt,'volley') : undefined
   const depth=gripProbe(fig), closed=new Set()
   // Ghost geometry has separate depth/colour meshes backed by the same buffer.
   const skin=node=>node.getObjectByProperty('isMesh',true)
@@ -283,6 +286,7 @@ export function motionMetrics(anim, rig, style, dt, motion) {
     fig.update()
     const ms=Math.round(t*anim.duration_ms)
     face?.sample(ms)
+    volley?.sample(ms)
     if(fore){
       const right=round(Math.max(depth(fore),depth(wrist)))
       if(right>grip.right_wrist_cm){grip.right_wrist_cm=right;grip.right_wrist_ms=ms}
@@ -365,7 +369,8 @@ export function motionMetrics(anim, rig, style, dt, motion) {
     }
     return {samples:feet.l.length,interval_ms:round(dt*1000),max_bone_error_cm:round(boneError),
       max_support_step:round(holdChange),max_switch_palm_step_cm:round(maxPalm),switch_time_ms:atPalm,
-      max_local_hand_step_deg:round(turn),grip,clothing,shoes,events,striking_face:face?.summary()}
+      max_local_hand_step_deg:round(turn),grip,clothing,shoes,events,
+      striking_face:face?.summary(),volley_face:volley?.summary()}
   }
   return {sample,result}
 }

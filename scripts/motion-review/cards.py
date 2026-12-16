@@ -25,6 +25,27 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(404)
             return
         self.path = self.path.removeprefix('/afterswing')
+        # With a plain 200 response Chromium clamps every MP4 seek to zero.
+        span = re.fullmatch(r'bytes=(\d+)-(\d*)', self.headers.get('Range', ''))
+        if span and self.path.endswith('.mp4'):
+            file = Path(self.translate_path(self.path))
+            if not file.is_file():
+                self.send_error(404)
+                return
+            data = file.read_bytes()
+            start = int(span[1])
+            end = min(int(span[2] or len(data) - 1), len(data) - 1)
+            if start > end:
+                self.send_error(416)
+                return
+            self.send_response(206)
+            self.send_header('Content-Type', 'video/mp4')
+            self.send_header('Accept-Ranges', 'bytes')
+            self.send_header('Content-Range', f'bytes {start}-{end}/{len(data)}')
+            self.send_header('Content-Length', str(end - start + 1))
+            self.end_headers()
+            self.wfile.write(data[start:end + 1])
+            return
         super().do_GET()
 
 
@@ -68,6 +89,84 @@ def check_mobile_assets(films):
         print(platform, len(expected), 'verified MP4 hashes')
 
 
+def check_switches(viewer, url):
+    # Unlike still exports, the stroke picker reuses figures in the same WebGL scene.
+    base = urljoin(url, 'viewer3d/index.html')
+    def palm_at_release():
+        return viewer.evaluate('''() => {
+          const {cur:{fig, rig, motion}, S} = viewer3d;
+          S.playing = false;
+          S.t = motion.handModes[1].t;
+          viewer3d.draw();
+          const mesh = fig.opening[0];
+          return mesh.localToWorld(mesh.getVertexPosition(0, rig.root.position.clone())).toArray();
+        }''')
+
+    viewer.goto(base + '?3d&stroke=sl.backhand')
+    viewer.wait_for_function('() => window.viewer3d?.cur?.anim.id === "sl.backhand"')
+    fresh = palm_at_release()
+    viewer.goto(base + '?3d&stroke=sv.flat&view=side')
+    viewer.wait_for_function('() => window.viewer3d?.cur?.anim.id === "sv.flat"')
+    for category, stroke, az in [('切削', 'sl.backhand', -180), ('切削', 'sl.approach', -180),
+                                 ('切削', 'sl.forehand', 0), ('发球', 'sv.serve_volley', 0),
+                                 ('切削', 'sl.backhand', -180), ('发球', 'sv.flat', 0)]:
+        viewer.click('#pick')
+        viewer.locator('#cats').get_by_text(category, exact=True).click()
+        viewer.click(f'#list button[value="{stroke}"]')
+        viewer.wait_for_function('id => viewer3d.cur.anim.id === id', arg=stroke)
+        state = viewer.evaluate('''() => {
+          const {cur:{rig, fig, anim, motion}, orbit, S} = viewer3d;
+          const patch = fig.band.quaternion.clone();
+          S.playing = false;
+          for (const p of motion.phases) {
+            S.t = p.t;
+            viewer3d.draw();
+            if (fig.band.parent !== fig.foreSkin || !patch.equals(fig.band.quaternion))
+              throw Error('Wristband patch slipped on ' + anim.id + ' at ' + p.name);
+          }
+          return [rig.outwardRelease, fig.holds.throat.turnPower, orbit.az, !!orbit.anim,
+                  JSON.stringify(rig.tossHold) === JSON.stringify(anim.ball_spec?.toss?.hold)];
+        }''')
+        outward = stroke == 'sl.backhand'
+        assert state == [outward, 1.2 if outward else .6, az, False, True], (stroke, state)
+        if outward:
+            assert palm_at_release() == fresh, 'Switching strokes moved the supporting hand'
+
+    # The same lesson must not come back from 2D as a full take shot from the other side.
+    anim = json.loads((ROOT / 'content/anim3d/sl.backhand.json').read_text())
+    times = {p['name']: p['t'] for p in anim['phases']}
+    viewer.goto(base + '?3d&stroke=sl.backhand&phase=unit_turn&until=through&parts=forearm_r,hand_r,racket&from=sl-04')
+    viewer.wait_for_function('() => !!window.viewer3d?.cur?.clip')
+    viewer.click('#views button[value="front"]')
+    viewer.click('#flip')
+    viewer.click('#more')
+    viewer.click('#open-flat')
+    viewer.locator('.study-rail button', has_text='击球').first.click()
+    viewer.get_by_role('button', name='连续动画').click()
+    at_contact = '''t => {
+      const v = document.querySelector('#flat video');
+      return v?.readyState >= 2 && !v.seeking && Math.abs(v.currentTime - t) < .0001;
+    }'''
+    contact = times['contact'] * anim['duration_ms'] / 1000
+    viewer.wait_for_function(at_contact, arg=contact)
+    viewer.locator('#flat flat-player button').last.click()
+    for mirrored in [False, True]:
+        viewer.click('#flip')
+        viewer.wait_for_function('m => document.querySelector("#flat flat-player").hasAttribute("mirror") === m',
+                                 arg=mirrored)
+        viewer.wait_for_function(at_contact, arg=contact)
+    viewer.get_by_role('link', name='返回 3D 观摩').click()
+    viewer.wait_for_function('() => !!window.viewer3d?.cur?.clip')
+    state = viewer.evaluate('''() => {
+      const {S, cur, orbit} = viewer3d;
+      return [S.id, S.mirror, S.speed, orbit.az, cur.clip.parts, cur.clip.start, cur.clip.end];
+    }''')
+    assert state == ['sl.backhand', True, .25, 90, ['forearm_r', 'hand_r', 'racket'],
+                     times['unit_turn'], times['through']], state
+    assert dict(parse_qsl(urlsplit(viewer.url).query))['from'] == 'sl-04'
+    print('WebGL picker and 2D/3D lesson round trip verified')
+
+
 def check(browser, url):
     wiki = json.loads((ROOT / 'content/wiki.json').read_text())
     names = dict(re.findall(r'^## (\w\w) (\S+)', (ROOT / 'content/taxonomy.md').read_text(), re.M))
@@ -108,6 +207,8 @@ def check(browser, url):
             click('返回技术列表')
         click('全部技术')
     assert total, 'no lessons tested'
+    check_switches(viewer, url)
+    assert not errors, errors
     check_mobile_assets(films)
     print(total, 'cards;', comparisons, 'comparisons;', len(films), 'films')
 
