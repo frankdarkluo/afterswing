@@ -3,6 +3,7 @@ import { starters } from '../apps/app/src/coach/starters.ts'
 import { personalModel } from '../packages/core/src/personal.ts'
 import wiki from '../content/wiki.json' with { type: 'json' }
 import { shortlist, lessonFor } from '../apps/app/src/coach/library.ts'
+import { localAdvice } from '../apps/app/src/coach/localAdvice.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import 'fake-indexeddb/auto'
@@ -11,12 +12,16 @@ import { browserVault } from '../apps/app/src/coach/vault.web.ts'
 import {
   askModel,
   availableModels,
+  CoachInputError,
   credential,
   google,
   defaultModel,
+  localBase,
+  localModel,
   modelId,
   parseAnswer,
   problem,
+  safety,
   serviceBase,
   settingsOf,
   testQuestion,
@@ -35,6 +40,13 @@ const alt = {
   provider: 'compatible',
   base: 'https://gateway.example/v1',
   model: 'vendor/demo',
+  key: crypto.randomUUID(),
+  enabled: true,
+}
+const machine = {
+  provider: 'local',
+  base: localBase,
+  model: localModel,
   key: crypto.randomUUID(),
   enabled: true,
 }
@@ -117,12 +129,45 @@ test('credentials can be reused for another model on the same endpoint only', ()
   assert.throws(() => credential({ ...alt, base: alt.base + '/' + alt.key }))
 })
 
+test('loopback is an explicit provider, not a general HTTP exception or a way to reuse the cloud key', () => {
+  assert.equal(serviceBase('local', localBase + '/chat/completions'), localBase)
+  assert.equal(serviceBase('local', 'http://127.0.0.1:11434/v1/'), 'http://127.0.0.1:11434/v1')
+  assert.throws(() => serviceBase('compatible', localBase))
+  for (const base of [
+    'http://127.0.0.1.example:8765/v1',
+    'http://127.0.0.1:8765@other.test/v1',
+    'http://192.168.0.1:8765/v1',
+    'http://127.0.0.1:80/v1',
+    'http://127.0.0.1:65536/v1',
+    localBase + '?key=private',
+    localBase + '/other',
+    alt.base,
+  ])
+    assert.throws(() => serviceBase('local', base), CoachInputError)
+  assert.throws(() => credential({ ...machine, key: '' }, c), CoachInputError)
+  assert.throws(() => credential({ ...machine, key }, c), CoachInputError)
+  assert.throws(() => credential({ ...alt, key: machine.key }, machine), CoachInputError)
+  assert.equal(credential({ ...machine, key: '' }, machine).key, machine.key)
+})
+
+test('aching is a symptom on its own, not the ending of coaching or teaching', () => {
+  for (const text of ['Any coaching tips?', 'Teaching a double backhand', 'COACHING', 'achingly slow'])
+    assert.equal(safety(text), null)
+  for (const text of ['Aching elbow', 'My shoulder is aching.', '手肘aching怎么办？'])
+    assert.equal(safety(text)?.safety, true)
+})
+
 test('no network call with a disabled model, leaked credential in chat, or pain report', async (t) => {
   const f = t.mock.method(globalThis, 'fetch', async () => {
     throw Error()
   })
-  assert.match((await askModel(c, [], '挥拍肘痛')).text, /暂停/)
-  await assert.rejects(askModel(c, [], key))
+  const stopped = await askModel(machine, [], '挥拍肘痛')
+  assert.match(stopped.text, /暂停/)
+  assert.equal(stopped.safety, true)
+  await assert.rejects(askModel(c, [], key), CoachInputError)
+  await assert.rejects(askModel(machine, [], '肘痛' + machine.key), CoachInputError)
+  await assert.rejects(askModel(machine, [], testQuestion, AbortSignal.abort()), /已取消请求/)
+  await assert.rejects(askModel({ ...machine, base: alt.base }, [], testQuestion), CoachInputError)
   await assert.rejects(askModel({ ...c, enabled: false }, [], testQuestion))
   assert.equal(f.mock.callCount(), 0)
 })
@@ -181,6 +226,22 @@ const dialogue = [
 ]
 const follow = '想留在底线借力，但引拍太大被挤到'
 
+test('a drop-shot caption and its first film stay on the requested side, including after fallback', () => {
+  const question = '反手放小球时，怎样稳住拍面？'
+  const matches = shortlist(cards, [], question)
+  assert.equal(matches[0].id, 'dr-02')
+  assert.equal(matches[0].localCue, wiki.media['dr-02'].alternate.cue)
+  assert.ok(matches.every((m) => m.id.startsWith('dr-')))
+  assert.equal(localAdvice(matches, question).backhandDrop, true)
+  const answer = JSON.stringify({ text: '把拍面稳住。', cardId: 'dr-02', backhandDrop: true })
+  assert.equal(parseAnswer(answer, matches).backhandDrop, true)
+  const other = shortlist(cards, [], '正手放小球时，怎样稳住拍面？')
+  assert.match(other[0].localCue, /^正手/)
+  assert.equal(parseAnswer(answer, other).backhandDrop, undefined)
+  assert.ok(!shortlist(cards, [], '反手挑高怎样送深？').some((m) => m.id === 'lb-01'))
+  assert.ok(!shortlist(cards, [], '正手挑高落点浅').some((m) => m.id === 'lb-02'))
+})
+
 test('the latest choice narrows deep backhands to compact preparation and a real six-rep lesson', () => {
   const matches = shortlist(cards, dialogue, follow)
   assert.equal(matches[0].id, 'bh-05')
@@ -192,6 +253,130 @@ test('the latest choice narrows deep backhands to compact preparation and a real
   assert.equal(shortlist(cards, [], '接一发来不及')[0].id, 'rt-01')
   assert.ok(!shortlist(cards, [], '单反引拍晚').some((m) => m.id === 'bh-05' || m.practice))
   assert.deepEqual(shortlist(cards, [], '天气怎么样'), [])
+})
+
+test('only an explicit negative retires a verified offer, within the same stroke and six-message window', () => {
+  const question = '遇到深球，双反怎么提前准备？'
+  const offer = [
+    { role: 'user', text: question },
+    { role: 'assistant', text: '落地前先转好肩。', cardId: 'bh-02' },
+  ]
+  const exchange = (text) => [{ role: 'user', text }, { role: 'assistant', text: '接下来呢？' }]
+  const ids = (history) => shortlist(cards, history, question).map((card) => card.id)
+  for (const text of [
+    '不对', '这个猜想不对', '和我的情况不符', '这个练法没帮助', '刚才这个练习，没帮助。',
+    '刚才的练习没帮助', '这个练习没帮助', '刚才的练习，没帮助',
+  ]) {
+    assert.deepEqual(shortlist(cards, offer, text), [])
+    const history = [...offer, ...exchange(text)]
+    assert.ok(!ids(history).includes('bh-02'))
+    assert.ok(!ids([...history, ...exchange('还是有点赶')]).includes('bh-02'))
+    assert.ok(ids([...history, ...exchange('还是有点赶'), ...exchange('重新说说')]).includes('bh-02'))
+    assert.ok(ids([...history, ...exchange('我想问发球抛球')]).includes('bh-02'))
+  }
+  for (const text of [
+    '刚才这个练习，有帮助。', '刚才这个练习，还不确定。', '刚才这个练习我还没做。',
+    '没做', '还不确定', '不是没帮助', '刚才的练习，不是没帮助', '这个练习不是没帮助', '我不确定动作对不对',
+  ])
+    assert.ok(ids([...offer, ...exchange(text)]).includes('bh-02'), text)
+  const forged = [{ role: 'user', text: '双反击球点' }, offer[1], ...exchange('没帮助')]
+  assert.ok(ids(forged).includes('bh-02'), 'the ID was not offered for the preceding question')
+  assert.ok(ids([{ ...offer[0], cardId: 'bh-02' }, ...exchange('没帮助')]).includes('bh-02'))
+})
+
+test('pure local practice feedback is acknowledged on device, not presented as model inference', async (t) => {
+  const history = [
+    { role: 'user', text: '遇到深球，双反怎么提前准备？' },
+    { role: 'assistant', text: '落地前先转好肩。', cardId: 'bh-02' },
+  ]
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ choices: [{ message: { content: '{"text":"接着聊。","acknowledged":true}' } }] }),
+  )
+  for (const [text, pattern] of [
+    ['刚才这个练习，有帮助。', /再试/],
+    ['刚才这个练习，没帮助。', /练法先放下/],
+    ['刚才这个练习，还不确定。', /不用急/],
+    ['刚才这个练习我还没做。', /试过再聊/],
+    ['这个猜想不对', /实际看到/],
+  ]) {
+    const response = await askModel(machine, history, text)
+    assert.equal(response.acknowledged, true)
+    assert.equal(response.fallback, undefined)
+    assert.equal(response.cardId, undefined)
+    assert.match(response.text, pattern)
+  }
+  assert.equal(fetch.mock.callCount(), 0)
+  for (const [connection, prior, text] of [
+    [machine, history, '刚才这个练习，没帮助。引拍太大被挤到。'],
+    [machine, [], '刚才这个练习，有帮助。'],
+    [machine, [history[0], { ...history[1], cardId: 'invented' }], '这个猜想不对'],
+    [alt, history, '刚才这个练习，有帮助。'],
+  ])
+    assert.deepEqual(await askModel(connection, prior, text), { text: '接着聊。', options: [] })
+  assert.equal(fetch.mock.callCount(), 4)
+})
+
+test('a correction to a verified local card needs no model call even without a drill', async (t) => {
+  const question = '正手遇快球来不及，怎么办？'
+  const offer = parseAnswer('{"text":"落地前架好拍。","cardId":"fh-05"}', shortlist(cards, [], question))
+  assert.equal(offer.hasPractice, false)
+  const history = [{ role: 'user', text: question }, { role: 'assistant', ...offer }]
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ choices: [{ message: { content: '{"text":"接着聊。"}' } }] }),
+  )
+  const correction = '和我的情况不符。'
+  assert.equal((await askModel(machine, history, correction)).acknowledged, true)
+  assert.equal(fetch.mock.callCount(), 0)
+  for (const [prior, text] of [
+    [history, correction + '肩已经转好了，是球太贴身。'],
+    [history, '刚才这个练习，有帮助。'],
+    [[history[0], { ...history[1], cardId: 'bh-02' }], correction],
+    [[history[0], { ...history[1], cardId: 'fh-20' }], correction],
+  ])
+    assert.equal((await askModel(machine, prior, text)).acknowledged, undefined)
+  assert.equal(fetch.mock.callCount(), 4)
+})
+
+test('fresh observations after a correction use a different candidate; the old cue cannot override it', async (t) => {
+  const history = [
+    { role: 'user', text: '遇到深球，双反怎么提前准备？' },
+    { role: 'assistant', text: '落地前先转好肩。', cardId: 'bh-02' },
+  ]
+  const question = '不对，肩已经转好了，是球太贴身。'
+  const matches = shortlist(cards, history, question)
+  assert.equal(matches[0].id, 'bh-03')
+  assert.ok(!matches.some((c) => c.id === 'bh-02'))
+  assert.equal(localAdvice(matches, question, history).cardId, 'bh-03')
+  t.mock.method(globalThis, 'fetch', async (_, init) => {
+    assert.doesNotMatch(init.body, /落地前先转好肩|bh-02/)
+    assert.match(init.body, /bh-03/)
+    return Response.json({
+      choices: [{ message: { content: JSON.stringify({ text: '留出挥拍空间。', cardId: 'bh-02' }) } }],
+    })
+  })
+  assert.equal((await askModel(machine, history, question, undefined, matches)).cardId, undefined)
+})
+
+test('the local model gets the new drill verbatim after a negative and supplies its own answer', async (t) => {
+  const history = [
+    { role: 'user', text: '遇到深球，双反怎么提前准备？' },
+    { role: 'assistant', text: lessons.backhand.instruction, cardId: 'bh-02' },
+    { role: 'user', text: '刚才这个练习，没帮助。' },
+    { role: 'assistant', text: '这个练法先放下。刚才最不顺的是哪一步？' },
+  ]
+  const q = '我想留在底线借力，但引拍太大被挤到。'
+  const matches = shortlist(cards, history, q)
+  const text = '只留意双手有没有随着转肩一起走。'
+  t.mock.method(globalThis, 'fetch', async (_, init) => {
+    const { messages } = JSON.parse(init.body)
+    assert.ok(messages[0].content.includes(lessons.loop.instruction))
+    assert.ok(messages.some((m) => m.content === history[2].text))
+    assert.ok(!init.body.includes(lessons.backhand.instruction))
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ text, cardId: 'bh-05' }) } }] })
+  })
+  assert.deepEqual(await askModel(machine, history, q, undefined, matches), {
+    text, cardId: 'bh-05', hasPractice: true, options: [],
+  })
 })
 
 test('a vague second serve miss does not imply a cause, a follow-up about spin finds the brush drill', () => {
@@ -246,6 +431,7 @@ test('Gemini streams visible text across UTF-8 and JSON boundaries before exposi
     assert.equal(url, google + '/models/gemini-3.8-flash:streamGenerateContent?alt=sse')
     const data = JSON.parse(JSON.parse(init.body).contents[0].parts[0].text)
     assert.equal(data.cards[0].id, 'bh-05')
+    assert.ok(data.cards.every((card) => !('localCue' in card)))
     assert.ok(!init.body.includes('https://'))
     const body = new ReadableStream({
       start(ctrl) {
@@ -286,6 +472,72 @@ test('compatible chat also receives local candidates and can select a real libra
   })
   const result = await askModel(alt, dialogue, follow, undefined, shortlist(cards, dialogue, follow))
   assert.equal(result.cardId, 'bh-05')
+})
+
+test('local chat uses six current messages and one public drill, not diary fields, links or model-supplied source labels', async (t) => {
+  const matches = shortlist(cards, dialogue, follow)
+  const history = Array.from({ length: 8 }, (_, i) => ({
+    role: i % 2 ? 'assistant' : 'user', text: 'turn' + i, private: 'private-note',
+  }))
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(init.headers.Authorization, 'Bearer ' + machine.key)
+    assert.equal(init.redirect, 'error')
+    assert.equal(init.credentials, 'omit')
+    if (url === localBase + '/models') return Response.json({ data: [{ id: localModel }] })
+    assert.equal(url, localBase + '/chat/completions')
+    const body = JSON.parse(init.body)
+    assert.equal(body.model, localModel)
+    assert.equal(body.stream, true)
+    assert.ok(!init.body.includes(machine.key) && !init.body.includes(key))
+    assert.doesNotMatch(init.body, /private-note|turn0|turn1|https:\/\//)
+    assert.match(body.messages[0].content, /bh-05/)
+    assert.ok(!body.messages[0].content.includes(matches[1].id))
+    assert.deepEqual(body.messages.slice(1), [
+      ...history.slice(-6).map(({ role, text }) => ({ role, content: text })),
+      { role: 'user', content: follow },
+    ])
+    const delta = (content) => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n'
+    return new Response(
+      delta('{"text":"转身') +
+        delta('带拍。","cardId":"' + matches[1].id + '","safety":true,"fallback":true}') +
+        'data: [DONE]\n\n',
+      { headers: { 'Content-Type': 'text/event-stream' } },
+    )
+  })
+  assert.deepEqual(await availableModels(machine), [localModel])
+  const seen = []
+  const result = await askModel(machine, history, follow, undefined, matches, (text) => seen.push(text))
+  assert.deepEqual(seen, ['转身', '转身带拍。'])
+  assert.deepEqual(result, { text: '转身带拍。', options: [] })
+})
+
+test('local cancellation stops the current buffer and never accepts a late finish or a truncated recommendation', async (t) => {
+  const event = (choice) => 'data: ' + JSON.stringify({ choices: [choice] }) + '\n\n'
+  const delta = event({ delta: { content: '{"text":"先准备。"}' } })
+  const frames = ['stop', 'length'].map((finish_reason) => delta + event({ finish_reason }) + 'data: [DONE]\n\n')
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    new Response(frames.shift(), { headers: { 'Content-Type': 'text/event-stream' } }),
+  )
+  const control = new AbortController()
+  await assert.rejects(askModel(machine, [], follow, control.signal, [], () => control.abort()), /已取消请求/)
+  await assert.rejects(askModel(machine, [], follow, undefined, [], () => {}), /回复中断/)
+  assert.equal(fetch.mock.callCount(), 2)
+})
+
+test('even a split access code is withheld from partial text; length-limited JSON is not a complete answer', async (t) => {
+  const frame = (content) => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n'
+  const responses = [
+    new Response(
+      ['{"text":"先转肩。', machine.key.slice(0, 3), machine.key.slice(3, 5), machine.key.slice(5)].map(frame).join(''),
+      { headers: { 'Content-Type': 'text/event-stream' } },
+    ),
+    Response.json({ choices: [{ finish_reason: 'length', message: { content: '{"text":"没写完"}' } }] }),
+  ]
+  t.mock.method(globalThis, 'fetch', async () => responses.shift())
+  const seen = []
+  await assert.rejects(askModel(machine, [], follow, undefined, [], (text) => seen.push(text)), /敏感内容/)
+  assert.deepEqual(seen, ['先转肩。'])
+  await assert.rejects(askModel(machine, [], follow), /回复中断/)
 })
 
 test('three editable prompts use local focus, active coach requirements and goals without copying the diary', () => {
@@ -372,4 +624,80 @@ test('visible progress refreshes the idle deadline beyond the initial wait', asy
   assert.deepEqual(seen, ['先', '先转肩'])
   t.mock.timers.tick(20000)
   await assert.rejects(pending, /20 秒没有新内容/)
+})
+
+
+test('compatible SSE handles arbitrary byte boundaries, UTF-8, multiple frames, DONE and card whitelist', async (t) => {
+  const matches = shortlist(cards, dialogue, follow)
+  const answer = JSON.stringify({ text: '先转肩，再向前击球。', options: [], cardId: 'bh-05' })
+  const pieces = ['{"text":"先', '转肩，', '再向前击球。","options":[],"cardId":"bh-05"}']
+  assert.equal(pieces.join(''), answer)
+  const event = (content) => 'data: ' + JSON.stringify({ choices: [{ delta: { content }, index: 0 }] }) + '\r\n\r\n'
+  const bytes = new TextEncoder().encode(pieces.map(event).join('') + 'data: [DONE]\r\n\r\n')
+  const seen = []
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(url, alt.base + '/chat/completions')
+    assert.equal(JSON.parse(init.body).stream, true)
+    assert.equal(init.headers.Authorization, 'Bearer ' + alt.key)
+    assert.ok(!init.body.includes(alt.key))
+    return new Response(new ReadableStream({
+      start(controller) {
+        for (let i = 0; i < bytes.length; i++) controller.enqueue(bytes.slice(i, i + 1))
+        controller.close()
+      },
+    }), { headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } })
+  })
+  const result = await askModel(alt, dialogue, follow, undefined, matches, text => seen.push(text))
+  assert.equal(result.text, '先转肩，再向前击球。')
+  assert.equal(result.cardId, 'bh-05')
+  assert.ok(seen.some(text => text.includes('转肩')))
+  assert.ok(seen.every(text => !text.includes('bh-05')))
+})
+
+test('compatible SSE rejects interrupted streams, server errors and unauthorized card IDs', async (t) => {
+  const cases = [
+    ['data: ' + JSON.stringify({ choices: [{ delta: { content: '{"text":"未完成","options":[]}' } }] }) + '\n\n', /回复中断/],
+    ['data: ' + JSON.stringify({ error: { message: 'private upstream error' } }) + '\n\n', /回复中断/],
+  ]
+  const responses = cases.map(([body]) => new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }))
+  t.mock.method(globalThis, 'fetch', async () => responses.shift())
+  for (const [, expected] of cases) {
+    await assert.rejects(askModel(alt, [], follow, undefined, [], () => {}), expected)
+  }
+  const selected = parseAnswer(JSON.stringify({ text: '先转肩', cardId: 'invented', options: [] }), shortlist(cards, dialogue, follow))
+  assert.equal(selected.cardId, undefined)
+})
+
+test('local fallback labels public recommendations, handles ambiguity, and never echoes private notes', () => {
+  const matches = shortlist(cards, dialogue, follow)
+  const answer = localAdvice(matches, follow)
+  assert.equal(answer.fallback, true)
+  assert.doesNotMatch(answer.text, /^本地建议：/)
+  assert.doesNotMatch(localAdvice([{ ...matches[0], cue: '先转肩。' }], follow).text, /。。/)
+  assert.equal(answer.cardId, 'bh-05')
+  assert.ok(answer.hasPractice)
+  assert.equal(localAdvice([], '二发总是出界').options.length, 3)
+  const privateQuestion = '和某位私人教练的未公开训练笔记'
+  const fallback = localAdvice([], privateQuestion)
+  assert.equal(fallback.fallback, true)
+  assert.ok(!fallback.text.includes(privateQuestion))
+  assert.equal(fallback.cardId, undefined)
+  assert.match(localAdvice(matches, '手肘痛').text, /暂停/)
+})
+
+test('each offline second-serve clarification has a distinct next check, only within that exchange', () => {
+  const question = '我二发总是出界，怎么办？'
+  const clarification = localAdvice([], question)
+  const history = [{ role: 'user', text: question }, { role: 'assistant', text: clarification.text }]
+  assert.deepEqual(clarification.options, ['过了发球线', '偏出侧线', '还不确定'])
+  const checks = clarification.options.map((q) => localAdvice(shortlist(cards, history, q), q, history))
+  assert.match(checks[0].text, /发长/)
+  assert.match(checks[1].text, /同一侧/)
+  assert.match(checks[2].text, /先不改动作/)
+  for (const reply of checks) {
+    assert.equal(reply.fallback, true)
+    assert.deepEqual(reply.options, [])
+    assert.equal(reply.cardId, undefined)
+  }
+  assert.doesNotMatch(localAdvice([], '还不确定', dialogue).text, /二发/)
 })
