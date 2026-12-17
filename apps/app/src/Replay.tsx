@@ -54,7 +54,8 @@ export function Replay({
         nativeControls
         surfaceType="textureView"
         contentFit="contain"
-        style={{ width: '100%', height: 230, transform: [{ scaleX: left ? -1 : 1 }] }}
+        // Expo forwards this style directly to <video> on web, without converting RN arrays.
+        style={{ width: '100%', height: 230, transform: left ? 'scaleX(-1)' : undefined }}
       />
     </Animated.View>
   )

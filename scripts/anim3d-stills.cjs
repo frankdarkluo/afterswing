@@ -65,6 +65,25 @@ function capture({ phase, view, parts }) {
   return c.toDataURL("image/png").split(",")[1];
 }
 
+// --window: the coach overlays the outgoing trajectory in court side view. The regular
+// three-quarter view projects the strings behind the torso at this exact contact.
+async function exportWindow(page) {
+  const frames = await page.evaluate(async () => {
+    const { flatTake } = await import("/scripts/flat-take.js");
+    const { Vector3 } = await import("/docs/design/v3/viewer3d/vendor/three.module.min.js");
+    const { anim } = viewer3d.cur;
+    const style = await (await fetch("/content/figure/flat/style.json")).json();
+    const take = flatTake(anim, style, false, new Vector3(-.17, .07, 1).normalize());
+    const contact = anim.phases.find(p => p.name === "contact");
+    return ["light", "dark"].map(theme => {
+      take.theme(theme);
+      return [theme, take.frame(contact.t)];
+    });
+  });
+  for (const [theme, png] of frames)
+    fs.writeFileSync(path.join(root, `docs/design/v3/flat/fh.flat-contact-side-${theme}.png`), Buffer.from(png, "base64"));
+}
+
 // --flat exports actual 2D media for devices without WebGL (also used by the technique cards).
 async function exportFlat(page, id, onlyDetails, flightCard) {
   const dir = path.join(root, "docs/design/v3/flat"); fs.mkdirSync(dir, { recursive: true });
@@ -165,7 +184,10 @@ async function exportSupportHand(page, dir) {
   }) : null;
   if (cards && !cards.length) throw Error("--cards requires card IDs");
   const phasesOnly = process.argv[2] === "--phases";
-  const details = process.argv.includes("--details"), flat = details || process.argv.includes("--flat"), all = read("content/anim3d/index.json").map((r) => r.id), ids = cards ? [...new Set(cards.map(p=>p.anim.id))] : pilot ? [wiki.find((p) => p.id === "fh-07").anim.id] : process.argv.slice(2).filter((x) => !["--flat","--details","--phases"].includes(x));
+  const windowOnly = process.argv[2] === "--window";
+  const details = process.argv.includes("--details"), flat = details || process.argv.includes("--flat");
+  const all = read("content/anim3d/index.json").map((r) => r.id);
+  const ids = windowOnly ? ["fh.flat"] : cards ? [...new Set(cards.map(p=>p.anim.id))] : pilot ? [wiki.find((p) => p.id === "fh-07").anim.id] : process.argv.slice(2).filter((x) => !["--flat","--details","--phases"].includes(x));
   if (ids.some((id) => !all.includes(id))) throw Error("unknown stroke ID");
   const dir = path.join(root, "docs/design/v3/stills");
   for (const sub of ["phases", "wiki"]) fs.mkdirSync(path.join(dir, sub), { recursive: true });
@@ -183,6 +205,8 @@ async function exportSupportHand(page, dir) {
     for (const id of ids.length ? ids : all) {
       await page.goto(`${base}/docs/design/v3/viewer3d/index.html?3d&stroke=${id}`);
       await page.waitForFunction((id) => globalThis.viewer3d?.cur?.anim.id === id, id);
+      if (windowOnly || (id === "fh.flat" && flat && !details)) await exportWindow(page);
+      if (windowOnly) continue;
       if (pilot) { await exportSupportHand(page, path.join(dir, "wiki")); continue; }
       if (flat) {
         await exportFlat(page,id,details);

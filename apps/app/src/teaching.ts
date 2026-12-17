@@ -1,3 +1,10 @@
+// Use the same directions in a coach's public cue and its linked technical demonstration.
+export function mirrorCue(text: string) {
+  return text
+    .replace(/左右|右左|[左右]/g, (m) => (m === '左' ? '右' : m === '右' ? '左' : m))
+    .replace(/\d+(?=\s*点)/g, (h) => (+h > 0 && +h < 12 ? String(12 - Number(h)) : h))
+}
+
 // Two real poses per cue. Keep the plain-language alternative about the same movement.
 export const pictures = {
   height: {
@@ -5,6 +12,7 @@ export const pictures = {
     image: '让球从窗里飞过去，再落回场内。',
     plain: '瞄准网带上方约一米，先用慢球试出高度。',
     phases: ['contact', 'follow'],
+    stills: ['contact-side'],
     labels: ['碰球', '随挥'],
   },
   early: {

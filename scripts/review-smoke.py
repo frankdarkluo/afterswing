@@ -123,6 +123,9 @@ with sync_playwright() as engine:
     click('双手反拍')
     expect(text('双手反拍 · 示范')).to_be_visible()
     click('左手示范')
+    assert page.locator('video').evaluate_all("""videos => videos.length === 2 &&
+        getComputedStyle(videos[0]).transform === 'none' &&
+        new DOMMatrix(getComputedStyle(videos[1]).transform).a === -1""")
     click('把对照时间记到笔记')
     click('只看我的录像')
     expect(field('今天打得怎么样？')).to_have_value('视频 · 1.24 秒　双手反拍 · 击球（手动对齐）')

@@ -10,8 +10,6 @@ import { lessons } from './homeLessons'
 import { practiceTap } from './practiceTap'
 import { Label, useColors } from './ui'
 
-export { Replay }
-
 // Chest and ball anchors are in the exported 384 × 384 frames.
 // Mirror the entire illustration so the cue follows the same hand as the film.
 export function PictureFrames({ left, kind }: { left: boolean; kind: Picture }) {
@@ -23,26 +21,30 @@ export function PictureFrames({ left, kind }: { left: boolean; kind: Picture }) 
     return (
       <View style={{ width: '100%', aspectRatio: 2, transform: [{ scaleX: left ? -1 : 1 }] }}>
         <Svg width="100%" height="100%" viewBox="0 0 704 352">
-          <Path d="M0 321 H704 M70 321 L165 265 H605 L697 321" stroke={c.line} strokeWidth={3} fill="none" />
-          <Image href={frames[0]} width={352} height={352} x={350} />
-          <Path d="M238 321 V164 H288 V282" stroke={c.muted} strokeWidth={3} fill={c.soft} />
-          <Path d="M236 165 H290 M264 165 V296" stroke={c.muted} strokeWidth={4} />
+          <Path d="M0 321 H704 M12 321 L94 273 H618 L698 321" stroke={c.line} strokeWidth={3} fill="none" />
+          <Path d="M397 273 V146 L447 176 V321 Z" stroke={c.muted} strokeWidth={3} fill={c.soft} />
+          <Path d="M395 145 L449 177 M422 161 V297" stroke={c.muted} strokeWidth={4} />
           <Path
-            d="M208 42 H313 V113 H208 Z"
+            d="M370 37 H474 V107 H370 Z"
             fill={c.fill}
             stroke={c.accent}
             strokeWidth={2}
             strokeDasharray="6 6"
           />
+          {/* The side frame's ball is at (278,197). The arc crosses the window at t=½. */}
           <Path
-            d="M512 182 Q205 -65 42 311"
+            d="M200 166 Q422 -90 644 302"
             stroke={c.accent}
             strokeWidth={4}
             strokeDasharray="9 9"
             strokeLinecap="round"
             fill="none"
           />
-          <Circle cx={263} cy={77} r={12} fill={c.ball} stroke={c.ink} strokeWidth={2} />
+          <Image href={frames[0]} width={384} height={384} x={-78} y={-31} />
+          <Circle cx={422} cy={72} r={12} fill={c.ball} stroke={c.ink} strokeWidth={2} />
+          <Path d="M547 174 L564 182 L560 164" stroke={c.accent} strokeWidth={4}
+            strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Circle cx={644} cy={302} r={5} fill={c.accent} />
         </Svg>
       </View>
     )

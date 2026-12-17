@@ -18,7 +18,8 @@ export function homeMedia(topic: Topic, dark: boolean) {
 }
 
 export function coachMedia(key: Picture, dark: boolean) {
-  return media(demos[key], pictures[key].phases, dark)
+  const picture = pictures[key]
+  return media(demos[key], 'stills' in picture ? picture.stills : picture.phases, dark)
 }
 
 function media(id: string, phases: readonly string[], dark: boolean) {

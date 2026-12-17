@@ -19,7 +19,7 @@ for (const [key, { name }] of Object.entries(categories)) {
 }
 
 const assets = new Set(['home/court.png'])
-function loadMotion(cardId, names) {
+function loadMotion(cardId, names, stills = names) {
   const card = cards.find((c) => c.id === cardId)
   const id = card.anim.id
   const anim = JSON.parse(read('content/anim3d/' + id + '.json'))
@@ -27,7 +27,7 @@ function loadMotion(cardId, names) {
   const phases = names.map((name) => anim.phases.find((p) => p.name === name))
   if (phases.some((p, i) => !p || (i && p.t <= phases[i - 1].t))) throw Error('Invalid phases for ' + cardId)
   for (const theme of ['light', 'dark']) {
-    for (const p of phases) assets.add('flat/' + id + '-' + p.name + '-' + theme + '.png')
+    for (const name of stills) assets.add('flat/' + id + '-' + name + '-' + theme + '.png')
     assets.add('flat/' + id + '-' + theme + '.mp4')
   }
   return { id, phases, motionSeconds: anim.duration_ms / 1000 }
@@ -40,7 +40,7 @@ for (const [topic, lesson] of Object.entries(lessons)) {
 }
 const demos = {}
 for (const [key, picture] of Object.entries(pictures)) {
-  demos[key] = loadMotion(coach[key].card, picture.phases).id
+  demos[key] = loadMotion(coach[key].card, picture.phases, picture.stills).id
 }
 function object(data) {
   return (

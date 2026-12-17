@@ -36,7 +36,7 @@ export function detailView(id, phase) {
     ["bh.two_handed", "vo.backhand", "lb.backhand", "vo.drop_volley"].includes(id) ? -1 : .65).normalize();
 }
 
-export function flatTake(anim, style, flight = false) {
+export function flatTake(anim, style, flight = false, view = flatView(anim)) {
   const rig = new Rig(anim), m = new Motion(anim), f = new Figure(rig, style, gripOf(anim, anim.id));
   const scene = new Scene(), gl = new WebGLRenderer({ alpha: true, antialias: true }), outline = new Outline();
   gl.setSize(384, 384);
@@ -49,7 +49,7 @@ export function flatTake(anim, style, flight = false) {
     disk.scale.set(r, 1, r); scene.add(disk); return disk;
   });
   const cam = new OrthographicCamera(-1, 1, 1, -1, 1, 4000), B = rig.bones;
-  const back = flight ? new Vector3(0, 0, 1) : flatView(anim);
+  const back = flight ? new Vector3(0, 0, 1) : view;
   const court = anim.id.startsWith("fw.") && anim.court;
   // A single stationary baseline and centre mark, in court space rather than glued to the player.
   const chalk = new MeshBasicMaterial({ transparent: true, opacity: .4, depthWrite: false });

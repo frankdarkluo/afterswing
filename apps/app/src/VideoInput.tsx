@@ -7,7 +7,7 @@ import { Line } from './Ledger'
 import { Button, Label, styles, useColors } from './ui'
 import { homeMedia } from './homeMedia'
 import { comparison, comparisons, type Shot } from './comparison'
-import { mirrorCue } from './Technique'
+import { mirrorCue } from './teaching'
 import { practiceTap } from './practiceTap'
 
 export function ChooseVideo({ select, row }: { row?: boolean; select: (uri: string) => void }) {
@@ -181,7 +181,7 @@ export function Clip({
                 height: 196,
                 backgroundColor: c.paper,
                 borderRadius: 12,
-                transform: [{ scaleX: mirrored ? -1 : 1 }],
+                transform: mirrored ? 'scaleX(-1)' : undefined,
               }}
             />
           </View>
