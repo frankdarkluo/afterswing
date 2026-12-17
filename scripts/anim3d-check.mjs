@@ -340,6 +340,8 @@ export function check(anim, id) {
   // ball
   if (model?.error) F.ball.push({ kind: "model", what: `anim3d-ball.mjs fails: ${model.error}` });
   else if (model) {
+    if (model.hits.length > 1 && anim.opponent_hit !== spec.hits[1].in.t)
+      F.ball.push({ kind: "reply", what: "opponent_hit does not match the return flight" });
     const keyT = keyTimes(anim), f = anim.frames, sdt = f ? 1000 / (f.fps * anim.duration_ms) : 0;
     const keys = [...anim.phases.filter((p) => !p.fade_ms).map((p) => [p.t, p.ball]), ...(f?.samples ?? []).map((s, i) => [(f.t0 ?? 0) + i * sdt, s.ball])];
     const last = Math.max(...keyT);

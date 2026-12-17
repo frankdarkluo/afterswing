@@ -1,4 +1,5 @@
 import * as T from '/docs/design/v3/viewer3d/vendor/three.module.min.js'
+import {archiveClock} from '/compare.mjs'
 const $ = id => document.getElementById(id)
 const bundle = $('bundle') && JSON.parse($('bundle').textContent)
 const json = async path => {
@@ -12,7 +13,7 @@ const versions = await Promise.all(roots.map(async root => {
   const dir = root + '/docs/design/v3/viewer3d/'
   return { ...await import(dir+'rig.js'), ...await import(dir+'figure.js'), style: await json(root+'/content/figure/flat/style.json') }
 }))
-const {filmFrameAt,filmSamples,FILM_FPS}=versions[1]
+const {filmFrameAt,FILM_FPS}=versions[1]
 const index = await json('/content/anim3d/index.json'), audit = await json('/status.json')
 const films = [...document.querySelectorAll('video')]
 const renderers = [...document.querySelectorAll('canvas')].map((canvas,i) => {
@@ -20,7 +21,7 @@ const renderers = [...document.querySelectorAll('canvas')].map((canvas,i) => {
   gl.setSize(576,576,false)
   return {gl, outline:new versions[i].Outline()}
 })
-let players = [], samples = [], time = 0, duration = 0, run = false, last, generation = 0, frame, hold = 0
+let players = [], time = 0, duration = 0, run = false, last, generation = 0, frame, hold = 0
 const dark = () => document.body.classList.contains('dark')
 const on = id => $(id).getAttribute('aria-pressed')==='true'
 const film = () => $('mode').value==='film'
@@ -59,7 +60,7 @@ function faceMarks(rig,style,side,serve) {
   group.add(arrow.add(stem,tip))
   return {group,arrow,ink}
 }
-function make(anim,i) {
+function make(anim,i,currentID) {
   const api=versions[i], rig=new api.Rig(anim), motion=new api.Motion(anim,on('variant')?'turn_short':undefined), fig=new api.Figure(rig,api.style,api.gripOf(anim,anim.id))
   const scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,1,5000)
   const sun=new T.DirectionalLight(0xffffff,Math.PI*.76)
@@ -68,10 +69,13 @@ function make(anim,i) {
   floor.material.transparent=true; floor.material.opacity=.36
   const ball=api.outlined(new T.Mesh(new T.SphereGeometry(4.2,16,12),new T.MeshBasicMaterial()),254)
   scene.add(camera,fig.group,ball,floor,new T.AmbientLight(0xffffff,Math.PI*.38))
-  const caption=document.querySelectorAll('figcaption')[i], label=i?'修后':'修前'
-  const relation=document.querySelectorAll('.relation')[i]
-  // Use the current material convention on both takes, even on older baseline rigs.
-  const side=versions[1].trackedFace(anim.id), marks=side && faceMarks(rig,api.style,side,anim.id.startsWith('sv.'))
+  const pane=document.querySelectorAll('main figure')[i], caption=pane.querySelector('figcaption')
+  const relation=pane.querySelector('.relation'), clock=pane.querySelector('.clock'), empty=pane.querySelector('.empty')
+  const label=i?'修后':anim.id===currentID?'修前':`修前 · ${anim.label}`
+  pane.dataset.stroke=anim.id
+  const samples=api.filmSamples(anim.duration_ms,motion.phases)
+  // Track the same material side even if the old take had a different ID or no marks of its own.
+  const side=versions[1].trackedFace(currentID), marks=side && faceMarks(rig,api.style,side,anim.id.startsWith('sv.'))
   const parts=[]
   fig.group.traverse(o=>{ if (o.isMesh && o.material.isMeshToonMaterial) parts.push([o,o.material,new T.MeshBasicMaterial({vertexColors:o.material.vertexColors})]) })
   // The grip camera rotates with the shaft. Legs, hat or torso can otherwise
@@ -110,8 +114,6 @@ function make(anim,i) {
       dir=dir.clone().transformDirection(basis)
       up=up.clone().negate().transformDirection(basis)
     }
-    // Pan each close-up, never turn it with the shaft or move it when toggling marks.
-    if(focus==='hand_r' || focus==='hit')center=rig.at('racket',0,focus==='hit'?-rig.bones.racket:-4,0)
     if(marks && marks.group.visible){
       const normal=v(1).transformDirection(rig.racket.matrixWorld)
       const angle=Math.asin(side*normal.y)*180/Math.PI
@@ -126,12 +128,37 @@ function make(anim,i) {
     const {gl,outline}=renderers[i]
     gl.render(scene,camera);outline.render(gl,scene,camera,new T.Color(dark()?0x000000:0x1e3228))
   }
+  function display(ms,gap) {
+    const video=films[i], missing=ms===null
+    video.hidden=missing || !film()
+    renderers[i].gl.domElement.hidden=missing || film()
+    pane.classList.toggle('blank',missing)
+    empty.hidden=!missing
+    if(missing){
+      empty.textContent=gap==='event'?'上一版没有这个事件':'超出上一版片长'
+      caption.textContent=label;relation.textContent='';clock.textContent='—'
+      pane.dataset.gap=gap
+      delete pane.dataset.ms;delete pane.dataset.frame
+      return '—'
+    }
+    delete pane.dataset.gap
+    const n=api.filmFrameAt(ms,anim.duration_ms)
+    pane.dataset.ms=ms;pane.dataset.frame=n
+    clock.textContent=`${ms.toFixed(2)} ms · 帧 ${n}`
+    if(!film()){
+      pose(ms);draw(framing(rig))
+    }else if(video.readyState>=1){
+      const wanted=Math.min(video.duration-.001,n/api.FILM_FPS+.001)
+      if((!run || !video.seeking) && Math.abs(video.currentTime-wanted)>.0001) video.currentTime=wanted
+    }
+    return (samples[n]*anim.duration_ms).toFixed(2)
+  }
   function dispose() {
     const objects=new Set(parts.flatMap(x=>x.slice(1)))
     scene.traverse(o=>{if(o.geometry){objects.add(o.geometry);objects.add(o.material);objects.add(o.material.map);objects.add(o.userData.idm)}})
     for(const o of objects)o?.dispose()
   }
-  return {anim,rig,motion,style,pose,draw,dispose,side}
+  return {anim,rig,motion,style,pose,display,dispose,side,samples}
 }
 // Frame both versions against the same world-space box. Never track a drifting support foot.
 function fit() {
@@ -141,9 +168,12 @@ function fit() {
   const dir=top?v(0,1,0):v(Math.sin(az),elevation,Math.cos(az)).normalize()
   const right=v().crossVectors(top?v(1,0,0):v(0,1,0),dir).normalize(),up=v().crossVectors(dir,right)
   const box=new T.Box3()
+  let footExtent=72
   for (const p of players) for(let i=0;i<=120;i++) {
     p.pose(i*p.anim.duration_ms/120)
     const r=p.rig, b=r.bones
+    const left=r.at('foot_l',0,0,0),rightFoot=r.at('foot_r',0,0,0)
+    footExtent=Math.max(footExtent,left.distanceTo(rightFoot)*.6+23,left.y+2,rightFoot.y+2)
     const pts=Object.keys(r.j).map(k=>r.at(k,0,0,0))
     pts.push(r.at('head',0,b.head[1]+10,0),r.at('racket',0,-b.racket-b.face[0],0))
     for(const s of ['l','r'])pts.push(r.at('foot_'+s,18,-7,0),r.at('hand_'+s,0,-16,0))
@@ -151,47 +181,37 @@ function fit() {
     for(const q of pts)box.expandByPoint(v(q.dot(right),q.dot(up)))
   }
   const c=box.getCenter(v()),size=box.getSize(v())
-  frame={dir,up,center:right.multiplyScalar(c.x).addScaledVector(up,c.y),extent:Math.max(size.x,size.y)/2+24}
+  frame={dir,up,footExtent,center:right.multiplyScalar(c.x).addScaledVector(up,c.y),extent:Math.max(size.x,size.y)/2+24}
 }
-function framing() {
-  const r=players[1].rig, at=(n,y=0)=>r.at(n,0,y,0), mid=(a,b)=>a.lerp(b,.5)
+function framing(r) {
+  const at=(n,y=0)=>r.at(n,0,y,0), mid=(a,b)=>a.lerp(b,.5)
   const focus=$('focus').value
-  // A common centre and fixed scale keep hand, elbow and racket visible together.
-  // The shaft-aligned grip camera alone cannot show which way the palm turns.
+  // Different run distances must not push a close-up of the old take offscreen.
+  // Keep scale and orientation common, but frame each player's own joints.
   if(focus==='arm'){
     const box=new T.Box3()
-    for(const {rig} of players){
-      for(const joint of ['upper_arm_r','forearm_r','hand_r'])box.expandByPoint(rig.at(joint,0,0,0))
-      box.expandByPoint(rig.at('racket',0,-rig.bones.racket,0))
-    }
+    for(const joint of ['upper_arm_r','forearm_r','hand_r'])box.expandByPoint(at(joint))
+    box.expandByPoint(at('racket',-r.bones.racket))
     return {...frame,center:box.getCenter(v()),extent:90}
   }
   const crops={hand_r:[at('racket',-4),32],hand_l:[at('hand_l',-5),34],elbow:[mid(at('upper_arm_r'),at('forearm_r')),50],
     hips:[mid(at('pelvis'),at('shin_r')),78],hit:[at('racket',-r.bones.racket),55],
-    feet:[mid(at('foot_l'),at('foot_r')).setY(18),Math.max(72,at('foot_l').distanceTo(at('foot_r'))*.6+23)]}
+    feet:[mid(at('foot_l'),at('foot_r')).setY(18),frame.footExtent]}
   return crops[focus]?{...frame,center:crops[focus][0],extent:crops[focus][1]}:frame
 }
 function show(ms) {
   if(!players.length)return
   time=Math.max(0,Math.min(ms,duration));$('scrub').value=time
   const n=filmFrameAt(time,duration)
-  const delta=Math.round(time-Number($('event').value))
+  const offset=time-Number($('event').value), delta=Math.round(offset)
+  const before=players[0], anchor=$('event').selectedOptions[0].dataset.phase
+  const old=archiveClock(before.motion.phases,before.anim.duration_ms,anchor,offset)
   $('offset').value=String(delta)
   if($('offset').selectedIndex<0)$('offset').value=''
   $('time').textContent=`${Math.round(time)} / ${duration} ms　·　帧 ${n}　·　${delta>0?'+':''}${delta} ms`
   for (const button of document.querySelectorAll('nav button')) button.setAttribute('aria-pressed',Math.abs(time-Number(button.value))<1)
-  if (film()) {
-    // The archive exposed every frame on its leading edge. Do not label it
-    // with the candidate's shutter time even though the PTS are identical.
-    $('time').textContent+=`　·　取样（修前 / 修后）${(n*1000/FILM_FPS).toFixed(2)} / ${(samples[n]*duration).toFixed(2)} ms`
-    for (const video of films) if (video.readyState>=1) {
-      const wanted=Math.min(video.duration-.001,n/FILM_FPS+.001)
-      if ((!run || !video.seeking) && Math.abs(video.currentTime-wanted)>.0001) video.currentTime=wanted
-    }
-  } else {
-    for(const p of players)p.pose(time)
-    const view=framing();for(const p of players)p.draw(view)
-  }
+  const left=before.display(old.ms,old.gap), right=players[1].display(time)
+  if(film())$('time').textContent+=`　·　取样（修前 / 修后）${left} / ${right} ms`
 }
 function appearance() {
   $('variant').disabled=film()
@@ -200,15 +220,15 @@ function appearance() {
   document.body.classList.toggle('trace',faceView())
   if(faceView()){
     const {anim,side}=players[1]
-    $('tracked').textContent=`${anim.id==='sv.serve_volley'?'发球和正手截击都跟踪':'固定跟踪'} ${faceName(side)} 面 · 正角朝上`
+    $('tracked').textContent=`${anim.id==='sv.serve_volley'?'发球和正手截击都跟踪':anim.id==='sl.approach'?'反切和反手截击都跟踪':'固定跟踪'} ${faceName(side)} 面 · 正角朝上`
     $('face-note').textContent=$('focus').value==='grip'
       ? '此镜头随拍柄转动，选正面看 A，背后看 B。看拇指和护腕如何转动，请切换到「手腕与拍柄」。'
       : '拍框上的箭头垂直于跟踪面，不是球路。对照拍头、拍柄、拇指和护腕。镜头换侧或远处的球心跨过线床延长面，都不等于换面。'
   }
   for(const name of ['focus','angle']) $(name).disabled=film()
   players.forEach((p,i)=>{
-    const video=films[i];video.hidden=!film();renderers[i].gl.domElement.hidden=film();p.style()
-    const path=roots[i]+`/docs/design/v3/flat/${p.anim.id}-${dark()?'dark':'light'}.mp4`
+    const video=films[i];p.style()
+    const path=roots[i]+`/docs/design/v3/flat/${players[1].anim.id}-${dark()?'dark':'light'}.mp4`
     if(film()&&video.dataset.path!==path){
       video.onloadedmetadata=()=>show(time)
       video.onerror=()=>$('error').textContent='成片加载失败，请核对导出文件'
@@ -237,19 +257,23 @@ async function load(keepTime=false){
   try{
     const data=await Promise.all(roots.map(base=>json(`${base}/content/anim3d/${id}.json`)))
     if(token!==generation)return
-    // All edits in this batch preserve the event clock. Refuse to present an unaligned pair.
     $('variant').hidden=!data.every(a=>a.variants?.turn_short)
     if(!keepTime || $('variant').hidden)$('variant').setAttribute('aria-pressed','false')
     $('mode').querySelector('[value="film"]').disabled=on('variant')
-    const clock=a=>JSON.stringify([a.duration_ms,(on('variant')?a.variants.turn_short:a).phases.map(p=>[p.name,p.t])])
-    if(clock(data[0])!==clock(data[1]))throw Error('两版事件时间不同，请先重新对齐。')
-    players.forEach(p=>p.dispose());players=data.map(make);duration=data[1].duration_ms;$('scrub').max=duration
+    players.forEach(p=>p.dispose());players=data.map((a,i)=>make(a,i,id))
+    duration=data[1].duration_ms;$('scrub').max=duration
     $('face').hidden=!players.every(p=>p.side)
     if($('face').hidden)$('face').setAttribute('aria-pressed','false')
     const phases=players[1].motion.phases, nav=document.querySelector('nav');nav.replaceChildren()
-    samples=filmSamples(duration,phases)
-    for(const p of phases){const btn=document.createElement('button');btn.textContent=p.label||p.name;btn.value=p.t*duration;btn.onclick=()=>seek(+btn.value);nav.append(btn)}
     const events=versions[1].reviewAnchors(id,phases)
+    for(const p of phases){
+      const btn=document.createElement('button');btn.textContent=p.label||p.name;btn.value=p.t*duration
+      btn.onclick=()=>{
+        const closest=events.reduce((a,b)=>Math.abs(a.t-p.t)<=Math.abs(b.t-p.t)?a:b)
+        $('event').selectedIndex=events.indexOf(closest);setOffsets();seek(+btn.value)
+      }
+      nav.append(btn)
+    }
     $('event').replaceChildren(...events.map(p=>{
       const option=new Option(`${p.label||p.name} = 0`,String(p.t*duration))
       option.dataset.phase=p.name
@@ -258,7 +282,8 @@ async function load(keepTime=false){
     setOffsets()
     const status=audit.strokes.find(x=>x.stroke_id===id)
     const labels={automated_passed:'自动通过，待视觉复核',visual_reviewed:'已复看指定镜头',reference_missing:'待补真人参考',needs_revision:'待修正',completed:'已签收'}
-    $('state').textContent=`${id}　·　${labels[status?.status]??'待审阅'}${on('variant')?'　·　错误示范，不显示球路':''}`
+    const previous=data[0].id===id?'':`　·　上一版：${data[0].label}（${data[0].id}）`
+    $('state').textContent=`${id}${previous}　·　${labels[status?.status]??'待审阅'}${on('variant')?'　·　错误示范，不显示球路':''}`
     $('change').textContent='修订：'+(status?.changes.join('；')||'尚未记录')
     $('issue').textContent='待复核：'+(status?.uncertainties.join('；')||'尚未记录')
     const refs=status?.reference_sources
@@ -281,21 +306,39 @@ $('event').onchange=()=>{setOffsets();seek(Number($('event').value))}
 $('offset').onchange=()=>seek(Number($('event').value)+Number($('offset').value))
 $('variant').onclick=()=>{$('variant').setAttribute('aria-pressed',!on('variant'));load(true)}
 $('category').onchange=()=>{list();load()};$('stroke').onchange=()=>load()
-// These bookmarks only choose the camera and clock. Both views still sample the same take.
+// A named stop follows the actual candidate key even when the take has been retimed.
 const picks=[
+  ['启动转髋 · 背面裤缝','fw.first_step','hips','-90','pivot'],
+  ['背面 · 短裤与腿根','fh.topspin','hips','-90','ready'],
+  ['低位截击 · 屈髋与裤口','vo.half_volley','hips','-45','contact'],
   ['反切转肩 · 跟踪 B 面','sl.backhand','arm','135',550,true],
   ['正切转体 · 跟踪 A 面','sl.forehand','arm','90',510,true],
   ['反切手腕与拍柄','sl.backhand','hand_r','-135',550,true],
   ['正切握拍 · 跟拍柄','sl.forehand','grip','90',510,true],
   ['平发蓄力 · 跟踪 A 面','sv.flat','arm','-45',2540,true],
   ['上旋蓄力 · 跟踪 A 面','sv.kick','arm','0',2540,true],
-  ['发球上网 · 第二拍','sv.serve_volley','arm','90',4790,true,'volley'],
+  ['发球上网 · 连续跟进','sv.serve_volley','full','45','landing',false,'landing'],
+  ['发球上网 · 落垫步','sv.serve_volley','feet','90','split',false,'volley'],
+  ['发球上网 · 第二拍','sv.serve_volley','arm','90','step',true,'volley'],
+  ['发球上网 · 重新扶拍','sv.serve_volley','hand_l','45','net_ready',false,'volley'],
+  ['切削上网 · 第二拍','sl.approach','arm','135','volley_step',true,'volley'],
+  ['切削上网 · 收拍再备','sl.approach','full','135','guard',false,'volley'],
+  ['正手挑高 · 向前上方送','lb.forehand','arm','45','contact',true],
+  ['反手挑高 · 单手随挥','lb.backhand','arm','135','follow',true],
+  ['正手挑高 · 调步收拍','lb.forehand','full','45','adjust'],
+  ['反手挑高 · 回到身前','lb.backhand','full','135','guard'],
+  ['正手放短 · 拍面与球','dr.forehand','hit','90','contact',true],
+  ['反手放短 · 拍面与球','dr.backhand','hit','135','contact',true],
+  ['正手放短 · 空手平衡','dr.forehand','hand_l','45','unit_turn'],
+  ['反手放短 · 扶拍离手','dr.backhand','hand_l','135','unit_turn'],
   ['反手切削拍面','sl.backhand','hit','180',1310,true],['切削上网拍面','sl.approach','hit','180',1230,true],
   ['正手切削拍面','sl.forehand','hit','0',1390,true],['切削双臂展开','sl.backhand','full','180',1100],
   ['平发分手引拍','sv.flat','arm','0',1400,true],['上步引拍','sv.pinpoint','arm','0',1450,true],
   ['上旋发球引拍','sv.kick','arm','0',1550,true],
   ['看握到底','vo.forehand','grip','-90',1100],['双反两手','bh.two_handed','grip','-90',1600],
-  ['侧身斜线','fh.run_around_io','full','45',1330],['侧身直线','fh.run_around_ii','full','45',1100],
+  ['正截 · 非持拍手松开','vo.forehand','hand_l','90',400],
+  ['反截 · 非持拍手平衡','vo.backhand','hand_l','135','contact'],
+  ['第一截击后重新扶拍','vo.first_recovery','hand_l','45','guard'],
   ['反手切穿','sl.backhand','full','180',1210],['正手切穿','sl.forehand','arm','0',1310],
   ['切削上网','sl.approach','arm','180',1130],['正手截击','vo.forehand','arm','90',1100],
   ['切削接发','rt.chip','full','180',1200],['反手放短','dr.backhand','arm','45',480],
@@ -310,7 +353,7 @@ picks.forEach(([label],i)=>bookmarks.add(new Option(label,String(i))))
 document.querySelector('header').append(bookmarks)
 bookmarks.onchange=async()=>{
   if(!bookmarks.value)return
-  const [,id,focus,angle,ms,face=false,anchor]=picks[bookmarks.value]
+  const [,id,focus,angle,point,face=false,anchor]=picks[bookmarks.value]
   $('face').setAttribute('aria-pressed',face)
   bookmarks.value=''
   $('category').value='';list();$('stroke').value=id
@@ -321,7 +364,7 @@ bookmarks.onchange=async()=>{
     $('event').querySelector(`[data-phase="${anchor}"]`).selected=true
     setOffsets()
   }
-  seek(ms)
+  seek(typeof point==='number'?point:players[1].motion.phases.find(p=>p.name===point).t*duration)
 }
 $('face').onclick=()=>{$('face').setAttribute('aria-pressed',!on('face'));appearance()}
 $('angle').onchange=()=>{fit();show(time)}
@@ -332,6 +375,7 @@ for(const [id,cls] of Object.entries({mirror:'left',night:'dark',clean:'clean',l
 $('play').onclick=()=>{if(!run&&time>=duration)show(0);play(!run);if(!run)show(time)}
 function step(delta){
   const n=filmFrameAt(time,duration)
+  const {samples}=players[1]
   if(film())return seek(samples[Math.min(samples.length-1,Math.max(0,n+delta))]*duration)
   const previous=Math.ceil(time*FILM_FPS/1000-1e-7)-1
   seek((delta<0?previous:n+1)*1000/FILM_FPS)

@@ -19,8 +19,13 @@ const SPEEDS = [0.25, 0.5, 1];
 // strike ring, ms at 1x.
 const HOLD = [500, 300], FADE = 250, FLASH = 400;
 const VIEWS = { side: [0, 8], front: [90, 8], back: [-90, 8], front3q: [55, 13], top: [-90, 90] }; // [azimuth, elevation], orbit.js
-// The side view from the racket side: the player's left for a stroke hit on the backhand side (side_view "left", rig.js).
-const viewOf = (v) => (v === "side" && (cur?.anim.side_view ?? (S.id.startsWith("bh.") ? "left" : "right")) === "left" ? [180, 8] : VIEWS[v]);
+// Look from the hitting side. A slight offset in flight lessons keeps the net from vanishing edge-on.
+function viewOf(v) {
+  if (v !== "side") return VIEWS[v];
+  const left = (cur?.anim.side_view ?? (S.id.startsWith("bh.") ? "left" : "right")) === "left";
+  const offset = cur?.clip?.parts.includes("ball") ? 9 : 0;
+  return [left ? 180 - offset : offset, 8];
+}
 const GHOST_VIEW = [-90, 60]; // 对比错误动作: behind and high, where the forehand's two figures lie farthest apart on screen
 // short of straight above (measured at the backswing; the top-view inset of compare() covers straight above)
 // Stage colours per theme: page colours of app.html; trails in the racket's and the ball's colours (darker on paper).
@@ -150,7 +155,7 @@ function fit() {
     // by frame: the learner needs to see it move against the body.
     const { start, end, parts } = cur.clip;
     // Keep the ground fixed in a footwork or ball-flight lesson. Following the hips hides the distance covered.
-    if (parts.includes("ball") || ["fw.adjust","lb.recover_fh"].includes(anim.id)) cur.path.forEach(v=>v.set(0,0,0));
+    if (parts.includes("ball") || anim.id === "fw.adjust") cur.path.forEach(v=>v.set(0,0,0));
     for (let i = 0; i <= 48; i++) {
       const t = start + (end - start) * i / 48, x = t * N, j = Math.min(N - 1, Math.floor(x));
       const origin = v1.lerpVectors(cur.path[j], cur.path[j + 1], x - j);
@@ -180,7 +185,8 @@ function fit() {
   const vf = Math.tan((camera.fov * Math.PI) / 360);
   for (const p of cur.path) p.add(v1.set(c.x, c.y - size.y * 0.05, c.z));
   orbit.dist = Math.max(h / 2 / vf, w / 2 / (vf * camera.aspect)) + 0.06 * w;
-  if (cur.clip?.parts.includes("ball")) orbit.dist += size.z * .55; // near hitter and far landing are at different depths
+  // Leave room for the trailing foot as well as the near player and far landing.
+  if (cur.clip?.parts.includes("ball")) orbit.dist = orbit.dist * 1.07 + size.z * .55;
   else if (cur.clip && anim.id === "fw.adjust") orbit.dist += size.x * .6;
 }
 // The camera's target at the current time, between the path's steps.
@@ -192,12 +198,19 @@ function aim() {
 // Racket-head and ball positions over the cycle, for the trails.
 function tracks() {
   const { motion, rig } = cur, out = Stage.trackSamples(motion, rig);
-  stage.setTracks(out, cur.anim.ball_spec?.toss ? motion.phases.find(p => p.name === "contact")?.t : undefined);
+  const flight = cur.anim.ball_spec?.toss || cur.clip?.parts.includes("ball");
+  stage.setTracks(out, flight ? motion.hits[0]?.t : undefined, motion.hits[1]?.incoming);
   cur.still = out.findLast((s, i) => i && s.racket.distanceTo(out[i - 1].racket) > 0.05)?.t ?? 1; // the racket at rest from here
 }
 
 async function show(id) {
   if (id !== S.id) for (const key of ["phase", "until", "parts", "focus", "flat"]) query.delete(key);
+  if (id === "oh.backhand") {
+    $("pick-name").textContent = "选择高压动作";
+    $("msg").textContent = "这条示范已下架，请选择其他高压动作。";
+    openSheet("高压");
+    return;
+  }
   S.id = id;
   const row = index.find((r) => r.id === id);
   $("pick-cat").textContent = row?.category ?? "";
@@ -267,11 +280,13 @@ async function show(id) {
 
 function hold(i) {
   const {t,frame} = cur.motion.phases[i];
-  if (cur.clip && (t < cur.clip.start || t > cur.clip.end)) leaveClip();
-  if (!cur.clip && frame === "flight") {
+  if (cur.clip && (t < cur.clip.start || t > cur.clip.end ||
+      (cur.clip.parts.includes("ball") && frame !== "flight" && t !== cur.clip.start))) leaveClip();
+  if (frame === "flight" && !cur.clip?.parts.includes("ball")) {
+    if (cur.clip) leaveClip();
     const time = n => cur.motion.phases.find(p=>p.name===n).t;
     cur.clip = {start:time("contact"),end:time("first_bounce"),parts:["torso","racket","ball"]};
-    $("whole").hidden = false; markView("side"); fit(); orbit.go(...viewOf("side")); orbit.tick(1);
+    $("whole").hidden = false; markView("side"); fit(); tracks(); orbit.go(...viewOf("side")); orbit.tick(1);
   }
   Object.assign(S, { t: cur.motion.phases[i].t, playing: false, held: i, phase: -1, rest: null });
   syncPlay();
@@ -279,11 +294,16 @@ function hold(i) {
 }
 
 function leaveClip() {
+  const flight = cur.clip?.parts.includes("ball");
   cur.clip = null;
   $("whole").hidden = true;
-  for (const key of ["phase", "until", "parts"]) query.delete(key);
+  for (const key of ["phase", "until", "parts", "flat", "focus"]) query.delete(key);
   history.replaceState(history.state, "", `?${query}`);
   fit();
+  if (flight) {
+    tracks();
+    if (query.get("view") === "side") orbit.go(...viewOf("side"));
+  }
   dirty = true;
 }
 $("whole").onclick = () => { leaveClip(); Object.assign(S, { t: 0, playing: true, rest: null, held: -1 }); syncPlay(); };
@@ -295,6 +315,7 @@ function syncPlay() {
 
 function syncCue(i) {
   const p = cur.motion.phases[i], label = pointLabel(cur.anim.id, p);
+  if (cur.anim.clock && cur.motion.hits.length > 1) syncClock();
   $("cue").hidden = !label && !cur.clip;
   $("cue").firstElementChild.replaceChildren(el("b", { textContent: label ?? p.label }), lr(p.cue ?? ""));
   const g = $("cue").lastElementChild;
@@ -309,8 +330,8 @@ function syncCue(i) {
 // Toss clock of a serve, seen from behind: the 2D clock picture, mirrored for a left-hander (hour h becomes 12 - h).
 function syncClock() {
   const c = cur?.anim.clock;
-  $("clock").hidden = !c;
-  if (!c) return;
+  $("clock").hidden = !c || (cur.motion.hits.length > 1 && cur.motion.phases[cur.motion.phaseAt(S.t)].t > cur.motion.hits[0].t);
+  if ($("clock").hidden) return;
   const img = $("clock").querySelector("img"), src = clockImg(c);
   img.hidden = !src;
   if (src) img.src = src;
@@ -362,7 +383,9 @@ function draw() {
   com.set(0, 0, 0);
   for (const [a, b, w] of SEGS) for (const n of [a, b]) com.addScaledVector(v1.setFromMatrixPosition(rig.j[n].matrixWorld), w / 2);
   for (const [n, x, y, z, w] of POINTS) com.addScaledVector(rig.at(n, x, y, z, v1), w);
-  stage.update(S.t, p.ball, com, rig.at("foot_l", 5.5, -6.5, 0, fa), rig.at("foot_r", 5.5, -6.5, 0, fb), cur.still, orbit.zoom);
+  const flightScale = cur.clip?.parts.includes("ball")
+    ? 2 * camera.position.distanceTo(orbit.target) * Math.tan(camera.fov * Math.PI / 360) / $("view").clientHeight : 0;
+  stage.update(S.t, p.ball, com, rig.at("foot_l", 5.5, -6.5, 0, fa), rig.at("foot_r", 5.5, -6.5, 0, fb), cur.still, orbit.zoom, flightScale);
   stage.setFlash(cur.hit, ((S.t - anim.opponent_hit) * anim.duration_ms) / FLASH, camera);
   // fog only past the whole court (so its far half reads like the near half), the far plane just past the fog
   let far = 0;
@@ -393,7 +416,7 @@ function draw() {
   // the replay's fade: out after the finish's hold, in at the start (gone at HOLD[0] + FADE, where the cycle restarts)
   const u = S.rest === null ? 1 : Math.min(Math.abs(S.rest - HOLD[0] - FADE) / FADE, 1), a = u * u * (3 - 2 * u);
   if (a < 1) fade.render(gl, scene, camera, [stage.fades, ...Object.values(figures).map((x) => x.fig.group)], a);
-  $("com").style.opacity = a;
+  $("com").style.opacity = flightScale ? 0 : a;
   // "net direction" compass: its arrow points where +x on the ground runs on screen
   const o = orbit.target, c = $("view"), W = c.clientWidth, H = c.clientHeight, sx = S.mirror ? -1 : 1;
   v1.set(o.x, 0, o.z).project(camera);
@@ -532,7 +555,7 @@ async function renderFlat() {
   if (id !== S.id) return;
   const note = { nowebgl: "这台设备不支持 3D，可播放 2D 动画或逐张看分解图。", slow: "已切换为 2D，可播放动画或逐张看分解图。" }[S.flat];
   const cards = [];
-  if (anim.clock) {
+  if (anim.clock && anim.ball_spec.hits.length === 1) {
     const h = S.mirror ? 12 - anim.clock.toss || 12 : anim.clock.toss, src = clockImg(anim.clock);
     cards.push(el("li", { className: "clock" }, ...(src ? [el("img", { src, alt: "抛球钟面", className: S.mirror ? "mirror" : "" })] : []),
       el("p", { textContent: `抛球在 ${h} 点（从身后看）` })));
@@ -680,6 +703,16 @@ $("speed").textContent = `${S.speed}×`;
   }
   index = await getJSON(`${ROOT}content/anim3d/index.json`).catch(() => []);
   S.id = query.get("stroke") || index[0]?.id || S.id;
+  // Old bookmarks refer to both a take and its now-obsolete crop and clock.
+  const replacement = new Map([
+    ["lb.defensive_fh","lb.forehand"], ["lb.topspin_fh","lb.forehand"], ["lb.recover_fh","lb.forehand"],
+    ["lb.defensive_bh","lb.backhand"], ["lb.topspin_bh","lb.backhand"],
+    ["fh.run_around_io","fw.adjust"], ["fh.run_around_ii","fw.adjust"],
+  ]).get(S.id);
+  if (replacement) {
+    S.id = replacement;
+    for (const key of ["phase","until","parts","focus","flat","view"]) query.delete(key);
+  }
   setMirror(query.get("mirror") === "1");
   const webgl2 = !query.has("2d") && !!document.createElement("canvas").getContext("webgl2");
   if (query.has("2d") || !webgl2) {

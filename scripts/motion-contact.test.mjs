@@ -6,7 +6,7 @@ import { Motion, Rig, filmSamples, filmFrameAt } from '../docs/design/v3/viewer3
 import { Quaternion, Ray, Triangle, Vector3 } from '../docs/design/v3/viewer3d/vendor/three.module.min.js'
 import { check, checkStroke } from './anim3d-check.mjs'
 import { BALL_R, build } from './anim3d-ball.mjs'
-import { cutView, detailView } from './flat-take.js'
+import { cutView, detailView, flatView } from './flat-take.js'
 import { gripProbe, clothingProbe, soleProbe } from './motion-metrics.mjs'
 
 const read = name => JSON.parse(readFileSync(new URL(`../content/${name}.json`,import.meta.url)))
@@ -86,8 +86,8 @@ test('the shirt follows the pose on rewind and the hand probe detects an actual 
   assert.ok(hit.depth>1 && hit.side==='r' && hit.part==='shirt')
 })
 
-test('both hands clear the shirt, sleeve and shorts through five former overlaps',()=>{
-  for(const [id,center] of [['oh.retreat',1680],['rt.block',2010],['dr.backhand',480],['sl.forehand',680],['fw.recovery',280]]){
+test('both hands clear the shirt, sleeve and shorts through former overlaps',()=>{
+  for(const [id,center] of [['oh.retreat',1680],['rt.block',2010],['dr.backhand',480],['sl.forehand',680],['fw.recovery',280],['bh.defensive',720]]){
     const {figure,at}=sample(id), cloth=clothingProbe(figure)
     for(let ms=center-100;ms<=center+100;ms++){
       const {weight}=at(ms)
@@ -97,26 +97,58 @@ test('both hands clear the shirt, sleeve and shorts through five former overlaps
   }
 })
 
-test('run-around forehands load, pivot on the right forefoot and absorb the finish',()=>{
-  for(const id of ['fh.run_around_io','fh.run_around_ii']){
-    const {a,at,rig,sole}=sample(id), hit=a.phases.find(p=>p.name==='contact').t*a.duration_ms
-    const knee=dt=>{
-      at(hit+dt)
-      const shin=rig.at('shin_r',0,0,0)
-      return shin.clone().sub(rig.at('thigh_r',0,0,0)).angleTo(rig.at('foot_r',0,0,0).sub(shin))
+test('the drop volley absorbs before gathering; the approach ends forward with soft elbows',()=>{
+  const drop=sample('vo.drop_volley')
+  const height=ms=>{drop.at(ms);return drop.rig.at('racket',0,-drop.rig.bones.racket,0).y}
+  assert.ok(height(840)<160 && height(1100)>125 && height(1200)<110)
+  for(let ms=1400;ms<=1900;ms+=5)assert.ok(height(ms)>95,`second chop at ${ms}`)
+  const {at,rig,a}=sample('vo.approach_fh')
+  for(let ms=2150;ms<=a.duration_ms;ms+=5){
+    assert.equal(at(ms).weight,1)
+    assert.ok(rig.at('neck',0,0,0).x>rig.at('pelvis',0,0,0).x)
+    for(const side of ['l','r']){
+      const arm=part=>rig.at(`${part}_${side}`,0,0,0), elbow=arm('forearm')
+      const bend=arm('upper_arm').sub(elbow).angleTo(arm('hand').sub(elbow))*180/Math.PI
+      assert.ok(bend>100 && bend<145,`${side} elbow at ${ms}`)
     }
-    const contact=knee(0)
-    assert.ok(knee(-190)>contact+.2 && knee(150)>contact+.15,id)
-    at(hit)
-    const pivot=rig.at('foot_r',17.5,-6.5,0)
-    for(let dt=5;dt<=150;dt+=5){
-      at(hit+dt)
-      const foot={}
-      sole('r',foot)
-      assert.equal(foot.near_ground,'forefoot',`${id} +${dt}`)
-      const shift=rig.at('foot_r',17.5,-6.5,0).sub(pivot)
-      assert.ok(Math.hypot(shift.x,shift.z)<.5,id)
+  }
+})
+
+test('each approach meets the reply after one bounce, a split and a change of support',()=>{
+  for(const [id,reply,side,guard,plants] of [
+    ['sv.serve_volley',3760,1,'net_ready',[
+      ['l',3060,3240],['r',3340,3460],['l',3540,3660],['l',3840,4090],['r',3840,3960],
+      ['r',4160,4620],['l',4520,5060],['r',5020,5780],['l',5380,5780],
+    ]],
+    ['sl.approach',2460,-1,'guard',[['l',2840,3100],['r',3160,3380],['l',3620,4220],['r',3900,4220]]],
+  ]){
+    const {a,motion,rig,at,sole}=sample(id), model=build(a,id)
+    assert.equal(a.opponent_hit*a.duration_ms,reply)
+    const [out,back]=model.segs.slice(-3)
+    assert.equal(out.bounces.filter(t=>t<out.t1).length,1)
+    assert.equal(out.t1,a.opponent_hit)
+    assert.equal(back.t0,a.opponent_hit)
+    assert.ok(new Vector3(...out.at(out.t1)).distanceTo(new Vector3(...back.at(back.t0)))<.001,id)
+    assert.equal(model.hits[1].bounces_in,0)
+    assert.equal(at(reply).weight,1)
+    assert.ok(Math.min(sole('l'),sole('r'))>4,id)
+    const phase=name=>motion.phases.find(p=>p.name===name).t*a.duration_ms
+    assert.equal(at(phase('volley')).weight,0)
+    assert.ok(side*rig.racket.worldToLocal(motion.at(phase('volley')/a.duration_ms).ball.clone()).x>4,id)
+    assert.equal(at(phase(guard)).weight,1)
+    for(const [foot,start,end] of plants){
+      at(start)
+      const pivot=rig.at('foot_'+foot,17.5,-6.5,0)
+      for(let ms=start;ms<=end;ms+=5){
+        at(ms)
+        const toe=rig.at('foot_'+foot,17.5,-6.5,0)
+        assert.ok(Math.abs(sole(foot))<.25,`${id} ${foot} support at ${ms}`)
+        assert.ok(Math.hypot(toe.x-pivot.x,toe.z-pivot.z)<.35,`${id} ${foot} drift at ${ms}`)
+      }
     }
+    const bad=structuredClone(a)
+    bad.ball_spec.hits[1].in.from=[1200,120,0]
+    assert.throws(()=>build(bad,id),/reply needs one bounce/)
   }
 })
 
@@ -136,11 +168,11 @@ test('the striking side stays slightly open through the slice, not closed then f
   }
 })
 
-test('serves and cuts keep the selected face through preparation without a compensating wrist roll',()=>{
+test('serves, cuts and lobs keep the selected face through preparation without a compensating wrist roll',()=>{
   // Independent of strikingSide(): a change in the generator must not redefine the expected side.
   const serves=['sv.flat','sv.slice','sv.kick','sv.pinpoint','sv.serve_volley']
   const cuts=['sl.backhand','sl.approach','sl.forehand','rt.chip','rt.chip_charge','dr.backhand','dr.forehand']
-  for(const id of [...serves,...cuts]){
+  for(const id of [...serves,...cuts,'lb.forehand','lb.backhand']){
     const {a,rig,at}=sample(id), serve=serves.includes(id)
     const side=serve || id.endsWith('.forehand')?1:-1
     const {info,racket}=check(a,id), f=info.motion.striking_face
@@ -203,8 +235,8 @@ test('the played ball approaches and leaves the intended material side at every 
   // Independent of the generator's normal, the review overlay and the stored phase ball.
   const backhands=new Set([
     'bh.one_handed','bh.two_handed','bh.passing','bh.defensive','sl.backhand','sl.approach',
-    'vo.backhand','vo.approach_bh','vo.drop_volley','oh.backhand','rt.backhand','rt.chip',
-    'rt.chip_charge','lb.defensive_bh','lb.topspin_bh','dr.backhand',
+    'vo.backhand','vo.approach_bh','vo.drop_volley','rt.backhand','rt.chip',
+    'rt.chip_charge','lb.backhand','dr.backhand',
   ])
   for(const {id} of read('anim3d/index')){
     const a=read('anim3d/'+id), motion=new Motion(a), rig=new Rig(a), side=backhands.has(id)?-1:1
@@ -316,12 +348,12 @@ test('slice releases forward below impact without an early rebound, including th
   }
 })
 
-test('five re-keyed swings share turn with the forearm and retain the impact peak',()=>{
-  for(const id of ['fh.run_around_io','fh.run_around_ii','sl.forehand','sl.backhand','sl.approach']){
+test('the lob and slice swings share turn with the forearm and retain the impact peak',()=>{
+  for(const id of ['lb.forehand','lb.backhand','sl.forehand','sl.backhand','sl.approach']){
     const {info}=check(read('anim3d/'+id),id)
     // Degrees per 5 ms on these authored clips, not a limit on human wrist motion.
     assert.ok(info.motion.max_local_hand_step_deg<6,id)
-    assert.ok(info.racket[0].share>.9 && Math.abs(info.racket[0].peak_ms)<=10,id)
+    for(const hit of info.racket)assert.ok(hit.share>.9 && Math.abs(hit.peak_ms)<=10,id)
   }
 })
 
@@ -410,7 +442,7 @@ test('the forehand support hand unwraps outside the fork, including the error de
 
 test('support thumb and little finger clear the rails and handle between 5 ms samples',()=>{
   // The grip lip can catch the little finger for less than a millisecond.
-  for(const id of ['sl.approach','vo.approach_bh','vo.approach_fh','lb.defensive_bh','rt.block','rt.forehand','rt.attack','sv.serve_volley','sl.backhand','fw.recovery']){
+  for(const id of ['sl.approach','vo.approach_bh','vo.approach_fh','lb.forehand','lb.backhand','rt.block','rt.forehand','rt.attack','sv.serve_volley','sl.backhand','dr.backhand','fw.recovery']){
     const {a,motion,figure,at}=sample(id)
     const depth=gripProbe(figure)
     assert.ok(motion.handModes.length>1,id)
@@ -427,7 +459,7 @@ test('support thumb and little finger clear the rails and handle between 5 ms sa
 
 test('impact keys retain racket speed without a single sharp pre-contact peak',()=>{
   // The checker's 10 ms chord speeds, not target speeds for a player or another stroke.
-  for(const [id,speed] of [['oh.backhand',80],['sv.pinpoint',78],['lb.topspin_fh',64],['lb.recover_fh',64],
+  for(const [id,speed] of [['sv.pinpoint',78],['lb.forehand',56],['lb.backhand',54],
                           ['oh.retreat',100],['oh.bounce',89],['sl.forehand',56]]){
     const {info}=check(read('anim3d/'+id),id)
     const [hit]=info.racket
@@ -468,7 +500,7 @@ test('support palm moves continuously and identically on backward seeks',()=>{
 })
 
 test('unloaded shoes clear the floor, while the stance foot still supports the player',()=>{
-  for(const [id,side,start,end] of [['fh.topspin','r',570,690],['fh.topspin','r',1490,2120],['fw.recovery','l',1530,1650],['fh.run_around_ii','r',780,830]]){
+  for(const [id,side,start,end] of [['fh.topspin','r',570,690],['fh.topspin','r',1490,2120],['fw.recovery','l',1530,1650],['fw.adjust','r',1200,1390],['lb.forehand','l',2180,2360],['lb.backhand','r',2290,2490]]){
     const {at,sole}=sample(id)
     for(let ms=start;ms<=end;ms+=5){
       at(ms)
@@ -544,16 +576,15 @@ test('the final moving keys are checked even inside the last 250 ms',()=>{
   assert.ok(check(a,a.id).jitter.some(e=>e.kind==='stop'||e.kind==='spike'))
 })
 
-test('serve stance, first landing and volley each have a supporting foot',()=>{
+test('both feet support the serve stance; the pinpoint landing stays planted',()=>{
   for(const id of ['sv.kick','sv.slice','sv.serve_volley','sv.pinpoint']){
     const {at,sole,a}=sample(id)
     for(let ms=0;ms<=1400;ms+=5){
       at(ms)
       assert.ok(Math.max(sole('l'),sole('r'))<.5,`${id}: hovering at ${ms}`)
     }
-    if(id==='sv.serve_volley'||id==='sv.pinpoint'){
-      const start=id==='sv.pinpoint'?3260:4860
-      for(let ms=start;ms<=a.duration_ms;ms+=5){
+    if(id==='sv.pinpoint'){
+      for(let ms=3260;ms<=a.duration_ms;ms+=5){
         at(ms)
         assert.ok(Math.abs(sole('l'))<.25,`${id}: front foot at ${ms}`)
       }
@@ -562,7 +593,7 @@ test('serve stance, first landing and volley each have a supporting foot',()=>{
 })
 
 test('review windows distinguish both hits, landings and the following step',()=>{
-  for (const [id,expected] of [['sv.serve_volley',[2810,3060,4940]],['fw.recovery',[1200,1740]]]){
+  for (const [id,expected] of [['sv.serve_volley',[2810,3060,4580]],['sl.approach',[1230,3200]],['fw.recovery',[1200,1740]]]){
     const a=read('anim3d/'+id),{windows,events}=check(a,id).info.motion
     const motion=new Motion(a), times=filmSamples(a.duration_ms,motion.phases)
     let frame=0
@@ -607,7 +638,21 @@ test('every 30 fps contact frame exposes the exact whole pose, without skipping 
       hits++
     }
   }
-  assert.equal(hits,43)
+  assert.equal(hits,38) // 36 strokes with ball contact, plus both first volleys
+})
+
+test('one fixed serve-and-volley view separates the strings from the head and shows both steps',()=>{
+  const {a,motion,rig,at}=sample('sv.serve_volley'), axis=flatView(a)
+  const projected=(p,q)=>p.sub(q).projectOnPlane(axis).length()
+  for(const p of motion.phases){
+    at(p.t*a.duration_ms)
+    if(['trophy','contact','volley','volley_settle'].includes(p.name)){
+      const hoop=rig.at('racket',0,-rig.bones.racket,0), head=rig.at('head',0,15,0)
+      assert.ok(projected(hoop,head)>rig.bones.head[0]+rig.bones.face[0],p.name)
+    }
+    if(['landing','run','split','step','volley'].includes(p.name))
+      assert.ok(projected(rig.at('foot_l',0,0,0),rig.at('foot_r',0,0,0))>20,p.name)
+  }
 })
 
 test('flat cut views stay on the same side through extension, even in the detail crop',()=>{
@@ -632,13 +677,15 @@ test('flat cut views stay on the same side through extension, even in the detail
 test('paired arm insets keep one viewing direction from the set or contact to the next stop',()=>{
   for(const [id,first,last] of [
     ['sv.pinpoint','trophy','contact'],['sv.serve_volley','volley','volley_settle'],
-    ['fh.run_around_ii','contact','extend'],['fh.run_around_io','contact','extend'],
+    ['sl.approach','volley','volley_settle'],['vo.backhand','contact','follow'],
+    ['vo.drop_volley','contact','follow'],['dr.backhand','forward','contact'],['dr.forehand','forward','contact'],
   ]){
     const {a,at,rig}=sample(id), view=detailView(id,first)
     assert.deepEqual(detailView(id,last),view,id)
     for(const name of [first,last]){
       at(a.phases.find(p=>p.name===name).t*a.duration_ms)
-      const face=new Vector3(1,0,0).transformDirection(rig.racket.matrixWorld)
+      const side=['sl.approach','vo.backhand','vo.drop_volley','dr.backhand'].includes(id)?-1:1
+      const face=new Vector3(side,0,0).transformDirection(rig.racket.matrixWorld)
       assert.ok(face.dot(view)>.25,`${id} ${name}`)
     }
   }

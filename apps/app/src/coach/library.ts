@@ -1,12 +1,21 @@
+import wiki from '../../../../content/wiki.json' with { type: 'json' }
 import { starterCard } from './starters.ts'
 import { topics } from '../home.ts'
 import { lessons } from '../homeLessons.ts'
 import type { Message } from './api.ts'
 
-type Card = { id: string; name: string; cue: string; tags: string[]; sections: { 表现: string } }
+type Card = {
+  id: string
+  name: string
+  cue: string
+  tags: string[]
+  sections: { 表现: string }
+  closeup?: { caption: string } | null
+}
 
 const topicByCard = new Map(topics.map((topic) => [lessons[topic].card, topic]))
 export const lessonFor = (id: string) => topicByCard.get(id)
+export const publicCards = Object.values(wiki.categories).flat()
 
 const subjects: Record<string, RegExp> = {
   bh: /双反|单反|反手|反拍|backhand/i,
@@ -23,6 +32,13 @@ const subjects: Record<string, RegExp> = {
   mt: /心态|紧张|关键分|连续失误|连丢|怕输|心理/,
   tc: /战术|双打|进攻|防守|变线|中性球|短球/,
 }
+
+// The same card covers both sides. Select the matching film and its own caption together.
+export function backhandDropFor(id: string, text: string) {
+  if ((id === 'dr-01' || id === 'dr-02') && subjects.bh.test(text) && !subjects.fh.test(text))
+    return wiki.media[id].alternate
+}
+
 const signals: Record<string, RegExp> = {
   'bh-05': /引拍.{0,5}(大|长|绕|高)|大引拍|绕圈|缩短引拍/,
   'fh-04': /引拍.{0,5}(大|长|绕)|大引拍|缩短引拍/,
@@ -45,21 +61,31 @@ function groups(text: string) {
   const linked = starterCard(text)
   if (linked) return [linked.split('-')[0]]
   const keys = Object.keys(subjects).filter((k) => subjects[k].test(text))
-  return keys.filter((k) => !(k === 'sv' && keys.includes('rt')))
+  const specialty = keys.includes('lb') || keys.includes('dr')
+  return keys.filter((k) => {
+    if (specialty && (k === 'bh' || k === 'fh')) return false
+    return k !== 'sv' || !keys.includes('rt')
+  })
+}
+
+// Only a direct response to an offer retires it. "没做", "还不确定" and
+// "不是没帮助" are not evidence against a cue.
+const decline = /^(?:我?试(?:了|过了?)[，,。\s]*)?(?:(?:你说的|这条|(?:刚才)?这个|刚才的|上个)(?:猜想|判断|练法|练习|方法|建议|口令)?[，,\s]*)?(?:不对|不太对|猜错了|不是这样|和我的情况不符|没(?:有)?帮助|没(?:有)?效果|不管用|没用)(?:[，,。；;！!？?\s]+|$)/
+
+export function practiceFeedback(text: string) {
+  const input = text.trim()
+  const choice = /^刚才这个练习(?:[，,]\s*(有帮助|没帮助|还不确定)|我还(没做))[。！!]?$/.exec(input)
+  if (choice) return choice[1] || choice[2]
+  if (decline.exec(input)?.[0] === input)
+    return /没(?:有)?(?:帮助|效果)|不管用|没用/.test(input) ? '没帮助' : '纠正'
 }
 
 // Rank the public catalog on device. A short choice inherits the previous user
 // topic. An explicit change of stroke starts a new search, even mid-dialogue.
 export function shortlist(cards: Card[], history: Message[], question: string) {
-  if (/天气|订场|球场价格|换个话题|谢谢|先不练/.test(question)) return []
-  const turns = [
-    question,
-    ...history
-      .slice(-6)
-      .reverse()
-      .filter((m) => m.role === 'user')
-      .map((m) => m.text),
-  ]
+  if (practiceFeedback(question) || /天气|订场|球场价格|换个话题|谢谢|先不练/.test(question)) return []
+  const recent = history.slice(-6)
+  const turns = [question, ...recent.filter((m) => m.role === 'user').reverse().map((m) => m.text)]
   const topic = turns.find((s) => groups(s).length)
   if (!topic) return []
   const active = groups(topic)
@@ -74,10 +100,39 @@ export function shortlist(cards: Card[], history: Message[], question: string) {
   const pairs = new Set(Array.from(detail.matchAll(/(?=([\u4e00-\u9fff]{2}))/g), (m) => m[1]))
   const single = /单反|单手反/.test(topic)
   const double = /双反|双手反/.test(topic)
+  const backhand = subjects.bh.test(input)
+  const forehand = subjects.fh.test(input)
+  const excluded = new Set<string>()
+  const differentShot = (s: string) => {
+    const other = groups(s)
+    return (other.length > 0 && !other.some((key) => active.includes(key))) ||
+      (single && /双反|双手反/.test(s)) || (double && /单反|单手反/.test(s)) ||
+      (serving && first !== second && (first ? /二发|双误/ : /一发/).test(s))
+  }
+  // Recheck the offer against its own strictly shorter history, at most three
+  // pairs. A client-supplied cardId alone is not a reason to block a card.
+  for (let i = recent.length; i >= 2; i--) {
+    const feedback = recent[i] ?? { role: 'user', text: question }
+    if (feedback.role !== 'user') continue
+    if (i !== recent.length && differentShot(feedback.text)) break
+    const answer = recent[i - 1], original = recent[i - 2]
+    if (answer.role !== 'assistant' || !answer.cardId || original.role !== 'user') continue
+    if (differentShot(original.text)) break
+    if (!decline.test(feedback.text.trim())) continue
+    const offered = shortlist(cards, recent.slice(0, i - 2), original.text)
+    if (!offered.some((card) => card.id === answer.cardId)) continue
+    excluded.add(answer.cardId)
+  }
   return cards
     .flatMap((card) => {
       const group = card.id.split('-')[0]
-      if (!active.includes(group)) return []
+      if (!active.includes(group) || excluded.has(card.id)) return []
+      if (
+        group === 'lb' &&
+        backhand !== forehand &&
+        !card.tags.includes(backhand ? 'lb.backhand' : 'lb.forehand')
+      )
+        return []
       if (
         group === 'bh' &&
         ((single && !card.tags.includes('bh.one_handed')) || (double && !card.tags.includes('bh.two_handed')))
@@ -96,11 +151,20 @@ export function shortlist(cards: Card[], history: Message[], question: string) {
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, 3)
-    .map(({ card: { id, name, cue, sections } }) => {
+    .map(({ card: { id, name, cue, sections, closeup } }) => {
       const topicId = single && id.startsWith('bh-') ? undefined : lessonFor(id)
       const lesson = topicId && lessons[topicId]
       const practice = lesson ? lesson.count + ' · ' + lesson.drill : undefined
-      return { id, name, cue, symptom: sections.表现.slice(0, 30), practice }
+      const other = backhandDropFor(id, input)
+      return {
+        id,
+        name,
+        cue,
+        symptom: sections.表现.slice(0, 30),
+        practice,
+        localCue: other?.cue ?? closeup?.caption,
+        backhandDrop: !!other,
+      }
     })
 }
 export type Candidate = ReturnType<typeof shortlist>[number]

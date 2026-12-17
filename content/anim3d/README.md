@@ -19,7 +19,7 @@ of 17 league players. Please cite:
 Attribution line for reuse: "Motion adapted from Tennis-MoCap (Pulgarin-Giraldo et al. 2017), CC BY-SA 3.0;
 changes by 随挥笔记 · AfterSwing."
 
-## Files
+## Current files · 42 strokes (2026-12-17)
 
 One row per file, in the picker's order. Every file is derived from a Tennis-MoCap take and licensed CC BY-SA 3.0;
 none is made entirely by hand. Takes carry neutral codes: HP (high-performance player) or RG (regular player) plus a
@@ -32,8 +32,6 @@ details.
 | :--- | :--- | :--- | :--- | :--- |
 | `fh.topspin.json` | 正手上旋 | HP-C take 1, 1655-1850 | net-facing ready, early throat support and release, right swing-foot clearance and deceleration; the 转体不足 variant (`turn_short`) | CC BY-SA 3.0 |
 | `fh.flat.json` | 正手平击 | RG-K take 1, 950-1165 | square net-facing ready (left foot moved beside the right); keyed as a flat drive, face square at contact | CC BY-SA 3.0 |
-| `fh.run_around_io.json` | 侧身正手·内外 | HP-D take 1, 125-365 | inside-out: face aimed right of straight, hand path bent to the right through contact | CC BY-SA 3.0 |
-| `fh.run_around_ii.json` | 侧身正手·内内 | HP-D take 2, 642-824 | face aimed straight down the line | CC BY-SA 3.0 |
 | `fh.passing.json` | 正手穿越 | RG-A take 1, 475-650 | square net-facing ready; face turned crosscourt and closed; low, dipping ball | CC BY-SA 3.0 |
 | `fh.defensive.json` | 正手防守 | HP-D take 2, 368-618 | ready pose (the capture starts mid-crossover): right foot set beside the left, body turned back to the net; high, deep ball | CC BY-SA 3.0 |
 | `bh.one_handed.json` | 单手反拍 | RG-B take 3, 842-1014 | net-facing ready; face carried with no roll about the shaft from the unit turn through the follow-through | CC BY-SA 3.0 |
@@ -44,30 +42,28 @@ details.
 | `sv.slice.json` | 侧旋发球 | HP-A take 4, 525-747 | the slice is in the face (turned about 32 degrees left at contact), the toss to the right and the curving ball; the body is an ordinary serve | CC BY-SA 3.0 |
 | `sv.kick.json` | 上旋发球 | HP-A take 4, 954-1166 | contact moved 20 ms before the hand's highest point; toss above the head; kicking ball | CC BY-SA 3.0 |
 | `sv.pinpoint.json` | 上步式发球 | HP-C take 4, 1375-1576 | body moved forward against the capture's drift until the trophy, so the front foot stays planted while the back foot slides up | CC BY-SA 3.0 |
-| `sv.serve_volley.json` | 发球上网 | HP-A take 4, 2302-2471 (serve) and HP-A take 5, 1340-1450 (forehand volley) | three running steps and the split step; the volley capture turned to face the net; the blend between the two captures; loop restarts with a 20 ms cut | CC BY-SA 3.0 |
+| `sv.serve_volley.json` | 发球上网 | HP-A take 4, 2302-2471 (serve) and HP-A take 5, 1340-1450 (forehand volley) | run, split step, return feed, forehand volley and recovery to a two-hand ready; the captures do not depict one continuous point | CC BY-SA 3.0 |
 | `sl.forehand.json` | 正手切削 | HP-A take 1, 875-1047 (a topspin forehand; the dataset has no slices) | the slice: high-to-low racket path, striking face 3.9 degrees open at contact, descending extension; less hip and shoulder turn; net-facing ready | CC BY-SA 3.0 |
 | `sl.backhand.json` | 反手切削 | RG-B take 3, 842-1014 (a topspin one-handed backhand) | the slice: high take-back, high-to-low swing, striking face 4 degrees open at contact; less shoulder turn; net-facing ready | CC BY-SA 3.0 |
-| `sl.approach.json` | 切削上网 | RG-B take 3, 842-1014, upper body only | all legs and footsteps, the path across the court (about 2.3 m), the body turn and the approach to a low ready stance; striking face 3.6 degrees open at contact | CC BY-SA 3.0 |
+| `sl.approach.json` | 切削上网 | RG-B take 3, 842-1014 (upper body only) and HP-A take 6, 2840-2999 (backhand volley) | backhand slice, crossover, run, split step, return feed and a backhand volley with a short finish and gather | CC BY-SA 3.0 |
 | `vo.forehand.json` | 正手截击 | HP-A take 5, 1305-1480 | net-facing ready; left-foot step; shortened follow-through and recovery; firm wrist through contact | CC BY-SA 3.0 |
 | `vo.backhand.json` | 反手截击 | HP-A take 6, 2840-2999 | net-facing ready; right-foot crossover step; knees bent and forward lean to lower the contact; shortened follow-through | CC BY-SA 3.0 |
 | `vo.half_volley.json` | 半截击 | HP-C take 5, 164-339 (a low volley, not a half volley) | crouch and forward lean, a long left-foot lunge, the bounce; contact about 35 cm above the court | CC BY-SA 3.0 |
 | `vo.approach_fh.json` | 正手上旋上网球 | HP-C take 1, 1329-1569 | net-facing start; after the stroke three running steps (about 1.6 m), a split step and the racket back to the volley ready | CC BY-SA 3.0 |
 | `vo.approach_bh.json` | 反手上旋上网球 | RG-B take 3, 2329-2569 | all footwork; body turned to face the net and turned less in the take-back; about 2.5 m run-in and split step | CC BY-SA 3.0 |
-| `vo.drop_volley.json` | 截击放小球 | HP-A take 6, 236-411 (a normal backhand volley) | take-back eased toward contact; racket slowed into contact and stopped after it; face opened about 40 degrees; soft short ball | CC BY-SA 3.0 |
+| `vo.drop_volley.json` | 截击放小球 | HP-A take 6, 236-411 (a normal backhand volley) | compact preparation, short absorbing motion and a controlled finish in front; soft short ball | CC BY-SA 3.0 |
+| `vo.first_recovery.json` | 第一截击后还原 | HP-A take 5, 1305-1480, from `vo.forehand` | first volley through 1.50 s, then a new recovery and split step | CC BY-SA 3.0 |
 | `oh.standing.json` | 原地高压 | RG-G take 2, 198-385 | net-facing ready; racket drop behind the back (upper-arm rotation); left hand on the throat at the start and end | CC BY-SA 3.0 |
 | `oh.retreat.json` | 后退高压 | HP-B take 2, 679-889 | retreat lengthened from about 30 to 85 cm by moving the captured steps; racket drop; trunk tilted to the racket side at contact; net-facing ready | CC BY-SA 3.0 |
 | `oh.bounce.json` | 落地高压 | RG-I take 2, 694-944 | the bounce (a high lob landing about 3 m in front); contact 50 ms earlier with the elbow straightened; racket drop; net-facing ready | CC BY-SA 3.0 |
-| `oh.backhand.json` | 反手高压 | RG-B take 3, 842-1019 (legs, steps and trunk turn of a one-handed backhand; the dataset has no backhand overhead) | the whole racket arm and wrist snap, the free arm, trunk straightened, hips raised, head turned to the ball; net-facing ready | CC BY-SA 3.0 |
 | `rt.forehand.json` | 正手接发 | HP-C take 1, 970-1182 (a rally forehand) | net-facing ready, lowered, and a split step; take-back shortened | CC BY-SA 3.0 |
 | `rt.backhand.json` | 反手接发 | RG-B take 3, 1800-1975 | net-facing ready and split step; racket-foot step shortened; racket hand raised and drawn in | CC BY-SA 3.0 |
 | `rt.block.json` | 挡回 | HP-A take 5, 2600-2795 | net-facing ready and split step; eastern grip kept for a quick block | CC BY-SA 3.0 |
 | `rt.chip.json` | 切削接发 | HP-D take 7, 1050-1250 (a backhand volley) | net-facing ready and split step; hands drawn in, take-back re-keyed; follow-through carried toward the target; face open about 27 degrees | CC BY-SA 3.0 |
 | `rt.attack.json` | 接发抢攻 | HP-C take 1, 120-345 | net-facing ready and a split step landing forward | CC BY-SA 3.0 |
 | `rt.chip_charge.json` | 接发上网 | HP-A take 6, 2530-2802 | net-facing ready and split step; the whole run in: three running steps, a second split step about 1.3 m further in, hips and chest turned toward the net | CC BY-SA 3.0 |
-| `lb.defensive_fh.json` | 正手防守挑高 | HP-A take 1, 480-661 (a forehand; the dataset has no lobs) | the lob: smaller backswing, knees bent more, open face, finish above the head; net-facing ready | CC BY-SA 3.0 |
-| `lb.defensive_bh.json` | 反手防守挑高 | RG-B take 3, 433-623 (a one-handed backhand) | the lob: high take-back over the left shoulder, open face set by both hands and carried with no roll, lift to a high finish; net-facing ready | CC BY-SA 3.0 |
-| `lb.topspin_fh.json` | 正手上旋挑高 | HP-A take 1, 875-1047 (a forehand) | the lob: racket head well under the ball, steep brush up, finish over the head; net-facing ready | CC BY-SA 3.0 |
-| `lb.topspin_bh.json` | 反手上旋挑高 | RG-B take 3, 2294-2494 (a one-handed backhand) | the lob: racket head under the ball, steep brush up, face carried with no roll; net-facing ready | CC BY-SA 3.0 |
+| `lb.forehand.json` | 正手挑高 | HP-A take 1, 875-1047 (a forehand) | supported turn, forward rising drive, high finish, recovery steps, gather and simulated deep flight | CC BY-SA 3.0 |
+| `lb.backhand.json` | 反手挑高 | RG-B take 3, 433-623 (a one-handed backhand) | one-handed lift, counterbalancing free arm, moving finish and return to guard before the bounce | CC BY-SA 3.0 |
 | `dr.forehand.json` | 正手放小球 | HP-C take 1, 1893-2109 | the drive's preparation, then a high-to-low cut; follow-through slowed and cut short, ending face-up; net-facing ready | CC BY-SA 3.0 |
 | `dr.backhand.json` | 反手放小球 | RG-B take 3, 842-970 (the take of 单手反拍) | the same, with the face set by both hands and carried with no roll; net-facing ready | CC BY-SA 3.0 |
 | `fw.split_step.json` | 分腿垫步 | RG-D take 6, 1196-1366 | hop made smaller; stance lowered at 蓄势 | CC BY-SA 3.0 |
@@ -75,6 +71,7 @@ details.
 | `fw.side_shuffle.json` | 侧滑步 | HP-D take 3, 2560-2702 | heading taken from the shuffle; trailing foot lifted through each push-off | CC BY-SA 3.0 |
 | `fw.crossover.json` | 交叉步 | RG-J take 4, 166-294 | end stance lowered | CC BY-SA 3.0 |
 | `fw.recovery.json` | 还原 | RG-G take 3, 280-472 | mirrored from a backhand recovery; authored arms and racket; left forefoot plant and crossover clearance | CC BY-SA 3.0 |
+| `fw.adjust.json` | 接近来球时缩步 | HP-D take 3, 2560-2702, from `fw.side_shuffle` | alternating shorter steps after 2.08 s, translated incoming feed, no strike | CC BY-SA 3.0 |
 
 ## What is captured and what is made by hand
 
@@ -85,9 +82,8 @@ Changed or made by hand in every file (no racket, ball or finger markers exist i
 - Retargeting: rotations applied to the viewer's own bone lengths (root scaled by the leg-length ratio), legs
   re-solved with two-bone IK so planted feet stay put (a raised heel pivots on the toe), heading, court position
   and phase frames chosen by hand. The viewer holds the finish, fades out, and returns to the start while invisible.
-  Motion keeps real time,
-  except `fh.topspin`, the upper body of `sl.approach`, and the lobs and drop shots, which are time-warped onto
-  their phase times.
+  Captured segments may be retimed to the authored phase clocks, notably `fh.topspin`, the lobs, drop shots
+  and both two-hit approaches. The simulated opponent return is not a second mocap performer.
 - Racket (all strokes, including the footwork drills): its direction and face keyed by hand at the phase frames
   and interpolated between them, held with the file's named `grip`. The forearm turn (pronation, supination) and
   wrist bend are solved to hold those keys; they are modelled, not measured. At contact the ball sits on the centre
@@ -98,15 +94,15 @@ Changed or made by hand in every file (no racket, ball or finger markers exist i
   carries its face along the keyed shaft path with no roll about the shaft from the unit turn through the
   follow-through; at contact it is square to the target and closed about 6 degrees.
 - Free hand: keyed by hand. `hand_l` "throat" closes it on the racket's throat by IK (backhand-side take-backs and
-  many readies), "handle" on the handle above the racket hand (two-handed backhands). In `fh.topspin`, the left hand now supports the throat through the early turn and opens into the reach. In the other forehands, forehand
-  lobs and forehand drop shot it is relaxed in front at ready, extended along the baseline through the turn and
-  backswing and folded to the chest from contact, never on the racket (the capture's left arm is not used).
+  many readies), "handle" on the handle above the racket hand (two-handed backhands). `fh.topspin` and `lb.forehand`
+  support the throat through the early turn, then release. The other baseline forehands and `dr.forehand` use a
+  free arm; release and return timing is specific to the drill. `lb.backhand` is a one-handed shot.
 - Ready, split steps and runs: most captures wait side-on or start mid-movement, so most strokes begin from a
   net-facing ready made by hand (feet side by side, knees bent), blended into the captured turn with each foot
   stepping onto the captured track. The split steps of the returns and approach shots and every run to the net are
   made by hand (the dataset has no running).
 - Strokes the dataset does not contain (slices, lobs, drop shots, passing shots, the blocked return, the half
-  volley, the drop volley, the backhand overhead) are adapted from the closest captured stroke using coaching
+  volley and the drop volley) are adapted from the closest captured stroke using coaching
   knowledge; the table and each file's `source` say which.
 - Ball: the hitting strokes use `scripts/anim3d-ball.mjs` to simulate the incoming ball, contact and outgoing flight
   from `ball_spec`. Five footwork drills have no ball; `fw.adjust` includes an incoming feed.
@@ -121,7 +117,7 @@ The five serve takes begin with one authored left-hand dribble: push, floor impa
 
 ## Motion review (2026-12-14)
 
-This pass keeps all phase times. The `source` blocks describe the base takes; an authored edit does not create a new capture. The initial pass edited 26 takes; with the grip pass 33 differ from the baseline; the opening/closing left palm shares its timed transition across renderers. The table follows the take metadata rather than old screenshot labels. The three additional demonstrations below extend existing takes. See [review scope and measurements](../../docs/motion/motion-quality-report.md) and [reference limits](../../docs/motion/motion-reference-index.md).
+This pass keeps all phase times. The `source` blocks describe the base takes; an authored edit does not create a new capture. The initial pass edited 26 takes; with the grip pass 33 differ from the baseline; the opening/closing left palm shares its timed transition across renderers. The table follows the take metadata rather than old screenshot labels. The three extensions at the time included the now-retired `lb.recover_fh`. See [review scope and measurements](../../docs/motion/motion-quality-report.md) and [reference limits](../../docs/motion/motion-reference-index.md).
 
 ## Format
 
@@ -139,13 +135,30 @@ player's right; skeleton `afterswing-3d-v1`, 19 joints, rest pose standing with 
 
 ## Additional card demonstrations
 
-These three files reuse an existing take up to the stated source time, then add an authored teaching passage (not additional recorded mocap). `vo.first_recovery` preserves `vo.forehand` through 1.50 s, including the accepted push-off, before rebalancing and splitting again. `lb.recover_fh` adds lateral recovery after 1.90 s of `lb.topspin_fh`; its outgoing flight continues on the same simulated shot. `fw.adjust` extends `fw.side_shuffle` after 2.08 s with alternating shorter planted steps and the translated incoming feed from `fh.topspin`; it ends at spacing, not a purported racket contact. Their 2D studies use the same timeline. `dr.forehand` adds observation markers for net crossing and first bounce on its existing flight; `dr-04` has a separate court-scale flat film. Independent fitness films are built with `node scripts/training-films.cjs`, outside this tennis motion registry.
+`vo.first_recovery` and `fw.adjust` extend existing takes, not additional recordings. The latter adds the final 0.8 s of the `fh.topspin` incoming feed translated to the finishing position. `dr-01/02` switch between the two drop shots on their own time axes. `dr-04` and `lb-04` have separate court-scale films for net crossing and first bounce. Independent fitness films are built with `node scripts/training-films.cjs`, outside this registry.
+
+The two-hit approaches now end after the first volley and recovery. In `sv.serve_volley`, the opponent plays the ball at 3,760 ms and the player volleys on the forehand side at 4,580.012 ms. In `sl.approach`, the opponent plays at 2,460 ms and the backhand volley follows at 3,200 ms. These are authored timings. The incoming segment starts at the preceding ball's position. Rebuild changed ball paths with `node scripts/anim3d-ball.mjs <id>`, then follow the [render and check guide](../../docs/motion/animation-system.md).
 
 ## Stroke list
 
 `index.json` is what the viewer's picker offers: `[{ id, label, category }]`, one row per file in this folder,
 sorted by category in the order 正手, 反手, 发球, 切削, 截击, 高压, 接发球, 挑高球, 放小球, 步法 (the picker groups by
-that order and keeps the file's order within a category). `?stroke=<id>` opens any file, listed or not.
+that order and keeps the file's order within a category). `?stroke=<id>` opens a current take. Retired links either map to an active exercise without the obsolete crop and clock or offer a replacement in the picker.
+
+## Retired takes and source attribution
+
+The following historical files are available at Git commit `8d98984`, along with their motion data, media and source annotations. They are not in the current picker or film manifest. The historical review notes below describe their own revisions, not the current timing or roster.
+
+| Historical file | Stroke | Take, frames | Earlier adaptation | Licence |
+| :--- | :--- | :--- | :--- | :--- |
+| `fh.run_around_io.json` | 侧身正手·内外 | HP-D take 1, 125-365 | inside-out: face aimed right of straight, hand path bent to the right through contact | CC BY-SA 3.0 |
+| `fh.run_around_ii.json` | 侧身正手·内内 | HP-D take 2, 642-824 | face aimed straight down the line | CC BY-SA 3.0 |
+| `oh.backhand.json` | 反手高压 | RG-B take 3, 842-1019 (legs, steps and trunk turn of a one-handed backhand; the dataset has no backhand overhead) | the whole racket arm and wrist snap, the free arm, trunk straightened, hips raised, head turned to the ball; net-facing ready | CC BY-SA 3.0 |
+| `lb.defensive_fh.json` | 正手防守挑高 | HP-A take 1, 480-661 (a forehand; the dataset has no lobs) | the lob: smaller backswing, knees bent more, open face, finish above the head; net-facing ready | CC BY-SA 3.0 |
+| `lb.defensive_bh.json` | 反手防守挑高 | RG-B take 3, 433-623 (a one-handed backhand) | the lob: high take-back over the left shoulder, open face set by both hands and carried with no roll, lift to a high finish; net-facing ready | CC BY-SA 3.0 |
+| `lb.topspin_fh.json` | 正手上旋挑高 | HP-A take 1, 875-1047 (a forehand) | the lob: racket head well under the ball, steep brush up, finish over the head; net-facing ready | CC BY-SA 3.0 |
+| `lb.topspin_bh.json` | 反手上旋挑高 | RG-B take 3, 2294-2494 (a one-handed backhand) | the lob: racket head under the ball, steep brush up, face carried with no roll; net-facing ready | CC BY-SA 3.0 |
+| `lb.recover_fh.json` | 挑高后回位 | HP-A take 1, 875-1047, from `lb.topspin_fh` | lateral recovery after 1.90 s on the same simulated flight | CC BY-SA 3.0 |
 
 ## Contact and recovery pass (2026-12-15)
 

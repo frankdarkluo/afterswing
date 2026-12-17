@@ -2,7 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
-import { schema, session, statements, drain, summarize, weeklyRates, strokes } from '@afterswing/core'
+import {
+  copyBlock, schema, session, statements, drain, summarize, weeklyRates, strokes, tagChoices,
+} from '@afterswing/core'
 
 const group = { category: 'fh', tag: 'fh.flat', method: '喂球', balls: 10, hits: 7 } as const
 const row = session.parse({
@@ -27,6 +29,36 @@ test('技术分类和练习组边界', () => {
   }
   assert.ok(!session.safeParse({ ...row, date: '2026-02-30' }).success)
   assert.ok(!session.safeParse({ ...row, blocks: [] }).success)
+})
+test('挑高新练习只选正反手；旧标签不丢失、不推断左右、不合并统计', () => {
+  const sides = [
+    ['lb.forehand', '正手挑高'],
+    ['lb.backhand', '反手挑高'],
+  ]
+  const legacy = [
+    ['lb.defensive', '防守挑高'],
+    ['lb.topspin', '上旋挑高'],
+  ]
+  const category = 'lb'
+  assert.deepEqual(tagChoices({ category }), sides)
+  for (const [tag] of sides) {
+    const current = { ...group, category, tag }
+    assert.deepEqual(tagChoices(current), sides)
+    assert.deepEqual(copyBlock(current), current)
+  }
+  for (const [tag, label] of legacy) {
+    const old = { ...group, category, tag }
+    assert.equal(strokes.lb.tags[tag], label)
+    assert.deepEqual(tagChoices(old), [...sides, [tag, label]])
+    assert.deepEqual(copyBlock(old), { category, method: group.method, balls: 10, hits: 7 })
+    assert.equal(old.tag, tag)
+    assert.ok(!session.safeParse({ ...row, blocks: [{ ...group, tag }] }).success)
+  }
+  const tags = [...sides, ...legacy].map(([tag]) => tag)
+  const blocks = tags.map((tag) => ({ ...group, category, tag, balls: 20 }))
+  const saved = session.parse({ ...row, blocks })
+  assert.deepEqual(saved.blocks, blocks)
+  assert.deepEqual(weeklyRates([saved]).map((r) => r.tag), tags)
 })
 test('按类型汇总，练习组不增加场次', () => {
   assert.deepEqual(summarize([row, { ...row, kind: '对拉', blocks: [group, group] }]), {

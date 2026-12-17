@@ -1,153 +1,151 @@
 # 挑高球（lb）技术难点
 
-格式见 README.md。首轮覆盖现有防守与上旋挑高动作能直接表达的核心问题，未完成专项来源复核的结论标为存疑。
+格式见 README.md。正手和单反各用一套完整动作，球路和收拍调步沿用同一击。
 
-## lb-01 只往上托，球有高度没深度
-- 子标签：lb.defensive
-- 动画：lb.defensive_fh@前挥 高亮 手臂、球拍（对比：只往上托）
-- 3D 特写：侧面｜手臂、球拍｜前挥→随挥｜0.25 倍速｜看向上挥拍同时是否仍有足够向前延伸
-- 相关：lb-02, lb-03
-- 审核：存疑：需逐条复核防守挑高专项来源后确认挥拍轨迹
+## lb-01 正手挑高，球有高度没深度
+- 子标签：lb.forehand
+- 动画：lb.forehand@forward 高亮 手臂、球拍
+- 3D 特写：侧面｜躯干、手臂、球拍｜backswing→forward→contact→follow｜0.5 倍速｜正手挑高：拍头先降到球下方，触球后继续向前上方走。
+- 相关：lb-02, lb-03, lb-04
+- 审核：待审
 ### 表现
-球飞得很高，却总落在发球线附近，给对手轻松高压。
+正手挑高时球飞得很高，却总落在发球线附近，对手退两步就能打高压。
 ### 原因
-挥拍几乎只有向上分量，没有把球送向后场。
+一心想越过对手，拍头直往上走，没把球送远。
 ### 怎么改
-保持安全弧线的同时，让挥拍既向上也向前，目标先放到后场大区域。
+先屈膝，让拍头降到球的下方。在身前迎球，手臂顺着球路向前上方伸出去，再自然收拍。
 场上口令：往上也往前
 ### 为什么
-高度帮球越过对手，向前的速度决定深度。打个比方：扔纸飞机既要抬起机头，也得给它向前的速度。
+球要越过网前的人，还得落到他身后。打个比方：往远处的篮子里抛球，手既要抬高，也得往前送。
 ### 体感小练习
-1. 从发球线附近轻打挑高，只求落到对面后半场。
-2. 逐步退到底线，保持相同深度目标。
-怎么知道做对了：球能越过网前人并稳定落到后场，而不是只高不深。
+1. 站在发球线附近，请同伴慢喂正手球，试着把球挑到对面发球线后。
+2. 逐步退到底线，照样往前上方送，数数 6 球里有几球落进后场。
+怎么知道做对了：球能飞过想象中的网前对手，第一跳也能落到发球线后。
 ### 视频里看哪
-从侧面拍，观察击球到随挥阶段拍头是否同时向前移动。
+从侧面看触球前后，拍头抬高的同时，有没有向球网方向移动。
 ### 常见误区
-- 为了深度把拍面完全打开去推球。
-- 一味增加高度，忘记落点。
+- 为了挑得高，碰球时突然把手腕往后折。
+- 只看球的最高点，不看第一跳。
 ### 参考
-- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/
-- How “Lifting” The Ball Improves Consistency Of Your Groundstrokes — Feel Tennis — https://www.feeltennis.net/lifting-improves-consistency/
+- Orange Stage Lesson Plan: Explore transition – passing shot and lob — Tennis Australia — https://www.tennis.com.au/wp-content/uploads/2024/09/SC-24-007-Ash-Barty-Schools-Challenge-lesson-plans_05_ORANGESTAGE_RGB.pdf#page=2
+- Beginner doubles tips for playing with your friends — Matt Smith（LTA） — https://www.lta.org.uk/advantage-home/content/doubles-tips-for-playing-with-your-friends/
 
-## lb-02 上旋挑高刷不起来
-- 子标签：lb.topspin
-- 动画：lb.topspin_fh@前挥 高亮 手臂、球拍（对比：向上加速不足）
-- 3D 特写：侧面｜手臂、球拍｜引拍→随挥｜0.25 倍速｜看拍头从球下方加速向上，同时继续穿过击球区
-- 相关：lb-01, lb-04
+## lb-02 反手挑高，单手送不起来
+- 子标签：lb.backhand
+- 动画：lb.backhand@contact 高亮 手臂、左臂、球拍
+- 3D 特写：侧面｜肩、左臂、手臂、球拍｜unit_turn→backswing→forward→contact→follow｜0.5 倍速｜单反挑高：左手先扶拍喉，松开后向后展开，右手向前上方送球。
+- 相关：lb-01, lb-03, lb-05
 - 审核：待审
 ### 表现
-想打上旋挑高时球要么像普通高球一样飘，要么用力一刷就下网。
+用单反挑高，球刚过网就落下来。想挑高些，身体又往后仰。
 ### 原因
-挥拍速度和由低到高的路径没有配合，或为了“兜球”临时翻手腕。
+只有持拍手在往上抬。肩没转开，拍头还没降到球下方，就匆忙迎球了。
 ### 怎么改
-先用正常上旋动作建立稳定接触，再逐渐增加向上的挥拍分量和安全弧线。
-场上口令：从下面刷上去
+左手扶拍喉，带着双肩转过去。屈膝降拍，松开左手，用右手在身前把球送向前上方。左臂顺势向后打开，帮你站稳。
+场上口令：左手放开，右手送高
 ### 为什么
-上旋来自拍头经过击球区时的运动，不需要在接触点临时翻腕。打个比方：刷墙要让刷子沿墙面连续扫过，不是在一点突然拧一下。
+把拍子从低处带起来，比临时挑一下手腕更容易控制方向。打个比方：往高处抛一串钥匙，手要先放低，再向前上方送。
 ### 体感小练习
-1. 先打高弧线普通上旋球。
-2. 再设一个更高的过网目标，同时要求球落入后场。
-怎么知道做对了：球高过网后仍有明显向下落的趋势，深度也可控。
+1. 慢做 5 次单反空挥，体会双手一起转、两臂分开走。
+2. 请同伴轻喂反手球，单手向前上方送，试着让球落进对面后场。
+怎么知道做对了：不用后仰也能把球挑高，拍子抬高后还能顺畅收回来。
 ### 视频里看哪
-从侧面看击球前后的拍头路径，检查是否连续由低向高。
+先看左手什么时候离开拍喉，再看触球时两臂的方向。这里演示的是单反。
 ### 常见误区
-- 用手腕突然兜球制造旋转。
-- 只追求转速，不管深度。
+- 左手一直跟着拍子往前追。
+- 拍头举到最高处就僵住，忘了准备下一拍。
 ### 参考
-- Topspin Lob Drill — U.S. High School Tennis Association — https://ushsta.org/topspin-lob-drill/
-- Learning to Hit Lobs — Tennis Whisperer — https://www.tenniswhisperer.com/home/teaching/learn-to-play-series/learning-to-hit-lobs/
+- The One-Handed Backhand（High School Team Tennis Manual，第 89 页） — USTA — https://www.usta.com/es/content/dam/usta/sections/southern/pdf/net-generation-high-school-team-tennis-manual.pdf#page=89
+- Orange Stage Lesson Plan: Explore transition – passing shot and lob — Tennis Australia — https://www.tennis.com.au/wp-content/uploads/2024/09/SC-24-007-Ash-Barty-Schools-Challenge-lesson-plans_05_ORANGESTAGE_RGB.pdf#page=2
 
-## lb-03 击球点太晚
-- 子标签：lb.defensive, lb.topspin
-- 动画：lb.defensive_fh@击球 高亮 手臂、球拍（对比：击球点太晚）
-- 3D 特写：侧面｜手臂、球拍｜前挥→击球｜0.25 倍速｜看球是否在身体前方进入拍面
-- 相关：lb-01, lb-04
+## lb-03 挑高时击球点太晚
+- 子标签：lb.forehand, lb.backhand
+- 动画：lb.backhand@contact 高亮 躯干、手臂、球拍
+- 3D 特写：侧面｜躯干、手臂、球拍｜forward→contact→follow｜0.25 倍速｜看这次单反的击点：球在身体前方，手臂还有地方往前送。
+- 相关：lb-01, lb-02, lb-04
 - 审核：待审
 ### 表现
-来球已经把手肘挤住，挥拍没有空间，挑高的方向和深度都不稳定。
+球快到腰边才出拍，手肘被挤住，挑出去的球忽高忽低。
 ### 原因
-准备和移动太晚，没有给向上、向前的挥拍留下空间。
+等球弹起来才转肩，脚也没来得及挪到球的侧后方。
 ### 怎么改
-有时间就移到球的侧后方，在侧前方舒服的位置挑。被逼出场外时先争取回位时间，不硬够同一个击球点。
-场上口令：先让出空间
+先转肩找距离，争取在身体斜前方碰球。正反手都要留出往前上方挥拍的空间，别等球贴身再捞。
+场上口令：先让开，身前挑
 ### 为什么
-身前有空间，拍头才能连续向上和向前通过。打个比方：把东西往高处抛，手在身前比夹在身体旁边更容易控制。
+球到了身后，手就很难再向前送。打个比方：把东西往高处抛，手放在身前比夹在腰旁更好发力。
 ### 体感小练习
-1. 在身体前方设标志物，影子挥拍停在标志物上。
-2. 搭档慢喂左右球，先到位再挑高。
-怎么知道做对了：击球时手臂不被身体夹住，球的高度和方向更稳定。
+1. 在身前放一个扁平标记，慢挥到标记上方停一下，看手肘是不是挤在腰边。
+2. 请搭档左右交替慢喂，先挪脚再挑高。练反手时试试示范里的单手动作。
+怎么知道做对了：在身前就能碰到球，打完不必侧倒去找平衡。
 ### 视频里看哪
-从侧面停在击球帧，看球、手和躯干的相对位置。
+从侧面停在击球帧，看球、手和身体的相对位置。
 ### 常见误区
-- 用伸手够球代替脚步调整。
-- 把防守救球也要求成固定击点。
+- 脚钉在原地，只靠伸手够球。
+- 被来球拉开时，也要硬凑同一个击球点。
 ### 参考
-- The Offensive & Defensive Lob — Tanner Tennis — https://tannertennis.wixsite.com/coachb/lob
-- Learning to Hit Lobs — Tennis Whisperer — https://www.tenniswhisperer.com/home/teaching/learn-to-play-series/learning-to-hit-lobs/
+- Improve Your Game: Hitting a One-Handed Backhand — Ben Zaiser（USTA） — https://www.usta.com/en/home/improve/tips-and-instruction/national/improve-your-tennis-game--hitting-a-one-handed-backhand.html
+- Orange Stage Lesson Plan: Explore transition – passing shot and lob — Tennis Australia — https://www.tennis.com.au/wp-content/uploads/2024/09/SC-24-007-Ash-Barty-Schools-Challenge-lesson-plans_05_ORANGESTAGE_RGB.pdf#page=2
 
-## lb-04 防守挑高和进攻挑高不分
-- 子标签：lb.defensive, lb.topspin
-- 动画：lb.defensive_fh@contact 高亮 球拍、腿
-- 3D 特写：侧面｜头、球拍、脚｜backswing→contact→follow｜0.5 倍速｜防守时把球送高，争取回位时间。切到进攻示范，比较两种挥拍。
-- 对照镜头：lb.topspin_fh｜backswing→contact→follow｜进攻挑高：站稳再从球下方向前上方刷过，不能只比较拍面高低。
-- 相关：lb-02, lb-03, lb-05
-- 审核：存疑：攻防挑高选择取决于来球、位置和对手站位，需战术专项审核
+## lb-04 挑过了网，落点还是太浅
+- 子标签：lb.forehand, lb.backhand
+- 动画：lb.forehand@net_cross 高亮 球拍
+- 3D 特写：侧面｜躯干、球拍、球路｜contact→net_cross→first_bounce｜1 倍速｜从正手击点看到第一跳：球高过网带，落在对面发球线和底线之间。
+- 相关：lb-01, lb-03, lb-05
+- 审核：待审
 ### 分步示意
-- tactics/lb-flight-pair｜先看两条出球线｜同一侧面比例，从各自击点画到第一跳：一条争时间，另一条越过网前人后下坠。是这两次模拟，不是要练到指定高度。
-- tactics/lb-read-balance-1｜失位争时间｜来球把你带出边线。先用高度争取回位时间，而不是抢一个很窄的窗口。
-- tactics/lb-read-balance-2｜站稳看网前｜这次你有时间在底线内站稳；观察网前选手和他身后的深区。
-- tactics/lb-read-balance-3｜上旋越过对手｜这是另一个情境：从对手够不到的一侧上方越过他。俯视只示落点，挥拍差别看同机位两段。
+- tactics/lb-read-balance-1｜看对手站哪儿｜被来球带出边线时，先看网前对手身后还剩多少空间。
+- tactics/lb-read-balance-2｜找一片深区｜这次有时间站稳。把发球线后的空地当作目标，给底线留些余量。
+- tactics/lb-read-balance-3｜看第一跳｜俯视图标出一处可能的落点。想看球飞得多高，换到侧面球路示范。
 ### 表现
-被压到场外仍强行刷很小的进攻窗口，或者明明有时间却只把球高高送回去。
+只顾着把球挑过网，没看网前对手伸拍能碰多高。有时球越过了人，第一跳还是太近。
 ### 原因
-没有先判断自己是否平衡、对手离网距离和可用空间。
+过网高度和落点深度是两件事。球从高处落下来，也可能正好落在对手脚边。
 ### 怎么改
-击球前先分“稳”还是“攻”：失衡时优先高度和深度；到位、有空间时才考虑更主动的上旋挑高。
-场上口令：先分稳还是攻
+先看网前人身后的空地。给他的拍头留出高度，把第一跳瞄在发球线和底线之间，别贴着底线冒险。
+场上口令：越过人，看第一跳
 ### 为什么
-同一种球路在不同位置承担不同任务。打个比方：雨天开车先要稳住车，路况好才考虑更快地通过。
+第一跳能告诉你球送得够不够远。打个比方：越过一道篱笆扔球，得先看能不能越过去，再看会落到院子哪儿。
 ### 体感小练习
-1. 搭档随机喂舒服球和拉开球，击球前先喊“稳”或“攻”。
-2. 分别设置防守深区和进攻落点目标。
-怎么知道做对了：困难球的无谓失误减少，舒服球又不会全部变成纯防守。
+1. 把对面发球线后的大片空地当成目标，从发球线附近挑 6 球。
+2. 从底线再挑 6 球，每球先判断能不能越过网前人，再报第一跳在发球线前还是线后。
+怎么知道做对了：不用瞄准底线，球也能越过对手、落到后场。
 ### 视频里看哪
-从后方拍全场，把击球时的位置和平衡与最终选择一起看。
+看侧面整条弧线。球过网后继续往哪儿飞？第一跳离底线还有多少余量？
 ### 常见误区
-- 认为进攻挑高就是任何球都加速刷。
-- 防守挑高只求高，不求深。
+- 只要过网就算成功。
+- 把示范里的高度和落点当成每一球都要照搬的数字。
 ### 参考
-- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/
-- How To Hit Forehands On The Run — Feel Tennis — https://www.feeltennis.net/forehands-on-the-run/
+- Orange Stage Lesson Plan: Explore transition – passing shot and lob — Tennis Australia — https://www.tennis.com.au/wp-content/uploads/2024/09/SC-24-007-Ash-Barty-Schools-Challenge-lesson-plans_05_ORANGESTAGE_RGB.pdf#page=2
+- Beginner doubles tips for playing with your friends — Matt Smith（LTA） — https://www.lta.org.uk/advantage-home/content/doubles-tips-for-playing-with-your-friends/
 
 ## lb-05 挑高以后停在原地
-- 子标签：lb.defensive, lb.topspin
-- 动画：lb.recover_fh@cover 高亮 躯干、脚
-- 3D 特写：背后｜头、脚、球拍｜contact→follow→cover→guard→land｜1 倍速｜球还在飞，脚已向空当补位；下一次落地时拍已回到身前。
-- 相关：lb-04
-- 审核：存疑：挑高后的最佳恢复位置需按对手位置和单双打情景审核
+- 子标签：lb.forehand, lb.backhand
+- 动画：lb.forehand@adjust 高亮 躯干、脚、球拍
+- 3D 特写：侧面｜头、脚、球拍｜contact→follow→adjust→guard｜1 倍速｜球还在飞，拍头已经回落，脚下在调整。看双手何时把拍子收回身前。
+- 相关：lb-02, lb-04, fw-05
+- 审核：待审
 ### 分步示意
-- tactics/lb-cover-space-1｜挑过网前人｜网前人需要回头追球，你不必停在原地等第一跳。
-- tactics/lb-cover-space-2｜球仍在飞｜对手往后追，你顺势向可防的空当补位，不要机械跑向正中。
-- tactics/lb-cover-space-3｜为下一拍落地｜重新面对来球，分腿后可以向两边走；图示的是可能的场上位置。
+- tactics/lb-cover-space-1｜挑到身后｜对手要回头追球，你不用站着等第一跳。
+- tactics/lb-cover-space-2｜边看边调｜看对手往哪儿追，往空当补一步。图里是一个例子。
+- tactics/lb-cover-space-3｜准备下一拍｜面向对手，拍在身前，给下一步留出余地。
 ### 表现
-挑高已经越过对手，人却留在击球位置看球，下一拍仍然被动。
+挑高后一直仰头看球，拍子还举在头顶，对手却已经准备回球。
 ### 原因
-把“球越过去”当成回合结束，没有根据挑高质量安排下一步。
+想等球落地再决定往哪儿走，把球还在空中的这段时间浪费了。
 ### 怎么改
-出球后马上识别对手是否能高压、后退追球或被迫转身，再恢复到能覆盖下一拍的位置。
-场上口令：挑完马上走
+随挥后让拍头自然回落，视线跟着球转向对手。看他能不能打高压、要不要后退，再调步补空当，把球拍收回身前。
+场上口令：球在飞，人先动
 ### 为什么
-挑高改变的是双方的位置关系，不会自动结束回合。打个比方：把球踢远以后还要重新站位，不能只看它飞。
+球飞得越久，你越有时间准备。打个比方：把球传出去后就开始跑位，不用等队友接住才动。
 ### 体感小练习
-1. 每次挑高后强制完成两步恢复。
-2. 对手随机选择高压或后退回球，练下一次启动。
-怎么知道做对了：对手回第二球时已经重新平衡，不再停在上一拍收拍位置。
+1. 空挥挑高，顺势收拍调步，回到能向两边启动的姿势。
+2. 请搭档接挑高球。对方出手时，看看你能不能跟上下一拍。
+怎么知道做对了：球还没落地就开始调整，对手碰球时你已准备好。
 ### 视频里看哪
-从后方拍全场，看击球后第一步启动时机。
+从侧面看收拍，再从身后看脚步。对照球的第一跳，看看自己什么时候开始调整。
 ### 常见误区
-- 每次挑高后都机械冲网。
-- 只看落点，不看对手是否仍有进攻机会。
+- 刚挑起来就转身跑，没看对手能不能拦住。
+- 每球都跑回场地正中，不看哪里空着。
 ### 参考
-- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/
-- How to Master Serve and Volley Tennis: Strategy, Tips & Drills — UTR Sports — https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills
+- Orange Stage Lesson Plan: Explore transition – passing shot and lob — Tennis Australia — https://www.tennis.com.au/wp-content/uploads/2024/09/SC-24-007-Ash-Barty-Schools-Challenge-lesson-plans_05_ORANGESTAGE_RGB.pdf#page=2
+- Improve your tennis footwork on court with these simple tips — Matt Smith（LTA） — https://www.lta.org.uk/play/tennis-tips-and-techniques/improve-your-tennis-footwork-on-court-with-these-simple-tips/

@@ -2,18 +2,18 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { archivePath, baseline } from './compare.mjs'
 
 const root=join(import.meta.dirname,'../..'), ui='scripts/motion-review/'
 const viewer='docs/design/v3/viewer3d/', fonts='docs/design/v3/type/'
-const before='466978a082504250bfc505f5a92822cad5511340'
 const read=(path,old=false)=>old
-  ? execFileSync('git',['show',`${before}:${path}`],{cwd:root,maxBuffer:16*1024*1024})
+  ? execFileSync('git',['show',`${baseline}:${archivePath(path)}`],{cwd:root,maxBuffer:16*1024*1024})
   : readFileSync(join(root,path))
 const data=(mime,bytes)=>`data:${mime};base64,${Buffer.from(bytes).toString('base64')}`
 const index=JSON.parse(read('content/anim3d/index.json'))
 const files={'/content/anim3d/index.json':index,'/status.json':JSON.parse(read('docs/motion/motion-review-status.json'))}
 const three=viewer+'vendor/three.module.min.js'
-const imports={['/'+three]:data('text/javascript',read(three))}
+const imports={'/compare.mjs':data('text/javascript',read(ui+'compare.mjs')),['/'+three]:data('text/javascript',read(three))}
 // Data modules have no base URL. Resolve their dependencies through the import map.
 imports['as-three']=imports['/'+three]
 for(const prefix of ['','/before']){
@@ -38,13 +38,12 @@ for(const prefix of ['','/before']){
 }
 const shell=read(ui+'index.html').toString().split('<script type="importmap">')[0]
   .replace('url(/font.woff2)',`url(${data('font/woff2',read(fonts+'noto-sc-reading.woff2'))})`)
-  .replace('基线 bfb375a',`上一版 ${before.slice(0,7)} / 当前候选`)
 const license=[viewer+'vendor/LICENSE',fonts+'LICENSE-Noto.txt','content/anim3d/LICENSE'].map(p=>read(p).toString()).join('\n').replaceAll('&','&amp;').replaceAll('<','&lt;')
 const html=`${shell}<details><summary>许可与来源</summary>教学动作改编自 Tennis-MoCap，出处与修改见各动作的 source。<pre style="white-space:pre-wrap">${license}</pre></details>
 <script id="bundle" type="application/json">${JSON.stringify(files).replaceAll('<','\\u003c')}</script>
 <script type="importmap">${JSON.stringify({imports})}</script>
 <script type="module">${read(ui+'review.js')}</script></html>`
-const out=join(root,'.review/motion-20261214')
+const out=join(root,'.review/motion-current')
 mkdirSync(out,{recursive:true})
 const path=join(out,'AfterSwing-Review.html')
 writeFileSync(path+'.tmp',html)

@@ -3,16 +3,16 @@ import { createServer } from 'node:http'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { extname } from 'node:path'
+import { archivePath, baseline } from './compare.mjs'
 const root = new URL('../../', import.meta.url)
-const base = 'bfb375a17fd8861b90267e0a05f61a592eea54ac'
-const mime = { '.js': 'text/javascript', '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.woff2': 'font/woff2', '.mp4': 'video/mp4' }
+const mime = { '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.woff2': 'font/woff2', '.mp4': 'video/mp4' }
 const index = JSON.parse(readFileSync(new URL('content/anim3d/index.json',root)))
 const allowed = new Set(['content/anim3d/index.json','content/figure/flat/style.json',
   ...['rig.js','figure.js','vendor/three.module.min.js'].map(f=>'docs/design/v3/viewer3d/'+f),
   ...index.flatMap(({id})=>['content/anim3d/'+id+'.json', ...['light','dark'].map(t=>`docs/design/v3/flat/${id}-${t}.mp4`)])])
 const ui = new Map([['/','scripts/motion-review/index.html'],['/review.js','scripts/motion-review/review.js'],
-  ['/status.json','docs/motion/motion-review-status.json'],['/font.woff2','docs/design/v3/type/noto-sc-reading.woff2']])
-const version = path => execFileSync('git',['show',`${base}:${path}`],{cwd:root,maxBuffer:16*1024*1024})
+  ['/compare.mjs','scripts/motion-review/compare.mjs'],['/status.json','docs/motion/motion-review-status.json'],['/font.woff2','docs/design/v3/type/noto-sc-reading.woff2']])
+const version = path => execFileSync('git',['show',`${baseline}:${archivePath(path)}`],{cwd:root,maxBuffer:16*1024*1024})
 version('content/anim3d/index.json')
 const server = createServer((req,res)=>{
   const url = req.url.split('?')[0], before = url.startsWith('/before/')

@@ -205,7 +205,7 @@ function faceProbe(anim, rig, fig, motion, dt, phase='contact') {
   const times=Object.fromEntries(motion.phases.map(p=>[p.name,Math.round(p.t*anim.duration_ms)]))
   // During the split the player is still carrying the racket in both hands.
   // Check the next strike independently, from its own step into the volley.
-  const hit=times[phase], start=volley?times.step:serve?times.ready:slice?0:times.unit_turn
+  const hit=times[phase], start=volley?(times.volley_step??times.step):serve?times.ready:slice?0:times.unit_turn
   const approach=serve?(times.drop??hit-120):start
   const span=Math.round(.1/dt), wrists=[]
   const result={side,start_ms:start,approach_ms:approach,contact_ms:hit,end_ms:hit+200}
@@ -263,7 +263,7 @@ export function motionMetrics(anim, rig, style, dt, motion) {
   // Non-textured materials keep this available to Node without a WebGL context.
   const fig=new Figure(rig,style,gripOf(anim,anim.id),{color:0,opacity:1})
   const face=faceProbe(anim,rig,fig,motion,dt)
-  const volley=anim.id==='sv.serve_volley' ? faceProbe(anim,rig,fig,motion,dt,'volley') : undefined
+  const volley=anim.ball_spec?.hits.some(h=>h.phase==='volley') ? faceProbe(anim,rig,fig,motion,dt,'volley') : undefined
   const depth=gripProbe(fig), closed=new Set()
   // Ghost geometry has separate depth/colour meshes backed by the same buffer.
   const skin=node=>node.getObjectByProperty('isMesh',true)

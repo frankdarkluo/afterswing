@@ -71,23 +71,25 @@ async function exportFlat(page, id, onlyDetails, flightCard) {
   const { phases, fps, samples, details } = await page.evaluate(async (flight) => {
     viewer3d.S.playing = false;
     const { flatTake } = await import("/scripts/flat-take.js"), { anim, motion } = viewer3d.cur;
-    window.take = flatTake(anim, await (await fetch("/content/figure/flat/style.json")).json(), flight);
+    const style = await (await fetch("/content/figure/flat/style.json")).json();
+    window.take = flatTake(anim, style, flight);
+    // A stroke can have flight stops without having a dedicated wide-format card.
+    window.wide = !flight && motion.phases.some(p => p.frame === "flight") ? flatTake(anim, style, true) : null;
     const { studyFor } = await import("/docs/design/v3/viewer3d/study.js");
     const { filmSamples, FILM_FPS } = await import("/docs/design/v3/viewer3d/rig.js");
-    return { phases: motion.phases.map(({ t, name }) => ({ t, name })), fps: FILM_FPS,
+    return { phases: motion.phases.map(({ t, name, frame }) => ({ t, name, frame })), fps: FILM_FPS,
       samples: filmSamples(anim.duration_ms, motion.phases), details: flight ? {} : studyFor(anim.id) };
   }, !!flightCard);
   if (flightCard) id = flightCard.id;
   for (const theme of ["light", "dark"]) {
-    await page.evaluate((theme) => take.theme(theme), theme);
+    await page.evaluate((theme) => { take.theme(theme); wide?.theme(theme); }, theme);
     for (const { t, name } of phases.filter(p => details[p.name])) {
       fs.writeFileSync(path.join(dir, `${id}-${name}-detail-${theme}.png`), Buffer.from(await page.evaluate(([t,n]) => take.frame(t, null, n), [t,name]), "base64"));
     }
     if (onlyDetails) continue;
-    for (const { t, name } of phases.filter(p => !flightCard || flightCard.closeup.phases.includes(p.name))) {
-      const png = Buffer.from(await page.evaluate((t) => take.frame(t), t), "base64");
+    for (const { t, name, frame } of phases.filter(p => !flightCard || flightCard.closeup.phases.includes(p.name))) {
+      const png = Buffer.from(await page.evaluate(([t, wideStop]) => (wideStop && wide || take).frame(t), [t, frame === "flight"]), "base64");
       fs.writeFileSync(path.join(dir, `${id}-${name}-${theme}.png`), png);
-      if (flightCard && ["net_cross","first_bounce"].includes(name)) fs.writeFileSync(path.join(dir, `${flightCard.anim.id}-${name}-${theme}.png`), png);
     }
     const bg = theme === "light" ? "#f3f2ea" : "#0d1210";
     const enc = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", String(fps), "-i", "pipe:0", "-c:v", "libx264", "-threads", "2", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", path.join(dir, `${id}-${theme}.mp4`)], { stdio: ["pipe", "ignore", "inherit"] });
@@ -187,9 +189,10 @@ async function exportSupportHand(page, dir) {
         if (!details) for (const card of wiki.filter(c=>c.anim?.id===id && c.closeup?.parts.includes("ball"))) await exportFlat(page,id,false,card);
         continue;
       }
-      const flight = wiki.find(p=>p.anim?.id===id && p.closeup?.parts.includes("ball"))?.closeup;
+      const flight = wiki.find(p=>p.anim?.id===id && p.closeup?.parts.includes("ball"))?.closeup
+        ?? { phases:["contact","first_bounce"], parts:["torso","racket","ball"] };
       const items = cards ? [] : (await page.evaluate(() => viewer3d.cur.motion.phases.map(({name,frame})=>({name,frame}))))
-        .map(({name,frame}) => ({ phase:name, view:"side", name:`phases/${id}-${name}`, parts:frame==="flight" ? flight?.parts : undefined }));
+        .map(({name,frame}) => ({ phase:name, view:"side", name:`phases/${id}-${name}`, parts:frame==="flight" ? flight.parts : undefined }));
       for (const p of (phasesOnly ? [] : cards ?? wiki).filter((p) => p.anim?.id === id && p.closeup)) items.push({
         // Match the 2D poster. The teaching moment may lie between the clip endpoints.
         phase: p.anim.phase, view: viewNames[p.closeup.view], parts: p.closeup.parts,

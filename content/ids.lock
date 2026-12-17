@@ -30,7 +30,9 @@ fw.recovery
 fw.side_shuffle
 fw.split_step
 lb
+lb.backhand
 lb.defensive
+lb.forehand
 lb.topspin
 mt
 mt.after_errors

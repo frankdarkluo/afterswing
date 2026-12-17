@@ -1,11 +1,12 @@
 """With serve.mjs running, check the internal reviewer, not the user's app or data."""
+import json
 import shutil
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 offline = '--offline' in sys.argv
-url = (Path('.review/motion-20261214/AfterSwing-Review.html').resolve().as_uri() if offline else
+url = (Path('.review/motion-current/AfterSwing-Review.html').resolve().as_uri() if offline else
        'http://127.0.0.1:' + (sys.argv[1] if len(sys.argv)>1 else '8791') + '/')
 with sync_playwright() as engine:
     browser = engine.chromium.launch(executable_path=shutil.which('chromium'),args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
@@ -42,7 +43,35 @@ with sync_playwright() as engine:
         assert all(f'镜头 {face} 侧' in s for s in page.locator('.relation').all_text_contents())
 
     ids = page.locator('#stroke option').evaluate_all('els=>els.map(el=>el.value)')
-    assert len(ids)==48 and len(set(ids))==48
+    assert len(ids)==42 and len(set(ids))==42
+    assert '8d98984' in page.inner_text('header')
+    assert {'lb.forehand','lb.backhand'}=={k for k in ids if k.startswith('lb.')}
+    assert not set(ids).intersection({'oh.backhand','fh.run_around_io','fh.run_around_ii'})
+    # Derive event and face coverage from the actual active takes, not the list of bookmarks.
+    root=Path(__file__).resolve().parents[2]
+    takes=[json.loads((root/'content/anim3d'/f'{k}.json').read_text()) for k in ids]
+    coverage=page.evaluate("""async rows=>{
+      const {trackedFace,reviewAnchors}=await import('/docs/design/v3/viewer3d/rig.js');
+      return Object.fromEntries(rows.map(([id,phases])=>[id,{face:trackedFace(id),
+        anchors:reviewAnchors(id,phases).map(p=>p.name)}]))
+    }""",[[a['id'],[{'name':p['name']} for p in a['phases'] if not p.get('fade_ms')]] for a in takes])
+    panes=page.locator('main figure')
+    def gap(reason):
+        left=panes.first
+        assert left.get_attribute('data-gap')==reason
+        assert bool(reason)==left.locator('.empty').is_visible()
+        assert bool(reason)==(left.get_attribute('data-ms') is None)
+        if reason:
+            assert left.locator('canvas').is_hidden() and left.locator('video').is_hidden()
+        assert panes.last.get_attribute('data-gap') is None
+    def clocks():
+        return panes.evaluate_all('items=>items.map(p=>Number(p.dataset.ms))')
+    def check_films():
+        page.wait_for_function("""[...document.querySelectorAll('main figure')].every(p=>{
+          const v=p.querySelector('video');
+          return p.dataset.gap?v.hidden:!v.hidden&&v.readyState>=2&&!v.seeking&&
+            Math.abs(v.currentTime-Number(p.dataset.frame)/30)<.003
+        })""")
     page.select_option('#offset','-25')
     assert page.input_value('#scrub')=='1525'
     page.click('#variant')
@@ -58,20 +87,29 @@ with sync_playwright() as engine:
         page.wait_for_function('document.body.dataset.ready === document.querySelector("#stroke").value')
         assert page.input_value('#speed')=='0.25'
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), label
+        if label=='启动转髋 · 背面裤缝':
+            assert page.input_value('#stroke')=='fw.first_step' and page.input_value('#focus')=='hips'
+            assert page.input_value('#angle')=='-90' and abs(clocks()[1]-631.332)<.01
+            gap(None)
+        if label=='背面 · 短裤与腿根':
+            assert page.input_value('#angle')=='-90' and page.input_value('#focus')=='hips'
+            assert page.input_value('#scrub')=='0'
+            gap(None)
+        if label=='低位截击 · 屈髋与裤口':
+            assert page.input_value('#stroke')=='vo.half_volley' and page.input_value('#focus')=='hips'
+            gap(None)
         if label=='看握到底':
             assert page.input_value('#focus')=='grip' and page.input_value('#scrub')=='1100'
         if label=='反手切穿':
             assert page.input_value('#stroke')=='sl.backhand' and page.input_value('#scrub')=='1210'
         if label in ['反切转肩 · 跟踪 B 面','正切转体 · 跟踪 A 面']:
-            side,other,ms=('B','A','550') if label.startswith('反') else ('A','B','510')
+            side,ms=('B','550') if label.startswith('反') else ('A','510')
             assert page.input_value('#scrub')==ms and page.input_value('#focus')=='arm'
             assert page.input_value('#angle')==('135' if side=='B' else '90')
-            # The baseline has the ball on the wrong side at the turn. Its marker
-            # must not be renamed to match the ball, even when scrubbing backwards.
+            # The eighth pass already corrected both cuts. Check its actual ball side, too.
             start=page.locator('figcaption').all_text_contents()
             assert all(f'{side} 面' in text for text in start)
-            assert f'球心 {other} 侧' in page.locator('.relation').first.inner_text()
-            assert f'球心 {side} 侧' in page.locator('.relation').last.inner_text()
+            assert all(f'球心 {side} 侧' in text for text in page.locator('.relation').all_text_contents())
             page.select_option('#offset','0')
             assert all(f'{side} 面' in text for text in page.locator('figcaption').all_text_contents())
             assert all(f'球心 {side} 侧' in text for text in page.locator('.relation').all_text_contents())
@@ -108,16 +146,49 @@ with sync_playwright() as engine:
                 assert 'A 面' in page.locator('figcaption').last.inner_text()
                 assert '球心 A 侧' in page.locator('.relation').last.inner_text()
         if label=='发球上网 · 第二拍':
-            assert page.input_value('#scrub')=='4790' and page.input_value('#offset')=='-150'
+            assert page.input_value('#scrub')=='4430' and page.input_value('#offset')=='-150'
             assert page.locator('#event option:checked').get_attribute('data-phase')=='volley'
             for offset in ['0', '150', '-150']:
                 page.select_option('#offset', offset)
                 assert 'A 面' in page.locator('figcaption').last.inner_text()
                 assert '球心 A 侧' in page.locator('.relation').last.inner_text()
+            page.select_option('#offset','0')
+            assert [round(ms,2) for ms in clocks()]==[4940.01,4580.01]
+            page.select_option('#mode','film')
+            assert '4940.01 / 4580.01 ms' in page.inner_text('#time')
+            assert [int(panes.nth(i).get_attribute('data-frame')) for i in (0,1)]==[148,137]
+            check_films()
+            page.select_option('#mode','lit')
+        if label=='切削上网 · 第二拍':
+            assert page.locator('#event option:checked').get_attribute('data-phase')=='volley'
+            for offset in ['-500','0','500']:
+                page.select_option('#offset',offset);gap('event')
+            page.select_option('#offset','0')
+            assert '球心 B 侧' in page.locator('.relation').last.inner_text()
+            page.select_option('#mode','film');gap('event')
+            assert '— / ' in page.inner_text('#time')
+            page.select_option('#mode','ink');page.click('#clean');gap('event');page.click('#clean')
+            page.select_option('#event',index=0);gap(None)
+            assert all(round(t)==1230 for t in clocks())
+            page.locator('#scrub').fill('2600');gap(None)
+            page.locator('#scrub').fill('2750');gap('range')
+            page.locator('nav').get_by_role('button',name='反手截击',exact=True).click();gap('event')
+            page.locator('nav').get_by_role('button',name='击球',exact=True).click();gap(None)
+        if label in ['正手挑高 · 向前上方送','反手挑高 · 单手随挥']:
+            new,old,old_label=('lb.forehand','lb.topspin_fh','正手上旋挑高') if label.startswith('正') else ('lb.backhand','lb.defensive_bh','反手防守挑高')
+            assert panes.first.get_attribute('data-stroke')==old and old_label in panes.first.locator('figcaption').inner_text()
+            assert old in page.inner_text('#state') and page.input_value('#stroke')==new
+            page.select_option('#offset','0');gap(None)
+            page.select_option('#mode','film')
+            assert page.locator('video').first.get_attribute('data-path')==f'/before/docs/design/v3/flat/{new}-light.mp4'
+            check_films()
+            page.locator('#scrub').fill(page.locator('#scrub').get_attribute('max'));gap('range')
+            page.select_option('#mode','lit');gap('range')
+            page.select_option('#offset','0');gap(None)
         if label=='反手切削拍面':
             assert page.locator('#face-help').is_visible()
             assert page.locator('figcaption').last.inner_text().endswith('+4.0°')
-            assert page.locator('figcaption').first.inner_text().endswith('+4.0°' if offline else '-1.4°')
+            assert page.locator('figcaption').first.inner_text().endswith('+4.0°')
             page.select_option('#mode','film')
             assert page.locator('#face').is_disabled() and page.locator('figcaption').last.inner_text()=='修后'
             page.select_option('#mode','lit')
@@ -139,7 +210,8 @@ with sync_playwright() as engine:
     assert all('A 面' in text for text in page.locator('figcaption').all_text_contents())
     assert all('球心 A 侧' in text for text in page.locator('.relation').all_text_contents())
     page.select_option('#offset','50')
-    assert page.input_value('#scrub')=='4990'
+    assert page.input_value('#scrub')=='4630'
+    assert [round(t) for t in clocks()]==[4990,4630]
     page.select_option('#stroke','fw.recovery')
     page.wait_for_selector('body[data-ready="fw.recovery"]')
     page.select_option('#event',index=1)
@@ -162,12 +234,12 @@ with sync_playwright() as engine:
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), stroke
         assert page.locator('nav button').count()>=2
         phases=page.locator('#event option').evaluate_all('opts=>opts.map(o=>o.dataset.phase)')
-        assert phases and all(phases) and len(phases)==len(set(phases)), stroke
+        assert phases and phases==coverage[stroke]['anchors'] and len(phases)==len(set(phases)),stroke
         anchors+=len(phases)
-        supported=stroke.startswith(('sv.','sl.','dr.')) or stroke in ['rt.chip','rt.chip_charge','vo.forehand','vo.first_recovery']
+        supported=bool(coverage[stroke]['face'])
         assert page.locator('#face').is_visible()==supported,stroke
         if supported:
-            side='A' if stroke.startswith(('sv.','vo.')) or stroke.endswith('.forehand') else 'B'
+            side='A' if coverage[stroke]['face']==1 else 'B'
             page.click('#face')
             assert all(f'{side} 面' in text for text in page.locator('figcaption').all_text_contents()),stroke
             assert all(f'球心 {side} 侧' in text for text in page.locator('.relation').all_text_contents()),stroke
@@ -187,16 +259,18 @@ with sync_playwright() as engine:
         if stroke=='rt.chip':
             # The exact 1299.96 ms contact is in frame 38, not the frame
             # selected by rounding it to the 1300 ms slider readout.
-            assert '帧 38' in page.inner_text('#time') and '1266.67 / 1299.96' in page.inner_text('#time')
+            assert '帧 38' in page.inner_text('#time') and '1299.96 / 1299.96' in page.inner_text('#time')
             page.click('#prev')
             assert '帧 37' in page.inner_text('#time')
             page.click('#next')
             assert '帧 38' in page.inner_text('#time')
             page.wait_for_function('''[...document.querySelectorAll('video')].every(v=>v.readyState>=2 && !v.seeking && Math.abs(v.currentTime-38/30)<.003)''')
         page.locator('nav button').first.click();page.click('#next')
-        page.wait_for_function('''[...document.querySelectorAll('video')].every(v=>v.readyState>=2 && !v.seeking && Math.abs(v.currentTime-1/30)<.003)''')
+        assert panes.last.get_attribute('data-frame')=='1'
+        check_films()
         page.select_option('#mode','lit')
         assert not errors,errors
         print(stroke,flush=True)
-    assert anchors==64, anchors
+    assert anchors==sum(len(v['anchors']) for v in coverage.values())
+    print(f'{len(ids)} strokes, {anchors} anchors, {len(picks.locator("option").all_text_contents())-1} bookmarks')
     browser.close()

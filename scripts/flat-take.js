@@ -15,17 +15,25 @@ export function cutView(id, inset = false) {
     ? new Vector3(1, .45, -.74).normalize() : new Vector3(1, .30, side * .35).normalize();
 }
 
+export function flatView(anim) {
+  // Behind the hitting shoulder the toss, split and both contacts stay apart from the face.
+  if (anim.id === "sv.serve_volley") return new Vector3(-.6, .18, 1).normalize();
+  if (["fw.adjust", "fw.side_shuffle"].includes(anim.id)) return new Vector3(-1, .13, .22).normalize();
+  if (anim.id === "fw.recovery") return new Vector3(1, .14, .45).normalize();
+  const left = (anim.side_view ?? (anim.id.startsWith("bh.") ? "left" : "right")) === "left";
+  return cutView(anim.id) ?? new Vector3(anim.id.startsWith("sv.") ? .35 : .9, .07, left ? -1 : 1).normalize();
+}
+
 // A change of crop must not turn the camera around the grip between adjacent stills.
 export function detailView(id, phase) {
   if (phase === "landing") return new Vector3(.22, .09, 1).normalize();
   if (id === "sv.pinpoint" && (phase === "trophy" || phase === "contact"))
     return new Vector3(.62, .15, 1).normalize();
-  if (phase === "volley" || phase === "volley_settle" ||
-      (id.startsWith("fh.run_around_") && (phase === "contact" || phase === "extend")))
+  if (phase === "volley" || phase === "volley_settle")
     return new Vector3(1, .2, -.15).normalize();
-  const cut = (phase === "contact" || phase === "through") && cutView(id, true);
+  const cut = (phase === "contact" || phase === "through" || id === "dr.backhand") && cutView(id, true);
   return cut || new Vector3(1, footDetail(id, phase) ? .12 : .23,
-    id === "bh.two_handed" || id === "vo.backhand" ? -1 : .65).normalize();
+    ["bh.two_handed", "vo.backhand", "lb.backhand", "vo.drop_volley"].includes(id) ? -1 : .65).normalize();
 }
 
 export function flatTake(anim, style, flight = false) {
@@ -41,12 +49,8 @@ export function flatTake(anim, style, flight = false) {
     disk.scale.set(r, 1, r); scene.add(disk); return disk;
   });
   const cam = new OrthographicCamera(-1, 1, 1, -1, 1, 4000), B = rig.bones;
-  const left = (anim.side_view ?? (anim.id.startsWith("bh.") ? "left" : "right")) === "left";
-  const back = cutView(anim.id) ?? new Vector3(anim.id.startsWith("sv.") ? 0.35 : 0.9, 0.07, left ? -1 : 1).normalize();
-  if (flight) back.set(0,0,1);
+  const back = flight ? new Vector3(0, 0, 1) : flatView(anim);
   const court = anim.id.startsWith("fw.") && anim.court;
-  if (["fw.adjust", "fw.side_shuffle"].includes(anim.id)) back.set(-1,.13,.22).normalize();
-  if (anim.id === "fw.recovery") back.set(1,.14,.45).normalize(); // see the racket at the split as well as the crossing feet
   // A single stationary baseline and centre mark, in court space rather than glued to the player.
   const chalk = new MeshBasicMaterial({ transparent: true, opacity: .4, depthWrite: false });
   if (court) {
@@ -58,7 +62,7 @@ export function flatTake(anim, style, flight = false) {
   }
   const right = new Vector3().crossVectors(cam.up, back).normalize(), up = new Vector3().crossVectors(back, right);
   const pos = (t) => { const p = m.at(t); rig.pose(p); return p; };
-  const track = anim.id === "sv.serve_volley"; // this take runs several metres toward the net
+  const track = anim.ball_spec?.hits.length > 1; // follow the approach, not the incoming ball
   const origin = (p) => track ? p.root.clone().setY(0) : new Vector3();
   const bounds = new Box3(), contact = anim.phases.find((p) => p.name === "contact");
   const bounce = flight && anim.phases.find(k=>k.name==="first_bounce");
@@ -72,7 +76,8 @@ export function flatTake(anim, style, flight = false) {
     if (p.ball && ((anim.ball_spec?.toss && t < contact.t) || (bounce && t >= contact.t && t <= bounce.t))) points.push(p.ball.clone());
     for (const q of points) { q.sub(o); bounds.expandByPoint(new Vector3(q.dot(right), q.dot(up), 0)); }
   }
-  const c = bounds.getCenter(new Vector3()), size = bounds.getSize(new Vector3()), half = Math.max(size.x, size.y) / 2 + 19;
+  if (arc) for (const { point } of arc) bounds.expandByPoint(new Vector3(point.dot(right), point.dot(up), 0));
+  const c = bounds.getCenter(new Vector3()), size = bounds.getSize(new Vector3()), half = Math.max(size.x, size.y * (flight ? 16/9 : 1)) / 2 + 19;
   const centre = right.clone().multiplyScalar(c.x).addScaledVector(up, c.y);
   const flat = Object.fromEntries(Object.keys(f.mats).map((k) => [k, new MeshBasicMaterial({ vertexColors: f.mats[k].vertexColors })]));
   f.group.traverse((o) => { const k = Object.keys(flat).find((k) => f.mats[k] === o.material); if (k) o.material = flat[k]; });
@@ -100,7 +105,7 @@ export function flatTake(anim, style, flight = false) {
       let target = origin(p).add(centre), direction = back, extent = half;
       if (detailPhase) {
         const feet = footDetail(anim.id, detailPhase);
-        const showReach = detailPhase === "extend" || detailPhase === "volley_settle";
+        const showReach = detailPhase === "volley_settle" || (detailPhase === "follow" && /^(lb|dr|vo)\./.test(anim.id));
         const serveArm = anim.id === "sv.pinpoint" && (detailPhase === "trophy" || detailPhase === "contact");
         const points = feet ? [rig.at("foot_l", 8,-4,0), rig.at("foot_r", 8,-4,0)] :
           [rig.at("hand_r",0,-6,0), rig.at("hand_l",0,-6,0), rig.at("racket",0,-20,0)];
@@ -108,7 +113,12 @@ export function flatTake(anim, style, flight = false) {
         if (detailPhase === "landing") points.push(rig.at("pelvis",0,6,0), rig.at("shin_r",0,0,0));
         if (detailPhase === "through" || showReach)
           points.splice(0,points.length,rig.at("upper_arm_r",0,0,0),rig.at("forearm_r",0,0,0),rig.at("hand_r",0,-6,0),rig.at("racket",0,-B.racket,0));
-        if (showReach) points.push(rig.at("racket",0,-B.racket-B.face[0],0));
+        if (showReach) {
+          points.push(rig.at("racket",0,-B.racket-B.face[0],0));
+          if (anim.id === "vo.backhand") points.push(rig.at("hand_l",0,-10,0));
+        }
+        if (anim.id.startsWith("dr.") && ["backswing","forward"].includes(detailPhase))
+          points.push(rig.at("racket",0,-B.racket-B.face[0],0),rig.at("forearm_r",0,0,0));
         const impact = ["contact","volley"].includes(detailPhase) && anim.id !== "bh.two_handed" && p.ball;
         if (impact) {
           points[1] = p.ball; // impact inset: hitting heel and strings, not the distant counterbalancing arm

@@ -2,6 +2,7 @@
 import base64
 import json
 import math
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,7 +10,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / '.review' / 'motion-20261214'
+OUT = ROOT / '.review' / 'motion-current'
 OUT.mkdir(parents=True, exist_ok=True)
 PILOTS = {'fh.topspin': [(340, 890, 'hand_l', '90'), (1290, 1770, 'hand_r', '0')],
           'sv.kick': [(1710, 2310, 'hand_l', '45'), (2730, 3160, 'hit', '-90'),
@@ -20,9 +21,19 @@ FRAME = '''([ms, label, scale])=>{
  const slider=document.querySelector('#scrub');slider.step='any';slider.value=ms;slider.dispatchEvent(new Event('input'));
  const c=document.createElement('canvas');c.width=scale*2;c.height=scale+48;
  const g=c.getContext('2d');g.fillStyle='#173d30';g.fillRect(0,0,c.width,c.height);
- g.font='bold 16px sans-serif';g.fillStyle='white';
- document.querySelectorAll('canvas').forEach((el,i)=>{g.drawImage(el,i*scale,48,scale,scale);g.fillText(i?'AFTER':'BEFORE',i*scale+14,30)});
- g.fillStyle='#d1ef68';g.textAlign='right';g.fillText(label+'   '+Math.round(ms)+' ms',c.width-14,30);
+ document.querySelectorAll('main figure').forEach((pane,i)=>{
+   const el=pane.querySelector('canvas'), x=i*scale, info=pane.dataset;
+   if(info.gap){
+     g.fillStyle='#e8ebe8';g.fillRect(x,48,scale,scale);g.fillStyle='#32473d';g.font='bold 15px sans-serif';
+     g.fillText(info.gap==='event'?'NO MATCHING EVENT':'OUTSIDE PREVIOUS TAKE',x+16,48+scale/2);
+   }else{
+     if(el.hidden || !info.ms)throw Error('No visible review frame');
+     g.drawImage(el,x,48,scale,scale);
+   }
+   g.fillStyle='white';g.font='bold 13px sans-serif';
+   g.fillText((i?'AFTER':'BEFORE')+'    '+info.stroke+(info.ms?'    '+Number(info.ms).toFixed(2)+' ms':''),x+12,17,scale-20);
+ });
+ g.font='13px sans-serif';g.fillStyle='#d1ef68';g.fillText(label,12,36);
  return c.toDataURL('image/jpeg',.94).split(',')[1]
 }'''
 
@@ -48,16 +59,18 @@ def render(page, stroke, sweep=False):
         events = page.locator('#event option').evaluate_all('opts=>opts.map(o=>o.dataset.phase)')
         if not events:
             raise ValueError(f'{stroke} has no review event')
-        for name in events:
+        for i, name in enumerate(events):
+            page.select_option('#event',index=i,force=True)
             event = next(p for p in phases if p['name'] == name)
             anchor = event['t']*duration
             for angle in ANGLES:
                 page.select_option('#angle',angle)
                 (folder/f'{name}-view-{angle}.jpg').write_bytes(frame(anchor,stroke,320))
-            # Avoid looking through the torso at the low, hitting-side racket.
+            # A side-on backhand can put the ball on the front shin. The rear
+            # view also keeps both contacts legible on long approaches.
             backhand = stroke.startswith('bh.') or stroke.endswith(('_bh', '.backhand')) or stroke in (
                 'sl.approach', 'rt.chip', 'rt.chip_charge', 'vo.drop_volley')
-            camera('lit','180' if backhand else '-45','full')
+            camera('lit','-90' if backhand or stroke == 'sv.serve_volley' else '-45','full')
             with subprocess.Popen(['ffmpeg','-v','error','-y','-f','image2pipe','-framerate','30','-vcodec','mjpeg',
                                    '-i','pipe:0','-c:v','libx264','-threads','2','-crf','17','-pix_fmt','yuv420p',
                                    '-movflags','+faststart',str(folder/f'{name}-quarter.tmp.mp4')],stdin=subprocess.PIPE) as enc:
@@ -88,7 +101,8 @@ def render(page, stroke, sweep=False):
                 enc.stdin.close()
                 if enc.wait(): raise RuntimeError(stroke)
     camera('lit','45','full')
-    for phase in phases:
+    for i,phase in enumerate(phases):
+        page.locator('nav button').nth(i).click()
         (folder/(phase['name']+'.jpg')).write_bytes(frame(phase['t']*duration,phase['name'],320))
     if stroke in PILOTS:
         event = next(p for p in phases if p['name'] in ('contact','land'))
@@ -106,7 +120,7 @@ if __name__ == '__main__':
         page=browser.new_page(viewport={'width':1100,'height':1000})
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
-        page.goto('http://127.0.0.1:8791/')
+        page.goto(f"http://127.0.0.1:{int(os.getenv('REVIEW_PORT','8791'))}/")
         page.wait_for_selector('body[data-ready="fh.topspin"]')
         sweep = '--sweep' in sys.argv
         if sweep:

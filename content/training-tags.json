@@ -71,8 +71,8 @@
   "lb": {
     "name": "挑高球",
     "tags": {
-      "lb.defensive": "防守挑高",
-      "lb.topspin": "上旋挑高"
+      "lb.forehand": "正手挑高",
+      "lb.backhand": "反手挑高"
     }
   },
   "dr": {

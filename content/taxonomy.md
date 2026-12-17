@@ -79,8 +79,10 @@
 ## lb 挑高球
 别名：高吊球、挑高
 图示：小人动画
-- lb.defensive 防守挑高
-- lb.topspin 上旋挑高
+- lb.forehand 正手挑高 ｜关联：fh
+- lb.backhand 反手挑高 ｜别名：单反挑高 ｜关联：bh
+- lb.defensive 已废弃 → lb.forehand、lb.backhand ｜新练习按击球侧选择，旧记录保留原标签
+- lb.topspin 已废弃 → lb.forehand、lb.backhand ｜新练习按击球侧选择，旧记录保留原标签
 
 ## dr 放小球
 别名：放短球、吊小球、网前吊小球

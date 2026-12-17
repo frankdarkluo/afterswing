@@ -2,61 +2,63 @@
 
 格式见 README.md。首轮只写已有正反手放小球动作能表达的核心问题，结论在专项来源复核前标为存疑。
 
-## dr-01 准备动作太早暴露
+## dr-01 放小球，准备动作太早暴露
 - 子标签：dr.forehand, dr.backhand
-- 动画：dr.forehand@转体 高亮 肩、球拍（对比：过早亮出放小球动作）
-- 3D 特写：侧面｜肩、球拍｜准备→引拍｜0.5 倍速｜看准备阶段是否仍与正常底线击球保持相近轮廓
+- 动画：dr.forehand@unit_turn 高亮 肩、左臂、球拍
+- 3D 特写：侧面｜肩、左臂、球拍｜unit_turn→backswing｜0.5 倍速｜正手：先像打底线球那样转肩引拍，看左臂怎样留出挥拍空间。
+- 对照镜头：dr.backhand｜unit_turn→backswing｜反手：左手扶拍喉，跟着肩把拍带回，和准备反手切削时相似。
 - 相关：dr-02, dr-05
-- 审核：存疑：放小球伪装程度依球员正常动作而异，需专项来源复核
+- 审核：待审
 ### 表现
-自己还没碰球，对手已经开始往前冲，放得再短也很难奏效。
+你还没碰球，对手已经往前冲了。放得再短，也容易被追上。
 ### 原因
-看到机会后过早改变握拍、拍面或身体节奏，让意图提前暴露。
+平时接球会先转肩引拍，想放短时却早早伸出拍子，亮出拍面等球。
 ### 怎么改
-先保持与正常底线击球相近的准备节奏，到更接近击球时再完成放小球需要的拍面处理。
-场上口令：先像正常球，再变短
+正手先像打底线球那样转肩，反手可以像准备切削那样用另一只手扶拍喉。脚下找到距离，往前挥时再把动作收小，别等到碰球才翻手腕。
+场上口令：照常转肩，轻轻送
 ### 为什么
-对手主要靠你的早期线索启动。打个比方：魔术的关键不是最后动作多快，而是前面别提前告诉观众答案。
+熟悉你动作的对手，看你怎么准备就会猜下一拍。打个比方：打牌时还没出牌，别先把牌面亮给对方。
 ### 体感小练习
-1. 影子挥拍随机做普通球或放小球，让搭档猜。
-2. 搭档喂慢球，击球前尽量保持相同准备。
-怎么知道做对了：搭档更难在击球前判断你是否放小球。
+1. 对着镜头慢做两次正手引拍，一次准备打深，一次准备放短。只看到引拍结束，能分出来吗？
+2. 请搭档喂慢球，打深和放短交替练。换到反手，再试几次。
+怎么知道做对了：搭档不容易提前猜中，你也来得及把拍面摆稳。
 ### 视频里看哪
-从对面拍，看准备和引拍阶段普通球与放小球的差异出现得有多早。
+切换正反手，先看示范里双肩和空手怎么动。再从对面拍自己，比较同一侧打深和放短的准备动作。
 ### 常见误区
-- 为伪装而强行做完整大挥拍，反而来不及控制触球。
-- 只顾骗对手，忽略自己是否真正到位。
+- 为了藏住意图，故意拉一个大圈。
+- 人还没站稳，只顾着骗对手。
 ### 参考
-- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/
-- Tennis Grip Pressure Guidelines For All Strokes — Feel Tennis — https://www.feeltennis.net/grip-pressure/
+- Quick Tip: The drop shot can make a big forehand even more formidable — Jon Levey（Tennis.com） — https://www.tennis.com/news/articles/quick-tip-the-drop-shot-can-make-a-big-forehand-even-more-formidable
+- How to fix your drop shot: Pro tennis tips from British star Heather Watson — LTA — https://www.lta.org.uk/news/how-to-fix-your-drop-shot-pro-tennis-tips-from-british-star-heather-watson/
 
-## dr-02 只减速，没有稳定拍面
+## dr-02 放小球时拍面忽上忽下
 - 子标签：dr.forehand, dr.backhand
-- 动画：dr.forehand@击球 高亮 手腕、球拍（对比：临时松手减速）
-- 3D 特写：侧面｜手腕、球拍｜前挥→击球｜0.25 倍速｜看减小出球速度时拍面是否仍稳定通过接触区
+- 动画：dr.forehand@contact 高亮 前臂、手腕、球拍
+- 3D 特写：侧面｜前臂、手腕、球拍｜forward→contact｜0.25 倍速｜正手：拍柄先走，拍面稍稍打开，手和球拍一起迎到身前。
+- 对照镜头：dr.backhand｜forward→contact｜反手：扶拍的手已经松开。看持拍手把同一面带到球前，没有临时翻拍。
 - 相关：dr-01, dr-03
-- 审核：存疑：需专项复核放小球触球、旋转和握拍压力的具体关系
+- 审核：待审
 ### 表现
-想把球放短时突然把动作刹住，球不是挂网就是弹得很高。
+想把球放短，碰球前突然刹住拍子，球不是挂网就是弹得很高。
 ### 原因
-把“短”简单理解为碰球前突然减速，没有维持可重复的拍面。
+拍子本来挥得很快，快碰球才松手、翻拍，拍面一会儿朝上，一会儿朝前。
 ### 怎么改
-先让拍面稳定，再通过更小的动作和合适的触球控制出球，而不是最后一刻完全泄力。
+正反手都先把前挥收小，让拍柄带着拍头往前走。手指放松但握住拍柄，拍面微开，在身前接住来球的力，再顺势送一小段。
 场上口令：动作小，拍面稳
 ### 为什么
-短球同样需要方向控制。打个比方：轻轻把杯子放到桌上也要托稳，不是到桌边突然松手。
+轻轻碰球也得管好方向。打个比方：把杯子轻放在桌上，手一直托着，快到桌面才松手可不行。
 ### 体感小练习
-1. 从发球线内轻放目标区，先只追求低过网。
-2. 逐步后退，同时保持相似拍面和节奏。
-怎么知道做对了：球速变慢后，过网高度和左右方向仍然可重复。
+1. 站在发球线内，请搭档轻抛球，落地后用正手轻送过网。试着让第一跳落在对面发球区。
+2. 换到反手，左手先领拍再松开。逐步退后，看看能否仍把球放在网前。
+怎么知道做对了：正反手都能轻送过网，不用突然停拍，球也不会高高地飘起来。
 ### 视频里看哪
-从侧面拍击球前后，看手腕和拍面有没有突然变化。
+切换正反手，慢看前挥到触球。注意拍面朝哪儿，手腕有没有在最后一下突然翻转。
 ### 常见误区
-- 通过完全放松握拍让球“自己掉过去”。
-- 为了稳定把手腕和前臂全部锁死。
+- 以为手指一松，球就会自己掉在网前。
+- 为了稳住拍面，把手腕和前臂全部锁死。
 ### 参考
+- How to fix your drop shot: Pro tennis tips from British star Heather Watson — LTA — https://www.lta.org.uk/news/how-to-fix-your-drop-shot-pro-tennis-tips-from-british-star-heather-watson/
 - Tennis Grip Pressure Guidelines For All Strokes — Feel Tennis — https://www.feeltennis.net/grip-pressure/
-- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/
 
 ## dr-03 击球点太靠后
 - 子标签：dr.forehand, dr.backhand

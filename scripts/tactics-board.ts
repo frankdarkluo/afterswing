@@ -18,7 +18,6 @@
 //            paths: check the render.
 //   zones    [x, y, w, h, label?]: soft target rectangles, the label centred in them.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { build, courtOf, COURT } from "./anim3d-ball.mjs";
 
 type Vec = [number, number];
 type Player = { side: string; at: Vec; ghost?: boolean; face?: Vec; label?: string; label_at?: Vec };
@@ -121,18 +120,4 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "
       console.log(out.pathname);
     });
   }
-}
-
-// Unlike the plan-view arrows, this side profile uses the two simulated flights, at the same scale.
-const lobProfiles = ["lb.defensive_fh","lb.topspin_fh"].map(id=>{
-  const a=read(`../../anim3d/${id}.json`), b=build(a,id), hit=b.hits[0], net=courtOf(a,id).baseline+COURT.half;
-  return Array.from({length:81},(_,i)=>{
-    const [x,y]=b.segs.at(-1).at(hit.tc+(hit.lands_t-hit.tc)*i/80);
-    return [(x-net)/100,y/100] as Vec;
-  });
-});
-const scale=Math.min(11,136/Math.max(...lobProfiles.flat().map(p=>p[1])));
-for (const [theme,c] of Object.entries(style.themes)) {
-  const paths=lobProfiles.map((curve,i)=>`<polyline points="${curve.map(([x,y])=>pt([165+x*scale,180-y*scale])).join(" ")}" fill="none" stroke="${i ? c.net : c.ink}" stroke-width="2.6" ${i?'stroke-dasharray="6 3"':''}/>`).join("");
-  writeFileSync(new URL(`lb-flight-pair-${theme}.svg`,dir),`<svg xmlns="http://www.w3.org/2000/svg" width="330" height="210" viewBox="0 0 330 210"><rect width="330" height="210" rx="8" fill="${c.surround}"/><path d="M22 180H308 M165 180v-${n(.914*scale)}" fill="none" stroke="${c.net}" stroke-width="2"/>${paths}<g ${SANS} font-size="15" fill="${c.ink}"><text x="20" y="24">实线：防守挑高</text><text x="178" y="24">虚线：上旋进攻</text><text x="165" y="201" text-anchor="middle">球网</text></g></svg>\n`);
 }

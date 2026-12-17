@@ -34,6 +34,19 @@ test('visual cues cover all current coach lessons with two poses and two explana
 })
 const row = (date, text, extra = {}) => ({ id: randomUUID(), kind: '对拉', date, text, blocks: [], ...extra })
 const practice = { topic: 'adjust', alternate: false }
+test('both marker drills and both lob drills keep their saved exercise links and separate histories', () => {
+  for (const topic of ['around', 'lob']) {
+    for (const alternate of [false, true]) {
+      const practice = { topic, alternate }
+      const prior = session.parse(row('2026-12-01', '第一轮', { practice }))
+      const other = row('2026-12-02', '换练习', { practice: { topic, alternate: !alternate } })
+      const now = row('2026-12-03', '再练', { practice })
+      assert.deepEqual(linked(prior), practice)
+      assert.equal(compareTraining(now, [prior, other]).previous, prior)
+      assert.match(exercise(practice).instruction, topic === 'around' ? /绕.*标记/ : /挑高/)
+    }
+  }
+})
 test('only an explicitly linked exercise can collect exercise feedback or match the same drill', () => {
   const now = row('2026-12-15', '来得及了', { practice: { ...practice, result: '有帮助' } })
   const prior = row('2026-12-08', '还在往前冲', { practice })

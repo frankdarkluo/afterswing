@@ -1,7 +1,24 @@
 import { z } from 'zod'
 import categories from '../../../content/training-tags.json' with { type: 'json' }
 
-export const strokes: Record<string, { name: string; tags: Record<string, string> }> = categories
+// The old lob tags did not record which side hit the ball. Keep their IDs and
+// labels for validation, exports and statistics without guessing a side.
+const retiredLobs = { 'lb.defensive': '防守挑高', 'lb.topspin': '上旋挑高' }
+export const strokes: Record<string, { name: string; tags: Record<string, string> }> = {
+  ...categories,
+  lb: { ...categories.lb, tags: { ...categories.lb.tags, ...retiredLobs } },
+}
+
+export function tagChoices({ category, tag }: Pick<Block, 'category' | 'tag'>) {
+  return Object.entries(strokes[category].tags).filter(([id]) => id === tag || !Object.hasOwn(retiredLobs, id))
+}
+
+export function copyBlock(block: Block) {
+  const copy = { ...block }
+  if (copy.tag && Object.hasOwn(retiredLobs, copy.tag)) delete copy.tag
+  return copy
+}
+
 export const kinds = ['上课', '自练', '对拉', '发球练习', '比赛', '体能', '其他'] as const
 export const methods = ['喂球', '发球机', '对拉', '对墙', '其他'] as const
 const rating = z.int().min(1).max(5).optional()

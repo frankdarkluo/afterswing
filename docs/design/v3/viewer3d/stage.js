@@ -108,6 +108,8 @@ export class Stage {
   // Never draw a chord from the incoming ball to the outgoing one across impact.
   static trackSamples(motion, rig) {
     const times = new Set(Array.from({ length: 241 }, (_, i) => (i / 240) * 0.9999));
+    for (const p of motion.phases) if (p.frame === "flight") times.add(p.t);
+    for (const { incoming } of motion.hits) if (incoming > 0 && incoming < 1) times.add(incoming);
     for (const hit of motion.hits) for (let ms = -100; ms <= 100; ms += 5) {
       const t = hit.t + ms / motion.ms;
       if (t >= 0 && t <= 1) times.add(t);
@@ -120,7 +122,7 @@ export class Stage {
   }
 
   // Trails of one stroke from samples over the cycle: [{ t, racket: Vector3, ball: Vector3 | null }].
-  setTracks(samples, serveContact) {
+  setTracks(samples, flightContact, reply) {
     const build = (mesh, keys, part, radius) => {
       mesh.geometry.dispose();
       if (keys.length < 2) { mesh.geometry = new BufferGeometry(); return; }
@@ -143,29 +145,35 @@ export class Stage {
     for (const mesh of balls.children) { mesh.geometry.dispose(); mesh.material.dispose(); }
     balls.clear();
     // Break at held/missing balls: a tube starting with a zero tangent has no usable cross-section.
-    // Do not connect a serve's flight to the later return in serve-and-volley.
-    const serve = serveContact == null ? -1 : samples.findIndex(s => s.t >= serveContact);
+    // The redirection at the opponent's racket also ends the long serve trail.
+    const start = flightContact == null ? -1 : samples.findIndex(s => s.t >= flightContact);
+    const turn = reply == null ? -1 : samples.findIndex(s => s.t >= reply);
     const moves = j => samples[j-1].ball && samples[j].ball && samples[j-1].ball.distanceToSquared(samples[j].ball) > 1e-8;
     for (let i = 1; i < samples.length;) {
       if (!moves(i)) { i++; continue; }
-      const lo = i - 1, flight = lo === serve;
-      do { i++; } while (i < samples.length && moves(i) && i - 1 !== serve);
+      const lo = i - 1, flight = lo === start;
+      do { i++; } while (i < samples.length && moves(i) && i - 1 !== start && i - 1 !== turn);
       const mesh = new Mesh(new BufferGeometry(), trailMaterial()), u = mesh.material.uniforms;
       build(mesh, samples.slice(lo, i), "ball", flight ? 1.8 : 1.1);
       u.span.value = flight ? 2 : 0.12; u.color.value = this.ballTrailColor;
+      mesh.userData.endsAtReply = flight && turn >= 0;
       balls.add(mesh);
     }
   }
 
   // Per frame: cycle time, ball position (or null), centre of mass, the two foot centres (world, cm) and the cycle time
   // from which the racket rests (its trail stays as it was from there, so the finish holds with it).
-  update(t, ball, com, footA, footB, still = 1, zoom = 1) {
+  update(t, ball, com, footA, footB, still = 1, zoom = 1, flightCmPerPx = 0) {
     this.trails.racket.material.uniforms.head.value = Math.min(t, still);
     for (const mesh of this.trails.ball.children) {
       const u = mesh.material.uniforms; u.head.value = t;
-      if (u.span.value > 1) u.widen.value = Math.max(0, zoom - 1) * 1.6; // keep the serve readable from the far baseline
+      mesh.visible = (!flightCmPerPx || u.span.value > 1) && !(mesh.userData.endsAtReply && t > u.t1.value);
+      if (u.span.value > 1) u.widen.value = Math.max(0, (zoom - 1) * 1.6, flightCmPerPx - 1.8);
     }
     this.ball.visible = !!ball;
+    // In a flight lesson the whole court can be only 320 pixels wide. Enlarge
+    // the marker, not the simulated ball, and restore its real size on exit.
+    this.ball.scale.setScalar(Math.max(1, flightCmPerPx * 3.5 / 4.2));
     if (ball) this.ball.position.copy(ball);
     this.blob.position.set(com.x, 0, com.z);
     this.com.position.set(com.x, 0, com.z);

@@ -8,6 +8,20 @@ import {layout} from '../docs/design/v3/issue-map/layout.js';
 import {Group, Mesh, Vector3} from '../docs/design/v3/viewer3d/vendor/three.module.min.js';
 const read = id => JSON.parse(fs.readFileSync(new URL(`../content/anim3d/${id}.json`,import.meta.url)));
 const index = read('index');
+test('review records match the active takes, their event clocks and default card links',()=>{
+  const audit=JSON.parse(fs.readFileSync(new URL('../docs/motion/motion-review-status.json',import.meta.url)));
+  const cards=Object.values(read('../wiki').categories).flat();
+  assert.deepEqual(audit.strokes.map(s=>s.stroke_id),index.map(s=>s.id));
+  assert.deepEqual(audit.unmapped_cards,cards.filter(c=>!c.anim).map(c=>c.id).sort());
+  for(const {stroke_id:id,cards:linked,evidence} of audit.strokes){
+    const a=read(id);
+    assert.deepEqual(linked,cards.filter(c=>c.anim?.id===id).map(c=>c.id).sort(),id);
+    assert.deepEqual(evidence.events.map(e=>[e.phase,e.phase_ms]),
+      a.phases.filter(p=>!p.fade_ms).map(p=>[p.name,Math.round(p.t*a.duration_ms*1000)/1000]),id);
+    assert.deepEqual((evidence.impact_local??[]).map(e=>e.phase),
+      (a.ball_spec?.hits??[]).map(h=>h.phase),id);
+  }
+});
 test('serve preparation stays in motion but not in the teaching controls or numbered cards',()=>{
   const cards=fs.readFileSync(new URL('../docs/design/v3/cards.html',import.meta.url),'utf8');
   for(const {id} of index){
@@ -32,11 +46,11 @@ test('all published teaching phases and declared insets exist in both themes',()
       assert.ok(fs.existsSync(new URL(`../docs/design/v3/flat/${id}-${frame}-${theme}.png`,import.meta.url)),`${id} ${frame} ${theme}`);
   }
 });
-function trailsFor(a) {
+function trailsFor(a, flight = false) {
   const motion=new Motion(a),rig=new Rig(a),samples=Stage.trackSamples(motion,rig);
   const racket=new Mesh();racket.material.uniforms={t0:{},t1:{}};
   const trails={racket,ball:new Group()};
-  Stage.prototype.setTracks.call({trails},samples,a.ball_spec?.toss?motion.hits[0].t:undefined);
+  Stage.prototype.setTracks.call({trails},samples,flight||a.ball_spec?.toss?motion.hits[0].t:undefined,motion.hits[1]?.incoming);
   return {trails,samples,motion,rig};
 }
 test('serve flight leaves a trail from contact; no tube bridges a missing ball',()=>{
@@ -45,8 +59,24 @@ test('serve flight leaves a trail from contact; no tube bridges a missing ball',
     const long=trails.ball.children.filter(m=>m.material.uniforms.span.value>1);assert.equal(long.length,1,id);
     const {t0,t1}=long[0].material.uniforms;
     assert.equal(t0.value,tc,id);assert.ok(t1.value>tc+.08,id);
+    if (a.opponent_hit!=null) assert.equal(t1.value,a.opponent_hit,id);
     assert.ok(trails.ball.children.some(m=>m.material.uniforms.t1.value===tc),id);
     for(const mesh of trails.ball.children){const {t0,t1}=mesh.material.uniforms;assert.ok(samples.filter(s=>s.t>=t0.value&&s.t<=t1.value).every(s=>s.ball));}
+  }
+});
+test('a wide flight includes the real crossing and bounce and ordinary views restore a short tail',()=>{
+  for(const id of ['lb.forehand','lb.backhand','dr.forehand']){
+    const a=read(id),{trails,samples,motion}=trailsFor(a,true);
+    const long=trails.ball.children.filter(m=>m.material.uniforms.span.value>1);
+    assert.equal(long.length,1,id);
+    const {t0,t1}=long[0].material.uniforms;
+    assert.equal(t0.value,motion.hits[0].t,id);
+    for(const phase of ['net_cross','first_bounce']){
+      const event=a.phases.find(p=>p.name===phase);
+      assert.ok(event.t>t0.value && event.t<=t1.value,id);
+      assert.ok(samples.find(s=>s.t===event.t).ball.distanceTo(new Vector3(...event.ball))<.001,id);
+    }
+    assert.ok(trailsFor(a).trails.ball.children.every(m=>m.material.uniforms.span.value<1),id);
   }
 });
 test('the rendered trail rings follow the ball and racket into and out of every impact',()=>{

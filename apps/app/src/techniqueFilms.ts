@@ -20,6 +20,10 @@ const films: Record<string, { light: number; dark: number }> = {
     light: require('../../../docs/design/v3/flat/dr-04-light.mp4'),
     dark: require('../../../docs/design/v3/flat/dr-04-dark.mp4'),
   },
+  'dr.backhand': {
+    light: require('../../../docs/design/v3/flat/dr.backhand-light.mp4'),
+    dark: require('../../../docs/design/v3/flat/dr.backhand-dark.mp4'),
+  },
   'dr.forehand': {
     light: require('../../../docs/design/v3/flat/dr.forehand-light.mp4'),
     dark: require('../../../docs/design/v3/flat/dr.forehand-dark.mp4'),
@@ -35,14 +39,6 @@ const films: Record<string, { light: number; dark: number }> = {
   'fh.passing': {
     light: require('../../../docs/design/v3/flat/fh.passing-light.mp4'),
     dark: require('../../../docs/design/v3/flat/fh.passing-dark.mp4'),
-  },
-  'fh.run_around_ii': {
-    light: require('../../../docs/design/v3/flat/fh.run_around_ii-light.mp4'),
-    dark: require('../../../docs/design/v3/flat/fh.run_around_ii-dark.mp4'),
-  },
-  'fh.run_around_io': {
-    light: require('../../../docs/design/v3/flat/fh.run_around_io-light.mp4'),
-    dark: require('../../../docs/design/v3/flat/fh.run_around_io-dark.mp4'),
   },
   'fh.topspin': {
     light: require('../../../docs/design/v3/flat/fh.topspin-light.mp4'),
@@ -68,17 +64,17 @@ const films: Record<string, { light: number; dark: number }> = {
     light: require('../../../docs/design/v3/flat/fw.split_step-light.mp4'),
     dark: require('../../../docs/design/v3/flat/fw.split_step-dark.mp4'),
   },
-  'lb.defensive_fh': {
-    light: require('../../../docs/design/v3/flat/lb.defensive_fh-light.mp4'),
-    dark: require('../../../docs/design/v3/flat/lb.defensive_fh-dark.mp4'),
+  'lb-04': {
+    light: require('../../../docs/design/v3/flat/lb-04-light.mp4'),
+    dark: require('../../../docs/design/v3/flat/lb-04-dark.mp4'),
   },
-  'lb.recover_fh': {
-    light: require('../../../docs/design/v3/flat/lb.recover_fh-light.mp4'),
-    dark: require('../../../docs/design/v3/flat/lb.recover_fh-dark.mp4'),
+  'lb.backhand': {
+    light: require('../../../docs/design/v3/flat/lb.backhand-light.mp4'),
+    dark: require('../../../docs/design/v3/flat/lb.backhand-dark.mp4'),
   },
-  'lb.topspin_fh': {
-    light: require('../../../docs/design/v3/flat/lb.topspin_fh-light.mp4'),
-    dark: require('../../../docs/design/v3/flat/lb.topspin_fh-dark.mp4'),
+  'lb.forehand': {
+    light: require('../../../docs/design/v3/flat/lb.forehand-light.mp4'),
+    dark: require('../../../docs/design/v3/flat/lb.forehand-dark.mp4'),
   },
   'oh.retreat': {
     light: require('../../../docs/design/v3/flat/oh.retreat-light.mp4'),

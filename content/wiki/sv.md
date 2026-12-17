@@ -645,60 +645,58 @@
 
 ## sv-22 发球上网不垫步
 - 子标签：sv.serve_volley
-- 动画：sv.serve_volley@垫步 高亮 腿、脚
-- 3D 特写：侧面｜腿、脚｜上网→截击｜0.5 倍速｜先看跑动怎样变成低低的一跳，再看膝盖接住落地的重量，下一步才迎向球
-- 相关：sv-10, sv-23
+- 动画：sv.serve_volley@split 高亮 腿、脚
+- 3D 特写：侧面｜腿、脚、球拍｜landing→run→split→step→volley｜0.5 倍速｜发完球落地跟进，脚下轻跳再落稳。看左脚如何迈向右前方，迎上正手截击。
+- 相关：sv-10, sv-23, fw-01
 - 审核：待审
 ### 表现
-发完球一路冲向网前，对手回球时还在跑，来球一偏就够不着，或者被球从脚下穿过去。
+发完球一路冲向网前，对手回球时还在跑，来球一偏就够不着。
 ### 原因
-以为离网越近越好，忘了在对手击球时停一下、看方向。
+一心赶到网前，没给自己留出换方向的机会。
 ### 怎么改
-发完往前跑两三步，在对手挥拍击球的那一刻小跳一下、两脚分开落地（叫分腿垫步），看清球往哪去再接着往前。第一拍多半在发球线附近打，不用硬冲到网前。
-场上口令：他一挥，我一跳
+前脚落地后，后脚接着往前迈，把球拍带回身前。对手快碰球时轻跳一下，两脚分开，屈膝落地，这叫分腿垫步。看清回球方向，就蹬地迎上去。
+场上口令：他要打，我轻跳
 ### 为什么
-人在跑的时候改不了方向，落地那一下才能往左往右出发。打个比方：守门员扑点球，要在对方踢球那一刻站稳，冲着跑是扑不到的。
+脚下有了这一下缓冲，就好往两边蹬出去。打个比方：守门员在对方起脚前轻垫一下，才好扑向左边或右边。
 ### 体感小练习
-1. 不打球，发球后跑两三步、小跳落地，10 次，落地时两脚分开、膝盖微弯。
-2. 请球友慢慢回球，只练第一拍截击，打完就停，10 个。
-3. 打练习局，一发后都上网，看垫步是不是落在对手击球时。
-怎么知道做对了：落地刚好在对手击球时，左右来球都能迈一步够到。
+1. 空挥发球，落地后往前跑。请搭档做出回球动作，你跟着他的节奏轻跳、落地。
+2. 请搭档慢慢回球，先练正手截击，再让他换方向。每次都试着落地就往来球那边走。
+怎么知道做对了：对手击球时你正在做小跳，球刚离拍就能落地换方向。
 ### 视频里看哪
-从侧面拍到全场，对照对手击球的那一帧，看你是在跑、在空中，还是刚好落地。
+从侧面拍到两个人，对照对手碰球的时刻。你还在往前跑，还是已经轻轻跳起来了？
 ### 常见误区
-- 冲得越近越好。发完能到发球线附近就够了，关键是对手击球时站稳。
-- 垫步就是停下来。它是往前跑中间的一小跳，落地接着往前。
+- 数固定步数才跳，没看对手什么时候打。
+- 跳得太高，或者落地站住等球。
 ### 参考
-- Serve and Volley: When It Still Works — Claire Carter Tennis — https://www.clairecartertennis.com/serve-and-volley/
-- Podcast #183: How to Serve and Volley — Essential Tennis — https://www.essentialtennis.com/podcast-183-how-to-serve-and-volley/
-- Serve and Volley Tennis Lesson - The Complete Guide — Top Tennis Training — https://www.top-tennis-training.com/serve-and-volley-tennis-lesson-the-complete-guide/
+- Timing Of The Split Step and Drills To Master It — Feel Tennis — https://www.feeltennis.net/split-step/
+- Improve your tennis footwork on court with these simple tips — Matt Smith（LTA） — https://www.lta.org.uk/play/tennis-tips-and-techniques/improve-your-tennis-footwork-on-court-with-these-simple-tips/
+- The Volley（High School Team Tennis Manual，第 92 页） — USTA — https://www.usta.com/es/content/dam/usta/sections/southern/pdf/net-generation-high-school-team-tennis-manual.pdf#page=92
 
 ## sv-23 第一拍截击想打死
 - 子标签：sv.serve_volley
-- 动画：sv.serve_volley@截击 高亮 球拍、手臂
-- 3D 特写：侧面｜球拍、手臂、腿｜垫步→截击｜0.5 倍速｜留意拍头还在手腕上方：脚往前送，拍子只送一小段，不甩腕去够球
-- 相关：sv-22
+- 动画：sv.serve_volley@volley 高亮 球拍、手臂
+- 3D 特写：正面｜球拍、手臂、左臂、脚｜split→step→volley→volley_settle→net_ready｜0.5 倍速｜正手截击：左脚上步，左臂向另一侧打开。拍子短送，后脚跟上，双手再回到身前。
+- 相关：sv-22, vo-01, vo-05
 - 审核：待审
 ### 表现
-发球上网后第一拍截击就想一板打死，大挥拍，低球也硬压，失误一大堆。
+发球上网后，第一拍就想得分。明明球又低又快，还是拉开拍子用力抡。
 ### 原因
-把第一拍当成得分球。其实这时多半还在发球线附近，来球又低又快，最难打。
+人还在往前移，大挥拍很容易来不及，也容易让身体扑到球上。
 ### 怎么改
-第一拍只求把球送深：拍子稳住、短短往前推，借对手的球速；低球用腿蹲下去，别把拍头往下掉。送深之后再往前，下一拍再结束。
-场上口令：第一拍送深，第二拍再杀
+垫步落地，看清球到了正手侧，转肩把拍头留在身前。像示范里那样，左脚迈向右前方，借着来球的力短短送一段。后脚跟上，左手接回拍喉，准备再截一拍。
+场上口令：身前截，短短送
 ### 为什么
-第一拍站得远、球又低，硬打风险大；先送深，对手被压在后面，你就能走到网前打更好打的第二拍。打个比方：下棋先把棋子走到好位置，再将军。
+第一拍站得远、球又低时，先送到对方后场，通常能给自己多一点跟进时间。打个比方：下棋先把棋子走到好位置，再找机会将军。
 ### 体感小练习
-1. 站在发球线，请球友往你脚下喂球，只练把球推深到底线附近，10 个。
-2. 加上发球：发完上前垫步，第一拍送深就停，10 个。
-3. 打练习局，一发后都上网，第一拍只许送深。
-怎么知道做对了：第一拍落在对方底线附近，对手回过来的球更高、更好打。
+1. 站在发球线，请球友往正手侧轻喂。左脚迎上去，把球截到对面发球线后。
+2. 加上发球和垫步。第一拍截完，继续跟步收拍，再让搭档喂一球。
+怎么知道做对了：第一拍不用大挥拍就能送深。下一球来时，两手已经把拍带回身前。
 ### 视频里看哪
-从侧面拍，看第一拍时你站在哪、拍子挥得多大，低球是蹲下去还是弯腰掉拍头。
+先看正面，截击时两臂怎么分开，之后怎样接回球拍。再换到侧面，看击球前后拍子送了多远。
 ### 常见误区
-- 脚下的低球也想打角度。低球先送深，只有又高又慢的球才打角度。
-- 截击大挥拍。截击是推，不是抡。
+- 低球也硬往下压，拍头一掉就下网。
+- 伸手够完球就停住，忘了给下一拍做准备。
 ### 参考
-- Serve and Volley: When It Still Works — Claire Carter Tennis — https://www.clairecartertennis.com/serve-and-volley/
-- Serve and Volley Tennis Lesson - The Complete Guide — Top Tennis Training — https://www.top-tennis-training.com/serve-and-volley-tennis-lesson-the-complete-guide/
-- How to Master Serve and Volley Tennis: Strategy, Tips & Drills — UTR Sports — https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills
+- The Volley（High School Team Tennis Manual，第 92 页） — USTA — https://www.usta.com/es/content/dam/usta/sections/southern/pdf/net-generation-high-school-team-tennis-manual.pdf#page=92
+- Improve your tennis footwork on court with these simple tips — Matt Smith（LTA） — https://www.lta.org.uk/play/tennis-tips-and-techniques/improve-your-tennis-footwork-on-court-with-these-simple-tips/
+- Timing Of The Split Step and Drills To Master It — Feel Tennis — https://www.feeltennis.net/split-step/

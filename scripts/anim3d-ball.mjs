@@ -4,7 +4,7 @@
 // Prints one line per stroke: the incoming ball (speed off the opponent's racket, at our contact, spin, the opponent's
 // strike time, bounce, net clearance), the racket head at contact, the outgoing ball (speed, spin rpm as top/side/rifle,
 // the turn from the racket's own direction needed to reach the target, net clearance, landing and its cycle time).
-// Writes only the ball of the phases and of the frame samples and, for the returns (rt.*), "opponent_hit" (rig.js
+// Writes only the ball of the phases and of the frame samples and, for returns and approaches, "opponent_hit" (rig.js
 // header). Reads the motion with the viewer's rig.js. anim3d-check.mjs imports build() to recheck a file.
 //
 // ball_spec, in cm. A court point [x, z] is measured from the centre of the net: x toward the far baseline (our half is
@@ -16,7 +16,7 @@
 //           After the toss release it flies without spin to the first hit.
 //   hits    [{ phase, in, out }] in time order, one per contact; phase: the name of the contact phase.
 //     in    the incoming ball from the opponent's strike (none on a serve's first hit, which takes the toss):
-//           from    [x, y, z] the opponent's contact point;
+//           from    [x, y, z] for a new feed. Omit on a reply: t then selects the actual point on our outgoing ball.
 //           spin    rpm, + topspin, - backspin;
 //           bounce  x of its bounce in our court (its z follows from the line to our contact), or null: hit in the air;
 //           and what sets the flight, the first given of: t (cycle time of the opponent's strike), speed (km/h off the
@@ -213,7 +213,12 @@ export function build(anim, id) {
       inc = { t0: tr, f, end: f.pts.at(-1) };
       Object.assign(rep, { release: +tr.toFixed(4), toss_kmh: km(sol.x), hand_kmh: km(hv), toss_vs_hand_kmh: km(add(sol.x, hv, -1)), apex: Math.round(Math.max(...f.pts.map((s) => s.p[1])) * 100), miss: +(sol.e * 100).toFixed(1) });
     } else {
-      const I = h.in, P = world(...I.from), w = mul(cross(unit([C[0] - P[0], 0, C[2] - P[2]]), [0, 1, 0]), -(I.spin ?? 0) * RPM);
+      const I = h.in, shot = segs.at(-1);
+      if (k && (I.from || !(shot && I.t > shot.t0 && I.t <= shot.t1 && I.t < tc &&
+          keys.some(t => Math.abs(t - I.t) < 1e-6) && shot.bounces.filter(t => t < I.t).length === 1)))
+        throw Error(`${id} ${h.phase}: reply needs one bounce and a key on the preceding flight`);
+      const P = k ? mul(shot.at(I.t), .01) : world(...I.from);
+      const w = mul(cross(unit([C[0] - P[0], 0, C[2] - P[2]]), [0, 1, 0]), -(I.spin ?? 0) * RPM);
       const Bx = I.bounce == null ? null : world(I.bounce, 0, 0)[0], Tf = I.t != null ? (tc - I.t) * D : null;
       const go = (v) => fly(P, v, w, 8, (p) => p[0] <= C[0]), toC = (f) => crossing(f, C[0]) ?? f.pts.at(-1);
       const bounceX = (v, f) => (f.bounces[0] ?? fly(P, v, w, 8, (p, t, bs) => bs.length > 0).bounces[0] ?? { p: [99] }).p[0];
@@ -243,8 +248,8 @@ export function build(anim, id) {
       inc = { t0, f, end: c, P };
       Object.assign(rep, { opp: +t0.toFixed(4), in_kmh: km(sol.x), at_contact_kmh: km(c.v), in_spin: I.spin ?? 0, bounces_in: before.length, want_bounce: Bx != null, bounce: before[0] && court(before[0].p), bounce_t: before[0] && +(tc + (before[0].t - c.t) / D).toFixed(4), net_in: net(f), miss: +(sol.e * 100).toFixed(1) });
     }
-    // the incoming segment: from one key before the strike (at the strike point) to contact; it ends the one before
-    const prev = segs.at(-1), start = inc.P ? Math.max(inc.t0 - 0.021 / D, 0) : inc.t0;
+    // A new feed appears one key early. A reply has no such hold: use the same ball and clock on both sides.
+    const prev = segs.at(-1), start = k ? h.in.t : inc.P ? Math.max(inc.t0 - 0.021 / D, 0) : inc.t0;
     if (prev && prev.t1 > start) prev.t1 = start;
     segs.push({ t0: start, t1: tc, at: (t) => stateAt(inc.f, Math.max((t - inc.t0) * D, 0)).p.map((c) => c * 100) });
     // off the strings (the court's slide-or-roll contact with the strings moving at V), then turned toward the target
@@ -269,7 +274,8 @@ export function build(anim, id) {
     const f = fly(C, l.v, l.w, 8, (p, t, bs) => (bs.length && t > bs[0].t + after) || far(p)), cl = net(f);
     let end = f.pts.at(-1).t;
     if (cl != null && cl < 0) end = crossing(f, xn).t; // into the net: it stops there
-    segs.push({ t0: tc, t1: tc + end / D, at: (t) => stateAt(f, (t - tc) * D).p.map((c) => c * 100) });
+    segs.push({ t0: tc, t1: tc + end / D, bounces: f.bounces.map(b => tc + b.t / D),
+      at: (t) => stateAt(f, (t - tc) * D).p.map((c) => c * 100) });
     // the turn as the launch's change in elevation (up) and azimuth (left)
     const b = f.bounces[0], sp2 = spinParts(l.v, l.w), ang = turnOf(l.d), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
     Object.assign(rep, {
@@ -291,7 +297,8 @@ export function apply(anim, id) {
   (f?.samples ?? []).forEach((s, i) => set(s, (f.t0 ?? 0) + i * dt));
   const ks = [...anim.phases.filter((p) => !p.fade_ms).map((p) => [p.t, p]), ...(f?.samples ?? []).map((s, i) => [(f.t0 ?? 0) + i * dt, s])];
   ks.reduce((a, k) => (k[0] >= a[0] ? k : a))[1].ball = null; // past the last key the viewer holds the ball
-  if (id.startsWith("rt.")) anim.opponent_hit = b.hits[0].opp;
+  if (b.hits.length > 1) anim.opponent_hit = anim.ball_spec.hits[1].in.t;
+  else if (id.startsWith("rt.")) anim.opponent_hit = b.hits[0].opp;
   return b;
 }
 

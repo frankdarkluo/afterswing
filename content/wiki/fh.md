@@ -542,65 +542,61 @@
 - 发力不干净，打不出穿透？ — 盖奥网球 — https://www.xiaohongshu.com/explore/6a9baf33000000001001f9fb
 - How “Lifting” The Ball Improves Consistency Of Your Groundstrokes — Feel Tennis — https://www.feeltennis.net/lifting-improves-consistency/
 
-## fh-19 侧身绕不过去
-- 子标签：fh.run_around
-- 动画：fh.run_around_io@侧移 高亮 脚
-- 3D 特写：背后｜髋、脚、球拍｜准备→引拍｜0.5 倍速｜先转身，再侧步绕过去，给挥拍留出空间。
-- 相关：fh-20, fh-05, fh-03
+## fh-19 侧身让位不够，挥拍被挤住
+- 子标签：fh.run_around, fw.side_shuffle
+- 动画：fw.adjust@adjust1 高亮 髋、脚
+- 3D 特写：背后｜髋、脚、球拍｜step2→adjust1→adjust2→set｜0.5 倍速｜只看调步：大步靠近，小步找距离。绕标让位留到场上练。
+- 相关：fh-20, fh-03, fw-04
 - 审核：待审
 ### 表现
-球来到反手位，想侧身用正手打，结果绕不过去：离球太近被挤住，或者到了位置也来不及拉拍。
+想给正手让位，已经绕到球旁边了，手肘却还贴着身体，拍子挥不开。
 ### 原因
-先横着滑步、再转身，等于多走了一步；或者迈腿的方向和侧身的方向对不上，衔接不顺。
+最后一步还在追落点。人冲到球跟前，就没给球拍留地方。
 ### 怎么改
-一看出能侧身就马上启动：先转身侧过来，再用侧步（侧着身子小步横着走，两脚不交叉）往左后方绕，边移动边拉拍，给球留出一臂远的位置。脚落稳时，拍子已经架好。
-场上口令：给球让出一臂
+有时间侧身时，先转肩，再用侧步绕到来球旁。越接近球，步子越小，让球留在身体斜前方。来不及绕，就用反手接。
+场上口令：小步让开，手肘有空
 ### 为什么
-先转了身，侧步时身体已经侧好，移动和引拍一起完成，省下的时间正好用来打。正对着网横着滑过去还要再转身，一来一回就晚了。打个比方：在人群里侧身让路，一侧身就过去了，正面往前挤反而慢。
+最后几步能调远近。打个比方：走到桌边要留点距离，紧贴着桌沿，手就不好使了。
 ### 体感小练习
-1. 不拿球：站在场地中间，听口令先转身架拍，再侧步往左后方绕，10 次。
-2. 不拿拍：同伴往你反手位抛球，你侧身绕过去用手接住，10 次。
-3. 喂反手位的球 2 组 × 10 个，侧身打正手。
-怎么知道做对了：脚落稳时拍子已经在身后；击球时球在身体斜前方，离身体一臂远。
+1. 用扁平标记代表来球。侧身绕到标记旁，慢慢空挥正手，做 5 次。
+2. 请同伴把慢球喂到反手侧，试着在球落地前转肩，用小步调出距离。
+怎么知道做对了：手肘能顺畅通过，不用后仰或临时往外跳。
 ### 视频里看哪
-从背后拍，看是先转身再侧步，还是先横着滑再转身；看脚落稳那一刻拍子在不在身后。
+示范只演到站在球旁。再从背后拍自己的绕标练习，看脚下何时收短、手臂还剩多少空间。
 ### 常见误区
-- 绕得不够远，被球挤住。宁可多让半步。
-- 打完站在原地看。正手那边空出一大片，要马上回位。
+- 一路小碎步，反而赶不到球旁。
+- 无论来球多快，都坚持绕过去打正手。
 ### 参考
 - 侧身正手，这么打就有了！ — 盖奥网球 — https://www.xiaohongshu.com/explore/68615801000000001202e396
-- The Art of War: Striking the Sword to the Shield — Jeremy Maniago（TAG Tennis） — https://tagtennis.org/2019/09/08/inside-out-forehand-run-around-forehand-tag-coach-jeremy-maniago/
+- Improve your tennis footwork on court with these simple tips — Matt Smith（LTA） — https://www.lta.org.uk/play/tennis-tips-and-techniques/improve-your-tennis-footwork-on-court-with-these-simple-tips/
 
-## fh-20 侧身线路不清
-- 子标签：fh.run_around
-- 动画：fh.run_around_io@击球 高亮 球拍
-- 3D 特写：背后｜球拍、肩｜引拍→随挥｜0.5 倍速｜这拍示范反斜线。看转身后球拍向哪边送，再对比直线。
-- 对照镜头：fh.run_around_ii｜backswing→contact→follow｜直线：比较相似的侧身准备下，拍面和向前延伸的方向。
-- 相关：fh-19, fh-14
+## fh-20 侧身打完，来不及补空当
+- 子标签：fh.run_around, fw.recovery
+- 动画：fw.recovery@back 高亮 腿、脚、球拍
+- 3D 特写：背后｜髋、脚、球拍｜finish→back→shuffle→land｜0.5 倍速｜从正手收拍看起：身体转回球网，脚下补位，再分腿落地。
+- 相关：fh-19, fw-05
 - 审核：待审
 ### 表现
-侧身以后不知道往哪打：想打反斜线（从你的反手位斜着打过去）却打成中路，想打直线却打出边线。
+侧身打完正手，另一边空出一大片。等看清对方回球，已经追不上了。
 ### 原因
-拍面只对着正前方，没有按线路去打球的不同部位，身体也没朝目标送。
+收了拍，脚还留在原来的位置。对手一碰球，你才开始往回走。
 ### 怎么改
-打反斜线，就打球的左侧，拍子往右前方送；打直线，就打球的正后方，朝直线送。不管打哪，身体和重心都朝目标走。
-场上口令：打哪朝哪送
+顺着随挥收住重心，转回面向球网。看对手在哪儿接球，先往空当补一步。对手快出手时轻垫一下，落地再选方向。
+场上口令：收拍就补位
 ### 为什么
-球往哪走，主要看拍面碰到球的哪一侧、拍子往哪送；身体跟着目标走，拍面才稳。打个比方：打台球想让球往右走，就打它的左侧。
+打完这拍，原来的站位未必接得到下一球。打个比方：守门员扑向一边后，得赶快补上空出来的那半边门。
 ### 体感小练习
-1. 在对面两个角各放一个目标，影子挥拍时分别朝两个目标送拍，各 10 次。
-2. 喂球：先打 10 个反斜线，再打 10 个直线。
-3. 喂球时请同伴随机喊"斜"或"直"，听口令打，2 组 × 10 个。
-怎么知道做对了：十个球里七个以上落到喊的那一边；打完胸口朝着那个目标。
+1. 在反手侧放一个扁平标记，侧身绕过去空挥正手，收拍后马上补回一步。
+2. 请同伴慢喂第一球，等你收拍时再指向一侧。先补位，垫步落地后朝他指的方向出发。
+怎么知道做对了：上一步没把身体带偏，下一步还能向两边走。
 ### 视频里看哪
-从背后拍，看击球后拍子和胸口是不是朝着你要打的方向。
+示范从收拍开始。看脚下怎样换支撑，尤其是侧滑步结束后怎样落地。
 ### 常见误区
-- 最后一下靠手腕拐方向。方向靠击球部位和送拍，手腕一拐就不稳。
-- 侧身后总打同一条线。准备动作一样，对手才猜不到你打哪边。
+- 球还没打完就急着跑，丢了击球时的平衡。
+- 不看对手在哪儿，每球都冲回底线中点。
 ### 参考
-- 侧身正手，这么打就有了！ — 盖奥网球 — https://www.xiaohongshu.com/explore/68615801000000001202e396
-- The Art of War: Striking the Sword to the Shield — Jeremy Maniago（TAG Tennis） — https://tagtennis.org/2019/09/08/inside-out-forehand-run-around-forehand-tag-coach-jeremy-maniago/
-- How to Crush Opponents With the Inside Out Forehand Tennis Strategy — Essential Tennis — https://www.essentialtennis.com/inside-out-forehand-tennis-strategy/
+- Improve your tennis footwork on court with these simple tips — Matt Smith（LTA） — https://www.lta.org.uk/play/tennis-tips-and-techniques/improve-your-tennis-footwork-on-court-with-these-simple-tips/
+- Timing Of The Split Step and Drills To Master It — Feel Tennis — https://www.feeltennis.net/split-step/
 
 ## fh-21 穿越球太平
 - 子标签：fh.passing, fh.topspin

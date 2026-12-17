@@ -4,7 +4,7 @@ import { lessons } from '../homeLessons.ts'
 
 // Suggestions are written locally. Even when a note contains names or locations,
 // only these editable, public questions can make it into the composer.
-const prompts: Record<Topic, string> = {
+export const prompts: Record<Topic, string> = {
   rally: '正手对拉怎么打得又深又稳？',
   serve: '二发紧张时，怎么减少双误？',
   recover: '打完一拍，怎么判断该回到哪里？',
@@ -21,7 +21,7 @@ const prompts: Record<Topic, string> = {
   around: '侧身打正手，怎么留出挥拍空间？',
   loop: '双反引拍怎么做得更紧凑？',
   high: '遇到反手高球，怎样站稳打回去？',
-  lob: '防守挑高球，怎么把球送到底线？',
+  lob: '正手挑高总落得浅，怎么把球送到对手身后？',
   brush: '二发怎样刷出上旋？',
   balance: '发球落地后，怎样保持平衡？',
   block: '截击时，怎么让拍面更稳定？',
@@ -50,7 +50,7 @@ const rules: [RegExp, Topic][] = [
   [/(双反|反手).{0,6}高球/, 'high'],
   [/反手|双反|单反/, 'backhand'],
   [/握拍/, 'grip'],
-  [/侧身正手/, 'around'],
+  [/侧身.{0,3}正手|正手让位/, 'around'],
   [/上旋/, 'spin'],
   [/低球/, 'low'],
   [/正手/, 'rally'],
@@ -60,7 +60,7 @@ const rules: [RegExp, Topic][] = [
   [/垫步|启动|脚步|步法/, 'start'],
   [/高压/, 'smash'],
   [/截击|网前/, 'volley'],
-  [/放小球/, 'drop'],
+  [/放小球|放短球/, 'drop'],
   [/挑高/, 'lob'],
 ]
 const methods: Record<string, Topic> = {
@@ -111,6 +111,13 @@ export function starters(model: PersonalModel, focus?: Topic): Starter[] {
   }
   function match(text?: string) {
     if (!text || /受伤|疼|痛/.test(text)) return
+    // A backhand lob is not a high ball coming to the backhand.
+    const shot = text.match(/(正手|反手|单反)(挑高|放小球|放短球)/)
+    if (shot) {
+      const forehand = shot[1] === '正手'
+      if (shot[2] === '挑高') return add('lob', forehand ? undefined : '反手挑高，单手怎样把球送深？')
+      return add('drop', forehand ? undefined : '反手放小球时，怎样稳住拍面？')
+    }
     if (/正手.{0,8}(快球|晚|慢半拍|来不及)/.test(text)) return add('rally', followUps.early)
     if (/正手.{0,6}下网/.test(text)) return add('spin', '正手总下网，怎么留出过网高度？')
     for (const [pattern, topic] of rules)

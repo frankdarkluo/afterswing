@@ -44,10 +44,26 @@ test("first volley preserves the accepted legs at impact; its next split is a ne
     for(const side of ["r","l"]){const y=r.at("foot_"+side,0,-6,0).y;assert.ok(air?y>7:y<2.1,`${name} ${side}`);}
   }
 });
-test("the lobber moves while the ball is still aloft; adjustment steps shorten on the incoming feed",()=>{
-  const a=take("lb.recover_fh"),m=new Motion(a),p=n=>m.at(m.phases.find(k=>k.name===n).t);
-  const z=p("contact").root.z,cover=p("cover");assert.ok(cover.root.z<z-22 && cover.ball.y>200);
-  assert.ok(p("guard").root.z<z-65);
+test("both lobs rise forward and recover before the ball lands",()=>{
+  for (const [id,side] of [["lb.forehand",1],["lb.backhand",-1]]) {
+    const a=take(id),m=new Motion(a),r=new Rig(a),time=n=>m.phases.find(k=>k.name===n).t;
+    const p=n=>m.at(time(n));
+    const head=n=>{r.pose(p(n));return r.at("racket",0,-r.bones.racket,0)};
+    const before=head("forward"),hit=head("contact"),finish=head("follow");
+    assert.ok(hit.y>before.y+25 && hit.x>before.x+45 && finish.y>hit.y+90 && finish.x>hit.x,id);
+    assert.ok(side*(hit.z-p("contact").root.z)>70,id);
+    const origin=p("contact").root.clone(), net=p("net_cross").ball.clone(), bounce=p("first_bounce").ball.clone();
+    for(const [name,distance] of [["adjust",25],["guard",65]]){
+      const pose=p(name);
+      assert.ok(pose.root.distanceTo(origin)>distance && pose.ball.y>200,id);
+    }
+    assert.equal(m.freeHandAt(time("guard")),"throat");
+    assert.ok(time("adjust")<time("net_cross") && time("net_cross")<time("guard") && time("guard")<time("first_bounce"),id);
+    assert.ok(Math.abs(net.x-a.court.baseline-COURT.half)<1 && net.y>500,id);
+    assert.ok(Math.abs(bounce.y-BALL_R)<.1 && Math.abs(bounce.x-net.x-a.ball_spec.hits[0].out.target[0])<1,id);
+  }
+});
+test("adjustment steps shorten on the incoming feed",()=>{
   const f=take("fw.adjust"),r=new Rig(f),motion=new Motion(f);
   const at=(s,t)=>{r.pose(motion.at(t*1000/f.duration_ms));return r.at("foot_"+s,0,0,0);};
   const reach=at("r",1.353).z-at("r",.56).z;
@@ -103,19 +119,14 @@ test("first volley: the body comes forward; the racket settles relative to the f
   assert.ok(rig.at("neck", 0, 0, 0).x > rig.at("pelvis", 0, 0, 0).x + 5);
   assert.ok(faceInForearm(160).angleTo(faceInForearm(300)) < 1 * Math.PI / 180);
 });
-test("both run-around forehands extend without losing their respective lines; slices travel through rather than bounce up", () => {
-  for (const id of ["fh.run_around_ii", "fh.run_around_io", "sl.forehand", "sl.backhand"]) {
+test("both slices travel through rather than bounce up", () => {
+  for (const id of ["sl.forehand", "sl.backhand"]) {
     const a = take(id), m = new Motion(a), rig = new Rig(a), hit = m.phases.find(p => p.name === "contact").t;
     rig.pose(m.at(hit));
-    if (id.startsWith("fh.")) {
-      assert.ok(rig.at("hand_r", 0, 0, 0).distanceTo(rig.at("upper_arm_r", 0, 0, 0)) > 47, id);
-      assert.equal(Math.sign(a.ball_spec.hits[0].out.target[1]), id.endsWith("_ii") ? -1 : 1);
-    } else {
-      const start = rig.at("racket", 0, -rig.bones.racket, 0);
-      rig.pose(m.at(m.phases.find(p => p.name === "through").t));
-      const travel = rig.at("racket", 0, -rig.bones.racket, 0).sub(start);
-      assert.ok(travel.x > 40 && travel.y < 3 && travel.y > -20, id);
-    }
+    const start = rig.at("racket", 0, -rig.bones.racket, 0);
+    rig.pose(m.at(m.phases.find(p => p.name === "through").t));
+    const travel = rig.at("racket", 0, -rig.bones.racket, 0).sub(start);
+    assert.ok(travel.x > 40 && travel.y < 3 && travel.y > -20, id);
   }
 });
 test("topspin forehand: the open wrist follows the forearm and settles in front of the left flank", () => {

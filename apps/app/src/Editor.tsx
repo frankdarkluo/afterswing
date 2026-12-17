@@ -3,7 +3,7 @@ import { linked } from './review'
 import { exercise } from './drills'
 import { Dictation } from './Dictation'
 import { Platform, View } from 'react-native'
-import { kinds, methods, strokes, session, type Block, type Training } from '@afterswing/core'
+import { copyBlock, kinds, methods, strokes, session, tagChoices, type Block, type Training } from '@afterswing/core'
 import { ChooseVideo, Clip } from './VideoInput'
 import { noteFields, noteTopics } from './note'
 import { Button, Choices, Field, Label, styles, useColors } from './ui'
@@ -60,7 +60,7 @@ function Group({
               title={s.name}
               active={id === block.category}
               onPress={() => {
-                update({ category: id, tag: undefined })
+                if (id !== block.category) update({ category: id, tag: undefined })
                 showOptions(false)
               }}
             />
@@ -77,7 +77,7 @@ function Group({
       {expanded && (
         <>
           <View style={styles.row}>
-            {Object.entries(category.tags).map(([id, t]) => (
+            {tagChoices(block).map(([id, t]) => (
               <Button
                 key={id}
                 title={t}
@@ -265,7 +265,7 @@ export function Editor({
               }
             />
             {last && (
-              <Button title="复制上一组" onPress={() => edit({ blocks: [...row.blocks, { ...last }] })} />
+              <Button title="复制上一组" onPress={() => edit({ blocks: [...row.blocks, copyBlock(last)] })} />
             )}
           </View>
           {!clip && <ChooseVideo select={setClip} />}

@@ -96,19 +96,27 @@ def check_switches(viewer, url):
         return viewer.evaluate('''() => {
           const {cur:{fig, rig, motion}, S} = viewer3d;
           S.playing = false;
-          S.t = motion.handModes[1].t;
+          const release = motion.handModes.find((mode, i, modes) =>
+            mode.v === 'relaxed' && modes[i - 1]?.v === 'throat');
+          if (!release) throw Error('No supporting-hand release');
+          S.t = release.t;
           viewer3d.draw();
           const mesh = fig.opening[0];
           return mesh.localToWorld(mesh.getVertexPosition(0, rig.root.position.clone())).toArray();
         }''')
 
-    viewer.goto(base + '?3d&stroke=sl.backhand')
-    viewer.wait_for_function('() => window.viewer3d?.cur?.anim.id === "sl.backhand"')
-    fresh = palm_at_release()
+    # Compare each outward release to its own fresh render. The serve starts with
+    # the ball in hand, then takes the throat before letting go for the volley.
+    fresh = {}
+    for stroke in ('sl.backhand', 'sv.serve_volley', 'lb.forehand'):
+        viewer.goto(base + '?3d&stroke=' + stroke)
+        viewer.wait_for_function('id => window.viewer3d?.cur?.anim.id === id', arg=stroke)
+        fresh[stroke] = palm_at_release()
     viewer.goto(base + '?3d&stroke=sv.flat&view=side')
     viewer.wait_for_function('() => window.viewer3d?.cur?.anim.id === "sv.flat"')
     for category, stroke, az in [('切削', 'sl.backhand', -180), ('切削', 'sl.approach', -180),
                                  ('切削', 'sl.forehand', 0), ('发球', 'sv.serve_volley', 0),
+                                 ('挑高球', 'lb.forehand', 0),
                                  ('切削', 'sl.backhand', -180), ('发球', 'sv.flat', 0)]:
         viewer.click('#pick')
         viewer.locator('#cats').get_by_text(category, exact=True).click()
@@ -127,10 +135,10 @@ def check_switches(viewer, url):
           return [rig.outwardRelease, fig.holds.throat.turnPower, orbit.az, !!orbit.anim,
                   JSON.stringify(rig.tossHold) === JSON.stringify(anim.ball_spec?.toss?.hold)];
         }''')
-        outward = stroke == 'sl.backhand'
+        outward = stroke in fresh
         assert state == [outward, 1.2 if outward else .6, az, False, True], (stroke, state)
         if outward:
-            assert palm_at_release() == fresh, 'Switching strokes moved the supporting hand'
+            assert palm_at_release() == fresh[stroke], f'Switching to {stroke} moved the supporting hand'
 
     # The same lesson must not come back from 2D as a full take shot from the other side.
     anim = json.loads((ROOT / 'content/anim3d/sl.backhand.json').read_text())
@@ -199,7 +207,7 @@ def check(browser, url):
             films.add(check_lesson(page, viewer, card, meta, None))
             total += 1
             if meta.get('alternate'):
-                click('看对照动作')
+                click('看反手放小球' if card['id'] in ('dr-01', 'dr-02') else '看对照动作')
                 films.add(check_lesson(page, viewer, card, meta, meta['alternate']))
                 comparisons += 1
             assert not errors, errors

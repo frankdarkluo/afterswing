@@ -116,28 +116,29 @@
 
 ## sl-05 切削后站着看球
 - 子标签：sl.approach, sl.backhand, sl.forehand
-- 动画：sl.approach@上网 高亮 腿、球拍（对比：击球后停住）
-- 3D 特写：侧面｜腿、球拍｜击球→交叉步→上网｜0.5 倍速｜看击球后是否立即进入下一步移动
-- 相关：sl-03
-- 审核：存疑：切削后具体回位路线依来球与战术而变，需专项审核
+- 动画：sl.approach@run 高亮 脚、躯干、球拍
+- 3D 特写：侧面｜脚、躯干、球拍、左臂｜contact→step→run→split→volley→volley_settle→guard｜0.5 倍速｜反手切削后交叉跟进，垫步再上右脚。看反手截击怎样短送、跟步，把拍收回身前。
+- 相关：sl-03, vo-02, vo-05, fw-01
+- 审核：待审
 ### 表现
-切削本身打得不错，但击球后留在原地，下一拍总是慢半拍。
+切削打深了，人却留在原地。想上网时，对手已经把球回过来了。
 ### 原因
-把击球当成动作终点，没有提前决定这球之后是回位还是继续上网。
+等到看见第一跳才开始跑，没用上球飞过去的这段时间。
 ### 怎么改
-击球前就选好下一步；普通相持及时回到合理覆盖位置，切削上网则把击球和前进连起来。
-场上口令：切完马上走
+有机会切削上网，就顺着击球往前走。示范里左脚从身后交叉跟进，转向球网，双手把拍带回身前。对手快出手时轻跳，落地看清反手来球，右脚斜向前迈，在身前截住球。
+场上口令：切完跟进，垫步再截
 ### 为什么
-对手不会等你欣赏上一拍。打个比方：过马路迈完第一步还得继续走，不能停在车道中间。
+早点跟进，才来得及调整方向。打个比方：跑去接队友的传球，得边跑边准备好双手，不能等球飞到才伸手。
 ### 体感小练习
-1. 每次切削后强制做两步恢复，再准备下一球。
-2. 做“切削一球＋下一球”的连续喂球练习。
-怎么知道做对了：第二球来时已经重新平衡，而不是还在收拍位置。
+1. 空挥反手切削，交叉跟进，转回正面。听搭档的口令做一次低低的分腿垫步。
+2. 请搭档喂短球，切深后上网。第二球喂反手，截击时向前短送，左臂向后打开。后脚跟上，把拍收回身前。
+怎么知道做对了：切削和上网之间没有停顿，反手截完也能接着准备下一球。
 ### 视频里看哪
-从后方拍全身，记录击球后第一步启动的时机。
+从侧面拍完整两拍。先看切完脚有没有跟上，再看截击后拍子何时回到身前。
 ### 常见误区
-- 每次切削都机械冲网。
-- 只练击球，不练击球后的第一步。
+- 每次切削都冲网，不看对方能不能从容回球。
+- 一路向前跑，忘了在对手出手前垫步。
 ### 参考
-- How to Master Serve and Volley Tennis: Strategy, Tips & Drills — UTR Sports — https://www.utrsports.net/blogs/news/how-to-master-serve-and-volley-tennis-strategy-tips-drills
-- Tactics — LTA — https://www4.lta.org.uk/play-compete/getting-started/tennis-coaching-tips/tactics/
+- Timing Of The Split Step and Drills To Master It — Feel Tennis — https://www.feeltennis.net/split-step/
+- The Volley（High School Team Tennis Manual，第 92 页） — USTA — https://www.usta.com/es/content/dam/usta/sections/southern/pdf/net-generation-high-school-team-tennis-manual.pdf#page=92
+- Improve your tennis footwork on court with these simple tips — Matt Smith（LTA） — https://www.lta.org.uk/play/tennis-tips-and-techniques/improve-your-tennis-footwork-on-court-with-these-simple-tips/

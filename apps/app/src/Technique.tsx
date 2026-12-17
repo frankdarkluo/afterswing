@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Platform, Pressable, View, useColorScheme } from 'react-native'
 import { strokes } from '@afterswing/core'
 import wiki from '../../../content/wiki.json'
+import { publicCards as cards } from './coach/library'
 import { designRoot } from './design'
 import { Replay } from './Replay'
 import { techniqueFilm } from './techniqueFilms'
@@ -10,7 +11,7 @@ import { TechniqueGlyph } from './TechniqueGlyph'
 import { practiceTap } from './practiceTap'
 import { Button, Field, Label, useColors, font } from './ui'
 
-export const cards = Object.values(wiki.categories).flat()
+export { cards }
 const views: Record<string, string> = { 正面: 'front', 背后: 'back', 前斜: 'front3q', 侧面: 'side', 俯视: 'top' }
 const clips: Record<string, {
   video: boolean
@@ -63,10 +64,12 @@ export function mirrorCue(text: string) {
 
 export function Technique({
   initial,
+  backhandDrop,
   top,
   leftHanded,
 }: {
   initial?: string
+  backhandDrop?: boolean
   top: () => void
   leftHanded?: boolean
 }) {
@@ -74,7 +77,7 @@ export function Technique({
   const [group, setGroup] = useState(initial?.split('-')[0])
   const [details, showDetails] = useState(false)
   const [media, showMedia] = useState(false)
-  const [comparing, compare] = useState(false)
+  const [comparing, compare] = useState(!!(backhandDrop && initial && clips[initial]?.alternate?.id === 'dr.backhand'))
   const [references, showReferences] = useState(false)
   const [left, setLeft] = useState(!!leftHanded)
   // Same left/right and clock conventions as V3 mirror.js. Keep source titles verbatim.
@@ -172,7 +175,15 @@ export function Technique({
               </>
             )}
             {clip.alternate?.video && (
-              <Button title={other ? '返回原示范' : '看对照动作'} active={!!other} onPress={() => compare(!comparing)} />
+              <Button
+                title={
+                  clip.alternate.id === 'dr.backhand'
+                    ? (other ? '看正手放小球' : '看反手放小球')
+                    : (other ? '返回原示范' : '看对照动作')
+                }
+                active={!!other}
+                onPress={() => compare(!comparing)}
+              />
             )}
             <Button
               title={left ? '恢复右手示范' : '切换左手示范'}
@@ -207,7 +218,13 @@ export function Technique({
   const matches = cards.filter(
     (item) =>
       (!group || item.id.startsWith(group + '-')) &&
-      [item.name, item.sections.表现, item.cue, strokes[item.id.split('-')[0]].name]
+      [
+        item.name,
+        item.sections.表现,
+        item.cue,
+        strokes[item.id.split('-')[0]].name,
+        ...item.tags.map((tag) => strokes[tag.slice(0, 2)].tags[tag]),
+      ]
         .join(' ')
         .includes(search.trim()),
   )

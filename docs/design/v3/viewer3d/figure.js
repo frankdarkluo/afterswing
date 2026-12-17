@@ -38,7 +38,7 @@ export const gripOf = (anim, id) => anim.grip ?? GRIP_DEFAULT[id.split(".")[0]] 
 // Lathe of a unit-radius profile [[r, y]] scaled to an ellipse sx (along x) by sz.
 const lathe = (pts, sx, sz, phi = [0, 2 * Math.PI], seg = 20) =>
   new LatheGeometry(pts.map(([r, y]) => new Vector2(r, y)), seg, phi[0], phi[1]).scale(sx, 1, sz);
-const bone = (r, len) => new CapsuleGeometry(r, len, 3, 10).translate(0, -len / 2, 0);
+const bone = (r, len) => new CapsuleGeometry(r, len, 5, 16).translate(0, -len / 2, 0);
 // Tonal variation is baked into the mesh, not a screen-space texture. It works
 // in unlit orthographic artwork as well as in the lit viewer.
 function tint(geo, shade) {
@@ -50,13 +50,96 @@ function tint(geo, shade) {
   return geo.setAttribute("color", new BufferAttribute(rgb, 3));
 }
 
-// A rolled hem with a darker return, and a rounded shoulder/hip under the jersey.
+// A rolled sleeve hem with a darker return, and a rounded shoulder under the jersey.
 function cuff(r, len) {
   const pts = [[0, -len + 0.5], [r - 0.7, -len + 0.5], [r - 0.6, -len], [r, -len],
     [r + 0.1, -len + 0.7], [r - 0.1, -len + 1.3], [r * 0.95, -len * 0.64], [r, -2]];
   for (let i = 4; i >= 0; i--) pts.push([r * Math.sin(i * Math.PI / 8), r * Math.cos(i * Math.PI / 8)]);
   return tint(lathe(pts, 1, 1, undefined, 20), (x, y) =>
     (y + len < 1 ? 0.71 : 0.94) + 0.1 * x / r - 0.07 * Math.max(0, y / r));
+}
+
+// One pair of shorts. Split the waist ellipse into two arcs and join their ends
+// along one curved inseam. Both legs share those vertices even in a wide split;
+// a separate flat-bottomed pelvis would leave a rectangular notch between them.
+function shorts(j, T, r) {
+  const pts = [], colors = [], triangles = [], legs = [];
+  const ring = (count, vertex) => Array.from({ length: count }, (_, i) => vertex(i));
+  function add(x, y, z, tone) {
+    colors.push(tone, tone, tone);
+    return pts.push(new Vector3(x, y, z)) - 1;
+  }
+  function join(a, b) {
+    for (let i = 0; i < a.length; i++) {
+      const k = (i + 1) % a.length;
+      if (a[i] !== a[k]) triangles.push(a[i], a[k], b[i]);
+      if (b[i] !== b[k]) triangles.push(b[i], a[k], b[k]);
+    }
+  }
+  const ellipse = (height, depth, width) => ring(32, i => {
+    const a = i * Math.PI / 16;
+    return add(depth * Math.cos(a), height, width * Math.sin(a), .93 + .09 * Math.cos(a));
+  });
+  const waist = ellipse(7, T.hip_depth, T.hip), belt = ellipse(3, 12.3, 17), seat = ellipse(-4, 11.9, 18.4);
+  join(Array(32).fill(add(0, 7, 0, 1)), waist);
+  join(waist, belt);
+  join(belt, seat);
+  const seam = ring(7, i => {
+    const a = (i + 1) * Math.PI / 8;
+    return add(-11.9 * Math.cos(a), -4 - 8.8 * Math.sin(a), 0, .91 - .09 * Math.cos(a) - .12 * Math.sin(a));
+  });
+  for (const [thigh, sign] of [[j.thigh_l, -1], [j.thigh_r, 1]]) {
+    const side = ring(17, i => (32 + sign * i) % 32);
+    const fork = [...side.map(i => seat[i]), ...seam];
+    const rows = [];
+    let prev = fork;
+    for (const [d, radius, mix] of [[11, r * 1.04, .5], [16, r, .86], [21.7, r - .1, 1],
+      [22.3, r + .1, 1], [23, r, 1], [23, r - .6, 1], [22.5, r - .7, 1], [22.5, 0, 1]]) {
+      const row = ring(radius ? 24 : 1, i => {
+        const a = (i - 2) * Math.PI / 12, inner = Math.max(0, -Math.sin(a));
+        const y = -d - (mix < 1 ? inner * 5 : 0);
+        return add(radius * Math.cos(a), y, sign * radius * Math.sin(a), (d > 22 ? .71 : .94) + .09 * Math.cos(a) - .06 * inner);
+      });
+      const loop = radius ? row : Array(24).fill(row[0]);
+      if (sign > 0) join(prev, loop);
+      else join(loop, prev);
+      rows.push({ row, mix });
+      prev = loop;
+    }
+    legs.push({ thigh, fork, rows, top: side.map(i => belt[i]), dir: new Vector3() });
+  }
+  const pos = new BufferAttribute(new Float32Array(pts.length * 3), 3);
+  const geo = new BufferGeometry().setIndex(triangles).setAttribute("position", pos)
+    .setAttribute("color", new BufferAttribute(new Float32Array(colors), 3));
+  pts.forEach((p, i) => pos.setXYZ(i, p.x, p.y, p.z));
+  const down = new Vector3(0, -1, 0), shift = new Vector3(), point = new Vector3(), q = new Quaternion();
+  function fit() {
+    for (const { thigh, dir } of legs) dir.copy(down).applyQuaternion(thigh.quaternion);
+    shift.lerpVectors(legs[0].dir, legs[1].dir, .5).sub(down);
+    for (const { thigh, dir, fork, rows, top } of legs) {
+      q.setFromUnitVectors(down, dir); // the fabric follows the stride, not axial knee rotation
+      for (let k = 0; k < fork.length; k++) {
+        const i = fork[k];
+        point.copy(pts[i]).addScaledVector(shift, -pts[i].y * .75);
+        // A raised knee lifts its side of the cloth, not the whole waistband.
+        if (k > 0 && k < 16) {
+          v3.copy(pts[rows[0].row[k]]).applyQuaternion(q).add(thigh.position).lerp(pts[top[k]], .53);
+          point.lerp(v3, Math.min(1, Math.abs(pts[i].z) / 10));
+        }
+        pos.setXYZ(i, point.x, point.y, point.z);
+      }
+      for (const { row, mix } of rows) for (let k = 0; k < row.length; k++) {
+        const i = row[k];
+        point.copy(pts[i]).applyQuaternion(q).add(thigh.position);
+        if (mix < 1) point.lerp(v3.fromBufferAttribute(pos, fork[k]), 1 - mix);
+        pos.setXYZ(i, point.x, point.y, point.z);
+      }
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+  fit();
+  return { geo, fit };
 }
 
 // One continuous shirt. Rotate entire cross-sections so twisting cannot collapse
@@ -320,16 +403,16 @@ function stringsTexture() {
   return new CanvasTexture(c);
 }
 
-// Id pass material: the part id (pid + the vertex's part) in red, for the Outline (with morph targets: the free hand's).
+// Keep the digit separate from the limb id so creases on a hand can be lighter than its silhouette.
 const ID_VERT = `#include <morphtarget_pars_vertex>
-attribute float part; varying float vid; uniform float pid;
+attribute float part; varying vec2 vid; uniform float pid;
 void main() {
-  vid = (pid + part) / 255.0;
+  vid = vec2(pid, part) / 255.0;
   #include <begin_vertex>
   #include <morphtarget_vertex>
   #include <project_vertex>
 }`;
-const ID_FRAG = "varying float vid; void main() { gl_FragColor = vec4(vid, 0.0, 0.0, 1.0); }";
+const ID_FRAG = "varying vec2 vid; void main() { gl_FragColor = vec4(vid, 0.0, 1.0); }";
 // Marks a mesh for the outline with part id pid (1..254; the background is 0).
 export function outlined(mesh, pid) {
   const g = mesh.geometry;
@@ -349,12 +432,13 @@ function supportWeight(rig, heel, weight) {
 // Yield only the inner skin against the grip. In centimetres, the last 1 cm
 // of approach softens into a curved compressible pad: t²/(1+t) has zero
 // slope at entry, leaves thickness, and never folds two depths onto one plane.
-function wristPad(node, geo, radius, fore = false) {
+function wristPad(node, geo, radius, fore = false, plane = null) {
   const { position, normal } = geo.attributes, rest = position.clone(), normals = normal.clone();
   const m = new Matrix4(), linear = new Matrix3(), p = new Vector3(), n = new Vector3(), push = new Vector3(), grad = new Vector3();
   return (inv, out) => {
     node.updateWorldMatrix(true, false);
     m.multiplyMatrices(inv, node.matrixWorld);
+    if (plane) out = plane;
     push.copy(out).applyMatrix3(linear.setFromMatrix4(m).invert());
     linear.setFromMatrix4(m).transpose();
     position.array.set(rest.array);
@@ -362,13 +446,13 @@ function wristPad(node, geo, radius, fore = false) {
     for (let i = 0; i < rest.count; i++) {
       if (fore && i % 7 > 2) continue; // only the three distal lathe rings
       p.fromBufferAttribute(rest, i).applyMatrix4(m);
-      const side = p.x * out.z - p.z * out.x, beyond = Math.max(0, p.y - BUTT_Y - BUTT_HEIGHT / 2);
+      const side = plane ? 0 : p.x * out.z - p.z * out.x, beyond = plane ? 0 : Math.max(0, p.y - BUTT_Y - BUTT_HEIGHT / 2);
       const t = radius + 1.1 - p.dot(out) - (side * side + beyond * beyond) / 16;
       if (t <= 0) continue;
       p.fromBufferAttribute(rest, i).addScaledVector(push, t * t / (1 + t));
       position.setXYZ(i, p.x, p.y, p.z);
       // Inverse-transpose of the soft compression (including the link's axial scale).
-      grad.set(out.x + side * out.z / 8, beyond / 8, out.z - side * out.x / 8).applyMatrix3(linear);
+      grad.set(out.x + side * out.z / 8, out.y + beyond / 8, out.z - side * out.x / 8).applyMatrix3(linear);
       n.fromBufferAttribute(normals, i);
       n.addScaledVector(grad, t * (t + 2) * n.dot(push)).normalize();
       normal.setXYZ(i, n.x, n.y, n.z);
@@ -392,12 +476,12 @@ export class Figure {
       this.gmat = new MeshBasicMaterial({ color: ghost.color, transparent: true, opacity: ghost.opacity, depthWrite: false, ...BEHIND });
     }
     const W = st.width, T = st.trunk, R = st.head.r, j = rig.j, B = rig.bones;
-    // add(): one part, with new outline ids (6 for a merged hand) unless pid is given; returns what it hung on node.
+    // add(): one part, with a new outline id unless pid is given; returns what it hung on node.
     // detail(): not on the ghost. id(): a new id for parts that share one.
     const id = () => ++this.pid;
     const add = (node, geo, key, pid) => {
       if (key === "shirt" || key === "sleeve" || key === "shorts") this.garments.push({ node, geo, key });
-      pid ??= (this.pid += geo.attributes.part ? 6 : 1) - (geo.attributes.part ? 5 : 0);
+      pid ??= id();
       if (ghost) {
         const g = new Group().add(Object.assign(new Mesh(geo, this.depth), { renderOrder: 1 }), Object.assign(new Mesh(geo, this.gmat), { renderOrder: 2 }));
         node.add(g);
@@ -452,23 +536,22 @@ export class Figure {
       const pts = [0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => onChest(top - 2.2 - 6.3 * u, 4.4 * k * (1 - u)));
       detail(j.chest, new TubeGeometry(new CatmullRomCurve3(pts), 8, 0.7, 5, false), "trim", shirt);
     }
-    const shorts = id();
-    const seat = lathe([[0, -9], [0.85, -9], [1, -5], [1, 4], [0.95, 7], [0, 7]], T.hip_depth, T.hip, undefined, 28);
-    add(j.pelvis, tint(seat, (x, y) => 0.84 + 0.08 * x / T.hip_depth + 0.05 * y / 9), "shorts", shorts);
+    this.shorts = shorts(j, T, W.shorts / 2);
+    add(j.pelvis, this.shorts.geo, "shorts").traverse(o => { o.frustumCulled = false; });
 
     const armIds = {};
     for (const s of ["l", "r"]) {
-      // legs: shorts leg, thigh, shin, sneaker with its sole (thigh and shin, and upper arm and forearm, share an
-      // outline id: the joint shows by its depth crease, not by the capsules' jagged intersection)
+      // One id through each limb, so no artificial rings at the wrist, elbow or knee.
       const leg = id(), arm = id();
       armIds[s] = arm;
-      add(j["thigh_" + s], cuff(W.shorts / 2, 23), "shorts", shorts);
-      add(j["thigh_" + s], bone(W.leg / 2, B.thigh - 15).translate(0, -15, 0), "skin", leg);
-      add(j["shin_" + s], bone(W.leg / 2 - 0.5, B.shin), "skin", leg);
+      const calf = W.leg / 2 - .5;
+      add(j["thigh_" + s], bone(W.leg / 2, B.thigh - 21.7).translate(0, -21.7, 0), "skin", leg);
+      add(j["shin_" + s], lathe([[0, -B.shin - 3.6], [3.4, -B.shin - 2], [4, -B.shin],
+        [4.3, 6 - B.shin], [calf, -19], [calf + .25, -13], [calf, -6], [calf, 0], [0, 0]], 1, 1), "skin", leg);
       add(j["foot_" + s], extrude(SHOE, 7, 1.4), "shoe");
       add(j["foot_" + s], extrude(SOLE, 8.5, 0.5), "sole");
       // arms: sleeve over the upper arm, forearm
-      add(j["upper_arm_" + s], cuff(W.sleeve / 2, 0.5 * B.upper), "sleeve");
+      add(j["upper_arm_" + s], cuff(W.sleeve / 2, 0.5 * B.upper), "sleeve", shirt);
       add(j["upper_arm_" + s], bone(W.arm / 2, B.upper - 8).translate(0, -8, 0), "skin", arm);
       // Narrow the sleeve-side muscle into the wrist. The racket hand has a
       // short carpal bridge, so end the forearm skin just before the wrist joint.
@@ -513,7 +596,7 @@ export class Figure {
     const throat = [-1, 1].map((s) => ({ a: new Vector3(0, -15, 0.9 * s), b: th(s), r: (W.frame * 0.8) / 2 }));
     const bevel = typeof grip === "number" ? grip : GRIPS[grip] ?? 3, rh = fist(bevel, GRIP_Y, handle, { littleTilt: 10 });
     const wristGeo = lathe([[0, -.1], [2.7, 0], [3.35, .23], [3.1, .73], [3.25, 1], [0, 1.1]], 1, .76);
-    this.gripHand = add(rk, rh.geo, "hand");
+    this.gripHand = add(rk, rh.geo, "hand", armIds.r);
     const gripLink = wristGeo.clone();
     this.hands = { r: { node: rk, heel: rh.heel, back: rh.back, wide: rh.wide, link: add(rk, gripLink, "skin", armIds.r) } };
     if (this.foreSkin) this.hands.r.fit = wristPad(this.hands.r.link, gripLink, gr + BUTT_FLARE);
@@ -537,6 +620,21 @@ export class Figure {
     const holds = [["throat", fist(5, -17.1, [...handle, ...throat], { left: true, trigger: 0, heel: [-0.6, -0.3], thumb: 72, littleTilt: 27 })],
       ["handle", fist(7, -8.3, [...handle, ...throat], { left: true, trigger: 0.3, more: rh.bones, heel: [-0.85, -0.2], littleTilt: 24 })]];
     for (const [mode, lh] of holds) {
+      if (mode === "handle") {
+        // Soften just the upper palm pad beside the lower thumb or index. Its
+        // contact point shifts with the bevel; neither hand slides along the grip.
+        const give = bevel === GRIPS.continental ? 3 : bevel === GRIPS.semi_western ? 5.5 : 1.6;
+        const { position, normal, part } = lh.geo.attributes, n = new Vector3();
+        for (let i = 0; i < position.count; i++) {
+          const d = position.getY(i) + 3.5;
+          if (part.getX(i) !== 0 || d <= 0) continue;
+          const scale = 1 + d / give;
+          position.setY(i, d / scale - 3.5);
+          n.fromBufferAttribute(normal, i);
+          n.setY(n.y * scale * scale).normalize(); // inverse transpose of the pad compression
+          normal.setXYZ(i, n.x, n.y, n.z);
+        }
+      }
       // Put the closed shape in wrist-local axes first. Rotate the palm as a rigid body while the digits curl.
       const z = lh.back.clone().negate(), y = z.clone().cross(lh.across).normalize();
       const orientation = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(y.clone().cross(z), y, z));
@@ -548,7 +646,15 @@ export class Figure {
       const hold = this.holds[mode] = { node: rk, heel: lh.heel, wide: lh.wide, link: add(rk, bridge, "skin", armIds.l), orientation, index };
       // The support hand contacts the straight grip/collar, not the flare.
       // Narrow the pad's stand-off by 3.5 mm to avoid pushing the wrist away.
-      hold.fit = wristPad(hold.link, bridge, gr - .35);
+      if (mode === "handle" && (bevel === GRIPS.continental || bevel === GRIPS.eastern)) {
+        // The lower thumb projects beyond the grip itself on these bevels.
+        // A supporting plane lets the wrist yield without moving the grip or fingers.
+        const plane = (bevel === GRIPS.continental ? new Vector3(1, -.6, .4) : new Vector3(1, -1.5, 1.1)).normalize();
+        const pos = rh.geo.attributes.position;
+        let edge = -Infinity;
+        for (let i = 0; i < pos.count; i++) edge = Math.max(edge, v3.fromBufferAttribute(pos, i).dot(plane));
+        hold.fit = wristPad(hold.link, bridge, edge - .1, false, plane);
+      } else hold.fit = wristPad(hold.link, bridge, gr - .35);
       // The second hand on a return leaves the handle across a different bevel
       // than a hand cradling the throat. Both are authored in racket coordinates.
       const handleGrip = mode === "handle";
@@ -574,13 +680,13 @@ export class Figure {
       free.morphAttributes.position.push(pos);
       free.morphAttributes.normal.push(free.attributes.normal);
     }
-    this.relaxed = add(j.hand_l, free, "hand");
+    this.relaxed = add(j.hand_l, free, "hand", armIds.l);
     this.opening = this.relaxed.isMesh ? [this.relaxed] : this.relaxed.children; // its meshes, for the morph
     this.setFreeHand("relaxed");
     // grip "none" (footwork without a racket): no racket, and the racket hand hangs open like the free one
     if (grip === "none") {
       rk.visible = false;
-      this.openRight = add(j.hand_r, openHand(-1), "hand");
+      this.openRight = add(j.hand_r, openHand(-1), "hand", armIds.r);
     }
     this.group.add(rig.root);
   }
@@ -595,6 +701,7 @@ export class Figure {
   update() {
     const rig = this.rig, v = new Vector3(), w = new Vector3(), x = new Vector3(), q = new Quaternion(), m = new Matrix4();
     this.jersey.fit();
+    this.shorts.fit();
     for (const eye of this.eyes) eye.rotation.set(0, rig.eyeYaw, rig.eyePitch, "YZX");
     const support = rig.support ?? {mode:this.free, weight:1};
     const active = this.holds[support.mode];
@@ -703,17 +810,22 @@ export class Figure {
 const EDGE_FRAG = `
 uniform sampler2D tId, tDepth; uniform vec2 px; uniform float r, near, far, cmpx; uniform bool ortho; uniform vec3 ink; varying vec2 vUv;
 float lin(vec2 o) { float d = texture2D(tDepth, vUv + o * px).r; return ortho ? mix(near, far, d) : near * far / (far - d * (far - near)); }
-float id(vec2 o) { return texture2D(tId, vUv + o * px).r; }
+vec2 id(vec2 o) { return texture2D(tId, vUv + o * px).rg; }
 void main() {
-  float c = id(vec2(0.0)), zc = lin(vec2(0.0)), n = 0.0, lap = 0.0;
+  vec2 c = id(vec2(0.0));
+  float zc = lin(vec2(0.0)), n = 0.0, lap = 0.0;
   vec2 dirs[8] = vec2[8](vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0), vec2(0.7071, 0.7071), vec2(-0.7071, -0.7071), vec2(0.7071, -0.7071), vec2(-0.7071, 0.7071));
   bool edge = false;
   for (int k = 0; k < 8; k++) for (int s = 1; s <= 2; s++) {
     vec2 d = dirs[k] * r * 0.5 * float(s);
-    float a = id(d);
-    if (abs(a - c) > 0.002) { edge = true; if (lin(d) < zc) n += 1.0; }
+    vec2 a = id(d);
+    bool outline = abs(a.x - c.x) > 0.002;
+    if (outline || abs(a.y - c.y) > 0.002) {
+      edge = true;
+      if (lin(d) < zc) n += outline ? 1.0 : (min(a.y, c.y) < 0.002 ? 0.17 : 0.43);
+    }
   }
-  if (c > 0.0 && !edge) for (int k = 0; k < 8; k += 2) {
+  if (c.x > 0.0 && !edge) for (int k = 0; k < 8; k += 2) {
     vec2 d = dirs[k] * r;
     lap = max(lap, abs(lin(d) + lin(-d) - 2.0 * zc));
   }

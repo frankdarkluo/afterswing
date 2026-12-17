@@ -161,7 +161,7 @@ function lookTrack(motion, rig) {
 const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), turn = new Quaternion();
 
 // Material side of the bed in the right-handed takes, not a world direction.
-// Both contacts in sv.serve_volley use +X. Mirroring the view never swaps faces.
+// Both hits in sv.serve_volley use +X, both in sl.approach use −X. A mirrored camera never swaps faces.
 export function strikingSide(id) {
   const backhand = id.startsWith("bh.") || id.endsWith(".backhand") || id.endsWith("_bh")
     || ["sl.approach", "vo.drop_volley", "rt.chip", "rt.chip_charge"].includes(id);
@@ -170,7 +170,7 @@ export function strikingSide(id) {
 
 // These takes have a defined preparation-to-contact review window.
 export function trackedFace(id) {
-  return /^(sv|sl|dr)\./.test(id) || ["rt.chip", "rt.chip_charge", "vo.forehand", "vo.first_recovery"].includes(id) ? strikingSide(id) : 0;
+  return /^(sv|sl|dr|lb)\./.test(id) || ["rt.chip", "rt.chip_charge", "vo.forehand", "vo.first_recovery"].includes(id) ? strikingSide(id) : 0;
 }
 
 // Keep the numerical windows and the review camera on the same events.
