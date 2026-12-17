@@ -1,14 +1,14 @@
 // Package the existing standalone journal and V3 teaching screens alongside Expo Web.
-// Only include tracked, public static assets. Each client keeps its own browser database.
+// Keep design proof sheets and type studies in the repo, not the runtime export.
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 const root = join(import.meta.dirname, '..')
 const out = join(root, 'apps/app/dist')
-const files = execFileSync('git', ['ls-files', '-z', '--', 'journal', 'docs/design/v3', 'content'], {
-  cwd: root,
-  encoding: 'utf8',
-})
+const files = execFileSync('git', [
+  'ls-files', '-z', '--', 'journal', 'docs/design/v3', 'content',
+  ':(exclude)docs/design/v3/png', ':(exclude)docs/design/v3/explore',
+], { cwd: root, encoding: 'utf8' })
 for (const path of files.split('\0')) {
   if (
     path !== 'content/taxonomy.md' &&

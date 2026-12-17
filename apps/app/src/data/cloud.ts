@@ -1,5 +1,4 @@
 import 'react-native-url-polyfill/auto'
-import { createClient } from '@supabase/supabase-js'
 import { storage } from './storage'
 import { Linking, Platform } from 'react-native'
 import { previewOnly } from '../design'
@@ -8,8 +7,10 @@ import { guest, type Cloud, type Remote } from './replica'
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL
 const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY
 const web = Platform.OS === 'web'
-function connect() {
-  if (previewOnly || !url || !key || key.startsWith('sb_secret_')) return null
+function connect(url: string, key: string) {
+  if (previewOnly || key.startsWith('sb_secret_')) return null
+  // Metro can omit the SDK entirely from builds without a sync project.
+  const { createClient }: typeof import('@supabase/supabase-js') = require('@supabase/supabase-js')
   try {
     return createClient(url, key, {
       auth: {
@@ -24,7 +25,7 @@ function connect() {
     return null
   }
 }
-const client = connect()
+const client = url && key ? connect(url, key) : null
 export const configured = !!client
 // Keep the local partition available offline, even if refreshing the token fails.
 // Only an explicit sign-in/out switches it. A stale session cannot write as another owner.

@@ -3,7 +3,6 @@ import { readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
 const root = join(import.meta.dirname, '..')
 const dist = join(root, 'apps/app/dist')
-const dest = join(root, 'docs/design/v3')
 const html = readFileSync(join(dist, 'index.html'), 'utf8')
 const match = html.match(/\/_expo\/static\/js\/web\/index-([a-f0-9]+)\.js/)
 if (!match || !html.includes('/docs/design/v3/type/type.css')) throw Error('Run npm run export first')
@@ -35,5 +34,9 @@ const page = html
     </script>
   </head>`,
   )
-copyFileSync(join(dist, match[0]), join(dest, 'notebook.js'))
-writeFileSync(join(dest, 'prototype.html'), page)
+// postexport already assembled the rest of the public files. Refresh only this pair.
+for (const base of [root, dist]) {
+  const dest = join(base, 'docs/design/v3')
+  copyFileSync(join(dist, match[0]), join(dest, 'notebook.js'))
+  writeFileSync(join(dest, 'prototype.html'), page)
+}

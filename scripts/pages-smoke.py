@@ -28,6 +28,8 @@ for name in ('prototype.html', 'notebook.js'):
 # Both copies can agree while still pointing at yesterday's Expo build.
 web = re.search(r'/_expo/static/js/web/index-([a-f0-9]+)\.js', (dist / 'index.html').read_text())
 pages = dist / 'docs/design/v3'
+if (pages / 'png').exists() or (pages / 'explore').exists():
+    raise RuntimeError('Design review output does not belong in the runtime export')
 if not web or f'./notebook.js?v={web[1]}"' not in (pages / 'prototype.html').read_text():
     raise RuntimeError('Pages script version does not match the Expo Web entry point')
 if (dist / web[0].lstrip('/')).read_bytes() != (pages / 'notebook.js').read_bytes():
@@ -41,6 +43,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(dist))
         subprocess.run([sys.executable, 'scripts/home-smoke.py', url], check=True)
         subprocess.run([sys.executable, 'scripts/review-smoke.py', url], check=True)
         subprocess.run([sys.executable, 'scripts/coach-settings-smoke.py', url], check=True)
+        subprocess.run([sys.executable, 'scripts/coach-memory-smoke.py', url], check=True)
         subprocess.run([sys.executable, 'scripts/coach-design-smoke.py', url], check=True)
+        if sys.platform.startswith("linux"):
+            for flags in ([], ['--headless'], ['--terminal']):
+                subprocess.run([sys.executable, 'scripts/coach-launch-smoke.py', *flags], check=True)
     finally:
         server.shutdown()
