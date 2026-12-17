@@ -14,7 +14,7 @@ export { Replay }
 
 // Chest and ball anchors are in the exported 384 × 384 frames.
 // Mirror the entire illustration so the cue follows the same hand as the film.
-function PictureFrames({ left, kind }: { left: boolean; kind: Picture }) {
+export function PictureFrames({ left, kind }: { left: boolean; kind: Picture }) {
   const c = useColors()
   const dark = useColorScheme() === 'dark'
   const { frames } = coachMedia(kind, dark)
@@ -156,7 +156,7 @@ export function CoachVisual({
   return (
     <View style={{ gap: 10 }}>
       {chat ? (
-        <Label>{intro}</Label>
+        !!intro && <Label>{intro}</Label>
       ) : (
         <View style={s.row}>
           <View style={{ backgroundColor: c.ball, width: 11, height: 11, borderRadius: 6 }} />

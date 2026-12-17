@@ -8,6 +8,7 @@ export type Turn = {
   topic?: string
   reply: string
   previous?: string
+  reference?: { id: string; practice: boolean }
   lesson?: { id: string; cue: string; guess: string; how: string; check: string; card: string }
   result?: '有帮助' | '没帮助' | '还不确定' | '没做'
   respondedOn?: string

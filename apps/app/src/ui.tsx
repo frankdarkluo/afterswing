@@ -113,7 +113,7 @@ export function Button({
     </Pressable>
   )
 }
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, ...props }: TextInputProps & { label: string; ref?: React.Ref<TextInput> }) {
   const c = useColors()
   return (
     <TextInput

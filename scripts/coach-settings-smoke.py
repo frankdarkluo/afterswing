@@ -9,6 +9,9 @@ from playwright.sync_api import expect, sync_playwright
 
 url = sys.argv[1]
 key, other = secrets.token_hex(24), secrets.token_hex(24)
+local_code = secrets.token_hex(24)
+loopback = "http://127.0.0.1:18765/v1"
+local_calls = []
 errors, calls = [], []
 google = "generativelanguage.googleapis.com"
 
@@ -16,7 +19,17 @@ google = "generativelanguage.googleapis.com"
 def service(route):
     request = route.request
     host = urlparse(request.url).hostname
-    if host == urlparse(url).hostname:
+    if request.url == loopback + "/chat/completions":
+        assert request.headers.get("authorization") == "Bearer " + local_code
+        body = request.post_data_json
+        local_calls.append(body)
+        assert key not in request.post_data and other not in request.post_data
+        reply = json.dumps({"text": "先把胸口转向侧网。", "options": [], "cardId": "bh-02"})
+        if not body["stream"]:
+            return route.fulfill(json={"choices": [{"message": {"content": reply}}]})
+        delta = json.dumps({"choices": [{"delta": {"content": reply}}]})
+        return route.fulfill(content_type="text/event-stream", body=f"data: {delta}\n\ndata: [DONE]\n\n")
+    if urlparse(request.url).netloc == urlparse(url).netloc:
         return route.continue_()
     if host not in (google, "gateway.example"):
         errors.append("Unexpected outbound request")
@@ -50,7 +63,7 @@ def service(route):
     )
     calls.append(data)
     value = data["question"]
-    if value == "触发失败":
+    if value in ("触发失败", "二发总是出界", "也会", "双反遇到深球怎么准备？", "引拍还是太大"):
         return route.fulfill(status=403, body=key)
     reply = (
         {"text": "平时对拉也会吗？", "options": ["也会", "只有比赛会"]}
@@ -160,7 +173,7 @@ with sync_playwright() as pw:
         "本次对话 · 不存入笔记",
         "新对话",
         "双反很赶",
-        "随挥教练",
+        "在线模型",
         "平时对拉也会吗？",
         "也会",
         "只有比赛会",
@@ -215,6 +228,13 @@ with sync_playwright() as pw:
     assert times["total"] - times["firstText"] - times["prepare"] > 500, times
     see("转肩带拍走 · 6 次")
     click("新对话")
+    send("双反分段验证，引拍太大")
+    see("先看这一拍")
+    click("取消")
+    expect(field("问教练或补充…")).to_have_value("双反分段验证，引拍太大")
+    page.evaluate("window.finishReply()")
+    expect(page.get_by_text("本地建议", exact=True)).to_have_count(0)
+    expect(page.get_by_text("技术卡", exact=True)).to_have_count(0)
     send("请稍等")
     orbit = page.get_by_test_id("coach-orbit")
     expect(orbit).to_be_visible()
@@ -225,6 +245,8 @@ with sync_playwright() as pw:
     assert matrix != orbit.evaluate("(el)=>getComputedStyle(el).transform")
     click("取消")
     expect(orbit).to_have_count(0)
+    expect(page.get_by_text("本地建议", exact=True)).to_have_count(0)
+    expect(field("问教练或补充…")).to_have_value("请稍等")
     # Simulate one slow request, then let the manual retry reach the mock API.
     page.evaluate("""() => {
       const timer = window.setTimeout
@@ -245,14 +267,44 @@ with sync_playwright() as pw:
     send("双反怎么提前准备？")
     page.wait_for_function("typeof window.expireCoach === 'function'")
     page.evaluate("window.expireCoach()")
-    see("等待服务回复超时，请稍后重试。")
-    expect(field("问教练或补充…")).to_have_value("双反怎么提前准备？")
+    see("本地建议")
+    see("模型未能回复，先参考本地内容。")
     click("重新发送")
     see("先把球送回中路。")
+    assert calls[-1]["recent"] == []
+    expect(page.get_by_text("双反怎么提前准备？", exact=True)).to_have_count(1)
+    click("新对话")
+    send("双反很赶")
+    see("平时对拉也会吗？")
+    click("也会")
+    see("本地建议")
+    # This choice came from the model. It can be explicitly retried.
+    expect(page.get_by_role("button", name="重新发送", exact=True)).to_be_visible()
+    click("新对话")
+    send("二发总是出界")
+    see("二发出界时，球通常落在哪里？")
+    count = len(calls)
+    click("偏出侧线")
+    expect(page.get_by_text("先别追边线", exact=False)).to_be_visible()
+    assert len(calls) == count
+    expect(page.get_by_role("button", name="重新发送", exact=True)).to_have_count(0)
+    send("双反遇到深球怎么准备？")
+    see("落地前转好肩 · 5 球")
+    send("引拍还是太大")
+    see("转肩带拍走 · 6 次")
+    assert calls[-1]["recent"] == [] and not calls[-1].get("cards")
     click("新对话")
     send("触发失败")
-    see("密钥未通过验证，或没有这个模型的权限。")
+    see("本地建议")
+    assert "触发失败" in page.content()
     assert key not in page.content() and key not in page.evaluate("JSON.stringify(localStorage)")
+    count = len(calls)
+    send("打完手腕痛")
+    see("本地提醒")
+    assert len(calls) == count
+    send("换个问题")
+    see("先把球送回中路。")
+    assert calls[-1]["recent"] == []
     page.goto(url + "?coach=1")
     see("3.8 Flash")
     send("重开对话")
@@ -320,6 +372,44 @@ with sync_playwright() as pw:
     see("本地")
     click("切换模型")
     see("连接自己的 API")
+    click("连接本机模型")
+    field("http://127.0.0.1:8765/v1").fill(loopback)
+    field("粘贴本机服务的访问码").fill(local_code)
+    click("测试并保存")
+    click("开始问教练")
+    see("本机模型")
+    send("遇到深球，双反怎么提前准备？")
+    see("先把胸口转向侧网。")
+    see("落地前转好肩 · 5 球")
+    assert len(local_calls) == 2 and local_calls[-1]["stream"]
+    assert [m["role"] for m in local_calls[-1]["messages"]] == ["system", "user"]
+    expect(page.get_by_role("button", name="练后感受")).to_have_count(0)
+    click("纠正这条建议")
+    expect(field("问教练或补充…")).to_be_focused()
+    expect(field("问教练或补充…")).to_have_value("和我的情况不符。")
+    field("问教练或补充…").fill("")
+    assert len(local_calls) == 2
+    click("动作拆解 · 落地前先转肩")
+    click("关闭学习页")
+    click("练后感受")
+    click("没帮助")
+    expect(field("问教练或补充…")).to_be_focused()
+    expect(field("问教练或补充…")).to_have_value("刚才这个练习，没帮助。")
+    assert len(local_calls) == 2
+    click("发送")
+    see("本地回应")
+    assert len(local_calls) == 2
+    send("双反引拍太大，来不及。")
+    expect(page.get_by_text("先把胸口转向侧网。", exact=True)).to_have_count(2)
+    assert len(local_calls) == 3
+    assert "刚才这个练习，没帮助。" in [m["content"] for m in local_calls[-1]["messages"]]
+    # Even if the service repeats the rejected ID, the client must not reattach it.
+    expect(page.get_by_text("落地前转好肩 · 5 球", exact=True)).to_have_count(1)
+    assert local_code not in page.content() and local_code not in page.evaluate("JSON.stringify(localStorage)")
+    click("切换模型")
+    click("移除本机连接")
+    click("确认移除连接")
+    see("本地")
     page.emulate_media(color_scheme="dark", reduced_motion="reduce")
     page.set_viewport_size({"width": 335, "height": 680})
     page.goto(url + "?settings=coach")

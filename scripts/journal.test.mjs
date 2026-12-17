@@ -5,6 +5,24 @@ import { advise, capture, route, compare, lessons } from '../journal/coach.mjs'
 
 const beginner = '我刚学网球两个月，为什么正手老下网？'
 const first = { ...advise(beginner, []), id: 1 }
+test('反手挑高、放短和接发不会被当作底线双反或抛球；查卡不产生诊断', () => {
+  const memory = {
+    lookup: () => ({ id: 'lb-02', cue: '左手放开，右手送高', practice: undefined }),
+    model: { facts: {} },
+  }
+  const prompt = '反手挑高，单手怎样把球送深？'
+  const answer = advise(prompt, [], {}, undefined, memory)
+  assert.deepEqual(answer.reference, { id: 'lb-02', practice: false })
+  assert.equal(answer.reply, '左手放开，右手送高')
+  assert.ok(!answer.lesson)
+  for (const q of [prompt, '反手放小球时，怎样稳住拍面？', '接一发来不及，怎么借力挡回去？'])
+    assert.ok(!advise(q, []).lesson)
+  assert.ok(!advise('在家，' + prompt, [], {}, undefined, memory).reference)
+  assert.ok(!advise('手腕痛，' + prompt, [], {}, undefined, memory).reference)
+  memory.model.facts = { hasCoach: true, coachNote: '反手先练步法' }
+  assert.match(advise(prompt, [], {}, undefined, memory).reply, /反手先练步法/)
+})
+
 test('保存原话和时长；缺失时长、比分和对手保持空白', () => {
   const text = ' 今天打了一个半小时，正手比上周稳定，但二发还是不敢发力。\n'
   assert.deepEqual(capture(text), { text, kind: '训练', minutes: 90, score: '', rival: '' })

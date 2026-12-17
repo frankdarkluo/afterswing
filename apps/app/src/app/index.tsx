@@ -16,6 +16,9 @@ import { advise, applyFeedback, quiet } from '../../../../journal/coach.mjs'
 import { StrategyCard, StrategyDetail } from '../Strategy'
 import { CoachSettings, ModelButton, useCoachConnection } from '../coach/Settings'
 import { CoachCard, Conversation } from '../coach/Conversation'
+import { PracticeReply } from '../coach/PracticeReply'
+import { lessonFor, publicCards as cards, shortlist } from '../coach/library'
+import { prompts } from '../coach/starters'
 import { Account } from '../Account'
 import { guest } from '../data/replica'
 import { selectedOwner, watchLinks } from '../data/cloud'
@@ -27,7 +30,7 @@ import { concern, noteFields, noteTopics } from '../note'
 import { Editor } from '../Editor'
 
 import { Brand, Tabs, Line, type Page } from '../Ledger'
-import { designRoot, previewOnly } from '../design'
+import { coachDesign, designRoot, previewOnly } from '../design'
 import { FocusButton, HomePractice, StudySheet, useHomePractice } from '../HomePractice'
 import { CoachVisual } from '../PracticeMedia'
 import { pictureFor } from '../teaching'
@@ -35,7 +38,7 @@ import { lessons } from '../homeLessons'
 import { homeMedia } from '../homeMedia'
 import { CalendarReview } from '../CalendarReview'
 import type { Exercise } from '../drills'
-import { Technique } from '../Technique'
+import { mirrorCue, Technique } from '../Technique'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 function day(d = new Date()) {
@@ -398,16 +401,16 @@ function Notebook({
   const c = useColors()
   const notebook = useNotebook(owner)
   const connection = useCoachConnection(owner)
-  const remote = connection.config?.enabled
+  const remote = connection.config?.enabled || coachDesign === 'offline'
   const params = Platform.OS === 'web' ? new URLSearchParams(location.search) : null
-  const initialCoach = !previewOnly && params?.get('coach') === '1'
+  const initialCoach = coachDesign || (!previewOnly && params?.get('coach') === '1')
   const initialSettings = !previewOnly && params?.get('settings') === 'coach'
   const practice = useHomePractice(owner)
   const { ready, entries, write, failed } = notebook
   const [menu, setMenu] = useState(false)
   const startInLibrary = typeof location !== 'undefined' && location.hash === '#tech'
   const [tech, setTech] = useState(startInLibrary)
-  const [card, selectCard] = useState<string>()
+  const [card, selectCard] = useState<{ id: string; backhandDrop?: boolean }>()
   const calendarSample = previewOnly && new URLSearchParams(location.search).get('section') === 'calendar'
   const [page, setPage] = useState<Page>(
     initialSettings ? '我的' : startInLibrary || initialCoach ? '教练' : calendarSample ? '日历' : '今天',
@@ -424,7 +427,11 @@ function Notebook({
   )
   const [saved, showSaved] = useState<Training>()
   const [followUp, clarify] = useState<{ text: string; prompt: string }>()
-  const [question, ask] = useState('')
+  const [question, ask] = useState(() => {
+    if (!coachDesign) return ''
+    const sample = params?.get('sample')
+    return sample === 'blank' ? '' : sample === 'serve' ? prompts.serve : prompts.backhand
+  })
   useEffect(() => {
     if (remote) clarify(undefined)
   }, [remote])
@@ -452,6 +459,7 @@ function Notebook({
       : undefined
   const picture = pictureFor(activeLesson?.id)
   const showTurn = picture === 'bhReady'
+  const lessonTopic = coachDesign && last?.lesson ? lessonFor(last.lesson.card) : undefined
   const focus = practice?.state.focus
   const cue =
     last?.result === '没做' || (focus && lessons[focus].goal === activeLesson?.cue)
@@ -473,6 +481,9 @@ function Notebook({
 
   const top = useCallback(() => {
     scroll.current?.scrollTo({ y: 0, animated: false })
+  }, [])
+  const bottom = useCallback(() => {
+    scroll.current?.scrollToEnd({ animated: false })
   }, [])
   function go(p: Page) {
     inspect(undefined)
@@ -519,13 +530,22 @@ function Notebook({
         setDraft(undefined)
         setClip(undefined)
       }
-      if (page === '教练' && data && 'type' in data && data.type === 'coach' && data.id !== last?.id) ask('')
-      go(dest)
+      const coachTurn = page === '教练' && data && 'type' in data && data.type === 'coach'
+      if (coachTurn && data.id !== last?.id) {
+        // Choosing another drill or a quick answer must not discard an unrelated draft.
+        ask((draft) => {
+          const submitted = followUp ? `${followUp.text} · ${draft.trim()}` : draft.trim()
+          return submitted === data.text ? '' : draft
+        })
+      }
+      if (coachDesign && coachTurn && data.id === last?.id) tell('')
+      else go(dest)
       if (data && 'blocks' in data) {
         showSaved(data)
         if (page === '教练') ask('')
       }
-      tell(notice ?? (data ? (previewOnly ? '体验记录，刷新后清空' : '已保存在本机') : '已删除'))
+      if (!coachDesign || dest !== '教练')
+        tell(notice ?? (data ? (previewOnly ? '体验记录，刷新后清空' : '已保存在本机') : '已删除'))
     } catch (error) {
       tell(
         error instanceof StaleEdit
@@ -539,12 +559,17 @@ function Notebook({
   }
   function send(text = question, answer?: string) {
     if (!text.trim()) return tell('先写下你想问的问题。')
-    if (quiet(text)) {
-      clarify(undefined)
-      return persist({ ...blank(), text, rawText: text, ...noteFields(text) }, '今天')
-    }
     const input = answer ? text + ' · ' + answer : text
-    const response = advise(input, entries, profile, undefined, { model, practiceContext }) as Turn
+    if (quiet(input)) {
+      clarify(undefined)
+      return persist({ ...blank(), text: input, rawText: input, ...noteFields(input) }, '今天')
+    }
+    const response = advise(input, entries, profile, undefined, {
+      model,
+      practiceContext,
+      lookup: (q: string) => shortlist(cards, [], q)[0],
+    }) as Turn
+    if (response.reference && profile?.hand === '左手') response.reply = mirrorCue(response.reply)
     if (response.question && !answer) {
       ask('')
       clarify({ text, prompt: response.question })
@@ -570,7 +595,7 @@ function Notebook({
         : row.text
     ask(text)
     // Never auto-send a saved training note to an external provider.
-    if (!remote) send(text)
+    if (connection.loaded && !connection.fault && !remote) send(text)
   }
   const first = !sessions.length && !profile && !turns.length
   const now = new Date()
@@ -578,8 +603,8 @@ function Notebook({
     setClip(uri)
     go('＋')
   }
-  const openCard = useCallback((id?: string) => {
-    selectCard(id)
+  const openCard = useCallback((id?: string, backhandDrop?: boolean) => {
+    selectCard(id ? { id, backhandDrop } : undefined)
     setTech(true)
   }, [])
   function library(id?: string) {
@@ -592,20 +617,21 @@ function Notebook({
     () => ({
       left: profile?.hand === '左手',
       focus,
-      library: (id: string) => {
-        openCard(id)
+      alternate: practice?.state.alternate,
+      library: (id: string, backhandDrop?: boolean) => {
+        openCard(id, backhandDrop)
         top()
       },
       study: (topic: Exercise['topic']) => reviewDrill({ topic, alternate: false }),
     }),
-    [profile?.hand, focus, openCard, top],
+    [profile?.hand, focus, practice?.state.alternate, openCard, top],
   )
   const videoRow = clip ? (
     <Line icon="video" title="继续视频回看" onPress={() => go('＋')} />
   ) : (
     <ChooseVideo row select={video} />
   )
-  if (!ready)
+  if (!ready || (page === '教练' && !tech && !connection.loaded))
     return (
       <SafeAreaView
         style={{ flex: 1, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center' }}
@@ -672,6 +698,20 @@ function Notebook({
                 <ModelButton connection={connection} />
               </View>
             )}
+            {!tech && coachDesign && (
+              <View
+                style={{
+                  marginLeft: 'auto',
+                  marginBottom: 5,
+                  borderRadius: 20,
+                  backgroundColor: c.soft,
+                  paddingHorizontal: 12,
+                  paddingVertical: 5,
+                }}
+              >
+                <Label size={14}>{remote ? '模拟断线' : '本地体验'}</Label>
+              </View>
+            )}
           </View>
         ) : (
           <View style={[styles.row, { justifyContent: 'space-between' }]}>
@@ -687,7 +727,7 @@ function Notebook({
             </Label>
           </View>
         )}
-        {previewOnly && !message && !(calendarSample && page === '日历') && (
+        {previewOnly && !message && !(calendarSample && page === '日历') && !(coachDesign && page === '教练') && (
           <Label size={14} muted>
             临时体验 · 刷新后清空
           </Label>
@@ -825,18 +865,18 @@ function Notebook({
           </>
         )}
         {page === '教练' && tech && (
-          <Technique initial={card} top={top} leftHanded={profile?.hand === '左手'} />
+          <Technique initial={card?.id} backhandDrop={card?.backhandDrop} top={top} leftHanded={learning.left} />
         )}
         {page === '教练' && (
           <Conversation
             model={model}
             visible={!tech}
             learning={learning}
-            key={remote ? connection.config?.base : 'local'}
+            key={remote ? connection.session : 'local'}
             connection={connection}
             text={question}
             edit={ask}
-            bottom={() => scroll.current?.scrollToEnd({ animated: false })}
+            bottom={bottom}
             local={
               remote
                 ? undefined
@@ -850,7 +890,27 @@ function Notebook({
                       top()
                     },
                     send: (value) => (followUp ? send(followUp.text, value) : send(value)),
-                    answer: last && (
+                    answer: last && (coachDesign === 'court' || coachDesign === 'note') && last.lesson ? (
+                      <PracticeReply
+                        key={last.id}
+                        variant={coachDesign}
+                        turn={last}
+                        active={!!activeLesson}
+                        left={learning.left}
+                        day={day}
+                        save={(value) => persist(value, '教练')}
+                        next={() => send(last.text)}
+                        reveal={bottom}
+                        pinned={last.lesson.id === 'bhReady' && focus === 'backhand' && !practice?.state.alternate}
+                        pin={last.lesson.id === 'bhReady' && practice ? () => practice.toggleFocus('backhand') : undefined}
+                        chooseFocus={
+                          lessonTopic && last.lesson.id !== 'bhReady' && !last.limited
+                            ? () => learning.study(lessonTopic)
+                            : undefined
+                        }
+                        reference={<CoachCard learning={learning} cardId={last.lesson.card} />}
+                      />
+                    ) : last && (
                       <>
                         {picture ? (
                           <>

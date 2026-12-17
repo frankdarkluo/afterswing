@@ -211,11 +211,16 @@ export function advise(text, history, profile = {}, label, memory) {
         : '还没有足够的同条件复测记录。可以在练习反馈里记下达标次数。',
     }
   }
-  if (/截击|切削|单反|高压|步法|战术/.test(text) || (!topic && !base.limited))
+  // A stroke mentioned as part of a lob, return or drop shot is not a groundstroke.
+  // A catalog pointer is not a new diagnosis or trial in the player's personal model.
+  if (/挑高|放小球|放短|接[一二]?发|截击|切削|单反|高压|步法|回位|垫步|交叉步|最后两步|战术/.test(text) || (!topic && !base.limited)) {
+    const card = !base.limited && !correction && memory?.lookup?.(text)
+    if (card) return { ...base, reply: card.cue, reference: { id: card.id, practice: !!card.practice } }
     return {
       ...base,
       reply: '目前能一起试的是正手、双手反拍和发球。可以说说哪一拍最困扰你，或去技术库查找。',
     }
+  }
   if (!topic)
     return {
       ...base,

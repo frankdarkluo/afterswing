@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>问教练 · 两种练习方式</title>
+  <link rel="stylesheet" href="./type/type.css">
+  <link rel="icon" href="./icons/app-icon-light.svg">
+  <style>
+    :root { --paper:#f3f2ea; --desk:#e9eae3; --ink:#1e3228; --accent:#2e5c45; --line:#cdd1c6 }
+    @media (prefers-color-scheme:dark) {
+      :root { --paper:#0d1210; --desk:#131a17; --ink:#f2f5ef; --accent:#c8f03c; --line:#35423a }
+    }
+    * { box-sizing:border-box }
+    body { color:var(--ink); background:var(--desk); margin:0; font:15px/1.55 var(--reading) }
+    header, nav, main { display:flex; align-items:center; justify-content:center }
+    header { max-width:840px; margin:auto; gap:18px; padding:14px 16px 0 }
+    header strong { margin-right:auto; font-weight:500 }
+    nav { gap:16px }
+    button, select { background:transparent; border:0; min-height:44px; cursor:pointer; color:inherit; font:inherit; padding:0 2px }
+    button { border-bottom:2px solid transparent }
+    button[aria-pressed=true] { font-weight:700; color:var(--accent); border-color:currentColor }
+    :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+    main { align-items:stretch; gap:32px; padding:20px 16px 28px }
+    section { width:375px; min-width:0 }
+    h2 { margin:0 0 10px; display:flex; align-items:baseline; gap:10px; font:21px var(--headline) }
+    small { font:14px var(--reading) }
+    iframe { display:block; width:100%; height:clamp(670px, 100dvh - 152px, 844px); border:1px solid var(--line); border-radius:16px; background:var(--paper) }
+    [hidden] { display:none }
+    @media (max-width:819px) {
+      body { background:var(--paper) }
+      header { justify-content:space-between; gap:4px; padding:0 14px; border-bottom:1px solid var(--line) }
+      header strong, h2 { display:none }
+      nav { gap:12px }
+      main { padding:0 }
+      section { width:100% }
+      iframe { height:calc(100dvh - 45px); border:0; border-radius:0 }
+    }
+    @media (max-width:360px) { nav { gap:6px } header { padding:0 8px; font-size:14px } }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>问教练　<small>点发送开始，示例不会写入笔记</small></strong>
+    <nav aria-label="体验方式">
+      <button data-id="both">对照</button>
+      <button data-id="court">场上练</button>
+      <button data-id="note">随手记</button>
+      <button data-id="offline">模拟断线</button>
+    </nav>
+    <select aria-label="切换示例，重新开始">
+      <option value="backhand">双反</option>
+      <option value="serve">二发</option>
+      <option value="blank">空白</option>
+    </select>
+  </header>
+  <main>
+    <section id="court">
+      <h2>场上练 <small>先看动作，练完再说感受</small></h2>
+      <iframe title="场上练"></iframe>
+    </section>
+    <section id="note">
+      <h2>随手记 <small>在原回答旁展开示范，随手写下变化</small></h2>
+      <iframe title="随手记"></iframe>
+    </section>
+    <section id="offline" hidden>
+      <h2>模拟断线 <small>只查本地技术库，不发出模型请求</small></h2>
+      <iframe title="模拟断线"></iframe>
+    </section>
+  </main>
+  <script>
+    const phone = matchMedia('(max-width:819px)')
+    const example = document.querySelector('select')
+    const tabs = document.querySelectorAll('nav button')
+    let selected = 'both'
+    function display() {
+      const mode = phone.matches && selected === 'both' ? 'court' : selected
+      for (const tab of tabs) {
+        tab.hidden = phone.matches && tab.dataset.id === 'both'
+        tab.setAttribute('aria-pressed', String(tab.dataset.id === mode))
+      }
+      for (const pane of document.querySelectorAll('section')) {
+        pane.hidden = pane.id !== mode && !(mode === 'both' && pane.id !== 'offline')
+        const frame = pane.querySelector('iframe')
+        const url = `./prototype.html?welcome=1&coach=${pane.id}&sample=${example.value}`
+        if (!pane.hidden && frame.getAttribute('src') !== url) frame.src = url
+      }
+    }
+    for (const tab of tabs) tab.onclick = () => { selected = tab.dataset.id; display() }
+    example.onchange = () => {
+      for (const frame of document.querySelectorAll('iframe')) frame.removeAttribute('src')
+      display()
+    }
+    phone.addEventListener('change', display)
+    display()
+  </script>
+</body>
+</html>
