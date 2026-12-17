@@ -1,5 +1,5 @@
 import { edit, guest, type Row, type Store } from './replica.ts'
-import type { Entry } from './types'
+import type { Entry } from '@afterswing/core'
 
 export interface Queries {
   runAsync(sql: string, ...params: (string | number)[]): Promise<unknown>

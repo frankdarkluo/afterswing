@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Linking, Modal, Platform, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { randomUUID } from 'expo-crypto'
 import Lock from 'lucide-react-native/icons/lock-keyhole'
 import Arrow from 'lucide-react-native/icons/arrow-up-right'
 import Check from 'lucide-react-native/icons/check'
@@ -10,8 +11,10 @@ import { Button, Field, Label, styles, useColors } from '../ui'
 import { Line } from '../Ledger'
 import { coachDesign, previewOnly } from '../design'
 import { CoachMark } from './CoachMark'
-import { publicCards as cards, shortlist } from './library'
+import { coachInput, type Recall } from './memory'
+import { useCoachAccess } from './useCoachAccess'
 import { localAdvice } from './localAdvice'
+import { launchVault } from './launch'
 import { vault } from './vault'
 import {
   askModel,
@@ -32,10 +35,19 @@ import {
   type Message,
 } from './api'
 
-type Mode = 'menu' | 'edit' | 'remove' | 'saved'
+type Mode = 'menu' | 'edit' | 'remove' | 'saved' | 'launch'
 const modelName = (id: string) => (id === defaultModel ? 'Gemini 3.8 Flash' : id)
+const providers = [['gemini', 'Google Gemini'], ['compatible', 'OpenAI 兼容'], ['local', '本机模型']] as const
+
+// A different tab can replace or pause the connection while this screen is open.
+function matchesConfig(value: Connection | null, config: PublicSettings | null): value is Connection {
+  return !!value && !!config && value.enabled === config.enabled && value.scope === config.scope &&
+    value.provider === config.provider && value.base === config.base && value.model === config.model
+}
+
 export function useCoachConnection(owner: string) {
-  const store = useMemo(() => vault(owner), [owner])
+  const launch = useMemo(() => !previewOnly && Platform.OS === 'web' ? launchVault(owner) : undefined, [owner])
+  const store = useMemo(() => launch ?? vault(owner), [launch, owner])
   const [config, setConfig] = useState<PublicSettings | null>(null)
   const [fault, setFault] = useState(false)
   const [mode, show] = useState<Mode | null>(null)
@@ -47,8 +59,8 @@ export function useCoachConnection(owner: string) {
       setLoaded(true)
       return
     }
-    store
-      .read()
+    const initial = launch ? launch.connect() : store.read()
+    initial
       .then((value) => {
         if (live) setConfig(value ? settingsOf(value) : null)
       })
@@ -58,47 +70,59 @@ export function useCoachConnection(owner: string) {
       .finally(() => {
         if (!live) return
         setLoaded(true)
-        if (Platform.OS === 'web' && new URLSearchParams(location.search).get('settings') === 'coach')
+        if (!launch && Platform.OS === 'web' && new URLSearchParams(location.search).get('settings') === 'coach')
           show('edit')
       })
     return () => {
       live = false
     }
-  }, [store])
+  }, [store, launch])
 
   async function update(value: Connection | null) {
     if (previewOnly) return
-    if (value) await store.save(value)
-    else await store.remove()
+    if (value) {
+      value = { ...value, scope: randomUUID() }
+      await store.save(value)
+    } else await store.remove()
     // Rotating a key can change the account even when the base and model stay the same.
     newSession((n) => n + 1)
     setConfig(value ? settingsOf(value) : null)
     setFault(false)
+    return value?.scope
   }
+  async function current() {
+    const value = await store.read()
+    if (!matchesConfig(value, config) || !value.enabled)
+      throw new CoachInputError('模型连接已更改，请重新选择。')
+    return value
+  }
+  const memory = useCoachAccess(owner, config, async () => {
+    const value = await current()
+    // Older connections get an opaque binding only on the first explicit opt-in.
+    const scope = value.scope || await update(value)
+    if (!scope) throw Error()
+    return scope
+  })
   async function query(
     history: (Message & Partial<Answer>)[],
     text: string,
     signal: AbortSignal,
     preview: (text: string) => void,
+    recall?: Recall,
   ) {
     // Keep a failed exchange useful for local follow-ups, but never replay it to a model.
     const local = history.filter((m, i) => !(m.role === 'user' ? history[i + 1] : m)?.safety)
-    const fallback = () => localAdvice(shortlist(cards, local, text), text, local)
+    const fallback = () => localAdvice(coachInput(memory.enabled ? recall : undefined, local, text).cards, text, local)
     if (coachDesign === 'offline') return fallback()
     const recent = local.filter((m, i) => !(m.role === 'user' ? local[i + 1] : m)?.fallback)
     const clock = Platform.OS === 'web' ? globalThis.performance : undefined
     const started = clock?.now()
-    const value = await store.read()
-    if (
-      !value?.enabled ||
-      value.model !== config?.model ||
-      value.base !== config.base ||
-      value.provider !== config.provider
-    )
-      throw new CoachInputError('模型连接已更改，请重新选择。')
+    const value = await current()
+    await memory.verify()
     const streaming =
       Platform.OS === 'web' && typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined'
-    const matches = shortlist(cards, recent, text)
+    // Even the ranking of the public cards must not depend on an unshared profile.
+    const input = coachInput(memory.shared ? recall : undefined, recent, text)
     const sent = clock?.now()
     // Local DevTools timings only. Never log credentials, questions or answers.
     function measure(name: string, start?: number) {
@@ -117,7 +141,7 @@ export function useCoachConnection(owner: string) {
         recent,
         text,
         signal,
-        matches,
+        input.cards,
         streaming
           ? (partial) => {
               if (!received) measure('firstText', sent)
@@ -125,6 +149,7 @@ export function useCoachConnection(owner: string) {
               preview(partial)
             }
           : undefined,
+        input.summary,
       )
       if (answer.safety || answer.acknowledged) {
         measure('onDevice', started)
@@ -139,7 +164,7 @@ export function useCoachConnection(owner: string) {
       return fallback()
     }
   }
-  return { config, session, mode, show, update, read: store.read, fault, loaded, query }
+  return { config, session, mode, show, update, read: store.read, fault, loaded, query, memory, launched: !!launch }
 }
 export type CoachConnection = ReturnType<typeof useCoachConnection>
 export function ModelButton({ connection }: { connection: CoachConnection }) {
@@ -176,8 +201,10 @@ export function ModelButton({ connection }: { connection: CoachConnection }) {
   )
 }
 
-export function CoachSettings({ connection, onChat }: { connection: CoachConnection; onChat: () => void }) {
-  const { config, mode, show, fault, read, update } = connection
+export function CoachSettings({ connection, onChat, onProfile }: {
+  connection: CoachConnection; onChat: () => void; onProfile: () => void
+}) {
+  const { config, mode, show, fault, read, update, launched } = connection
   const c = useColors()
   const [provider, select] = useState<Connection['provider']>(config?.provider ?? 'gemini')
   const [address, setAddress] = useState(config && config.provider !== 'gemini' ? config.base : '')
@@ -186,7 +213,9 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
   const [models, setModels] = useState<string[]>([])
   const [error, report] = useState('')
   const [waiting, wait] = useState('')
-  const [expanded, expand] = useState(!!config && config.provider !== 'gemini')
+  const [expanded, expand] = useState(config?.provider === 'compatible')
+  const [setup, setSetup] = useState(false)
+  const [copyNote, setCopyNote] = useState('')
   const [privacy, explain] = useState(false)
   const [more, setMore] = useState(false)
   const active = useRef<AbortController | null>(null)
@@ -195,16 +224,24 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
   const onDevice = provider === 'local'
   const savedLocal = config?.provider === 'local'
   const busy = !!waiting
+  const cancellable = waiting.includes('测试') || waiting.includes('读取')
   const same =
     config?.provider === provider && (googleMode || config?.base === address.trim().replace(/\/+$/, ''))
+  const needsKey = !same && !key.trim()
+  const incomplete = needsKey || !model.trim() || (!googleMode && !address.trim())
+  // Only the exact loopback origin accepted by coach-local.py belongs in a shell command.
+  const localPage = Platform.OS === 'web' && /^https?:\/\/(?:127\.0\.0\.1|localhost):[1-9]\d{0,4}$/.test(location.origin)
+  const pageOrigin = localPage ? location.origin : 'http://127.0.0.1:3200'
   const title =
-    mode === 'menu'
-      ? '切换模型'
-      : mode === 'remove'
-        ? (savedLocal ? '移除本机连接' : '删除密钥')
-        : mode === 'saved'
-          ? '已连接教练'
-          : '连接教练'
+    launched || mode === 'launch'
+      ? '本机教练'
+      : mode === 'menu'
+        ? '切换模型'
+        : mode === 'remove'
+          ? (savedLocal ? '移除本机连接' : '删除密钥')
+          : mode === 'saved'
+            ? '已连接教练'
+            : '连接教练'
   useEffect(() => () => active.current?.abort(), [])
   function change(next: Mode | null) {
     if (busy) return
@@ -218,12 +255,19 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
     setMore(false)
   }
   function switchTo(next: Connection['provider']) {
+    if (busy || (mode === 'edit' && next === provider)) return
     reset()
+    setSetup(false)
+    setCopyNote('')
     select(next)
     setKey('')
     const saved = config?.provider === next ? config : null
     setAddress(saved?.base ?? (next === 'local' ? localBase : ''))
     setModel(saved?.model ?? (next === 'gemini' ? defaultModel : next === 'local' ? localModel : ''))
+    if (next === 'local' && !savedLocal && (mode === 'menu' || Platform.OS === 'web')) {
+      expand(false)
+      change(Platform.OS === 'web' ? 'launch' : 'edit')
+    }
   }
   async function run(action: 'list' | 'save' | 'toggle' | 'delete') {
     if (active.current) return
@@ -241,16 +285,13 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
       const previous = fault ? null : await read()
       if (signal.aborted) return
       if (action === 'toggle') {
-        if (
-          !previous ||
-          previous.base !== config?.base ||
-          previous.model !== config.model ||
-          previous.provider !== config.provider ||
-          previous.enabled !== config.enabled
-        )
+        if (!matchesConfig(previous, config)) throw new CoachInputError('模型连接已更改，请重新选择。')
+        if (launched && !previous.enabled && !(await availableModels(previous, signal)).includes(previous.model))
           throw Error()
-        await update({ ...previous, enabled: !config.enabled })
-        show(null)
+        if (signal.aborted) return
+        await update({ ...previous, enabled: !previous.enabled })
+        if (mode === 'edit' || mode === 'launch') start()
+        else show(null)
         return
       }
       const draft = credential(
@@ -284,14 +325,14 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
   }
   function cancel() {
     if (!busy) return change(null)
-    if (waiting.includes('测试') || waiting.includes('读取')) active.current?.abort()
+    if (cancellable) active.current?.abort()
   }
   function choice(id: string) {
     setModel(id)
     reset()
     expand(false)
   }
-  function start() {
+  function start(destination = onChat) {
     if (Platform.OS === 'web') {
       const url = new URL(location.href)
       if (url.searchParams.get('settings') === 'coach') {
@@ -301,7 +342,7 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
       }
     }
     change(null)
-    onChat()
+    destination()
   }
   const link = 'https://aistudio.google.com/apikey'
   const split = { ...styles.row, flexWrap: 'nowrap' as const, justifyContent: 'space-between' as const }
@@ -313,9 +354,35 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
     backgroundColor: c.panel,
     paddingHorizontal: 13,
     minHeight: 46,
-    flexWrap: 'nowrap' as const,
   }
+  const builtIn = (
+    <Button title="用内置练习，不连接模型" disabled={busy}
+      onPress={() => (config?.enabled ? void run('toggle') : start())} />
+  )
+  const remove = (config || fault) && (
+    <Button title={savedLocal ? '移除本机连接' : '删除密钥'} disabled={busy} onPress={() => change('remove')} />
+  )
   const target = googleMode ? 'Google' : address.trim()
+  function command(label: string, text: string) {
+    return (
+      <View style={{ backgroundColor: c.paper, padding: 10, borderRadius: 10 }}>
+        <Label size={13}>{text}</Label>
+        {Platform.OS === 'web' && (
+          <Button
+            title={'复制' + label}
+            onPress={async () => {
+              try {
+                await navigator.clipboard.writeText(text)
+                setCopyNote(label + '已复制。')
+              } catch {
+                setCopyNote('请选中命令，手动复制。')
+              }
+            }}
+          />
+        )}
+      </View>
+    )
+  }
   return (
     <Modal transparent animationType="slide" visible onRequestClose={cancel}>
       <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(10,25,17,.36)', justifyContent: 'flex-end' }}>
@@ -369,6 +436,34 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
             automaticallyAdjustKeyboardInsets
             contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 20, gap: 10 }}
           >
+            {launched && mode !== 'remove' && (
+              <>
+                {config ? (
+                  <>
+                    <Label>{config.model} · {config.enabled ? '已连接' : '已暂停'}</Label>
+                    <Label muted size={14}>仅连接本机。训练档案需要单独授权，原有模型设置不变。</Label>
+                    <Button title={config.enabled ? '切换到内置练习' : '继续使用本机模型'}
+                      disabled={busy} onPress={() => run('toggle')} />
+                    <Button title="设置训练记忆" onPress={() => start(onProfile)} />
+                    <Button title="断开本机教练" disabled={busy} onPress={() => change('remove')} />
+                  </>
+                ) : (
+                  <Label>本机教练未连接。请重新运行启动器，使用它打开的页面。</Label>
+                )}
+                <Button title="返回对话" onPress={() => start()} />
+              </>
+            )}
+            {mode === 'launch' && (
+              <>
+                <Label>{localModel}</Label>
+                <Label size={15}>在 VS Code 里选择「AfterSwing · 启动本机教练」，按 F5。也可以在项目目录运行：</Label>
+                {command('启动命令', 'npm run coach:local')}
+                {!!copyNote && <Label muted size={14}>{copyNote}</Label>}
+                <Label muted size={14}>加载后自动打开，无需访问码。远程开发时，按终端提示核对数字。</Label>
+                <Button title="手动连接已有服务" onPress={() => { setCopyNote(''); change('edit') }} />
+                {builtIn}
+              </>
+            )}
             {mode === 'saved' && config && (
               <>
                 <View style={styles.row}>
@@ -377,10 +472,11 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
                     <Label>{modelName(config.model)} · 已保存在本机</Label>
                   </View>
                 </View>
-                <Button primary title="开始问教练" onPress={start} />
+                <Button primary title="开始问教练" onPress={() => start()} />
+                <Button title="设置训练记忆" onPress={() => start(onProfile)} />
               </>
             )}
-            {mode === 'menu' && (
+            {!launched && mode === 'menu' && (
               <>
                 <Line
                   title="本地教练"
@@ -402,35 +498,25 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
                 <Label muted size={14}>
                   {!config?.enabled
                     ? '本地教练使用内置练习，不需要连接模型。'
-                    : savedLocal
-                      ? '只连接这台设备上的模型，不附带训练笔记。'
-                      : '只发送问题、本次对话最近 6 条文字和匹配的公开技术卡摘要。'}
+                    : '模型参考本次对话和公开技术卡。档案默认不附带，可在「我的 → 训练档案」单独授权。'}
                 </Label>
                 {!savedLocal && (
-                  <Line
-                    title="连接本机模型"
-                    detail="Qwen 等"
-                    onPress={() => {
-                      switchTo('local')
-                      expand(false)
-                      change('edit')
-                    }}
-                  />
+                  <Line title="连接本机模型" detail="Qwen 等" onPress={() => switchTo('local')} />
                 )}
                 <Button
                   title={savedLocal ? '更换模型或访问码' : config ? '更换模型或密钥' : '连接自己的 API'}
                   disabled={busy}
                   onPress={() => change('edit')}
                 />
-                {(config || fault) && (
-                  <Button title={savedLocal ? '移除本机连接' : '删除密钥'} disabled={busy} onPress={() => change('remove')} />
-                )}
+                {remove}
               </>
             )}
             {mode === 'remove' && (
               <>
                 <Label>
-                  {savedLocal
+                  {launched
+                    ? '断开后改用内置练习。要重新连接，请再次运行启动器。停止模型请在终端按 Ctrl+C。'
+                    : savedLocal
                     ? '从应用移除本机访问码，切回内置练习。模型服务和训练记录不受影响。'
                     : '将从这台设备移除连接，切回本地教练。训练记录不会改变，服务商那边的密钥仍然有效。'}
                 </Label>
@@ -438,13 +524,13 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
                 <Button title="取消" onPress={() => change('menu')} />
               </>
             )}
-            {mode === 'edit' && (
+            {!launched && mode === 'edit' && (
               <>
                 <View style={{ gap: 6 }}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="选择模型"
-                    accessibilityState={{ expanded }}
+                    aria-expanded={expanded}
                     disabled={busy}
                     style={({ pressed }) => [field, { opacity: pressed ? 0.6 : 1 }]}
                     onPress={() => expand(!expanded)}
@@ -466,30 +552,10 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
                   {expanded && (
                     <View style={{ gap: 8, paddingTop: 4 }}>
                       <View style={[styles.row, { gap: 0 }]}>
-                        <Button
-                          title="Google Gemini"
-                          active={googleMode}
-                          disabled={busy}
-                          onPress={() => {
-                            if (!googleMode) switchTo('gemini')
-                          }}
-                        />
-                        <Button
-                          title="OpenAI 兼容"
-                          active={provider === 'compatible'}
-                          disabled={busy}
-                          onPress={() => {
-                            if (provider !== 'compatible') switchTo('compatible')
-                          }}
-                        />
-                        <Button
-                          title="本机模型"
-                          active={onDevice}
-                          disabled={busy}
-                          onPress={() => {
-                            if (!onDevice) switchTo('local')
-                          }}
-                        />
+                        {providers.map(([id, name]) => (
+                          <Button key={id} title={name} active={provider === id}
+                            disabled={busy} onPress={() => switchTo(id)} />
+                        ))}
                       </View>
                       {googleMode && model !== defaultModel && (
                         <Button
@@ -534,9 +600,55 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
                     />
                     <Label muted size={13}>
                       {onDevice
-                        ? '先在这台设备上启动模型服务。只连接本机回环地址，不能填另一台电脑的地址。'
+                        ? Platform.OS !== 'web' || localPage
+                          ? '只连接当前设备上的服务，不能用手机连接另一台电脑。'
+                          : location.protocol === 'file:'
+                            ? '直接打开文件无法连接自带服务。请先在电脑上运行本地网页。'
+                            : '自带服务只接受本机网页。请在运行模型的电脑上打开本地版。'
                         : '仅填写可信的 Chat Completions 服务。密钥和对话将发送到此地址。'}
                     </Label>
+                  </View>
+                )}
+                {onDevice && (
+                  <View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="本机模型怎么启动？"
+                      aria-expanded={setup}
+                      style={[split, { minHeight: 44 }]}
+                      onPress={() => {
+                        setCopyNote('')
+                        setSetup(!setup)
+                      }}
+                    >
+                      <Label size={15}>本机模型怎么启动？</Label>
+                      <ChevronDown color={c.accent} size={16} style={{ transform: [{ rotate: setup ? '180deg' : '0deg' }] }} />
+                    </Pressable>
+                    {setup && (
+                      <View style={{ gap: 10, padding: 12, backgroundColor: c.soft, borderRadius: 12 }}>
+                        <Label size={14}>
+                          网页和模型要在同一台电脑上运行。先准备好 {localModel} 权重和分词器，使用装有 PyTorch 和 Transformers 的 Python 环境。
+                        </Label>
+                        {!localPage && (
+                          <>
+                            <Label size={14}>在项目根目录启动已导出的网页，保持终端打开。</Label>
+                            {command('网页命令', 'python3 -m http.server 3200 --bind 127.0.0.1 --directory apps/app/dist')}
+                            <Label size={14}>打开 {pageOrigin}/?coach=1，选择「本地 → 连接本机模型 → 手动连接已有服务」。</Label>
+                          </>
+                        )}
+                        <Label size={14}>
+                          在项目根目录另开终端，把引号里的示例路径换成本机权重目录，再运行：
+                        </Label>
+                        {command('模型命令', `python3 scripts/coach-local.py "/path/to/${localModel}" --origin ${pageOrigin}`)}
+                        {!!copyNote && <View accessibilityLiveRegion="polite"><Label size={14}>{copyNote}</Label></View>}
+                        <Label size={14}>
+                          --origin 要与网页的协议、主机和端口一致。localhost 和 127.0.0.1 不能混用。自定义端口或模型 ID 时，表单要与 --port、--model-id 一致。
+                        </Label>
+                        <Label size={14}>
+                          看到 Ready 后，打开终端提示的访问码文件（默认 ~/.config/afterswing/coach.key），复制文件内容，粘贴到本机访问码框。不要发给别人。
+                        </Label>
+                      </View>
+                    )}
                   </View>
                 )}
                 <View>
@@ -579,7 +691,7 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
                   <View>
                     {!models.length ? (
                       <Button
-                        disabled={busy || (!key.trim() && !same)}
+                        disabled={busy || needsKey}
                         title="读取可用模型"
                         onPress={() => run('list')}
                       />
@@ -609,8 +721,8 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="密钥和隐私"
-                    accessibilityState={{ expanded: privacy }}
-                    style={[styles.row, { gap: 5, minHeight: 34 }]}
+                    aria-expanded={privacy}
+                    style={[styles.row, { gap: 5, minHeight: 44 }]}
                     onPress={() => explain(!privacy)}
                   >
                     <Lock size={14} color={c.muted} />
@@ -630,15 +742,16 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
                       {Platform.OS === 'web'
                         ? '连接信息在此浏览器加密保存，请只在可信设备和站点使用。'
                         : '连接信息保存在系统安全存储中。'}
-                      测试只发固定短句。提问时，{onDevice ? '本机服务' : target || '所选服务商'}
-                      会收到问题、本次对话最近 6 条文字和匹配的公开练习信息，不附带训练档案。
+                      连接测试不附带对话或档案。提问时，{onDevice ? '本机服务' : target || '所选服务商'}
+                      会收到问题、本次对话最近至多 6 条文字和匹配的公开练习信息。
+                      默认不附带档案。只有在「我的 → 训练档案」单独允许当前模型后，才会附上目标原文（最多 72 字）、习惯、相关练法和纠错摘要，不附带训练笔记原文、教练要求或感受原话。
                     </Label>
                   )}
                   {config && !same && <Label muted size={13}>测试通过后将替换这台设备上保存的模型连接。</Label>}
                 </View>
               </>
             )}
-            {fault && <Label muted>原连接无法读取，可重新配置或删除。</Label>}
+            {fault && !launched && <Label muted>原连接无法读取，可重新配置或删除。</Label>}
             {!!error && (
               <View accessibilityLiveRegion="polite">
                 <Label>{error}</Label>
@@ -648,18 +761,26 @@ export function CoachSettings({ connection, onChat }: { connection: CoachConnect
               <Button
                 title={waiting + '  取消'}
                 onPress={cancel}
-                disabled={!waiting.includes('测试') && !waiting.includes('读取')}
+                disabled={!cancellable}
               />
             ) : (
-              mode === 'edit' && (
+              !launched && mode === 'edit' && (
                 <>
+                  {onDevice && incomplete && (
+                    <View accessibilityLiveRegion="polite">
+                      <Label size={14} muted>
+                        {!address.trim() ? '请先填写本机地址。' : !model.trim() ? '请展开「模型」填写模型 ID。' : '请先启动本机模型服务，填入访问码后测试。'}
+                      </Label>
+                    </View>
+                  )}
                   <Button
                     primary
                     title="测试并保存"
-                    disabled={(!same && !key.trim()) || !model.trim() || (!googleMode && !address.trim())}
+                    disabled={incomplete}
                     onPress={() => run('save')}
                   />
-                  {(config || fault) && <Button title={savedLocal ? '移除本机连接' : '删除密钥'} onPress={() => change('remove')} />}
+                  {onDevice && builtIn}
+                  {remove}
                 </>
               )
             )}

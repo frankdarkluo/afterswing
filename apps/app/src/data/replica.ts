@@ -1,5 +1,4 @@
-import { normalizeExternalTrainingFact, session } from '@afterswing/core'
-import type { Entry } from './types'
+import { normalizeExternalTrainingFact, playFrequencies, session, type Entry } from '@afterswing/core'
 
 export const guest = 'local'
 export type Kind = 'training' | 'profile' | 'coach' | 'external-training'
@@ -136,6 +135,7 @@ function validPayload(r: Remote) {
     return (
       data.id === 'profile' &&
       typeof data.goal === 'string' &&
+      (data.frequency === undefined || playFrequencies.includes(data.frequency)) &&
       (data.coachNote === undefined || typeof data.coachNote === 'string')
     )
   return (

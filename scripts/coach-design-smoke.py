@@ -44,6 +44,66 @@ with sync_playwright() as engine:
             page.screenshot(path=screens / (name + ".png"))
 
     field = page.get_by_label("问教练或补充…", exact=True)
+    # The ordinary, persisted coach is a separate path from the two welcome studies.
+    with browser.new_context(viewport={"width": 375, "height": 812}, locale="zh-CN") as context:
+        chat = context.new_page()
+        chat.route("**/*", local_only)
+        chat.on("pageerror", lambda error: errors.append(str(error)))
+        chat.goto(url + "?coach=1")
+        def action(name):
+            return chat.get_by_role("button", name=name, exact=True)
+        chat.get_by_label("问教练或补充…", exact=True).fill("正手对拉怎么打得又深又稳？")
+        action("发送").click()
+        expect(chat.get_by_text("过网留一点余地", exact=True)).to_be_visible()
+        # Check the rendered trajectory against the ball in the actual contact PNG.
+        # A mirrored whole court is fine; reversing only the shot is not.
+        for theme in ("dark", "light"):
+            chat.emulate_media(color_scheme=theme)
+            pose = chat.locator(f'svg image[href$="fh.flat-contact-side-{theme}.png"]')
+            assert pose.evaluate("""async pose => {
+              const svg = pose.ownerSVGElement
+              const arc = svg.querySelector('path[stroke-linecap="round"][stroke-dasharray]')
+              const windowBall = svg.querySelector('circle')
+              const start = arc.getPointAtLength(0), end = arc.getPointAtLength(arc.getTotalLength())
+              const image = new Image()
+              image.src = pose.href.baseVal
+              await image.decode()
+              const canvas = document.createElement('canvas')
+              canvas.width = svg.viewBox.baseVal.width
+              canvas.height = svg.viewBox.baseVal.height
+              const ctx = canvas.getContext('2d')
+              ctx.drawImage(image, pose.x.baseVal.value, pose.y.baseVal.value, pose.width.baseVal.value, pose.height.baseVal.value)
+              const [r,g,b,a] = ctx.getImageData(start.x, start.y, 1, 1).data
+              const target = new DOMPoint(windowBall.cx.baseVal.value, windowBall.cy.baseVal.value)
+              ctx.lineWidth = 4
+              return a > 200 && g > r && r > b && start.x < target.x && target.x < end.x &&
+                target.y < start.y && end.y > start.y && ctx.isPointInStroke(new Path2D(arc.getAttribute('d')), target.x, target.y)
+            }"""), theme
+        choices = ["没做", "还不确定", "有帮助", "没帮助"]
+        for name in [*choices, "这个猜想不对", "和我的情况不符"]:
+            expect(action(name)).to_have_count(0)
+        expect(chat.get_by_text("待验证", exact=False)).to_have_count(0)
+        action("练后感受").press("Enter")
+        note = chat.get_by_label("补一句感受（选填）")
+        note.fill("取消不保存")
+        chat.keyboard.press("Escape")
+        expect(note).to_have_count(0)
+        for i, name in enumerate(choices):
+            action("修改感受" if i else "练后感受").click()
+            expect(note).to_have_value("")
+            if name == "没帮助":
+                note.fill("落点还是浅")
+            assert action(name).bounding_box()["height"] >= 44
+            action(name).click()
+            expect(action("修改感受")).to_contain_text(name)
+            expect(chat.get_by_role("dialog")).to_have_count(0)
+        action("为什么这样练").click()
+        action("和我的情况不符").click()
+        expect(chat.get_by_text("上次感受：没帮助 · 落点还是浅", exact=True)).to_be_visible()
+        action("撤销纠正").click()
+        expect(action("修改感受")).to_contain_text("没帮助")
+        assert not errors, errors
+
     for mode, theme in [("court", "light"), ("note", "dark")]:
         page.emulate_media(color_scheme=theme)
         page.goto(url + "?welcome=1&coach=" + mode)

@@ -16,7 +16,11 @@ changes, errors, calls = [], [], []
 def intercept(route):
     request = route.request
     path = urlparse(request.url).path
-    assert request.url.startswith(base)
+    if not request.url.startswith(base):
+        errors.append('Unexpected outbound request')
+        return route.abort()
+    if request.method == 'GET' and not path.startswith(('/auth/', '/rest/')):
+        return route.continue_()
     calls.append(path)
     if path == '/auth/v1/otp':
         assert request.post_data_json.get('code_challenge')
@@ -40,15 +44,24 @@ def intercept(route):
 
 with sync_playwright() as engine:
     browser=engine.chromium.launch(executable_path=shutil.which('chromium'))
-    page=browser.new_page(viewport={'width':390,'height':844},locale='zh-CN')
+    page=browser.new_page(viewport={'width':390,'height':844},locale='zh-CN',service_workers='block')
     page.set_default_timeout(6000)
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.route('**/auth/v1/**',intercept)
-    page.route('**/rest/v1/**',intercept)
+    page.context.route('**/*',intercept)
     def click(label):
         page.get_by_role('button',name=label,exact=True).click()
     def field(label):
         return page.get_by_label(label,exact=True)
+    def memory(enabled, turn_on=False):
+        click('我的')
+        click('训练档案')
+        switch = page.get_by_role('switch',name='对话中参考记忆',exact=True)
+        expect(switch).to_be_enabled()
+        if turn_on:
+            expect(switch).to_have_attribute('aria-checked','false')
+            switch.click()
+        expect(switch).to_have_attribute('aria-checked','true' if enabled else 'false')
+        click('返回')
     def request():
         click('我的')
         click('账号与同步')
@@ -60,25 +73,31 @@ with sync_playwright() as engine:
     field('今天打得怎么样？').fill('访客笔记')
     click('保存')
     expect(page.get_by_text('已记录',exact=True)).to_be_visible()
+    memory(True, turn_on=True)
     request()
     field('邮箱验证码').fill('123456')
     click('验证并登录')
     expect(page.get_by_text('今天打得怎么样？',exact=True)).to_be_visible()
-    click('我的')
+    memory(False)
     click('账号与同步')
     assert not changes
     click('复制本机未登录记录')
     with page.expect_response('**/rpc/apply_notebook_change'):
         click('确认复制并同步到云端')
     assert changes[0]['p_data']['text']=='访客笔记'
+    memory(False)
+    click('账号与同步')
     click('退出账号')
     expect(page.get_by_text('访客笔记',exact=True)).to_be_visible()
+    memory(True)
     request()
     page.goto(base+'?code=synthetic')
     page.wait_for_function("!location.search")
     click('我的')
     click('账号与同步')
     expect(page.get_by_role('button',name='退出账号')).to_be_visible()
+    memory(False)
+    assert len(changes) == 1 and changes[0]['p_type'] == 'training'
     assert '/auth/v1/token' in calls and not errors, (calls,errors)
-    print('SDK email OTP, PKCE callback, guest isolation, explicit copy and logout passed (mock transport)')
+    print('SDK email OTP, PKCE callback, guest copy, isolated memory permissions and logout passed (mock transport)')
     browser.close()

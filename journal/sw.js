@@ -1,4 +1,4 @@
-const version = 'as-journal-1'
+const version = 'as-journal-2'
 const assets = [
   './',
   './index.html',
@@ -25,7 +25,7 @@ const assets = [
   ),
 ]
 self.oninstall = (event) => event.waitUntil(caches.open(version).then((cache) => cache.addAll(assets)))
-self.onactivate = (event) => event.waitUntil(self.clients.claim())
+self.onactivate = (event) => event.waitUntil(Promise.all([self.clients.claim(), caches.delete('as-journal-1')]))
 self.onfetch = (event) => {
   const url = new URL(event.request.url)
   url.hash = ''

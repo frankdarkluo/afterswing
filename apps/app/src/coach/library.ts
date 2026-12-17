@@ -2,6 +2,7 @@ import wiki from '../../../../content/wiki.json' with { type: 'json' }
 import { starterCard } from './starters.ts'
 import { topics } from '../home.ts'
 import { lessons } from '../homeLessons.ts'
+import { mirrorCue } from '../teaching.ts'
 import type { Message } from './api.ts'
 
 type Card = {
@@ -57,7 +58,7 @@ const signals: Record<string, RegExp> = {
   'vo-01': /引拍|大挥拍/,
 }
 
-function groups(text: string) {
+export function groups(text: string) {
   const linked = starterCard(text)
   if (linked) return [linked.split('-')[0]]
   const keys = Object.keys(subjects).filter((k) => subjects[k].test(text))
@@ -70,7 +71,7 @@ function groups(text: string) {
 
 // Only a direct response to an offer retires it. "没做", "还不确定" and
 // "不是没帮助" are not evidence against a cue.
-const decline = /^(?:我?试(?:了|过了?)[，,。\s]*)?(?:(?:你说的|这条|(?:刚才)?这个|刚才的|上个)(?:猜想|判断|练法|练习|方法|建议|口令)?[，,\s]*)?(?:不对|不太对|猜错了|不是这样|和我的情况不符|没(?:有)?帮助|没(?:有)?效果|不管用|没用)(?:[，,。；;！!？?\s]+|$)/
+const decline = /^(?:我?试(?:了|过了?)[，,。\s]*)?(?:(?:你说的|这条|(?:刚才)?这个|刚才的|上个)(?:猜想|判断|练法|练习|方法|建议|口令)?[，,\s]*)?(?:不对|不太对|猜错了|不是这样|和我的情况不符|没(?:有)?帮助|没(?:有)?效果|不管用|没用)(?:[，,。；;！!\s]+|$)/
 
 export function practiceFeedback(text: string) {
   const input = text.trim()
@@ -82,12 +83,24 @@ export function practiceFeedback(text: string) {
 
 // Rank the public catalog on device. A short choice inherits the previous user
 // topic. An explicit change of stroke starts a new search, even mid-dialogue.
-export function shortlist(cards: Card[], history: Message[], question: string) {
-  if (practiceFeedback(question) || /天气|订场|球场价格|换个话题|谢谢|先不练/.test(question)) return []
+type Preferences = { blocked: Set<string>; preferred?: string; backhand?: '单反' | '双反'; hand?: '左手' | '右手' }
+export function shortlist(
+  cards: Card[], history: Message[], question: string, preferences?: Preferences,
+) {
+  return rankCards(cards, history, question, preferences).cards
+}
+
+export function rankCards(
+  cards: Card[], history: Message[], question: string, preferences?: Preferences,
+) {
+  const excluded = new Set<string>()
+  if (practiceFeedback(question) || /天气|订场|球场价格|换个话题|谢谢|先不练/.test(question))
+    return { cards: [], excluded }
   const recent = history.slice(-6)
+  const orient = (text: string) => preferences?.hand === '左手' ? mirrorCue(text) : text
   const turns = [question, ...recent.filter((m) => m.role === 'user').reverse().map((m) => m.text)]
   const topic = turns.find((s) => groups(s).length)
-  if (!topic) return []
+  if (!topic) return { cards: [], excluded }
   const active = groups(topic)
   const linked = starterCard(topic)
   const input = turns.slice(0, turns.indexOf(topic) + 1).join(' ')
@@ -98,11 +111,11 @@ export function shortlist(cards: Card[], history: Message[], question: string) {
   const second = /二发|双误/.test(input)
   const detail = serving ? input.replace(/一发|二发|发球/g, ' ') : input
   const pairs = new Set(Array.from(detail.matchAll(/(?=([\u4e00-\u9fff]{2}))/g), (m) => m[1]))
-  const single = /单反|单手反/.test(topic)
-  const double = /双反|双手反/.test(topic)
+  const technique = /[单双]手?反/.test(topic) ? topic : preferences?.backhand ?? ''
+  const single = /单反|单手反/.test(technique)
+  const double = /双反|双手反/.test(technique)
   const backhand = subjects.bh.test(input)
   const forehand = subjects.fh.test(input)
-  const excluded = new Set<string>()
   const differentShot = (s: string) => {
     const other = groups(s)
     return (other.length > 0 && !other.some((key) => active.includes(key))) ||
@@ -119,14 +132,14 @@ export function shortlist(cards: Card[], history: Message[], question: string) {
     if (answer.role !== 'assistant' || !answer.cardId || original.role !== 'user') continue
     if (differentShot(original.text)) break
     if (!decline.test(feedback.text.trim())) continue
-    const offered = shortlist(cards, recent.slice(0, i - 2), original.text)
+    const offered = shortlist(cards, recent.slice(0, i - 2), original.text, preferences)
     if (!offered.some((card) => card.id === answer.cardId)) continue
     excluded.add(answer.cardId)
   }
-  return cards
+  const ranked = cards
     .flatMap((card) => {
       const group = card.id.split('-')[0]
-      if (!active.includes(group) || excluded.has(card.id)) return []
+      if (!active.includes(group) || excluded.has(card.id) || preferences?.blocked.has(card.id)) return []
       if (
         group === 'lb' &&
         backhand !== forehand &&
@@ -142,6 +155,7 @@ export function shortlist(cards: Card[], history: Message[], question: string) {
       if (group === 'sv' && first !== second && name.includes(first ? '二发' : '一发')) return []
       const symptom = card.sections.表现
       let score = input.includes(name) ? 60 : 0
+      if (id === preferences?.preferred) score += 20
       if (id === linked) score += question === topic ? 80 : 10
       if (signals[id]?.test(question)) score += 30
       else if (signals[id]?.test(input)) score += 12
@@ -156,15 +170,17 @@ export function shortlist(cards: Card[], history: Message[], question: string) {
       const lesson = topicId && lessons[topicId]
       const practice = lesson ? lesson.count + ' · ' + lesson.drill : undefined
       const other = backhandDropFor(id, input)
+      const localCue = other?.cue ?? closeup?.caption
       return {
         id,
         name,
-        cue,
-        symptom: sections.表现.slice(0, 30),
+        cue: orient(cue),
+        symptom: orient(sections.表现.slice(0, 30)),
         practice,
-        localCue: other?.cue ?? closeup?.caption,
+        localCue: localCue && orient(localCue),
         backhandDrop: !!other,
       }
     })
+  return { cards: ranked, excluded }
 }
 export type Candidate = ReturnType<typeof shortlist>[number]

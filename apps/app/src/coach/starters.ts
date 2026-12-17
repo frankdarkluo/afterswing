@@ -73,6 +73,10 @@ const methods: Record<string, Topic> = {
   toss: 'toss',
   serve: 'serve',
 }
+for (const t of Object.keys(lessons) as Topic[]) {
+  methods['practice:' + lessons[t].card] = t
+  methods['card:' + lessons[t].card] = t
+}
 const related: Partial<Record<Topic, Topic[]>> = {
   loop: ['backhand', 'adjust'],
   backhand: ['loop', 'adjust'],

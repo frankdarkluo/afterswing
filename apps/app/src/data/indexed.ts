@@ -1,6 +1,6 @@
 import { openDB, type DBSchema } from 'idb'
 import { edit, guest, type Row, type Store } from './replica.ts'
-import type { Entry } from './types'
+import type { Entry } from '@afterswing/core'
 
 interface Journal extends DBSchema {
   entries: { key: string; value: { data: Entry; updated: number }; indexes: { updated: number } }

@@ -2,6 +2,8 @@ import type { ExternalTrainingFact, Training } from './training.ts'
 
 export type Turn = {
   type: 'coach'
+  // A deliberately saved public exercise and rating, not a model transcript.
+  source?: 'card-feedback'
   id: string
   date: string
   text: string
@@ -22,6 +24,7 @@ export type Turn = {
   assessments?: Assessment[]
   revisions?: StrategyRevision[]
 }
+export const playFrequencies = ['偶尔打', '每周 1 次', '每周 2–3 次', '每周 4 次以上'] as const
 export type Profile = {
   type: 'profile'
   id: 'profile'
@@ -30,6 +33,7 @@ export type Profile = {
   years?: string
   hand?: '左手' | '右手'
   backhand?: '单反' | '双反'
+  frequency?: (typeof playFrequencies)[number]
   hasCoach?: boolean
   coachNote?: string
   // Legacy-only input retained so existing local profiles and coach regression behavior keep working.
@@ -139,7 +143,7 @@ export function revise(claim: string, input: readonly Evidence[]): Hypothesis {
   }
 }
 
-export function practiceContext(text: string, limited = false) {
+export function practiceTags(text: string, limited = false) {
   const parts: string[] = []
   if (/二发|双误/.test(text)) parts.push('二发')
   else if (/一发/.test(text)) parts.push('一发')
@@ -152,7 +156,10 @@ export function practiceContext(text: string, limited = false) {
   if (/快球|快速/.test(text)) parts.push('快球')
   if (/喂球/.test(text)) parts.push('喂球')
   if (/稳定|不稳/.test(text)) parts.push('稳定性')
-  return parts.join(' · ') || text.trim()
+  return parts
+}
+export function practiceContext(text: string, limited = false) {
+  return practiceTags(text, limited).join(' · ') || text.trim()
 }
 type Method = { topic: string; context: string; lessonId: string; cue: string; drill: string; check: string }
 export function methodKey(m: Method) {
@@ -277,8 +284,8 @@ export function personalModel(entries: readonly Snapshot[]): PersonalModel {
   const model: PersonalModel = { observations, hypotheses: [], responses: [], strategies: [], history: [] }
   const profile = rows.find((e): e is Profile => 'type' in e && e.type === 'profile')
   if (profile) {
-    const { ntrp, years, hand, backhand, goal, hasCoach, coachNote } = profile
-    model.facts = { ntrp, years, hand, backhand, goal, hasCoach, coachNote: hasCoach ? coachNote : undefined }
+    const { ntrp, years, hand, backhand, frequency, goal, hasCoach, coachNote } = profile
+    model.facts = { ntrp, years, hand, backhand, frequency, goal, hasCoach, coachNote: hasCoach ? coachNote : undefined }
   }
   const turns = rows
     .filter((r): r is Turn => 'type' in r && r.type === 'coach' && validDay(r.date))

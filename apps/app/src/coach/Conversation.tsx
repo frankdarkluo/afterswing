@@ -1,46 +1,48 @@
 import { type ReactNode, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Image, Platform, Pressable, type TextInput, View, useColorScheme } from 'react-native'
+import { Image, Platform, Pressable, Text, type TextInput, View, useColorScheme } from 'react-native'
 import ArrowUp from 'lucide-react-native/icons/arrow-up'
 import { Button, Field, Label, styles, useColors, font } from '../ui'
 import { Dictation } from '../Dictation'
 import type { CoachConnection } from './Settings'
 import { CoachMark, Working } from './CoachMark'
-import { ResultChoices } from './PracticeReply'
+import { FeedbackButton } from './PracticeReply'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right'
 import BookOpen from 'lucide-react-native/icons/book-open'
 import { QuestionIcon } from '../QuestionIcon'
 import { starters } from './starters'
 import type { Turn, PersonalModel } from '@afterswing/core'
-import { coachDesign } from '../design'
+import { coachDesign, previewOnly } from '../design'
 import { practiceTap } from '../practiceTap'
 import { lessons } from '../homeLessons'
 import { homeMedia } from '../homeMedia'
 import type { Topic } from '../home'
-import { backhandDropFor, lessonFor, publicCards as cards, shortlist } from './library'
+import { backhandDropFor, lessonFor, practiceFeedback, publicCards as cards } from './library'
+import { coachInput, type Recall } from './memory'
 import { localAdvice } from './localAdvice'
-import { CoachInputError, problem, type Answer, type Message } from './api'
+import { CoachInputError, feedbackTip, problem, type Answer, type Message } from './api'
 
 type Bubble = Message & Partial<Answer>
 type LocalChat = {
   turns: Turn[]
+  older: Turn[]
   followUp?: { text: string; prompt: string }
   send: (value: string) => void
-  reset: () => void
+  reset: (fresh?: boolean) => void
   answer: ReactNode
   showAt: (y: number) => void
 }
+type Remember = (offer: Partial<Answer>, question: string, feedback: string) => Promise<void>
 
 // Reconstruct the exchange from the same persisted turns used for feedback.
 // A new chat only changes which turns are shown, never the stored evidence.
-function localMessages(local: LocalChat, archived: Set<string>) {
+function localMessages(local: LocalChat) {
   const rows: Bubble[] = []
   for (const [i, turn] of local.turns.entries()) {
-    if (archived.has(turn.id)) continue
     const prior = local.turns[i - 1]
     // A new drill keeps the original training context, not a second copy of the question in chat.
     const retry =
-      coachDesign && prior && !archived.has(prior.id) && turn.previous === prior.id &&
+      coachDesign && prior && turn.previous === prior.id &&
       turn.text === prior.text && (prior.rejected || prior.result === '没帮助')
     const split = turn.question ? turn.text.indexOf(' · ') : -1
     if (retry) rows.push({ role: 'user', text: '换个练法' })
@@ -96,7 +98,7 @@ export function CoachCard({
 }) {
   const c = useColors()
   const dark = useColorScheme() === 'dark'
-  const [review, setReview] = useState<'seen' | 'choosing'>()
+  const [seen, setSeen] = useState(false)
   const card = cards.find((item) => item.id === cardId)
   if (!card) return null
   const topic = hasPractice ? lessonFor(card.id) : undefined
@@ -113,7 +115,7 @@ export function CoachCard({
           ]}
           onPress={() => {
             practiceTap()
-            if (draft) setReview('seen')
+            if (draft) setSeen(true)
             learning.study(topic)
           }}
         >
@@ -146,24 +148,12 @@ export function CoachCard({
           <Label muted>技术卡</Label>
           <ArrowUpRight size={15} color={c.muted} />
         </Pressable>
-        {draft && review && (
-          <Button
-            title={review === 'seen' ? '练后感受' : '收起'}
-            onPress={() => setReview(review === 'seen' ? 'choosing' : 'seen')}
-          />
+        {draft && seen && lesson && (
+          <FeedbackButton title={lesson.drill} choose={(result) => {
+            draft(result === '没做' ? '刚才这个练习我还没做。' : `刚才这个练习，${result}。`)
+          }} />
         )}
       </View>
-      {draft && review === 'choosing' && (
-        <View>
-          <Label size={14} muted>选一句改改，点发送后才会加入本次对话。</Label>
-          <ResultChoices
-            choose={(result) => {
-              setReview('seen')
-              draft(result === '没做' ? '刚才这个练习我还没做。' : `刚才这个练习，${result}。`)
-            }}
-          />
-        </View>
-      )}
     </View>
   )
 }
@@ -237,6 +227,7 @@ const MessageRow = memo(function MessageRow({
   )
 })
 
+const emptyModel: PersonalModel = { observations: [], hypotheses: [], strategies: [], responses: [], history: [] }
 export function Conversation({
   local,
   connection,
@@ -246,9 +237,15 @@ export function Conversation({
   visible,
   learning,
   model,
+  recall,
+  openProfile,
+  remember,
 }: {
   local?: LocalChat
-  model: PersonalModel
+  model?: PersonalModel
+  recall?: Recall
+  openProfile: () => void
+  remember: Remember
   visible: boolean
   learning: Learning
   connection: CoachConnection
@@ -257,14 +254,18 @@ export function Conversation({
   bottom: () => void
 }) {
   const c = useColors()
-  const suggestions = useMemo(() => starters(model, learning.focus), [model, learning.focus])
+  // A pinned public exercise is an explicit shortcut, independent of profile recall.
+  const suggestions = useMemo(() => starters(model ?? emptyModel, learning.focus), [model, learning.focus])
   const [notice, notify] = useState('')
   const composer = useRef<TextInput>(null)
   const draftFeedback = useCallback(
     (value: string) => {
       edit(value)
-      composer.current?.focus()
-      requestAnimationFrame(bottom)
+      // Let the feedback sheet release its focus trap before focusing the draft.
+      requestAnimationFrame(() => {
+        composer.current?.focus()
+        bottom()
+      })
     },
     [edit, bottom],
   )
@@ -275,10 +276,11 @@ export function Conversation({
   }
   const positioned = useRef<string | undefined>(undefined)
   const [online, setHistory] = useState<Bubble[]>([])
-  const [archived, archive] = useState(() => new Set(local?.turns.slice(0, -1).map((t) => t.id)))
+  const [receipt, record] = useState<{ message: Bubble; status: 'saving' | 'saved' | 'failed' }>()
+  const saving = useRef(false)
   const [expanded, expand] = useState(false)
-  const older = local?.turns.filter((turn) => archived.has(turn.id))
-  const history = local ? localMessages(local, archived) : online
+  const older = local?.older
+  const history = local ? localMessages(local) : online
   const [partial, display] = useState('')
   const [pending, setPending] = useState('')
   const [failure, setFailure] = useState<{ message: string; retry: boolean; question: string }>()
@@ -312,8 +314,16 @@ export function Conversation({
       return
     }
     if (last?.fallback && last.options?.includes(q)) {
-      const reply = localAdvice(shortlist(cards, history, q), q, history)
+      const reply = localAdvice(coachInput(recall, history, q).cards, q, history)
       setHistory([...history, { role: 'user', text: q }, { role: 'assistant', ...reply }])
+      if (value === text) edit('')
+      return
+    }
+    // An exact reaction to a validated offer needs no inference. Saving it is a separate choice.
+    const tip = feedbackTip(q)
+    if (recall && tip && last?.role === 'assistant' && last.cardId && !last.fallback &&
+        (last.hasPractice || practiceFeedback(q) === '纠正')) {
+      setHistory([...history, { role: 'user', text: q }, { role: 'assistant', text: tip, acknowledged: true }])
       if (value === text) edit('')
       return
     }
@@ -328,7 +338,7 @@ export function Conversation({
       const before = q === fallbackQuestion ? history.slice(0, -2) : history
       const response = await connection.query(before, q, ctrl.signal, (part) => {
         if (!ctrl.signal.aborted) display(part)
-      })
+      }, recall)
       if (ctrl.signal.aborted) return
       setHistory([...before, { role: 'user', text: q }, { role: 'assistant', ...response }])
       if (value === text) edit('')
@@ -348,27 +358,79 @@ export function Conversation({
   const latest = local?.turns.at(-1)
   const disabled = !!pending || !text.trim()
   const canRespond =
-    connection.config?.provider === 'local' && !last?.fallback && !pending && !failure && !text
+    !local && (connection.config?.provider === 'local' || !!recall) && !last?.fallback && !pending && !failure && !text
+  const rating = last?.acknowledged && practiceFeedback(history.at(-2)?.text ?? '')
+  const status = receipt && receipt.message === last ? receipt.status : undefined
+  const reference = !recall ? '记忆未开启' : local ? '记忆已开启' : connection.memory.shared ? '记忆已授权' : '记忆未共享'
+  const memoryLink = !previewOnly && (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel="训练记忆设置" accessibilityValue={{ text: reference }}
+      onPress={openProfile}
+      style={({ pressed }) => [styles.row, { flexWrap: 'nowrap', gap: 5, minHeight: 44, opacity: pressed ? 0.6 : 1 }]}
+    >
+      <BookOpen size={15} color={c.muted} />
+      <Label muted size={13}>{reference}</Label>
+      <ChevronRight size={14} color={c.muted} />
+    </Pressable>
+  )
+  async function saveFeedback() {
+    if (saving.current || status === 'saved' || !last || !priorReply || !rating) return
+    saving.current = true
+    record({ message: last, status: 'saving' })
+    try {
+      await remember(priorReply, history.at(-4)!.text, history.at(-2)!.text)
+      record({ message: last, status: 'saved' })
+    } catch {
+      record({ message: last, status: 'failed' })
+    } finally {
+      saving.current = false
+    }
+  }
   return (
     <>
-      {!!older?.length && (
-        <View>
-          <Button title={expanded ? '收起提问历史' : '提问历史'} onPress={() => expand(!expanded)} />
-          {expanded &&
-            [...older].reverse().map((t) => (
-              <View key={t.id} style={[styles.line, { borderColor: c.line }]}>
-                <Label muted>
-                  {t.date} · {t.text}
-                </Label>
-                <Label>
-                  {t.lesson?.cue ?? t.reply} {t.rejected ? '已否定' : t.result}
-                </Label>
-                {t.reflection && <Label muted>{t.reflection}</Label>}
-              </View>
-            ))}
+      {(!previewOnly || !!older?.length || !empty) && (
+        <View style={[styles.row, { justifyContent: 'space-between', gap: 0 }]}>
+          {memoryLink}
+          {!!older?.length && <Button title={expanded ? '收起提问历史' : '提问历史'} onPress={() => expand(!expanded)} />}
+          {!empty && previewOnly && !older?.length && (
+            <View style={{ flex: 1, minWidth: 164 }}>
+              <Label muted size={coachDesign ? 14 : 16}>
+                {coachDesign ? '刷新后清空' : local ? '提问存入笔记' : '本次对话 · 不存入笔记'}
+              </Label>
+            </View>
+          )}
+          {!!history.length && (
+            <Button
+              disabled={!!pending}
+              title="新对话"
+              onPress={() => {
+                if (local) {
+                  expand(false)
+                  local.reset(true)
+                }
+                setHistory([])
+                record(undefined)
+                notify('')
+                setFailure(undefined)
+                edit('')
+              }}
+            />
+          )}
         </View>
       )}
-      {empty ? (
+      {!previewOnly && !empty && (
+        <View style={{ marginTop: -12 }}>
+          <Label muted size={local ? 13 : 16}>{local ? '提问存入笔记' : '本次对话 · 不存入笔记'}</Label>
+        </View>
+      )}
+      {expanded && older && [...older].reverse().map((t) => (
+        <View key={t.id} style={[styles.line, { borderColor: c.line }]}>
+          <Label muted>{t.date} · {t.text}</Label>
+          <Label>{t.lesson?.cue ?? t.reply} {t.rejected ? '已否定' : t.result}</Label>
+          {t.reflection && <Label muted>{t.reflection}</Label>}
+        </View>
+      ))}
+      {empty && (
         <View
           style={{
             flexGrow: 1,
@@ -380,32 +442,15 @@ export function Conversation({
         >
           <CoachMark size={46} />
           <Label size={24}>今天想聊哪一拍？</Label>
-          <Label muted>选一句改改，或直接说说你的问题</Label>
-        </View>
-      ) : (
-        <View style={[styles.row, { justifyContent: 'space-between' }]}>
-          <View style={{ flex: 1 }}>
-            <Label muted size={coachDesign ? 14 : 16}>
-              {coachDesign ? '刷新后清空' : local ? '提问存入笔记' : '本次对话 · 不存入笔记'}
-            </Label>
-          </View>
-          {!!history.length && (
-            <Button
-              disabled={!!pending}
-              title="新对话"
-              onPress={() => {
-                if (local) {
-                  archive(new Set(local.turns.map((t) => t.id)))
-                  expand(false)
-                  local.reset()
-                }
-                setHistory([])
-                notify('')
-                setFailure(undefined)
-                edit('')
-              }}
-            />
+          {model?.facts?.goal ? (
+            <Text numberOfLines={2} style={{ textAlign: 'center', color: c.muted, fontFamily: font(), fontSize: 15, lineHeight: 24 }}>
+              当前目标 · {model.facts.goal}
+            </Text>
+          ) : <Label muted>选一句改改，或直接说说你的问题</Label>}
+          {connection.launched && !connection.config && (
+            <Label size={14} muted>本机模型未连接，当前使用内置练习。请从启动器重新打开。</Label>
           )}
+          {!previewOnly && <Label size={13} muted>{local ? '提问存入笔记' : `${source} · 不存入笔记`}</Label>}
         </View>
       )}
       {(pending && pending === fallbackQuestion ? history.slice(0, -2) : history).map((message, i) => {
@@ -420,7 +465,8 @@ export function Conversation({
             {local && !local.followUp && i === history.length - 1 ? local.answer : undefined}
           </MessageRow>
         )
-        if (!local || local.followUp || !latest || i !== history.length - 2 || i === 0) return row
+        if (!local || local.followUp || !latest || i !== history.length - 2) return row
+        if (i === 0 && (coachDesign || !latest.lesson)) return row
         return (
           <View
             key={latest.id}
@@ -434,6 +480,18 @@ export function Conversation({
           </View>
         )
       })}
+      {!!recall && !previewOnly && !!rating && priorReply?.cardId && !pending && (
+        <View accessibilityLiveRegion="polite">
+          {status === 'saved' ? <Label muted size={14}>已记入训练档案</Label> : (
+            <>
+              <Label muted size={14}>{status === 'failed' ? '保存失败，请重试。' : `只记练法和「${rating}」，不存对话。`}</Label>
+              <View style={{ alignSelf: 'flex-start' }}>
+                <Button title="记入训练档案" disabled={status === 'saving'} onPress={saveFeedback} />
+              </View>
+            </>
+          )}
+        </View>
+      )}
       {!pending && !failure && fallbackQuestion && (
         <View style={[styles.row, { gap: 4 }]} accessibilityLiveRegion="polite">
           <View style={{ flex: 1 }}>

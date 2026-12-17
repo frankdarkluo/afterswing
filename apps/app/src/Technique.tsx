@@ -5,13 +5,13 @@ import wiki from '../../../content/wiki.json'
 import { publicCards as cards } from './coach/library'
 import { designRoot } from './design'
 import { Replay } from './Replay'
+import { mirrorCue } from './teaching'
 import { techniqueFilm } from './techniqueFilms'
 import { Line } from './Ledger'
 import { TechniqueGlyph } from './TechniqueGlyph'
 import { practiceTap } from './practiceTap'
 import { Button, Field, Label, useColors, font } from './ui'
 
-export { cards }
 const views: Record<string, string> = { 正面: 'front', 背后: 'back', 前斜: 'front3q', 侧面: 'side', 俯视: 'top' }
 const clips: Record<string, {
   video: boolean
@@ -54,12 +54,6 @@ function Categories({ open }: { open: (key: string) => void }) {
       ))}
     </View>
   )
-}
-
-export function mirrorCue(text: string) {
-  return text
-    .replace(/左右|右左|[左右]/g, (m) => (m === '左' ? '右' : m === '右' ? '左' : m))
-    .replace(/\d+(?=\s*点)/g, (h) => (+h > 0 && +h < 12 ? String(12 - Number(h)) : h))
 }
 
 export function Technique({

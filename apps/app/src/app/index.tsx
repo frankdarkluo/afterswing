@@ -4,41 +4,45 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { randomUUID } from 'expo-crypto'
 import {
   personalModel,
-  practiceContext,
   methodKey,
-  type StrategyMemory,
   summarize,
   weeklyRates,
   strokes,
+  type Entry,
+  type Profile,
   type Training,
+  type Turn,
 } from '@afterswing/core'
-import { advise, applyFeedback, quiet } from '../../../../journal/coach.mjs'
-import { StrategyCard, StrategyDetail } from '../Strategy'
+import { applyFeedback, quiet } from '../../../../journal/coach.mjs'
+import { StrategyDetail } from '../Strategy'
+import { PersonalCenter, type PersonalPage } from '../PersonalCenter'
+import { TrainingProfile } from '../TrainingProfile'
 import { CoachSettings, ModelButton, useCoachConnection } from '../coach/Settings'
 import { CoachCard, Conversation } from '../coach/Conversation'
-import { PracticeReply } from '../coach/PracticeReply'
-import { lessonFor, publicCards as cards, shortlist } from '../coach/library'
+import { PracticeFooter, PracticeReply } from '../coach/PracticeReply'
+import { lessonFor } from '../coach/library'
+import { cardFeedback, coachRecall, notebookAdvice, selectRecall } from '../coach/memory'
 import { prompts } from '../coach/starters'
 import { Account } from '../Account'
 import { guest } from '../data/replica'
 import { selectedOwner, watchLinks } from '../data/cloud'
 import { useNotebook, StaleEdit } from '../data/useNotebook'
-import type { Entry, Turn, Profile } from '../data/types'
-import { Button, Choices, Field, Label, styles, useColors } from '../ui'
+import { Button, Label, styles, useColors } from '../ui'
 import { ChooseVideo } from '../VideoInput'
 import { concern, noteFields, noteTopics } from '../note'
 import { Editor } from '../Editor'
 
 import { Brand, Tabs, Line, type Page } from '../Ledger'
-import { coachDesign, designRoot, previewOnly } from '../design'
+import { coachDesign, previewOnly } from '../design'
 import { FocusButton, HomePractice, StudySheet, useHomePractice } from '../HomePractice'
 import { CoachVisual } from '../PracticeMedia'
 import { pictureFor } from '../teaching'
 import { lessons } from '../homeLessons'
 import { homeMedia } from '../homeMedia'
 import { CalendarReview } from '../CalendarReview'
+import { weekOf } from '../review'
 import type { Exercise } from '../drills'
-import { mirrorCue, Technique } from '../Technique'
+import { Technique } from '../Technique'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 function day(d = new Date()) {
@@ -72,32 +76,17 @@ function Records({ rows, open }: { rows: Training[]; open: (s: Training) => void
 }
 
 function Motion({
-  size = 214,
+  size,
   backhand = false,
   left = false,
 }: {
-  size?: number
+  size: number
   backhand?: boolean
   left?: boolean
 }) {
   const dark = useColorScheme() === 'dark'
-  const poses = backhand
-    ? homeMedia('backhand', dark).frames
-    : Platform.OS === 'web'
-      ? ['backswing', 'forward', 'contact'].map((phase) => ({
-          uri: designRoot + 'flat/fh.topspin-' + phase + (dark ? '-dark' : '-light') + '.png',
-        }))
-      : dark
-        ? [
-            require('../../../../docs/design/v3/flat/fh.topspin-backswing-dark.png'),
-            require('../../../../docs/design/v3/flat/fh.topspin-forward-dark.png'),
-            require('../../../../docs/design/v3/flat/fh.topspin-contact-dark.png'),
-          ]
-        : [
-            require('../../../../docs/design/v3/flat/fh.topspin-backswing-light.png'),
-            require('../../../../docs/design/v3/flat/fh.topspin-forward-light.png'),
-            require('../../../../docs/design/v3/flat/fh.topspin-contact-light.png'),
-          ]
+  // The grip lesson uses the forehand sequence ending at contact, before the follow-through.
+  const poses = homeMedia(backhand ? 'backhand' : 'grip', dark).frames
   const c = useColors()
   return (
     <View style={{ width: size, height: size, alignSelf: 'center', transform: [{ scaleX: left ? -1 : 1 }] }}>
@@ -121,11 +110,8 @@ function Motion({
 
 function Week({ sessions }: { sessions: Training[] }) {
   const c = useColors()
-  const now = new Date()
-  const today = (now.getDay() + 6) % 7
-  const days = Array.from({ length: 7 }, (_, i) =>
-    day(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i - today)),
-  )
+  const today = day()
+  const days = weekOf(today)
   const rows = sessions.filter((s) => days.includes(s.date))
   return (
     <View style={{ gap: 12, marginTop: 6 }}>
@@ -143,7 +129,8 @@ function Week({ sessions }: { sessions: Training[] }) {
         />
         {days.map((date, i) => {
           const count = rows.filter((s) => s.date === date).length
-          const width = i === today ? 16 : count ? Math.min(17, 9 + count * 2) : 5
+          const current = date === today
+          const width = current ? 16 : count ? Math.min(17, 9 + count * 2) : 5
           return (
             <View key={date} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
               <View
@@ -160,13 +147,13 @@ function Week({ sessions }: { sessions: Training[] }) {
                     width,
                     height: width,
                     borderRadius: 10,
-                    backgroundColor: i === today ? c.ball : count ? c.accent : c.line,
-                    borderWidth: i === today ? 1 : 0,
+                    backgroundColor: current ? c.ball : count ? c.accent : c.line,
+                    borderWidth: current ? 1 : 0,
                     borderColor: c.ink,
                   }}
                 />
               </View>
-              <Label size={14} muted={i !== today}>
+              <Label size={14} muted={!current}>
                 {'一二三四五六日'[i]}
               </Label>
             </View>
@@ -176,111 +163,10 @@ function Week({ sessions }: { sessions: Training[] }) {
     </View>
   )
 }
-function Preferences({
-  profile,
-  turns,
-  effective,
-  open,
-  save,
-}: {
-  profile?: Profile
-  turns: Turn[]
-  effective?: StrategyMemory
-  open: () => void
-  save: (p: Profile) => void
-}) {
-  const c = useColors()
-  const [editing, setEditing] = useState(false)
-  const [goal, setGoal] = useState(profile?.goal ?? '')
-  const [ntrp, setNtrp] = useState(profile?.ntrp ?? '')
-  const [years, setYears] = useState(profile?.years ?? '')
-  const [hand, setHand] = useState(profile?.hand)
-  const [backhand, setBackhand] = useState(profile?.backhand)
-  const [hasCoach, setHasCoach] = useState(profile?.hasCoach ?? false)
-  const [coachNote, setCoachNote] = useState(profile?.coachNote ?? '')
-
+function Guide() {
   const [guide, read] = useState(false)
-  const metadata =
-    [
-      profile?.ntrp && `NTRP ${profile.ntrp}`,
-      profile?.years && `球龄 ${profile.years} 年`,
-      profile?.hand,
-      profile?.backhand,
-    ]
-      .filter(Boolean)
-      .join(' · ') || '基础资料待补充'
-  // Only surface model state that has a concrete interaction behind it.
-  const practicing = [...turns]
-    .reverse()
-    .find((turn) => turn.lesson && !turn.rejected && (!turn.result || turn.result === '还不确定'))
   return (
     <>
-      <View style={{ borderTopWidth: 1, borderColor: c.line, gap: 8, paddingTop: 12 }}>
-        <Label muted size={14}>
-          {metadata}
-        </Label>
-        <View style={[styles.line, { borderColor: c.line }]}>
-          <Label muted size={14}>
-            当前目标
-          </Label>
-          <Label size={profile?.goal ? 21 : 16}>{profile?.goal || '还没有设置目标'}</Label>
-        </View>
-        {practicing?.lesson && (
-          <View style={[styles.line, { borderColor: c.line }]}>
-            <Label muted size={14}>
-              最近在练
-            </Label>
-            <Label>{practicing.lesson.cue}</Label>
-          </View>
-        )}
-        {effective && !editing && <StrategyCard strategy={effective} open={open} />}
-        {profile?.hasCoach && profile.coachNote ? (
-          <View style={[styles.line, { borderColor: c.line }]}>
-            <Label muted size={14}>
-              固定教练
-            </Label>
-            <Label>{profile.coachNote}</Label>
-          </View>
-        ) : null}
-        <Button title={editing ? '收起编辑' : '编辑资料'} onPress={() => setEditing(!editing)} />
-      </View>
-      {editing && (
-        <>
-          <Field label="NTRP" value={ntrp} onChangeText={setNtrp} />
-          <Field label="球龄（年）" value={years} onChangeText={setYears} />
-          <Label>持拍手</Label>
-          <Choices options={['左手', '右手'] as const} value={hand} onChange={setHand} />
-          <Label>反拍技术</Label>
-          <Choices options={['单反', '双反'] as const} value={backhand} onChange={setBackhand} />
-          <Field label="当前目标" value={goal} onChangeText={setGoal} />
-          <Label>是否有固定教练</Label>
-          <Choices
-            options={['有', '没有'] as const}
-            value={hasCoach ? '有' : '没有'}
-            onChange={(value) => setHasCoach(value === '有')}
-          />
-          {hasCoach && <Field label="教练当前要求（可选）" value={coachNote} onChangeText={setCoachNote} />}
-          <Button
-            primary
-            title="保存资料"
-            onPress={() => {
-              save({
-                id: 'profile',
-                type: 'profile',
-                condition: profile?.condition,
-                goal,
-                ntrp: ntrp || undefined,
-                years: years || undefined,
-                hand,
-                backhand,
-                hasCoach,
-                coachNote: hasCoach && coachNote ? coachNote : undefined,
-              })
-              setEditing(false)
-            }}
-          />
-        </>
-      )}
       <Line title="第一次用随挥笔记" detail={guide ? '收起' : '使用指南'} onPress={() => read(!guide)} />
       {guide && (
         <View style={styles.stack}>
@@ -291,6 +177,7 @@ function Preferences({
           <Label>
             遇到困惑，点「问教练」。一次试一个练习，练过再说有没有帮助。想看示范，到「教练 → 技术」搜动作。
           </Label>
+          <Label>在「我的 → 训练档案」中填写目标和习惯，开启对话记忆。使用本机或在线模型需要单独允许。</Label>
           <Label>底部「＋」可以选择视频。暂停后标记一拍，保存文字和时间点，原片留在相册。</Label>
         </View>
       )}
@@ -341,33 +228,6 @@ function Saved({ row, edit, consult }: { row: Training; edit: () => void; consul
   )
 }
 
-function Reflection({ turn, save }: { turn: Turn; save: (value: Turn) => void }) {
-  const [note, setNote] = useState(turn.reflection ?? '')
-  return (
-    <View style={styles.stack}>
-      <Label muted>试过之后，感觉怎么样？</Label>
-      <View style={styles.row}>
-        {(['有帮助', '没帮助', '还不确定', '没做'] as const).map((result) => (
-          <Button
-            key={result}
-            title={result}
-            active={turn.result === result}
-            onPress={() => save({ ...turn, result, respondedOn: day(), reflection: note })}
-          />
-        ))}
-      </View>
-      {turn.result && (
-        <>
-          <Field label="补一句感受（选填）" value={note} onChangeText={setNote} />
-          {note !== (turn.reflection ?? '') && (
-            <Button title="保存感受" onPress={() => save({ ...turn, reflection: note })} />
-          )}
-        </>
-      )}
-    </View>
-  )
-}
-
 export default function Home() {
   const [owner, select] = useState<string>()
   const [linkError, failed] = useState(false)
@@ -402,6 +262,8 @@ function Notebook({
   const notebook = useNotebook(owner)
   const connection = useCoachConnection(owner)
   const remote = connection.config?.enabled || coachDesign === 'offline'
+  const { memory } = connection
+  const [chat, setChat] = useState<{ enabled: boolean; ids: Set<string> }>()
   const params = Platform.OS === 'web' ? new URLSearchParams(location.search) : null
   const initialCoach = coachDesign || (!previewOnly && params?.get('coach') === '1')
   const initialSettings = !previewOnly && params?.get('settings') === 'coach'
@@ -415,6 +277,7 @@ function Notebook({
   const [page, setPage] = useState<Page>(
     initialSettings ? '我的' : startInLibrary || initialCoach ? '教练' : calendarSample ? '日历' : '今天',
   )
+  const [personalPage, setPersonalPage] = useState<PersonalPage>('home')
   const [review, reviewDrill] = useState<Exercise>()
   const original = useRef<Training | undefined>(undefined)
   const [draft, setDraft] = useState<Training>()
@@ -433,8 +296,9 @@ function Notebook({
     return sample === 'blank' ? '' : sample === 'serve' ? prompts.serve : prompts.backhand
   })
   useEffect(() => {
-    if (remote) clarify(undefined)
-  }, [remote])
+    setChat(undefined)
+    clarify(undefined)
+  }, [remote, memory.enabled])
   const [message, tell] = useState('')
   const [confirm, setConfirm] = useState(false)
   const saving = useRef(false)
@@ -444,17 +308,25 @@ function Notebook({
     .reverse()
     .sort((a, b) => b.date.localeCompare(a.date))
   const profile = entries.find((e): e is Profile => 'type' in e && e.type === 'profile')
-  const turns: Turn[] = applyFeedback(entries.filter((t) => 'type' in t && t.type === 'coach'))
+  const savedTurns = entries.filter((t): t is Turn => 'type' in t && t.type === 'coach')
+  const turns: Turn[] = applyFeedback(savedTurns.filter((t) => !t.source))
+  // A permission change takes effect on this render, before effects run. Other tabs can
+  // update the notebook, but their questions aren't part of the open conversation.
+  const ids = chat?.enabled === memory.enabled ? chat.ids
+    : new Set(memory.enabled ? turns.slice(-1).map((t) => t.id) : [])
+  const current = turns.filter((t) => ids.has(t.id))
   const model = useMemo(() => personalModel(entries), [entries])
+  const recall = useMemo(() => coachRecall(model), [model])
   const [selection, inspect] = useState<string>()
-  const effective = model.strategies[0]
-  const detail = effective && selection === JSON.stringify(effective) ? effective : undefined
+  const detail = selection && model.strategies.find((s) => selection === JSON.stringify(s))
   const paused = new Set(model.history.map(methodKey))
   for (const strategy of model.strategies) paused.delete(methodKey(strategy))
   const hidden = new Set(model.responses.filter((r) => paused.has(methodKey(r))).map((r) => r.ref))
-  const last = turns.at(-1)
+  const last = (page === '教练' ? current : turns).at(-1)
+  const retired = useMemo(() => memory.enabled && last?.lesson &&
+    selectRecall(recall, [], last.text).blocked.has(last.lesson.card), [memory.enabled, recall, last?.lesson?.card, last?.text])
   const activeLesson =
-    last?.lesson && !hidden.has(last.id) && !last.rejected && last.result !== '没帮助'
+    last?.lesson && !retired && !hidden.has(last.id) && !last.rejected && last.result !== '没帮助'
       ? last.lesson
       : undefined
   const picture = pictureFor(activeLesson?.id)
@@ -487,6 +359,7 @@ function Notebook({
   }, [])
   function go(p: Page) {
     inspect(undefined)
+    if (p !== '我的' || page !== '我的') setPersonalPage('home')
     showSaved(undefined)
     setMenu(false)
     if (p !== '教练') {
@@ -501,6 +374,10 @@ function Notebook({
       original.current = undefined
       setDraft(blank())
     }
+  }
+  function personal(p: PersonalPage) {
+    go('我的')
+    setPersonalPage(p)
   }
   function record(pick: Exercise) {
     if (draft) return tell('先保存或取消「记今天」里的草稿，再记这次练习。')
@@ -520,32 +397,37 @@ function Notebook({
     top()
   }
   async function persist(data: Entry | null, dest: Page, notice?: string) {
-    if (saving.current) return
+    if (saving.current) return false
     saving.current = true
     try {
       const id = data?.id ?? draft!.id
       await write(id, data, page === '＋' ? original.current : entries.find((e) => e.id === id))
+      if (data && 'type' in data && data.type === 'coach' && dest === '教练')
+        setChat({ enabled: memory.enabled, ids: new Set(ids).add(id) })
 
       if (page === '＋') {
         setDraft(undefined)
         setClip(undefined)
       }
       const coachTurn = page === '教练' && data && 'type' in data && data.type === 'coach'
-      if (coachTurn && data.id !== last?.id) {
+      const submittedQuestion = coachTurn && data.id !== last?.id
+      if (submittedQuestion) {
         // Choosing another drill or a quick answer must not discard an unrelated draft.
         ask((draft) => {
           const submitted = followUp ? `${followUp.text} · ${draft.trim()}` : draft.trim()
           return submitted === data.text ? '' : draft
         })
       }
-      if (coachDesign && coachTurn && data.id === last?.id) tell('')
+      if (coachTurn && data.id === last?.id) tell('')
       else go(dest)
       if (data && 'blocks' in data) {
         showSaved(data)
         if (page === '教练') ask('')
       }
-      if (!coachDesign || dest !== '教练')
+      // The composer already explains that local questions are saved. Confirm edits separately.
+      if ((!coachDesign || dest !== '教练') && (!submittedQuestion || previewOnly))
         tell(notice ?? (data ? (previewOnly ? '体验记录，刷新后清空' : '已保存在本机') : '已删除'))
+      return true
     } catch (error) {
       tell(
         error instanceof StaleEdit
@@ -553,6 +435,7 @@ function Notebook({
           : '保存失败。请检查本机存储后重试。',
       )
       top()
+      return false
     } finally {
       saving.current = false
     }
@@ -564,12 +447,10 @@ function Notebook({
       clarify(undefined)
       return persist({ ...blank(), text: input, rawText: input, ...noteFields(input) }, '今天')
     }
-    const response = advise(input, entries, profile, undefined, {
-      model,
-      practiceContext,
-      lookup: (q: string) => shortlist(cards, [], q)[0],
-    }) as Turn
-    if (response.reference && profile?.hand === '左手') response.reply = mirrorCue(response.reply)
+    const response = notebookAdvice(
+      input, current,
+      memory.enabled ? { entries, profile, model, recall } : undefined,
+    )
     if (response.question && !answer) {
       ask('')
       clarify({ text, prompt: response.question })
@@ -626,6 +507,7 @@ function Notebook({
     }),
     [profile?.hand, focus, practice?.state.alternate, openCard, top],
   )
+  const recordButton = <Button primary title={draft ? '继续记录' : '记今天'} onPress={() => go('＋')} />
   const videoRow = clip ? (
     <Line icon="video" title="继续视频回看" onPress={() => go('＋')} />
   ) : (
@@ -661,9 +543,10 @@ function Notebook({
         contentContainerStyle={[
           styles.wrap,
           page === '教练' && !tech ? { flexGrow: 1, paddingBottom: 34, maxWidth: 490, gap: 14 } : null,
+          page === '我的' && !detail ? { paddingHorizontal: 13, paddingTop: 28, gap: 0 } : null,
         ]}
       >
-        {detail || page === '日历' ? null : page === '教练' ? (
+        {page === '我的' || page === '日历' ? null : page === '教练' ? (
           <View
             style={[
               styles.row,
@@ -727,12 +610,12 @@ function Notebook({
             </Label>
           </View>
         )}
-        {previewOnly && !message && !(calendarSample && page === '日历') && !(coachDesign && page === '教练') && (
+        {previewOnly && !message && page !== '我的' && !(calendarSample && page === '日历') && !(coachDesign && page === '教练') && (
           <Label size={14} muted>
             临时体验 · 刷新后清空
           </Label>
         )}
-        {message && (
+        {message && (page !== '我的' || detail) && (
           <Label muted size={page === '教练' ? 16 : 14}>
             {message}
           </Label>
@@ -753,7 +636,7 @@ function Notebook({
               </View>
             )}
             <View style={{ gap: 12 }}>
-              <Button primary title={draft ? '继续记录' : '记今天'} onPress={() => go('＋')} />
+              {recordButton}
               <View style={{ borderRadius: 12, borderWidth: 1, borderColor: c.accent, paddingVertical: 3 }}>
                 <Button title="问教练" onPress={() => go('教练')} />
               </View>
@@ -768,7 +651,7 @@ function Notebook({
                       </Label>
                       <Label size={22}>{cue || profile?.goal}</Label>
                     </View>
-                    <Motion size={100} backhand={!!cue && showTurn} left={profile?.hand === '左手'} />
+                    <Motion size={100} backhand={!!cue && showTurn} left={learning.left} />
                   </View>
                 )}
                 <Label size={19}>最近记录</Label>
@@ -778,14 +661,14 @@ function Notebook({
               </>
             )}
             {practice && (
-              <HomePractice {...practice} record={record} library={library} left={profile?.hand === '左手'} />
+              <HomePractice {...practice} record={record} library={library} left={learning.left} />
             )}
           </>
         )}
         {draft && (
           <View style={{ display: page === '＋' ? 'flex' : 'none', gap: 12 }}>
             <Editor
-              left={profile?.hand === '左手'}
+              left={learning.left}
               clip={clip}
               setClip={setClip}
               visible={page === '＋'}
@@ -814,7 +697,7 @@ function Notebook({
             {...review}
             record={page === '教练' ? record : undefined}
             focus={practice.state.focus}
-            left={profile?.hand === '左手'}
+            left={learning.left}
             temporary={practice.temporary}
             select={(topic) => reviewDrill({ topic, alternate: false })}
             focusedAlternate={practice.state.alternate}
@@ -836,9 +719,9 @@ function Notebook({
               today={day()}
               open={open}
               record={record}
-              left={profile?.hand === '左手'}
+              left={learning.left}
               sampleOnOpen={calendarSample}
-              emptyAction={<Button primary title={draft ? '继续记录' : '记今天'} onPress={() => go('＋')} />}
+              emptyAction={recordButton}
               save={(s) => persist(s, '日历', '已更新练习反馈')}
               study={reviewDrill}
             />
@@ -869,10 +752,18 @@ function Notebook({
         )}
         {page === '教练' && (
           <Conversation
-            model={model}
+            model={memory.enabled && (!remote || memory.shared) ? model : undefined}
+            recall={memory.enabled ? recall : undefined}
+            openProfile={() => personal('profile')}
+            remember={async (offer, question, feedback) => {
+              if (!memory.enabled || previewOnly) throw Error()
+              const trial = cardFeedback(offer, question, feedback, randomUUID(), day())
+              if (!trial) throw Error()
+              await write(trial.id, trial, undefined)
+            }}
             visible={!tech}
             learning={learning}
-            key={remote ? connection.session : 'local'}
+            key={`${remote ? connection.session : 'local'}-${memory.enabled}-${memory.shared}`}
             connection={connection}
             text={question}
             edit={ask}
@@ -881,10 +772,12 @@ function Notebook({
               remote
                 ? undefined
                 : {
-                    turns,
+                    turns: current,
+                    older: turns.filter((t) => !ids.has(t.id)),
                     followUp,
                     showAt: (y) => scroll.current?.scrollTo({ y: Math.max(0, y - 16), animated: false }),
-                    reset: () => {
+                    reset: (fresh) => {
+                      if (fresh) setChat({ enabled: memory.enabled, ids: new Set() })
                       clarify(undefined)
                       tell('')
                       top()
@@ -918,7 +811,7 @@ function Notebook({
                               chat
                               kind={picture}
                               key={last.id}
-                              left={profile?.hand === '左手'}
+                              left={learning.left}
                               intro={last.reply}
                             />
                             {showTurn && practice && (
@@ -932,34 +825,29 @@ function Notebook({
                             )}
                           </>
                         ) : last.lesson && !activeLesson ? (
-                          <Label muted>已记下，先放下这个练习。</Label>
+                          <Label muted>
+                            {last.rejected
+                              ? '明白了，先不按这个原因判断。'
+                              : `先放下「${last.lesson.cue}」这个练习。`}
+                          </Label>
                         ) : (
                           <Label>{last.reply}</Label>
                         )}
-                        {last.lesson && activeLesson && (
-                          <>
-                            {!showTurn && (
-                              <View style={{ gap: 7 }}>
-                                <Label>{last.lesson.cue}</Label>
-                                <Label>{last.lesson.how}</Label>
-                                <Label muted>{last.lesson.check}</Label>
-                              </View>
-                            )}
-                            <View>
-                              <Label muted>待验证 · {last.lesson.guess}</Label>
-                              <CoachCard learning={learning} cardId={last.lesson.card} />
-                            </View>
-                          </>
-                        )}
-                        {last.lesson && !last.rejected && (
-                          <Reflection key={last.id} turn={last} save={(value) => persist(value, '教练')} />
+                        {activeLesson && !showTurn && (
+                          <View style={{ gap: 7 }}>
+                            <Label>{activeLesson.cue}</Label>
+                            <Label>{activeLesson.how}</Label>
+                            <Label muted>{activeLesson.check}</Label>
+                          </View>
                         )}
                         {last.lesson && (
-                          <Button
-                            title={last.rejected ? '撤销否定' : '这个猜想不对'}
-                            onPress={() =>
-                              persist({ ...last, rejected: !last.rejected, correctedOn: day() }, '教练')
-                            }
+                          <PracticeFooter
+                            key={last.id}
+                            turn={last}
+                            day={day}
+                            save={(value) => persist(value, '教练')}
+                            reveal={bottom}
+                            reference={activeLesson && <CoachCard learning={learning} cardId={activeLesson.card} />}
                           />
                         )}
                       </>
@@ -974,11 +862,9 @@ function Notebook({
             strategy={detail}
             model={model}
             top={top}
-            back={() => go('我的')}
+            back={() => personal('profile')}
             save={(choice) => {
-              const anchor = entries.find(
-                (e): e is Turn => 'type' in e && e.type === 'coach' && e.id === detail.refs.at(-1),
-              )
+              const anchor = savedTurns.find((turn) => turn.id === detail.refs.at(-1))
               if (!anchor) return
               const revision = { ...choice, id: randomUUID(), at: day(), refs: detail.refs }
               void persist(
@@ -990,51 +876,49 @@ function Notebook({
           />
         )}
         {page === '我的' && !detail && (
-          <>
-            <Preferences
-              key={JSON.stringify(profile)}
-              profile={profile}
-              turns={turns.filter((t) => !hidden.has(t.id))}
-              effective={effective}
-              open={() => {
-                tell('')
-                inspect(JSON.stringify(effective))
-                top()
-              }}
-              save={(data) => persist(data, '我的')}
-            />
-
-            <Label muted>
-              {previewOnly
-                ? '体验记录会在刷新时清空。'
-                : owner === guest
-                  ? '当前仅保存在此设备，尚未同步。'
-                  : '已打开账号笔记，保存优先写入本机。'}
-            </Label>
-            {!previewOnly && connection.loaded && (
-              <View>
-                <Label size={20}>设置</Label>
-                <Line
-                  title="教练 API 设置"
-                  detail={remote ? '已连接' : connection.config ? '已停用' : '本地教练'}
-                  onPress={() => connection.show('edit')}
-                />
-              </View>
-            )}
-            <Account notebook={notebook} owner={owner} switchTo={switchTo} editing={!!draft} />
-          </>
+          <PersonalCenter
+            page={personalPage}
+            navigate={personal}
+            owner={owner}
+            today={day()}
+            sessions={sessions}
+            externalCount={entries.filter((e) => 'type' in e && e.type === 'external-training').length}
+            focus={focus}
+            profile={profile}
+            connection={connection}
+            guide={<Guide />}
+            notice={message}
+            account={<Account notebook={notebook} owner={owner} switchTo={switchTo} editing={!!draft} />}
+            preferences={
+              <TrainingProfile
+                profile={profile}
+                turns={savedTurns}
+                model={model}
+                recall={recall}
+                connection={connection}
+                open={(strategy) => {
+                  tell('')
+                  inspect(JSON.stringify(strategy))
+                  top()
+                }}
+                save={(data) => persist(data, '我的')}
+                chat={() => go('教练')}
+              />
+            }
+          />
         )}
       </ScrollView>
       {connection.mode && (
         <CoachSettings
           connection={connection}
+          onProfile={() => personal('profile')}
           onChat={() => {
             setTech(false)
             go('教练')
           }}
         />
       )}
-      <Tabs page={page} go={(p) => (p === '＋' ? setMenu(true) : go(p))} />
+      <Tabs page={page} go={(p) => (p === '＋' ? setMenu(true) : p === '我的' ? personal('home') : go(p))} />
       <Modal transparent visible={menu} animationType="slide" onRequestClose={() => setMenu(false)}>
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
           <Pressable

@@ -146,13 +146,14 @@ export function applyFeedback(turns) {
   })
 }
 function feedbackFor(text, previous) {
-  if (!previous || /[?？]|是不是|并非|不是没|如果/.test(text)) return
+  if (/[?？]|是不是|并非|不是没|如果|不确定|有没|还没(?:有)?(?:用|试|做|练)/.test(text)) return
   if (
-    /猜想不对|猜错|判断错/.test(text) ||
-    (['early', 'bhReady'].includes(previous.lesson.id) && /不是准备|准备不晚|准备够早|很早就准备/.test(text))
+    /猜想不对|猜错|判断错|^和我的情况不符[。！!]*$/.test(text.trim()) ||
+    (['early', 'bhReady'].includes(previous?.lesson?.id) && /不是准备|准备不晚|准备够早|很早就准备/.test(text))
   )
     return { rejected: true }
-  if (/没(有)?(用|效果|帮助)|无效|不管用/.test(text)) return { result: '没帮助' }
+  // “没用力” and “没用过” describe the player, not an ineffective drill.
+  if (/(?:没(?:有)?(?:用|效果|帮助)|无效|不管用)了?(?:[，,。！!；;\s]|$)/.test(text)) return { result: '没帮助' }
   if (/很有帮助|确实有效|很管用/.test(text)) return { result: '有帮助' }
 }
 
@@ -170,9 +171,10 @@ function candidates(topic, text, pace) {
 
 export function advise(text, history, profile = {}, label, memory) {
   if (quiet(text)) return capture(text)
-  const turns = applyFeedback(history.filter((e) => e.type === 'coach'))
+  const turns = applyFeedback(history.filter((e) => e.type === 'coach' && e.source !== 'card-feedback'))
+  const search = memory?.choice?.search ?? text
   const topic =
-    topicOf(text) ||
+    topicOf(search) ||
     label ||
     (/练什么|目标/.test(text) && topicOf(profile.goal || '')) ||
     turns.at(-1)?.topic ||
@@ -180,10 +182,16 @@ export function advise(text, history, profile = {}, label, memory) {
   const base = { type: 'coach', topic, text }
   if (/疼|痛|受伤|扭伤|不适/.test(text + (profile.condition || '')))
     return { ...base, reply: '先停下让你不舒服的动作。持续不适请找专业医护人员评估。' }
+  if (memory?.readback) return { ...base, reply: memory.readback }
   const active = memory?.model.facts ?? profile
   const instruction = active.hasCoach && active.coachNote?.trim()
   const prior = turns.findLast((e) => e.topic === topic && e.lesson)
-  const correction = feedbackFor(text, prior)
+  const previous = turns.at(-1)
+  const correction = feedbackFor(text, previous)
+  // Never apply a reaction to an older exercise across an intervening card or question.
+  if (correction && (!prior || previous !== prior ||
+    (memory?.feedbackTarget !== undefined && memory.feedbackTarget !== prior.id)))
+    return { ...base, reply: '你说的是哪一条建议？可以说说当时的情况，我先不把它算作练习结果。' }
   if (correction?.rejected) {
     base.previous = prior.id
     base.feedback = correction
@@ -213,8 +221,10 @@ export function advise(text, history, profile = {}, label, memory) {
   }
   // A stroke mentioned as part of a lob, return or drop shot is not a groundstroke.
   // A catalog pointer is not a new diagnosis or trial in the player's personal model.
-  if (/挑高|放小球|放短|接[一二]?发|截击|切削|单反|高压|步法|回位|垫步|交叉步|最后两步|战术/.test(text) || (!topic && !base.limited)) {
-    const card = !base.limited && !correction && memory?.lookup?.(text)
+  const useHabit = topic === '反手' && !/[单双]手?反/.test(search)
+  const single = useHabit && active.backhand === '单反'
+  if (single || /挑高|放小球|放短|接[一二]?发|截击|切削|单反|单手反|高压|步法|回位|垫步|交叉步|最后两步|战术/.test(search) || (!topic && !base.limited)) {
+    const card = !base.limited && !correction && memory?.lookup?.(single ? `单反 ${search}` : search)
     if (card) return { ...base, reply: card.cue, reference: { id: card.id, practice: !!card.practice } }
     return {
       ...base,
@@ -232,13 +242,12 @@ export function advise(text, history, profile = {}, label, memory) {
   const related = turns.filter((e) => e.topic === topic && e.lesson)
   base.previous = prior?.id
   if (prior) base.feedback = correction
-  const last = prior && { ...prior, ...base.feedback }
   const note = history
     .filter((e) => e.kind && (e.text.includes(topic) || topicOf(e.text) === topic))
     .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
     .at(-1)
   const recentTexts = [
-    text,
+    search,
     note?.text,
     ...related
       .slice(-3)
@@ -247,8 +256,11 @@ export function advise(text, history, profile = {}, label, memory) {
   ]
   const pace = recentTexts.find((t) => /快球|快速对拉|慢球|慢速|喂球/.test(t))
   const limited = base.limited
-  const ids = candidates(topic, text, pace)
+  const ids = candidates(topic, useHabit && active.backhand === '双反' ? `双反 ${search}` : search, pace)
   const context = memory?.practiceContext(text, !!limited)
+  const last = prior && (!memory || correction || memory.practiceContext(prior.text, !!prior.limited) === context)
+    ? { ...prior, ...correction }
+    : undefined
   const matches = (m) => {
     const lesson = lessons[m.lessonId]
     return (
@@ -265,6 +277,7 @@ export function advise(text, history, profile = {}, label, memory) {
     (h) => h.status === 'supported' && matches(h) && lessons[h.lessonId].guess === h.claim,
   )
   const blocked = new Set()
+  for (const id of ids) if (memory?.choice?.blocked.has(lessons[id].card)) blocked.add(id)
   // Legacy journal has no derived model. In Expo allow a method to earn
   // another chance after fresh positive trials. Never override a correction.
   for (const e of related) {
@@ -281,13 +294,7 @@ export function advise(text, history, profile = {}, label, memory) {
     if (matches(h) && h.status === 'rejected') blocked.add(h.lessonId)
   for (const revision of memory?.model.history ?? [])
     if (matches(revision) && revision.lessonId !== proven?.lessonId) blocked.add(revision.lessonId)
-  if (
-    (last?.rejected &&
-      (!memory || base.feedback || memory.practiceContext(last.text, !!last.limited) === context)) ||
-    (last?.result === '没帮助' &&
-      (!memory || base.feedback || memory.practiceContext(last.text, !!last.limited) === context))
-  )
-    blocked.add(last.lesson.id)
+  if (last?.rejected || last?.result === '没帮助') blocked.add(last.lesson.id)
   if (/不是准备|准备不晚|准备够早|很早就准备/.test(text)) {
     blocked.add('early')
     blocked.add('bhReady')
@@ -297,8 +304,9 @@ export function advise(text, history, profile = {}, label, memory) {
     blocked.add('height')
     blocked.add('toss')
   }
-  if (last?.result === '有帮助' && (!memory || memory.practiceContext(last.text, !!last.limited) === context))
-    ids.unshift(last.lesson.id)
+  if (last?.result === '有帮助') ids.unshift(last.lesson.id)
+  const preferred = ids.find((id) => lessons[id]?.card === memory?.choice?.preferred)
+  if (preferred) ids.unshift(preferred)
   if (proven) ids.unshift(proven.lessonId)
   if (supported) ids.unshift(supported.lessonId)
   // A specific current observation outranks a preference learned in a broader context.
@@ -312,19 +320,21 @@ export function advise(text, history, profile = {}, label, memory) {
       ? '在相似情况下，你有 ' + proven.refs.length + ' 天反馈“' + lesson.cue + '”有帮助。今天可以先沿用。'
       : supported && lesson.id === supported.lessonId
         ? '之前的观察支持这个猜想。先试一组，再看今天的结果。'
-        : last?.rejected
-          ? '上次的猜想已被你否定，换个方向试试。'
-          : last?.result === '没帮助'
-            ? '上次的方法没帮到你，换个小实验。'
-            : last?.result === '有帮助' && last.lesson.id === lesson.id
-              ? '这句口令你觉得有帮助。用相同条件再试一次，看看是否稳定。'
-              : last && last.lesson.id === lesson.id
-                ? '上次提到这个练习。试过的话，可以记下感受。'
-                : /下网/.test(text)
-                  ? '球下网只告诉我们结果。先试一个小变化，看看球路会不会变。'
-                  : lesson.id === 'bhReady'
-                    ? '试试这个感觉'
-                    : '先做一个小实验，只看一件事。'
+        : preferred && lesson.id === preferred
+          ? '这类练法之前对你有帮助。今天先试一组，看看感觉还在不在。'
+          : last?.rejected
+            ? '上次的猜想已被你否定，换个方向试试。'
+            : last?.result === '没帮助'
+              ? '上次的方法没帮到你，换个小实验。'
+              : last?.result === '有帮助' && last.lesson.id === lesson.id
+                ? '这句口令你觉得有帮助。用相同条件再试一次，看看是否稳定。'
+                : last && last.lesson.id === lesson.id
+                  ? '上次提到这个练习。试过的话，可以记下感受。'
+                  : /下网/.test(text)
+                    ? '球下网只告诉我们结果。先试一个小变化，看看球路会不会变。'
+                    : lesson.id === 'bhReady'
+                      ? '试试这个感觉'
+                      : '先做一个小实验，只看一件事。'
   const question =
     topic === '正手' && /下网/.test(text) && !limited && !pace && !related.some((e) => e.question)
       ? '慢球也下网，还是主要在快速对拉时下网？'

@@ -1,4 +1,4 @@
-import { strokes } from '@afterswing/core'
+import { strokes, type Entry } from '@afterswing/core'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Button, Field, Label, styles } from './ui'
@@ -6,7 +6,6 @@ import { Line } from './Ledger'
 import { guest } from './data/replica'
 import { configured, requestEmail, verify, logout } from './data/cloud'
 import type { useNotebook } from './data/useNotebook'
-import type { Entry } from './data/types'
 
 function describe(data: Entry | null) {
   if (!data) return '已删除'

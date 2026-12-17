@@ -3,11 +3,10 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { parseArgs } from 'node:util'
-import wiki from '../content/wiki.json' with { type: 'json' }
 import {
   askModel, availableModels, CoachInputError, credential, localBase, localModel, problem, testQuestion,
 } from '../apps/app/src/coach/api.ts'
-import { shortlist } from '../apps/app/src/coach/library.ts'
+import { publicCards as cards, shortlist } from '../apps/app/src/coach/library.ts'
 import { lessons } from '../apps/app/src/homeLessons.ts'
 import { starters } from '../apps/app/src/coach/starters.ts'
 import { personalModel } from '../packages/core/src/personal.ts'
@@ -21,7 +20,6 @@ const { values: flags } = parseArgs({
   },
 })
 
-const cards = Object.values(wiki.categories).flat()
 const cases = Object.entries(lessons).map(([topic, lesson]) => ({
   id: topic,
   question: starters(personalModel([]), topic)[0].question,

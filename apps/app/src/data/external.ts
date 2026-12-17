@@ -1,12 +1,12 @@
 import {
   planExternalTrainingImport,
+  type Entry,
   type ExternalTrainingFact,
   type ExternalTrainingInput,
 } from '@afterswing/core'
 import { randomUUID } from 'expo-crypto'
 import { database } from './store'
 import { edit, guest, visible } from './replica'
-import type { Entry } from './types'
 
 function isExternalTrainingFact(entry: Entry): entry is ExternalTrainingFact {
   return 'type' in entry && entry.type === 'external-training'

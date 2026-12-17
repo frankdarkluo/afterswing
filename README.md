@@ -32,13 +32,17 @@
 
 [问教练 · 对照体验](https://www.frankgqluo.xyz/afterswing/docs/design/v3/coach-concept.html) 提供「场上练」和「随手记」两种方式。选双反或二发，点发送，试一组后再说感受。可单独纠正建议，或模拟断线。这里只用临时记录，不连接模型，不改变正式版的默认反馈界面。
 
-[教练设置](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html?settings=coach) 默认使用内置规则。可选择 Gemini 或兼容接口；提问时只附上本次对话中至多六条文字和公开技术卡摘要。要使用本机 Qwen，请在同一台电脑上运行导出的网页和模型服务，见[连接、隐私和测速](docs/handoff/coach-api.md)。公开网页不提供推理服务。
+「教练 → 问教练」默认使用内置练习和技术库，无需配置。可在[教练设置](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html?settings=coach)连接 Gemini、兼容接口或本机模型。提问时默认只附上本次对话最近至多六条消息和匹配的公开技术资料。
+
+**[一键启动本机 Qwen](docs/handoff/coach-api.md#一键启动)**：已有模型和 Python 环境时，在 VS Code 选择「AfterSwing · 启动本机教练」按 F5，或运行 `npm run coach:local`，不用粘贴访问码。远程 Linux 开发机可用 `npm run coach:local -- --terminal` 配合私密端口转发。**公开体验页不托管模型**；手机或多人使用请看[异地体验 Qwen](docs/handoff/coach-api.md#异地体验-qwen)。
+
+对话记忆默认关闭。在「我的 → 训练档案」开启「对话中参考记忆」，供内置教练和断线时的本地建议使用。本机或在线模型只有在你另行确认「允许当前模型参考」后，才会收到[精简摘要](docs/handoff/coach-api.md#训练记忆与授权)。切换或重新保存模型后需重新授权。模型对话不自动存入笔记；想留下练法和反馈，可点「记入训练档案」。
 
 [动作教学](docs/motion/motion-quality-report.md) 有 42 套主动作，120 张技术卡中 103 张关联了动作。可用[本机审阅工具](docs/motion/animation-system.md)对照背面短裤、握拍、放短和上网衔接。历史训练标签仍可读取。
 
 ### 更新公开体验页
 
-在仓库根目录运行 `npm run pages:prepare`，需要 Node 24、Python Playwright 和 Chromium。它会排除私有项目配置，跑类型检查、测试、三端导出、`node scripts/package-pages.mjs` 和浏览器验收。用 `python -m http.server 3200 --bind 127.0.0.1 --directory apps/app/dist` 可在本机预览 `/docs/design/v3/prototype.html`。
+在仓库根目录运行 `npm run pages:prepare`，需要 Node 24、Python Playwright 和 Chromium。它会排除私有项目配置，跑类型检查、测试、三端导出、`node scripts/package-pages.mjs` 和浏览器验收。用 `python3 -m http.server 3200 --bind 127.0.0.1 --directory apps/app/dist` 可在本机预览 `/docs/design/v3/prototype.html`。
 
 检查源码改动和生成文件，一并提交 `docs/design/v3/prototype.html` 与 `docs/design/v3/notebook.js`，再执行 `git push origin main`。GitHub Pages 从 main 根目录发布。只推源码不会更新体验页。确认 Pages 部署成功且线上脚本版本与生成的 HTML 一致。
 

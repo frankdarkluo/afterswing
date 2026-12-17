@@ -12,7 +12,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "选择你想回看的训练视频。",
+          "photosPermission": "选择头像照片或想回看的训练视频。",
           "cameraPermission": false,
           "microphonePermission": false
         }

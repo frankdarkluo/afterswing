@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AppState } from 'react-native'
+import { AppState, Platform } from 'react-native'
 import { randomUUID } from 'expo-crypto'
+import { previewOnly } from '../design'
 import { database } from './store'
 import { edit, guest, resolve, synchronize, visible, type Row } from './replica'
 import { cloud } from './cloud'
-import type { Entry } from './types'
+import type { Entry } from '@afterswing/core'
 
 export function useNotebook(owner: string) {
   const [rows, setRows] = useState<Row[]>([])
@@ -14,6 +15,7 @@ export function useNotebook(owner: string) {
   const running = useRef(false)
   const queued = useRef(false)
   const generation = useRef(0)
+  const changes = useRef<BroadcastChannel | null>(null)
   const refresh = useCallback(async () => {
     const version = ++generation.current
     const next = await (await database).rows(owner)
@@ -22,6 +24,18 @@ export function useNotebook(owner: string) {
       setReady(true)
     }
   }, [owner])
+  // In particular, a guest with the profile and coach in separate tabs has no cloud poll.
+  // Invalidate the snapshot only; never broadcast an entry or a permission.
+  useEffect(() => {
+    if (previewOnly || Platform.OS !== 'web' || typeof BroadcastChannel === 'undefined') return
+    const channel = new BroadcastChannel('afterswing.notebook.' + owner)
+    changes.current = channel
+    channel.onmessage = () => void refresh().catch(() => report('读取本机记录失败'))
+    return () => {
+      changes.current = null
+      channel.close()
+    }
+  }, [owner, refresh])
   const sync = useCallback(async () => {
     if (owner === guest) return
     if (running.current) {
@@ -57,6 +71,11 @@ export function useNotebook(owner: string) {
       sub.remove()
     }
   }, [refresh, sync, owner])
+  async function afterEdit() {
+    changes.current?.postMessage('refresh')
+    await refresh()
+    void sync()
+  }
   async function write(id: string, data: Entry | null, expected: Entry | undefined) {
     await (
       await database
@@ -67,8 +86,7 @@ export function useNotebook(owner: string) {
       if (old?.data === null) throw new StaleEdit()
       return edit(owner, id, data, randomUUID(), Date.now(), old)
     })
-    await refresh()
-    void sync()
+    await afterEdit()
   }
   async function importGuest() {
     if (owner === guest) return
@@ -77,8 +95,7 @@ export function useNotebook(owner: string) {
     for (const r of await db.rows(guest))
       if (r.data)
         await db.update(owner, r.id, (old) => old ?? edit(owner, r.id, r.data, randomUUID(), r.created))
-    await refresh()
-    void sync()
+    await afterEdit()
   }
   async function decide(row: Row, local: boolean) {
     await (
@@ -92,8 +109,7 @@ export function useNotebook(owner: string) {
         throw new StaleEdit()
       return resolve(current, local, randomUUID(), Date.now())
     })
-    await refresh()
-    void sync()
+    await afterEdit()
   }
   return {
     entries: useMemo(() => visible(rows), [rows]),

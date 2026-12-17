@@ -15,7 +15,7 @@ import X from 'lucide-react-native/icons/x'
 import type { Turn } from '@afterswing/core'
 import { CoachVisual, PictureFrames } from '../PracticeMedia'
 import { pictureFor } from '../teaching'
-import { Field, Label, font, styles, useColors } from '../ui'
+import { Button, Field, Label, font, styles, useColors } from '../ui'
 import { practiceTap } from '../practiceTap'
 
 type Result = NonNullable<Turn['result']>
@@ -27,6 +27,8 @@ const outcomes = {
 }
 
 function reason(lesson: NonNullable<Turn['lesson']>) {
+  if (lesson.id === 'height')
+    return '球如果总是贴着网带飞，就很难留出余地。下一组看看：球过网高一点，落点会不会更深？'
   if (lesson.id === 'bhReady')
     return '接深球时，转肩稍晚一点，挥拍就容易赶。你不一定是这样，可以请球友看看球落地时你的胸口朝哪边。'
   if (lesson.id === 'serve')
@@ -34,7 +36,7 @@ function reason(lesson: NonNullable<Turn['lesson']>) {
   return lesson.guess
 }
 
-export function ResultChoices({ value, choose }: { value?: Result; choose: (v: Result) => void }) {
+function ResultChoices({ value, choose }: { value?: Result; choose: (v: Result) => void }) {
   const c = useColors()
   return (Object.keys(outcomes) as Result[]).map((result) => {
     const Icon = outcomes[result].icon
@@ -105,6 +107,137 @@ function Action({
         <ChevronDown size={16} color={c.accent} style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }} />
       )}
     </Pressable>
+  )
+}
+
+function PracticeSheet({ title, close, practice, children }: {
+  title: string; close: () => void; practice?: boolean; children: ReactNode
+}) {
+  const c = useColors()
+  return (
+    <Modal transparent animationType="none" onRequestClose={close}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(10,25,17,.32)', justifyContent: 'flex-end' }}>
+        <Pressable style={{ position: 'absolute', inset: 0 }} onPress={close} accessible={false} />
+        <View style={{
+          backgroundColor: c.paper, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+          maxHeight: '95%', maxWidth: 490, width: '100%', alignSelf: 'center',
+        }}>
+          <View style={[styles.row, { paddingTop: 10, paddingHorizontal: 20 }]}>
+            <View style={{ flex: 1 }}>
+              <Label size={practice ? 21 : 16} muted={!practice}>{title}</Label>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="收起练习"
+              onPress={close}
+              style={{ minWidth: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}
+            >
+              <X size={21} color={c.muted} />
+            </Pressable>
+          </View>
+          <ScrollView
+            automaticallyAdjustKeyboardInsets
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: 26, gap: 14 }}
+          >
+            {children}
+          </ScrollView>
+        </View>
+      </SafeAreaView>
+    </Modal>
+  )
+}
+
+// Model feedback only drafts a message. Notebook feedback edits the original turn.
+export function FeedbackButton({ title, turn, choose }: {
+  title: string
+  turn?: Turn
+  choose: (result: Result, note: string) => Promise<boolean> | void
+}) {
+  const c = useColors()
+  const [open, show] = useState(false)
+  const [note, edit] = useState('')
+  const [failed, report] = useState(false)
+  const result = turn?.result
+  async function submit(choice: Result) {
+    if (await choose(choice, note.trim()) === false) return report(true)
+    show(false)
+  }
+  return (
+    <>
+      <Action
+        title={result ?? '练后感受'}
+        label={result ? '修改感受' : '练后感受'}
+        icon={<PencilLine size={17} color={c.accent} />}
+        onPress={() => {
+          edit(turn?.reflection ?? '')
+          report(false)
+          show(true)
+        }}
+      />
+      {open && (
+        <PracticeSheet title={title} close={() => show(false)}>
+          <Label size={21}>这组练下来，感觉怎么样？</Label>
+          {turn ? (
+            <Field label="补一句感受（选填）" value={note} onChangeText={edit} maxLength={500} />
+          ) : (
+            <Label size={14} muted>选一句改改，点发送后才会加入本次对话。</Label>
+          )}
+          {failed && <Label>没有保存成功，请保留文字后重试。</Label>}
+          <View>
+            <ResultChoices value={result} choose={submit} />
+          </View>
+          {result && note !== (turn.reflection ?? '') && (
+            <Button title="保存感受" onPress={() => submit(result)} />
+          )}
+        </PracticeSheet>
+      )}
+    </>
+  )
+}
+
+export function PracticeFooter({ turn, reference, day, save, reveal }: {
+  turn: Turn
+  reference: ReactNode
+  day: () => string
+  save: (turn: Turn) => Promise<boolean>
+  reveal: () => void
+}) {
+  const [why, explain] = useState(false)
+  const c = useColors()
+  const { lesson, rejected, result, reflection } = turn
+  useEffect(() => {
+    if (!why) return
+    const id = requestAnimationFrame(reveal)
+    return () => cancelAnimationFrame(id)
+  }, [why, reveal])
+  if (!lesson) return null
+  const correct = async () => {
+    if (await save({ ...turn, rejected: !rejected, correctedOn: day() })) explain(false)
+  }
+  if (rejected) return (
+    <View>
+      {result && <Label muted>上次感受：{result}{reflection ? ` · ${reflection}` : ''}</Label>}
+      <Action title="撤销纠正" onPress={correct} />
+    </View>
+  )
+  return (
+    <View>
+      <View style={[styles.row, { justifyContent: 'space-between', rowGap: 0 }]}>
+        {reference}
+        <Action title="为什么" label="为什么这样练" expanded={why} onPress={() => explain(!why)} />
+        <FeedbackButton title={lesson.cue} turn={turn} choose={(choice, note) => save({
+          ...turn, result: choice, reflection: note, respondedOn: choice === result ? turn.respondedOn : day(),
+        })} />
+      </View>
+      {!!reflection && <Label muted size={14}>{reflection}</Label>}
+      {why && (
+        <View style={{ borderLeftWidth: 2, borderColor: c.line, paddingLeft: 12, marginVertical: 6 }}>
+          <Label muted>{reason(lesson)}</Label>
+          <Action title="和我的情况不符" onPress={correct} />
+        </View>
+      )}
+    </View>
   )
 }
 
@@ -265,46 +398,19 @@ export function PracticeReply({
         </View>
       )}
       {court && stage && (
-        <Modal transparent animationType="none" onRequestClose={close}>
-          <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(10,25,17,.32)', justifyContent: 'flex-end' }}>
-            <Pressable style={{ position: 'absolute', inset: 0 }} onPress={close} accessible={false} />
-            <View style={{
-              backgroundColor: c.paper, borderTopLeftRadius: 24, borderTopRightRadius: 24,
-              maxHeight: '95%', maxWidth: 490, width: '100%', alignSelf: 'center',
-            }}>
-              <View style={[styles.row, { paddingTop: 10, paddingHorizontal: 20 }]}>
-                <View style={{ flex: 1 }}>
-                  <Label size={stage === 'practice' ? 21 : 16} muted={stage !== 'practice'}>{lesson.cue}</Label>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="收起练习"
-                  onPress={close}
-                  style={{ minWidth: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}
-                >
-                  <X size={21} color={c.muted} />
-                </Pressable>
+        <PracticeSheet key={stage} title={lesson.cue} close={close} practice={stage === 'practice'}>
+          {stage === 'result' ? resultForm : (
+            <>
+              {result && <Label>{lesson.how}</Label>}
+              <Label>{lesson.check}</Label>
+              {demo}
+              <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                {reference}
+                <Action title="记录感受" primary onPress={() => setStage('result')} />
               </View>
-              <ScrollView
-                key={stage}
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: 26, gap: 14 }}
-              >
-                {stage === 'result' ? resultForm : (
-                  <>
-                    {result && <Label>{lesson.how}</Label>}
-                    <Label>{lesson.check}</Label>
-                    {demo}
-                    <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                      {reference}
-                      <Action title="记录感受" primary onPress={() => setStage('result')} />
-                    </View>
-                  </>
-                )}
-              </ScrollView>
-            </View>
-          </SafeAreaView>
-        </Modal>
+            </>
+          )}
+        </PracticeSheet>
       )}
     </View>
   )
