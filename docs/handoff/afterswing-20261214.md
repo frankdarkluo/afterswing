@@ -3,6 +3,7 @@
 > 最新应用同步入口见 [MSRA 教练与网页交接](msra-coach-sync.md)。
 > 首页发布与服务器动作复核见 [首页与动作逐帧交接](home-motion-20261214.md)。
 > 后续进度见 [P0-3C 验收与 P0-3D 接手入口](personal-model.md)。本文保留同步和外部训练导入的历史验收记录。
+> 下文的 `auth.ts`、`supabase.ts` 和 `sync.ts` 已退役。登录与同步请以[当前说明](sync.md)、`cloud.ts`、`replica.ts` 和 `useNotebook.ts` 为准。
 
 ## 当前基线
 

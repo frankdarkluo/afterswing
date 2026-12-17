@@ -1,5 +1,5 @@
 import { designRoot } from './design'
-import { Image, Platform, Pressable, Text, useColorScheme, View } from 'react-native'
+import { Platform, Pressable, Text, useColorScheme, View } from 'react-native'
 import Svg, { Circle, Path, Rect } from 'react-native-svg'
 import { font, Label, styles, useColors } from './ui'
 
@@ -91,7 +91,7 @@ export function Brand() {
     <Label size={24}>随挥笔记</Label>
   )
 }
-export const pages = ['今天', '日历', '＋', '教练', '我的'] as const
+const pages = ['今天', '日历', '＋', '教练', '我的'] as const
 export type Page = (typeof pages)[number]
 export function Tabs({ page, go }: { page: Page; go: (p: Page) => void }) {
   const c = useColors()

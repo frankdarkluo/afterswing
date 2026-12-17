@@ -63,7 +63,7 @@ v2 仍把网球知识看作一本带上球场的工作手册，只是把 v1 里�
 3. 分类代码显示为 FH / BH / VO / SV / SL（内部仍用 `forehand` / `backhand` / `volley` / `serve` / `slice`），是否合适？
 4. 第一批落地范围建议：先把 `tokens.css` 接入 `globals.css`，并改造阅读页的证据栏和状态词汇（纯前端）；分类、来源登记和差异视图随后端改动一起做。
 
-2026-10-01 更新：用户确认按上述方向推进。第 1、2 项与第 4 项的前端部分已按 `docs/superpowers/plans/2026-10-01-v2-frontend-polish.md` 落地（4 个标签、浅色默认 + 深色可选、token、状态词汇、证据栏、段落差异）；token 的唯一来源改为 `frontend/src/app/tokens.css`，本画廊直接引用它。
+2026-10-01 更新：用户确认按上述方向推进。第 1、2 项与第 4 项的前端部分已落地（4 个标签、浅色默认 + 深色可选、token、状态词汇、证据栏、段落差异）；token 的唯一来源改为 `frontend/src/app/tokens.css`，本画廊直接引用它。
 
 ## 参考与原创边界
 

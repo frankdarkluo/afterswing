@@ -197,12 +197,10 @@ cython_debug/
 #   Learn more at https://abstra.io/docs
 .abstra/
 
-# Visual Studio Code
-#   Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore 
-#   that can be found at https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
-#   and can be added to the global gitignore or merged into this file. However, if you prefer, 
-#   you could uncomment the following to ignore the entire vscode folder
-# .vscode/
+# Only the project launcher belongs in source control.
+/.vscode/*
+!/.vscode/launch.json
+/.claude/worktrees/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
@@ -234,7 +232,9 @@ backend/data/*.db-shm
 backend/data/*.backup.db
 deploy/.env
 
-# Animation review renders (GIF/PNG for owner approval, never committed)
+# Local reference books and review renders, not public app assets.
+/docs/*.pdf
+/docs/design/v3/p0-3c.png
 .review/
 /AfterSwing-Review.html
 

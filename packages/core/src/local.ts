@@ -75,18 +75,6 @@ export interface Queue<T> {
   retry?(changeId: string, attempts: number, retryAt: number): Promise<void>
 }
 
-export type RemoteRecord<T> = {
-  id: string
-  data: T | null
-  serverVersion: number
-}
-
-export type PullPage<T> = {
-  records: RemoteRecord<T>[]
-  cursor: number
-  hasMore: boolean
-}
-
 export function retryDelay(attempts: number) {
   return Math.min(60_000, 1_000 * 2 ** Math.min(Math.max(attempts, 0), 6))
 }
