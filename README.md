@@ -30,7 +30,11 @@
 
 [首次体验](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html?welcome=1) 用独立的临时笔记，刷新后清空。平时记训练请使用上面的普通链接，在同一浏览器中打开。升级时若提示等待，请关闭其他旧版标签页，保留网站数据。
 
-[连接自己的教练模型](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html?settings=coach) 可使用 Gemini 3.8 Flash 或 OpenAI 兼容接口。默认使用本地教练，连接后提问会把问题与最近六条对话文字发送给所选服务商。参见[密钥保存、切换与本机 `.env` 说明](docs/handoff/coach-api.md)。
+[问教练 · 对照体验](https://www.frankgqluo.xyz/afterswing/docs/design/v3/coach-concept.html) 提供「场上练」和「随手记」两种方式。选双反或二发，点发送，试一组后再说感受。可单独纠正建议，或模拟断线。这里只用临时记录，不连接模型，不改变正式版的默认反馈界面。
+
+[教练设置](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html?settings=coach) 默认使用内置规则。可选择 Gemini 或兼容接口；提问时只附上本次对话中至多六条文字和公开技术卡摘要。要使用本机 Qwen，请在同一台电脑上运行导出的网页和模型服务，见[连接、隐私和测速](docs/handoff/coach-api.md)。公开网页不提供推理服务。
+
+[动作教学](docs/motion/motion-quality-report.md) 有 42 套主动作，120 张技术卡中 103 张关联了动作。可用[本机审阅工具](docs/motion/animation-system.md)对照背面短裤、握拍、放短和上网衔接。历史训练标签仍可读取。
 
 ### 更新公开体验页
 

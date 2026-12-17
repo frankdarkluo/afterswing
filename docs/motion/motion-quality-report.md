@@ -18,6 +18,7 @@
 - 逐套看过浅深色成片的关键抽帧及对应 3D 停点，覆盖 38 次击球和 6 套步法落地。另在离线 Chromium 320×740 抽查技术卡机位、双主题、镜像与阶段切换。**全帧解码不是逐帧人工签收**，浏览器不代替真机。
 - Node 24 和 Chromium 上的回环与离线审阅页分别通过 `smoke.py`：42 套、58 个事件锚点、46 个书签。另导出 58 段 0.25× 对照和 406 张七机位事件图；复看全部 58 个窗口的六角度关键帧表，重点回看局部慢放。反手与发球上网的对照慢放改为后视 −90°，避免拍头与腿部重合。这批图和影片只作本机复核，不计入上面的生产媒体。
 - 本次动作、训练、技术卡和首页联合回归 110/110。可从仓库根目录运行 `node --test --test-isolation=none scripts/motion-*.test.mjs scripts/study-review.test.mjs scripts/home.test.mjs scripts/wiki-cards.test.mjs scripts/training-review.test.mjs packages/core/src/training.test.ts`。这不是全仓测试数。
+- 完整构建：Node 24 全仓 237/237，Web、iOS、Android 导出和 Pages 浏览器回归通过。`cards.py` 核对 103 张关联卡、6 个切换示范及 34 个影片标识，两原生包分别对上 68 个双主题 MP4 哈希。发球上网先扶拍再松手，切换测试取真实松手键，并与独立载入同一动作时的手掌位置比较。
 - [逐项清单](motion-review-status.json)中 33 套有局部真人依据、9 套缺匹配窗口，未将任何一套标为 `completed`。阿尔卡拉斯放短训练片只确认两份独立来源，不能把回放或转载拆成十份。真人补片、教练与真机验收见[待办](remaining-issues.md)。
 
 ---

@@ -18,7 +18,9 @@
 
 The [Expo client](apps/app/) uses shared training schemas and local coaching rules. Run `npm ci` and `npm start` with Node 24, or `npm run export` to bundle for Android, iOS and Web. The [public demo](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html) stores data locally. Use `npm run pages:prepare` to test and package it before committing both Pages files to main. Supabase sign-in and sync are optional in separately configured builds and still need validation on a live project. See the [handoff](docs/handoff/sync.md).
 
-The separate local Web pilot lives in [journal/](journal/). Run `node scripts/journal.mjs` with Node 24 at the repository root and open `/journal/` on local port 3000. Run `node --test scripts/*.test.mjs packages/core/src/anim/*.test.ts` to check the journal and teaching assets. With the server running, Python Playwright and Chromium can run `python scripts/journal-smoke.py`.
+Try the two [coach previews](https://www.frankgqluo.xyz/afterswing/docs/design/v3/coach-concept.html) with temporary data. They use the app's built-in rules, not a hosted model. For Qwen, run the exported app and the [loopback server](docs/handoff/coach-api.md) on the same computer. The [motion report](docs/motion/motion-quality-report.md) covers 42 strokes and footwork sequences, including the remaining gaps in reference footage.
+
+The separate local Web pilot lives in [journal/](journal/). Run `node scripts/journal.mjs` with Node 24 at the repository root and open `/journal/` on local port 3000. Run `npm test` to check the journal and teaching assets. With the server running, Python Playwright and Chromium can run `python scripts/journal-smoke.py`.
 
 The coach uses local rules for a small set of beginner drills. Optional DeepSeek classification sends the current question when you enter a key and local routing cannot identify a stroke. Speech recognition may use the browser vendor's service. Records stay in this browser's IndexedDB. Export JSON before clearing site data. There is no cloud sync, import, or automatic video analysis in this pilot.
 

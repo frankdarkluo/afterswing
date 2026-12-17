@@ -1,15 +1,17 @@
 # AfterSwing · 给 MSRA 服务器智能体的同步交接
 
+> 历史交接：下列提交、测试数和脚本版本属于当时的同步点。当前模型接入与回退见[教练设置](coach-api.md)，交互预览见[问教练对照体验](../design/v3/README.md)，现役动作见[质量报告](../motion/motion-quality-report.md)。构建版本以生成的 `prototype.html` 和 `notebook.js` 为准。
+
 先同步 GitHub `frankdarkluo/afterswing` 的最新 `main`，再接着做服务器已有的动作研究。此次应用提交为 `2acdbbcc6b48107a44fe84d19307f26bed2d01ca`。本文单独提交。执行时记录实际远端 SHA，新提交也要保留。
 
 ## 1. 安全同步
 
-以下 Bash 命令适用于已有检出目录。先检查分支、未提交内容和提交差异，仅在干净且能快进时更新。脚本在子 shell 内运行。
+在已有 AfterSwing 检出目录内运行。先检查分支、未提交内容和提交差异，仅在干净且能快进时更新。脚本在子 shell 内运行。
 
 ```bash
 (
   set -eu
-  cd /data/v-guoqingluo/afterswing
+  cd "$(git rev-parse --show-toplevel)"
   git status --short --branch
   git log -1 --oneline
   git fetch origin main
