@@ -1,0 +1,786 @@
+import { type ReactNode, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Image, Platform, Pressable, Text, type TextInput, View, useColorScheme } from 'react-native'
+import ArrowUp from 'lucide-react-native/icons/arrow-up'
+import { Button, Field, Label, styles, useColors, font } from '../ui'
+import { Dictation } from '../ui/Dictation'
+import type { CoachConnection } from './Settings'
+import { CoachMark, Working } from './CoachMark'
+import { FeedbackButton } from './PracticeReply'
+import ChevronRight from 'lucide-react-native/icons/chevron-right'
+import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right'
+import BookOpen from 'lucide-react-native/icons/book-open'
+import { QuestionIcon } from '../today/QuestionIcon'
+import { starters } from '@afterswing/core/coaching/starters.ts'
+import type { Turn, PersonalModel } from '@afterswing/core'
+import { coachDesign, previewOnly } from '../ui/design'
+import { practiceTap } from '../ui/practiceTap'
+import { lessons, mirrorCue } from '@afterswing/core/coaching/homeLessons.ts'
+import { homeMedia } from '../today/homeMedia'
+import type { Topic } from '../today/home'
+import {
+  anotherLook, backhandDemoFor, courtTrial, declinedOffers, lessonFor, originalQuestion, practiceFeedback,
+  publicCards as cards, readExercise, type Dismissal,
+} from '@afterswing/core/coaching/library.ts'
+import { localDay } from '@afterswing/core/feedback/context.mjs'
+import { feedbackFor, quiet } from '@afterswing/core/coaching/notebook.mjs'
+import { coachInput, type Recall } from '@afterswing/core/memory/recall.ts'
+import { localAdvice } from '@afterswing/core/coaching/localAdvice.ts'
+import { CoachInputError, feedbackTip, problem, safety, type Answer, type Message } from '@afterswing/core/coaching/api.ts'
+
+type Bubble = Message & Partial<Answer> & { privateRead?: true; exerciseQuestion?: string; offerContext?: string }
+type Aside = { after: number; question: string; receipt?: Bubble }
+type LocalChat = {
+  turns: Turn[]
+  older: Turn[]
+  followUp?: { text: string; prompt: string }
+  send: (value: string, dismissed: Dismissal[]) => void
+  reset: (fresh?: boolean) => void
+  answer: ReactNode
+  showAt: (y: number) => void
+}
+type Remember = (offer: Partial<Answer>, question: string, feedback: string) => Promise<void>
+
+// Reconstruct the exchange from the same persisted turns used for feedback.
+// A new chat only changes which turns are shown, never the stored evidence.
+function localMessages(turns: Turn[], followUp?: LocalChat['followUp']) {
+  const rows: Bubble[] = []
+  for (const [i, turn] of turns.entries()) {
+    const prior = turns[i - 1]
+    // A new drill keeps the original training context, not a second copy of the question in chat.
+    const retry =
+      coachDesign && prior && turn.previous === prior.id &&
+      turn.text === prior.text && (prior.rejected || prior.result === '没帮助')
+    const split = turn.question ? turn.text.indexOf(' · ') : -1
+    if (retry) rows.push({ role: 'user', text: '换个练法' })
+    else if (turn.question && split >= 0) {
+      rows.push(
+        { role: 'user', text: turn.text.slice(0, split) },
+        { role: 'assistant', text: turn.question },
+        { role: 'user', text: turn.text.slice(split + 3) },
+      )
+    } else rows.push({ role: 'user', text: turn.text })
+    rows.push({
+      role: 'assistant',
+      cardId: turn.reference?.id,
+      hasPractice: turn.reference?.practice,
+      offerContext: turn.reference?.offerContext,
+      backhandDemo: turn.reference?.backhandDemo ||
+        (turn.reference && backhandDemoFor(turn.reference.id, turn.text) ? true : undefined),
+      text: turn.lesson
+        ? [turn.lesson.cue, turn.rejected ? '和我的情况不符' : turn.result].filter(Boolean).join(' · ')
+        : turn.reply,
+    })
+  }
+  if (followUp) {
+    rows.push(
+      { role: 'user', text: followUp.text },
+      {
+        role: 'assistant',
+        text: followUp.prompt,
+        options: ['主要在快速对拉时', '慢球喂球时也会', '还不确定'],
+      },
+    )
+  }
+  return rows
+}
+
+type Learning = {
+  library: (id: string, backhandDemo?: boolean) => void
+  study: (topic: Topic) => void
+  left: boolean
+  focus?: Topic
+  alternate?: boolean
+}
+export function CoachCard({
+  cardId,
+  hasPractice,
+  backhandDemo,
+  answerText,
+  learning,
+  draft,
+}: {
+  cardId: string
+  hasPractice?: boolean
+  backhandDemo?: boolean
+  answerText?: string
+  learning: Learning
+  draft?: (value: string) => void
+}) {
+  const c = useColors()
+  const dark = useColorScheme() === 'dark'
+  const [seen, setSeen] = useState(false)
+  const card = cards.find((item) => item.id === cardId)
+  if (!card) return null
+  const topic = hasPractice ? lessonFor(card.id) : undefined
+  const lesson = topic && lessons[topic]
+  // The home drill for a standard volley uses a forehand film. Don't send a
+  // backhand question there; keep its exercise here and link the correct take.
+  const trial = backhandDemo && lesson
+    ? { how: `${lesson.drill} · ${lesson.count}`, check: lesson.instruction }
+    : hasPractice && courtTrial(card.id)
+  const explained = trial && answerText?.includes(learning.left ? mirrorCue(trial.how) : trial.how)
+  return (
+    <View>
+      {topic && lesson && !trial && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={'动作拆解 · ' + lesson.goal}
+          style={({ pressed }) => [
+            styles.row,
+            { flexWrap: 'nowrap', paddingVertical: 6, borderBottomWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 },
+          ]}
+          onPress={() => {
+            practiceTap()
+            if (draft) setSeen(true)
+            learning.study(topic)
+          }}
+        >
+          <Image
+            source={homeMedia(topic, dark).frames[1]}
+            resizeMode="contain"
+            style={{ width: 64, height: 64, transform: [{ scaleX: learning.left ? -1 : 1 }] }}
+          />
+          <View style={{ flex: 1 }}>
+            <Label>{lesson.drill} · {lesson.count}</Label>
+            <Label muted>{learning.focus === topic && !learning.alternate ? '已设为重点' : '动作拆解'}</Label>
+          </View>
+          <ChevronRight size={18} color={c.accent} />
+        </Pressable>
+      )}
+      {trial && !explained && (
+        <View style={{ gap: 5 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: seen }}
+            onPress={() => { practiceTap(); setSeen(!seen) }}
+            style={({ pressed }) => [styles.row, { minHeight: 44, opacity: pressed ? 0.6 : 1 }]}
+          >
+            <Label>{seen ? '收起练法' : '试一组'}</Label>
+            <ChevronRight size={17} color={c.accent} style={{ transform: [{ rotate: seen ? '90deg' : '0deg' }] }} />
+          </Pressable>
+          {seen && (
+            <View style={{ gap: 6 }}>
+              <Label>{learning.left ? mirrorCue(trial.how) : trial.how}</Label>
+              {!answerText?.includes(trial.check) && (
+                <Label muted>{learning.left ? mirrorCue(trial.check) : trial.check}</Label>
+              )}
+            </View>
+          )}
+        </View>
+      )}
+      <View style={[styles.row, { justifyContent: 'space-between' }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={'看技术卡 · ' + card.name}
+          onPress={() => {
+            practiceTap()
+            learning.library(card.id, backhandDemo)
+          }}
+          style={({ pressed }) => [
+            styles.row,
+            { minHeight: 44, flexWrap: 'nowrap', opacity: pressed ? 0.6 : 1 },
+          ]}
+        >
+          <BookOpen size={17} color={c.muted} />
+          <Label muted>技术卡</Label>
+          <ArrowUpRight size={15} color={c.muted} />
+        </Pressable>
+        {draft && (seen || explained) && (lesson || trial) && (
+          <FeedbackButton title={lesson ? lesson.drill : card.cue} choose={(result) => {
+            draft(result === '没做' ? '刚才这个练习我还没做。' : `刚才这个练习，${result}。`)
+          }} />
+        )}
+      </View>
+    </View>
+  )
+}
+
+function UserMessage({ value }: { value: string }) {
+  const c = useColors()
+  return (
+    <View
+      style={{
+        alignSelf: 'flex-end',
+        padding: 13,
+        maxWidth: '92%',
+        backgroundColor: c.soft,
+        borderRadius: 16,
+      }}
+    >
+      <Label>{value}</Label>
+    </View>
+  )
+}
+
+// A streaming delta should only update the in-flight reply. Keep previous
+// messages and their diagrams mounted while the next message is arriving.
+const MessageRow = memo(function MessageRow({
+  message,
+  learning,
+  source,
+  draft,
+  continued,
+  children,
+}: {
+  message: Bubble
+  learning: Learning
+  source: string
+  draft?: (value: string) => void
+  continued: boolean
+  children?: ReactNode
+}) {
+  const c = useColors()
+  if (message.role === 'user') return <UserMessage value={message.text} />
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={styles.row}>
+        {message.privateRead ? <BookOpen size={18} color={c.muted} /> : <CoachMark size={24} />}
+        <Label muted>
+          {message.privateRead ? '本机查阅' : message.safety ? '本地提醒' : message.acknowledged ? '本地回应' : message.fallback ? '本地建议' : source}
+        </Label>
+        {draft && message.cardId && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="纠正这条建议"
+            accessibilityHint="填入输入框，可补充实际情况后发送"
+            onPress={() => draft('和我的情况不符。')}
+            style={({ pressed }) => ({
+              marginLeft: 'auto', minWidth: 44, minHeight: 44,
+              justifyContent: 'center', alignItems: 'flex-end', opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Label muted size={14}>纠正</Label>
+          </Pressable>
+        )}
+      </View>
+      {children ?? <Label>{message.text}</Label>}
+      {!!message.cardId && !continued && (
+        <CoachCard
+          learning={learning}
+          cardId={message.cardId}
+          hasPractice={message.hasPractice}
+          backhandDemo={message.backhandDemo}
+          answerText={message.text}
+          draft={draft}
+        />
+      )}
+    </View>
+  )
+})
+
+const emptyModel: PersonalModel = { observations: [], hypotheses: [], strategies: [], responses: [], history: [] }
+export function Conversation({
+  local,
+  connection,
+  text,
+  edit,
+  bottom,
+  visible,
+  learning,
+  model,
+  recall,
+  readLocal,
+  writeNote,
+  openProfile,
+  remember,
+}: {
+  local?: LocalChat
+  model?: PersonalModel
+  recall?: Recall
+  readLocal: (previous: Message[], question: string) => string | undefined
+  writeNote: (text: string) => boolean
+  openProfile: () => void
+  remember: Remember
+  visible: boolean
+  learning: Learning
+  connection: CoachConnection
+  text: string
+  edit: (text: string) => void
+  bottom: () => void
+}) {
+  const c = useColors()
+  // A pinned public exercise is an explicit shortcut, independent of profile recall.
+  const today = localDay()
+  const suggestions = useMemo(() => starters(model ?? emptyModel, learning.focus, today), [model, learning.focus, today])
+  const [notice, notify] = useState('')
+  const composer = useRef<TextInput>(null)
+  const draftFeedback = useCallback(
+    (value: string) => {
+      edit(value)
+      // Let the feedback sheet release its focus trap before focusing the draft.
+      requestAnimationFrame(() => {
+        composer.current?.focus()
+        bottom()
+      })
+    },
+    [edit, bottom],
+  )
+  function compose(value: string) {
+    notify('')
+    setFailure(undefined)
+    edit(value)
+  }
+  const positioned = useRef<string | undefined>(undefined)
+  const [online, setHistory] = useState<Bubble[]>([])
+  const [receipt, record] = useState<{ message: Bubble; status: 'saving' | 'saved' | 'failed' }>()
+  const saving = useRef(false)
+  const [expanded, expand] = useState(false)
+  const older = local?.older
+  // A private lookup is not a notebook turn or model history. Resolve it again if evidence changes.
+  const [asides, setAsides] = useState<Aside[]>([])
+  const localTurns = local?.turns, followUp = local?.followUp
+  const thread = useMemo(() => localTurns ? localMessages(localTurns, followUp) : online, [localTurns, followUp, online])
+  const history = useMemo(() => {
+    if (!asides.length) return thread
+    const messages = [...thread]
+    for (const [i, entry] of asides.entries()) {
+      const pos = entry.after + 2 * i
+      messages.splice(pos, 0, { role: 'user', text: entry.question }, entry.receipt ?? {
+        role: 'assistant', privateRead: true,
+        text: readLocal(messages.slice(0, pos), entry.question) ?? '记录已更改，请重新提问。',
+      })
+    }
+    return messages
+  }, [thread, asides, readLocal])
+  const [partial, display] = useState('')
+  const [pending, setPending] = useState('')
+  const [failure, setFailure] = useState<{ message: string; retry: boolean; question: string }>()
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!pending) return
+    const timer = setTimeout(() => setSlow(true), 8000)
+    return () => clearTimeout(timer)
+  }, [pending])
+  const job = useRef<AbortController | null>(null)
+  const last = history.at(-1)
+  const source = local ? '随挥教练' : connection.source
+  const beta = connection.config?.provider === 'beta'
+  const fallbackQuestion = last?.fallback ? history.at(-2)?.text : undefined
+  const priorReply = history.at(-3)
+  const rating = last?.acknowledged && practiceFeedback(history.at(-2)?.text ?? '', priorReply?.hasPractice)
+  useEffect(() => () => job.current?.abort(), [])
+  useEffect(() => {
+    if (local && !local.followUp && !last?.privateRead && !last?.acknowledged) return
+    if (!visible || (!pending && !history.length && !failure)) return
+    const id = requestAnimationFrame(bottom)
+    return () => cancelAnimationFrame(id)
+  }, [pending, online, asides, local?.followUp, failure, visible, partial, bottom])
+  if (!visible) return null
+
+  async function send(value: string) {
+    const q = value.trim()
+    if (!q || job.current) return
+    if (!local && quiet(q)) {
+      if (writeNote(q) && value === text) edit('')
+      return
+    }
+    const reaction = practiceFeedback(q, last?.hasPractice)
+    const tip = last?.cardId && (last.hasPractice || reaction === '纠正' || reaction === '暂时停用')
+      ? feedbackTip(q, last.hasPractice) : undefined
+    // A lookup interrupts the previous drill. A detail read on the same card does not.
+    const detached = !last?.cardId && (last?.privateRead || last?.acknowledged) &&
+      !quiet(q) && !safety(q) && (practiceFeedback(q, true) || (local && feedbackFor(q, local.turns.at(-1))))
+    const study = last?.cardId && !last.fallback && readExercise(last.cardId, q, !!last.backhandDemo, learning.left)
+    const offer = rating === '没帮助' || rating === '纠正' || rating === '暂时停用' ? priorReply : last
+    const alternative = offer?.cardId && offer.hasPractice && /^(?:那|能不能)?换(?:一)?个(?:练法|方法|练习)(?:吧|吗)?[？?。]*$/.test(q)
+      ? anotherLook(offer.cardId) : undefined
+    if (readLocal(history, q) || study || alternative || detached || ((local || last?.fallback) && tip)) {
+      const note = detached ? '指的是哪一组练习？我先不把它算作练习结果。' : alternative ?? tip
+      const receipt: Bubble | undefined = study ? {
+        role: 'assistant', privateRead: true, text: study, cardId: last.cardId,
+        hasPractice: last.hasPractice, backhandDemo: last.backhandDemo,
+        exerciseQuestion: originalQuestion(history, history.length - 1),
+      } : note ? { role: 'assistant', text: note, acknowledged: true } : undefined
+      // Don't turn the next question into an answer to a now-hidden clarification.
+      if (followUp) local?.reset()
+      setAsides([...asides, { after: thread.length - (followUp ? 2 : 0), question: q, receipt }])
+      setFailure(undefined)
+      expand(false)
+      notify('')
+      if (value === text) edit('')
+      return
+    }
+    if (local) {
+      notify('')
+      expand(false)
+      local.send(q, declinedOffers(history, q))
+      return
+    }
+    if (last?.fallback && last.options?.includes(q)) {
+      const reply = localAdvice(coachInput(recall, online, q, declinedOffers(history, q)).cards, q, online)
+      setHistory([...online, { role: 'user', text: q }, { role: 'assistant', ...reply }])
+      if (value === text) edit('')
+      return
+    }
+    // An exact reaction to a validated offer needs no inference. Saving it is a separate choice.
+    if (tip) {
+      setHistory([...online, { role: 'user', text: q }, { role: 'assistant', text: tip, acknowledged: true }])
+      if (value === text) edit('')
+      return
+    }
+    const ctrl = new AbortController()
+    job.current = ctrl
+    display('')
+    notify('')
+    setSlow(false)
+    setPending(q)
+    setFailure(undefined)
+    try {
+      const before = q === fallbackQuestion ? online.slice(0, -2) : online
+      const response = await connection.query(before, q, ctrl.signal, (part) => {
+        if (!ctrl.signal.aborted) display(part)
+      }, recall, declinedOffers(history, q))
+      if (ctrl.signal.aborted) return
+      setHistory([...before, { role: 'user', text: q }, { role: 'assistant', ...response }])
+      if (value === text) edit('')
+    } catch (e) {
+      if (!ctrl.signal.aborted) {
+        setFailure({ message: problem(e), retry: !(e instanceof CoachInputError), question: q })
+        if (!text) edit(q)
+      }
+    } finally {
+      if (job.current === ctrl) {
+        job.current = null
+        setPending('')
+      }
+    }
+  }
+  const empty = !history.length && !pending && !failure
+  const latest = local?.turns.at(-1)
+  const disabled = !!pending || !text.trim()
+  const canRespond =
+    !pending && !failure && !text
+  const status = receipt && receipt.message === last ? receipt.status : undefined
+  const reference = !recall ? '记忆未开启' : local ? '记忆已开启' : connection.memory.shared ? '记忆已授权' : '记忆未共享'
+  const memoryLink = !previewOnly && (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel="训练记忆设置" accessibilityValue={{ text: reference }}
+      onPress={openProfile}
+      style={({ pressed }) => [styles.row, { flexWrap: 'nowrap', gap: 5, minHeight: 44, opacity: pressed ? 0.6 : 1 }]}
+    >
+      <BookOpen size={15} color={c.muted} />
+      <Label muted size={13}>{reference}</Label>
+      <ChevronRight size={14} color={c.muted} />
+    </Pressable>
+  )
+  async function saveFeedback() {
+    if (saving.current || status === 'saved' || !last || !priorReply || !rating) return
+    saving.current = true
+    record({ message: last, status: 'saving' })
+    try {
+      await remember(priorReply, originalQuestion(history, history.length - 3), history.at(-2)!.text)
+      record({ message: last, status: 'saved' })
+    } catch {
+      record({ message: last, status: 'failed' })
+    } finally {
+      saving.current = false
+    }
+  }
+  return (
+    <>
+      {(!previewOnly || !!older?.length || !empty) && (
+        <View style={[styles.row, { justifyContent: 'space-between', gap: 0 }]}>
+          {memoryLink}
+          {!!older?.length && <Button title={expanded ? '收起提问历史' : '提问历史'} onPress={() => expand(!expanded)} />}
+          {!empty && previewOnly && !older?.length && (
+            <View style={{ flex: 1, minWidth: 164 }}>
+              <Label muted size={coachDesign ? 14 : 16}>
+                {coachDesign ? '刷新后清空' : local ? '提问存入笔记' : '本次对话 · 不存入笔记'}
+              </Label>
+            </View>
+          )}
+          {!!history.length && (
+            <Button
+              disabled={!!pending}
+              title="新对话"
+              onPress={() => {
+                if (local) {
+                  expand(false)
+                  local.reset(true)
+                }
+                setHistory([])
+                setAsides([])
+                record(undefined)
+                notify('')
+                setFailure(undefined)
+                edit('')
+              }}
+            />
+          )}
+        </View>
+      )}
+      {!previewOnly && !empty && !(local && last?.acknowledged && rating && priorReply?.cardId && recall) && (
+        <View style={{ marginTop: -12 }}>
+          <Label muted size={local ? 14 : 16}>
+            {last?.privateRead ? '仅本机查阅，不存入笔记'
+              : !local ? '本次对话 · 不存入笔记'
+              : last?.acknowledged ? '这条回复仅在本次对话中可见'
+              : '提问存入笔记'}
+          </Label>
+        </View>
+      )}
+      {expanded && older && [...older].reverse().map((t) => (
+        <View key={t.id} style={[styles.line, { borderColor: c.line }]}>
+          <Label muted>{t.date} · {t.text}</Label>
+          <Label>{t.lesson?.cue ?? t.reply} {t.rejected ? '已否定' : t.result}</Label>
+          {t.reflection && <Label muted>{t.reflection}</Label>}
+        </View>
+      ))}
+      {empty && (
+        <View
+          style={{
+            flexGrow: 1,
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: 10,
+            paddingVertical: 14,
+          }}
+        >
+          <CoachMark size={46} />
+          <Label size={24}>今天想聊哪一拍？</Label>
+          {model?.facts?.goal ? (
+            <Text numberOfLines={2} style={{ textAlign: 'center', color: c.muted, fontFamily: font(), fontSize: 15, lineHeight: 24 }}>
+              当前目标 · {model.facts.goal}
+            </Text>
+          ) : null}
+          {connection.launched && !connection.config && (
+            <Label size={14} muted>本机模型未连接，当前使用内置练习。请从启动器重新打开。</Label>
+          )}
+          {!previewOnly && <Label size={13} muted>{local ? '提问存入笔记' : `${source} · 不存入笔记`}</Label>}
+        </View>
+      )}
+      {(pending && pending === fallbackQuestion ? history.slice(0, -2) : history).map((message, i) => {
+        const row = (
+          <MessageRow
+            key={i}
+            message={message}
+            learning={learning}
+            source={source}
+            continued={!!history[i + 2]?.exerciseQuestion}
+            draft={canRespond && message === last ? draftFeedback : undefined}
+          >
+            {local && !followUp && message === thread.at(-1) ? local.answer : undefined}
+          </MessageRow>
+        )
+        if (!local || followUp || !latest || message !== thread.at(-2)) return row
+        if (i === 0 && (coachDesign || !latest.lesson)) return row
+        return (
+          <View
+            key={latest.id}
+            onLayout={(event) => {
+              if (positioned.current === latest.id) return
+              positioned.current = latest.id
+              local.showAt(event.nativeEvent.layout.y)
+            }}
+          >
+            {row}
+          </View>
+        )
+      })}
+      {!!recall && !previewOnly && !!rating && priorReply?.cardId && !pending && (
+        <View accessibilityLiveRegion="polite">
+          {status === 'saved' ? <Label muted size={14}>已记入训练档案</Label> : (
+            <>
+              <Label muted size={14}>{status === 'failed' ? '保存失败，请重试。' : `只记练法和「${rating}」，不存对话。`}</Label>
+              <View style={{ alignSelf: 'flex-start' }}>
+                <Button title="记入训练档案" disabled={status === 'saving'} onPress={saveFeedback} />
+              </View>
+            </>
+          )}
+        </View>
+      )}
+      {!pending && !failure && fallbackQuestion && (
+        <View style={[styles.row, { gap: 4 }]} accessibilityLiveRegion="polite">
+          <View style={{ flex: 1 }}>
+            <Label muted size={14}>
+              {coachDesign ? '模拟断线，未调用模型。' : last?.fallbackReason ?? '模型未能回复，先参考本地内容。'}
+            </Label>
+          </View>
+          {last?.fallbackAction === 'invite' && (
+            <Button title="更换邀请码" onPress={() => connection.show('invite')} />
+          )}
+          {!coachDesign && !last?.fallbackAction && !(priorReply?.fallback && priorReply.options?.includes(fallbackQuestion)) && (
+            <Button title="重新发送" onPress={() => send(fallbackQuestion)} />
+          )}
+        </View>
+      )}
+      {!pending &&
+        last?.options?.map((o, i) => (
+          <Pressable
+            accessibilityRole="button"
+            key={i}
+            accessibilityLabel={o}
+            onPress={() => send(o)}
+            style={({ pressed }) => [
+              styles.row,
+              {
+                backgroundColor: pressed ? c.soft : c.panel,
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: c.line,
+                padding: 13,
+              },
+            ]}
+          >
+            <View
+              style={{
+                minWidth: 28,
+                minHeight: 28,
+                justifyContent: 'center',
+                alignItems: 'center',
+                borderRadius: 14,
+                backgroundColor: c.soft,
+              }}
+            >
+              <Label>{'ABC'[i]}</Label>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Label>{o}</Label>
+            </View>
+          </Pressable>
+        ))}
+      {local?.followUp && (
+        <Button
+          title="修改问题"
+          onPress={() => {
+            edit(local.followUp!.text)
+            local.reset()
+          }}
+        />
+      )}
+      {!!pending && (
+        <>
+          <UserMessage value={pending} />
+          <View style={[styles.row, { justifyContent: 'space-between' }]}>
+            <Working text={partial ? source : slow ? '还在等模型回复…' : '教练正在思考…'} />
+            <Button
+              title="取消"
+              onPress={() => {
+                job.current?.abort()
+                job.current = null
+                setPending('')
+                if (!text) edit(pending)
+              }}
+            />
+          </View>
+          {!!partial && <Label>{partial}</Label>}
+        </>
+      )}
+      {!!failure && (
+        <View accessibilityLiveRegion="polite">
+          <Label>{failure.message}</Label>
+          {failure.retry ? (
+            <Button title="重新发送" onPress={() => send(failure.question)} />
+          ) : (
+            <Button title={beta ? '检查内测连接' : '检查 API 设置'} onPress={() => connection.show(beta ? 'menu' : 'edit')} />
+          )}
+        </View>
+      )}
+      <View
+        style={{
+          flexGrow: empty ? 0 : 1,
+          justifyContent: 'flex-end',
+          gap: 14,
+          alignSelf: 'center',
+          width: '100%',
+          maxWidth: 374,
+        }}
+      >
+        {empty && !text && (
+          <View>
+            {suggestions.map(({ topic, question }, i) => (
+              <Pressable
+                key={topic}
+                accessibilityRole="button"
+                accessibilityLabel={question}
+                accessibilityHint="填入输入框，可修改后发送"
+                onPress={() => {
+                  practiceTap()
+                  compose(question)
+                }}
+                style={({ pressed }) => [
+                  styles.row,
+                  {
+                    minHeight: 54,
+                    flexWrap: 'nowrap',
+                    paddingHorizontal: 4,
+                    paddingVertical: 6,
+                    borderTopWidth: i ? 1 : 0,
+                    borderColor: c.line,
+                    backgroundColor: pressed ? c.soft : undefined,
+                    opacity: pressed ? 0.7 : 1,
+                  },
+                ]}
+              >
+                <QuestionIcon topic={topic} compact />
+                <View style={{ flex: 1 }}>
+                  <Label>{question}</Label>
+                </View>
+                <ArrowUpRight size={16} color={c.muted} />
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {!!notice && (
+          <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: 10 }}>
+            <Label muted>{notice}</Label>
+          </View>
+        )}
+        <View
+          style={[
+            styles.row,
+            {
+              gap: 0,
+              flexWrap: 'nowrap',
+              backgroundColor: c.panel,
+              borderWidth: 1,
+              borderColor: c.line,
+              borderRadius: 25,
+              padding: 2,
+            },
+          ]}
+        >
+          <Field
+            ref={composer}
+            label="问教练或补充…"
+            value={pending ? '' : text}
+            onChangeText={compose}
+            editable={!pending}
+            maxLength={2400}
+            style={{
+              flex: 1,
+              minWidth: 85,
+              minHeight: 44,
+              paddingHorizontal: 13,
+              fontFamily: font(),
+              fontSize: 16,
+              color: c.ink,
+            }}
+            onSubmitEditing={() => send(text)}
+            returnKeyType="send"
+          />
+          {Platform.OS === 'web' && !pending && (
+            <Dictation compact onNotice={notify} append={(t) => compose((text + t).slice(0, 2400))} />
+          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="发送"
+            disabled={disabled}
+            onPress={() => send(text)}
+            style={({ pressed }) => ({
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              backgroundColor: disabled ? c.soft : c.accent,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: pressed ? 0.65 : 1,
+            })}
+          >
+            <ArrowUp size={23} color={disabled ? c.muted : c.on} />
+          </Pressable>
+        </View>
+      </View>
+    </>
+  )
+}

@@ -1,7 +1,7 @@
-// 3D 观摩: the cartoon player's strokes on a court, for a phone browser. Motion comes from content/anim3d/<id>.json
-// (format: rig.js; sources and licence: content/anim3d/README.md). Without WebGL 2, or when it plays too slowly, the
+// 3D 观摩: the cartoon player's strokes on a court, for a phone browser. Motion comes from content/motion/anim3d/<id>.json
+// (format: rig.js; sources and licence: content/motion/anim3d/README.md). Without WebGL 2, or when it plays too slowly, the
 // page shows the stroke's 2D phase cards. ?2d forces those, ?3d skips the speed check, ?stroke=<id> opens that file (listed in
-// content/anim3d/index.json or not).
+// content/motion/anim3d/index.json or not).
 // vendor/three.module.min.js is three.js r187 (MIT, vendor/LICENSE): its build/three.module.js bundled into one file
 // with esbuild --bundle --minify --format=esm.
 import { AmbientLight, Box3, Color, DirectionalLight, Fog, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "./vendor/three.module.min.js";
@@ -33,12 +33,12 @@ const THEMES = {
   light: { bg: "#f3f2ea", ground: "#e9e9de", line: "#c3cab7", net: "#475a4d", accent: "#2e5c45", racketTrail: "#e0603f", ballTrail: "#6f7d0c", blob: 0.16, ghost: "#b3261e" },
   dark: { bg: "#0d1210", ground: "#141b18", line: "#36443c", net: "#a9b3ab", accent: "#c8f03c", racketTrail: "#ff7a59", ballTrail: "#d7f541", blob: 0.55, ghost: "#ff5c7a" },
 };
-const flatImg = (id, phase) => `../flat/${id}-${phase}-${S.theme}.png`;
+const flatImg = (id, phase) => `${ROOT}content/media/flat/${id}-${phase}-${S.theme}.png`;
 // Toss clock pictures of the 2D serves by brush, and the hour each shows; a serve whose clock matches none gets its hour in
 // words only.
 const CLOCKS = { flat: 12, kick: 11, slice: 1 };
-const clockImg = (c) => (CLOCKS[c.brush] === c.toss ? `${ROOT}content/figure/flat/phases/sv.${c.brush}-clock-${S.theme}.svg` : "");
-// Stroke picker: content/anim3d/index.json, [{ id, label, category }], grouped in this order.
+const clockImg = (c) => (CLOCKS[c.brush] === c.toss ? `${ROOT}content/media/figure/flat/phases/sv.${c.brush}-clock-${S.theme}.svg` : "");
+// Stroke picker: content/motion/anim3d/index.json, [{ id, label, category }], grouped in this order.
 const CATS = ["正手", "反手", "发球", "切削", "截击", "高压", "接发球", "挑高球", "放小球", "步法"];
 let index = [];
 // Centre of mass: trunk, limb segments at their middles, head and hands and feet at points (Dempster-style fractions).
@@ -80,7 +80,7 @@ const getJSON = async (url) => {
   return r.json();
 };
 const anims = {};
-const loadAnim = (id) => (anims[id] ??= getJSON(`${ROOT}content/anim3d/${id}.json`));
+const loadAnim = (id) => (anims[id] ??= getJSON(`${ROOT}content/motion/anim3d/${id}.json`));
 
 let gl, scene, camera, orbit, stage, outline, fade, ink, style, cur, dirty = true;
 const figures = {}; // { rig, fig } per skeleton (and ghost)
@@ -235,7 +235,7 @@ async function show(id) {
     cur = { anim, motion: new Motion(anim), ...main,
       ghost: variant ? { motion: new Motion(anim, "turn_short"), label: variant.label, ...figureFor(anim, true) } : null };
   } catch (e) {
-    console.error(`content/anim3d/${id}.json:`, e);
+    console.error(`content/motion/anim3d/${id}.json:`, e);
     cur = null;
     $("msg").textContent = "这个动作的数据读不了，请稍后再试。";
     $("msg").hidden = false;
@@ -566,7 +566,7 @@ async function renderFlat() {
   const lo = anim.phases.find((p) => p.name === query.get("phase")), hi = anim.phases.find((p) => p.name === query.get("until"));
   const flat = query.get("flat"), flight = lo && hi?.frame==="flight" && /^[a-z]{2}-\d{2}$/.test(flat) && flat===query.get("from") && id===query.get("stroke");
   const flatId = flight ? flat : id;
-  player.setAttribute("src", `../flat/${flatId}-${S.theme}.mp4`);
+  player.setAttribute("src", `${ROOT}content/media/flat/${flatId}-${S.theme}.mp4`);
   player.setAttribute("poster", flatImg(id, anim.phases[0].name));
   player.setAttribute("label", anim.label); player.setAttribute("speed", S.speed);
   player.setAttribute("rates", "");
@@ -696,12 +696,12 @@ if (SPEEDS.includes(speed)) S.speed = speed;
 $("speed").textContent = `${S.speed}×`;
 (async () => {
   try {
-    style = await getJSON(`${ROOT}content/figure/flat/style.json`);
+    style = await getJSON(`${ROOT}content/media/figure/flat/style.json`);
   } catch {
     $("msg").textContent = "小人的样式没有读到，请稍后再试。";
     return;
   }
-  index = await getJSON(`${ROOT}content/anim3d/index.json`).catch(() => []);
+  index = await getJSON(`${ROOT}content/motion/anim3d/index.json`).catch(() => []);
   S.id = query.get("stroke") || index[0]?.id || S.id;
   // Old bookmarks refer to both a take and its now-obsolete crop and clock.
   const replacement = new Map([

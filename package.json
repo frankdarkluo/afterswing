@@ -2,8 +2,8 @@
   "name": "afterswing",
   "private": true,
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "frontend",
+    "core"
   ],
   "engines": {
     "node": ">=24"
@@ -11,15 +11,18 @@
   "scripts": {
     "start": "npm start -w @afterswing/app",
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/*.test.mjs packages/core/src/anim/*.test.ts packages/core/src/*.test.ts",
+    "test": "node --test tools/*.test.mjs tools/motion/*.test.ts core/*/*.test.ts",
     "export": "npm run export -w @afterswing/app",
-    "pages:prepare": "node scripts/prepare-pages.mjs",
-    "coach:models": "node scripts/coach-api.mjs models",
-    "coach:check": "node scripts/coach-api.mjs check",
-    "coach:local": "sh ./AfterSwing.command",
-    "postexport": "node scripts/assemble-web.mjs",
-    "journal": "node scripts/journal.mjs",
-    "test:supabase": "python3 scripts/supabase-p03a-integration.py"
+    "pages:prepare": "node deploy/prepare-pages.mjs",
+    "coach:models": "node tools/coach-api.mjs models",
+    "coach:check": "node tools/coach-api.mjs check",
+    "coach:local": "sh ./tools/AfterSwing.command",
+    "coach:beta": "node backend/coach/server.mjs",
+    "coach:invite": "node backend/coach/admin.mjs issue",
+    "coach:revoke": "node backend/coach/admin.mjs revoke",
+    "postexport": "node deploy/assemble-web.mjs",
+    "journal": "node tools/journal.mjs",
+    "test:supabase": "python3 tools/supabase-p03a-integration.py"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",

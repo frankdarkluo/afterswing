@@ -5,11 +5,11 @@
 <title>随挥笔记 · 卡通卡片一览</title>
 <!-- The cartoon cards of a 技术 page besides the animation, one per screen. Tokens, chrome and the dark clone follow app.html;
      only the light screens are written here, the script at the end clones them into the dark block.
-     Figures: content/figure/flat/pose-fh-*.svg, cards/*.svg (scripts/card-poses.ts) and phases/*.svg (scripts/phase-cards.ts,
-     the 分解图 of an animation and a serve's toss clock), boards: content/figure/tactics/*.svg.
+     Figures: content/media/figure/flat/pose-fh-*.svg, cards/*.svg (tools/card-poses.ts) and phases/*.svg (tools/phase-cards.ts,
+     the 分解图 of an animation and a serve's toss clock), boards: content/media/figure/tactics/*.svg.
      Afterimage Ledger (owner 12-09, see app.html): no boxes, rows split by hairlines, M1 step numbers; the one lime point
      (--ball, ringed) is the number of the step at the contact; other poses of a motion are ink-tinted ghosts (#ghost). -->
-<link rel="stylesheet" href="type/type.css">
+<link rel="stylesheet" href="../../../frontend/assets/type/type.css">
 <style>
 /* ---------- tokens: names and values from app.html; light = A 球场页边, dark = the former C palette ---------- */
 :root {
@@ -253,12 +253,12 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
     <h1 class="title">正手上旋</h1>
     <div class="mode"><div class="sw" role="tablist"><button role="tab">动画</button><button class="on" role="tab" aria-selected="true">分解图</button></div><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button></div>
     <ol class="grid">
-      <li class="ph"><span class="fig"><img src="flat/fh.topspin-ready-light.png" alt="正手准备"></span><h3><span class="no">1</span>准备</h3><p class="cue">屈膝，拍在身前</p></li>
-      <li class="ph"><span class="fig"><img src="flat/fh.topspin-unit_turn-light.png" alt="正手转体"></span><h3><span class="no">2</span>转体</h3><p class="cue">肩和拍一起转</p></li>
-      <li class="ph"><span class="fig"><img src="flat/fh.topspin-backswing-light.png" alt="正手引拍"></span><h3><span class="no">3</span>引拍</h3><p class="cue">拍头高过手腕</p></li>
-      <li class="ph"><span class="fig"><img src="flat/fh.topspin-forward-light.png" alt="正手前挥"></span><h3><span class="no">4</span>前挥</h3><p class="cue">由低往高挥</p></li>
-      <li class="ph"><span class="fig"><img src="flat/fh.topspin-contact-light.png" alt="正手击球"></span><h3><span class="no hit">5</span>击球</h3><p class="cue">在身前击球</p></li>
-      <li class="ph"><span class="fig"><img src="flat/fh.topspin-follow-light.png" alt="正手随挥"></span><h3><span class="no">6</span>随挥</h3><p class="cue">拍收到左肩</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/fh.topspin-ready-light.png" alt="正手准备"></span><h3><span class="no">1</span>准备</h3><p class="cue">屈膝，拍在身前</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/fh.topspin-unit_turn-light.png" alt="正手转体"></span><h3><span class="no">2</span>转体</h3><p class="cue">肩和拍一起转</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/fh.topspin-backswing-light.png" alt="正手引拍"></span><h3><span class="no">3</span>引拍</h3><p class="cue">拍头高过手腕</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/fh.topspin-forward-light.png" alt="正手前挥"></span><h3><span class="no">4</span>前挥</h3><p class="cue">由低往高挥</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/fh.topspin-contact-light.png" alt="正手击球"></span><h3><span class="no hit">5</span>击球</h3><p class="cue">在身前击球</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/fh.topspin-follow-light.png" alt="正手随挥"></span><h3><span class="no">6</span>随挥</h3><p class="cue">拍收到左肩</p></li>
     </ol>
   </div>
 </section>
@@ -272,8 +272,8 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
   <div class="page">
     <div class="tt"><h1 class="title">击球点偏后</h1><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button></div>
     <div class="cmp" aria-label="技术正误示意对比">
-      <figure><p class="tag"><svg class="ic"><use href="#i-check"/></svg>正确</p><span class="fig"><img src="../../../content/figure/flat/cards/fh-contact-good-light.svg" alt="正确：球在前脚前面"></span><figcaption>球在前脚前面</figcaption></figure>
-      <figure><p class="tag bad"><svg class="ic"><use href="#i-close"/></svg>偏后</p><span class="fig"><img src="../../../content/figure/flat/cards/fh-contact-late-light.svg" alt="偏后：球在身体旁边"></span><figcaption>球在身体旁边</figcaption></figure>
+      <figure><p class="tag"><svg class="ic"><use href="#i-check"/></svg>正确</p><span class="fig"><img src="../../../content/media/figure/flat/cards/fh-contact-good-light.svg" alt="正确：球在前脚前面"></span><figcaption>球在前脚前面</figcaption></figure>
+      <figure><p class="tag bad"><svg class="ic"><use href="#i-close"/></svg>偏后</p><span class="fig"><img src="../../../content/media/figure/flat/cards/fh-contact-late-light.svg" alt="偏后：球在身体旁边"></span><figcaption>球在身体旁边</figcaption></figure>
     </div>
     <section class="sec"><h2 class="sect">怎么回事</h2><ul class="pts"><li>手臂夹紧，发不上力</li><li>球容易往右偏</li></ul></section>
     <section class="sec"><h2 class="sect">怎么改</h2><ul class="pts"><li>早转身，早引拍</li><li>在前脚前面击球</li></ul></section>
@@ -305,12 +305,12 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
     <h1 class="title">双手反拍</h1>
     <div class="mode"><div class="sw" role="tablist"><button role="tab">动画</button><button class="on" role="tab" aria-selected="true">分解图</button></div><p>从反手侧看<br>网在左边</p><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button></div>
     <ol class="grid">
-      <li class="ph"><span class="fig"><img src="flat/bh.two_handed-ready-light.png" alt="双手反拍准备"></span><h3><span class="no">1</span>准备</h3><p class="cue">双手握在腰前</p></li>
-      <li class="ph"><span class="fig"><img src="flat/bh.two_handed-unit_turn-light.png" alt="双手反拍转体"></span><h3><span class="no">2</span>转体</h3><p class="cue">肩和拍一起转</p></li>
-      <li class="ph"><span class="fig"><img src="flat/bh.two_handed-backswing-light.png" alt="双手反拍引拍"></span><h3><span class="no">3</span>引拍</h3><p class="cue">拍到身后</p></li>
-      <li class="ph"><span class="fig"><img src="flat/bh.two_handed-forward-light.png" alt="双手反拍前挥"></span><h3><span class="no">4</span>前挥</h3><p class="cue">拍头低于球</p></li>
-      <li class="ph"><span class="fig"><img src="flat/bh.two_handed-contact-light.png" alt="双手反拍击球"></span><h3><span class="no hit">5</span>击球</h3><p class="cue">在身前击球</p></li>
-      <li class="ph"><span class="fig"><img src="flat/bh.two_handed-follow-light.png" alt="双手反拍随挥"></span><h3><span class="no">6</span>随挥</h3><p class="cue">拍收到右肩</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/bh.two_handed-ready-light.png" alt="双手反拍准备"></span><h3><span class="no">1</span>准备</h3><p class="cue">双手握在腰前</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/bh.two_handed-unit_turn-light.png" alt="双手反拍转体"></span><h3><span class="no">2</span>转体</h3><p class="cue">肩和拍一起转</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/bh.two_handed-backswing-light.png" alt="双手反拍引拍"></span><h3><span class="no">3</span>引拍</h3><p class="cue">拍到身后</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/bh.two_handed-forward-light.png" alt="双手反拍前挥"></span><h3><span class="no">4</span>前挥</h3><p class="cue">拍头低于球</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/bh.two_handed-contact-light.png" alt="双手反拍击球"></span><h3><span class="no hit">5</span>击球</h3><p class="cue">在身前击球</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/bh.two_handed-follow-light.png" alt="双手反拍随挥"></span><h3><span class="no">6</span>随挥</h3><p class="cue">拍收到右肩</p></li>
     </ol>
     <p class="note">左手发力</p>
   </div>
@@ -318,7 +318,7 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
 </div></figure>
 
 <!-- ===================== 4 单手反拍 分解图 ===================== -->
-<!-- pilot (12-07): the 分解图 of the animation (scripts/phase-cards.ts), from the backhand side like the two-handed cards, so the net is on the left -->
+<!-- pilot (12-07): the 分解图 of the animation (tools/phase-cards.ts), from the backhand side like the two-handed cards, so the net is on the left -->
 <figure class="dev"><figcaption><span class="num">04</span>单手反拍 · 分解图<small>card-backhand-one</small></figcaption><div class="phone">
 <section class="screen" data-id="card-backhand-one">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
@@ -327,19 +327,19 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
     <h1 class="title">单手反拍</h1>
     <div class="mode"><div class="sw" role="tablist"><button role="tab">动画</button><button class="on" role="tab" aria-selected="true">分解图</button></div><p>从反手侧看<br>网在左边</p><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button></div>
     <ol class="grid">
-      <li class="ph"><span class="fig"><img src="flat/bh.one_handed-ready-light.png" alt="单手反拍准备"></span><h3><span class="no">1</span>准备</h3><p class="cue">左手托住拍喉</p></li>
-      <li class="ph"><span class="fig"><img src="flat/bh.one_handed-unit_turn-light.png" alt="单手反拍转体"></span><h3><span class="no">2</span>转体</h3><p class="cue">左手扶拍一起转</p></li>
-      <li class="ph"><span class="fig"><img src="flat/bh.one_handed-backswing-light.png" alt="单手反拍引拍"></span><h3><span class="no">3</span>引拍</h3><p class="cue">下巴贴近右肩</p></li>
-      <li class="ph"><span class="fig"><img src="flat/bh.one_handed-forward-light.png" alt="单手反拍前挥"></span><h3><span class="no">4</span>前挥</h3><p class="cue">拍头落到膝高</p></li>
-      <li class="ph"><span class="fig"><img src="flat/bh.one_handed-contact-light.png" alt="单手反拍击球"></span><h3><span class="no hit">5</span>击球</h3><p class="cue">直臂，在身前击球</p></li>
-      <li class="ph"><span class="fig"><img src="flat/bh.one_handed-follow-light.png" alt="单手反拍随挥"></span><h3><span class="no">6</span>随挥</h3><p class="cue">左手向后打开</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/bh.one_handed-ready-light.png" alt="单手反拍准备"></span><h3><span class="no">1</span>准备</h3><p class="cue">左手托住拍喉</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/bh.one_handed-unit_turn-light.png" alt="单手反拍转体"></span><h3><span class="no">2</span>转体</h3><p class="cue">左手扶拍一起转</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/bh.one_handed-backswing-light.png" alt="单手反拍引拍"></span><h3><span class="no">3</span>引拍</h3><p class="cue">下巴贴近右肩</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/bh.one_handed-forward-light.png" alt="单手反拍前挥"></span><h3><span class="no">4</span>前挥</h3><p class="cue">拍头落到膝高</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/bh.one_handed-contact-light.png" alt="单手反拍击球"></span><h3><span class="no hit">5</span>击球</h3><p class="cue">直臂，在身前击球</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/bh.one_handed-follow-light.png" alt="单手反拍随挥"></span><h3><span class="no">6</span>随挥</h3><p class="cue">左手向后打开</p></li>
     </ol>
   </div>
 </section>
 </div></figure>
 
 <!-- ===================== 5 平击发球 分解图 ===================== -->
-<!-- pilot (12-07): the 分解图 of the animation (scripts/phase-cards.ts) on a platform stance; the toss clock, enlarged, on the row under the cells -->
+<!-- pilot (12-07): the 分解图 of the animation (tools/phase-cards.ts) on a platform stance; the toss clock, enlarged, on the row under the cells -->
 <figure class="dev"><figcaption><span class="num">05</span>平击发球 · 分解图<small>card-serve-flat</small></figcaption><div class="phone">
 <section class="screen" data-id="card-serve-flat">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
@@ -348,20 +348,20 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
     <h1 class="title">平击发球</h1>
     <div class="mode"><div class="sw" role="tablist"><button role="tab">动画</button><button class="on" role="tab" aria-selected="true">分解图</button></div><p>两脚分开<br>一起蹬地</p><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button></div>
     <ol class="grid g3">
-      <li class="ph"><span class="fig"><img src="flat/sv.flat-toss-light.png" alt="平击发球 · 抛球落点"></span><h3><span class="no">1</span>抛球落点</h3><p class="cue">球抛在身前</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.flat-trophy-light.png" alt="平击发球 · 屈膝蓄力"></span><h3><span class="no">2</span>屈膝蓄力</h3><p class="cue">拍竖在头后</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.flat-drop-light.png" alt="平击发球 · 拍头下沉"></span><h3><span class="no">3</span>拍头下沉</h3><p class="cue">拍头落到背后</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.flat-contact-light.png" alt="平击发球 · 平击触球"></span><h3><span class="no hit">4</span>平击触球</h3><p class="cue">拍面正对球</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.flat-landing-light.png" alt="平击发球 · 前脚承重"></span><h3><span class="no">5</span>前脚承重</h3><p class="cue">左脚缓冲，右膝后折</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.flat-follow-light.png" alt="平击发球 · 随挥收拍"></span><h3><span class="no">6</span>随挥收拍</h3><p class="cue">拍收到身体左侧</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.flat-toss-light.png" alt="平击发球 · 抛球落点"></span><h3><span class="no">1</span>抛球落点</h3><p class="cue">球抛在身前</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.flat-trophy-light.png" alt="平击发球 · 屈膝蓄力"></span><h3><span class="no">2</span>屈膝蓄力</h3><p class="cue">拍竖在头后</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.flat-drop-light.png" alt="平击发球 · 拍头下沉"></span><h3><span class="no">3</span>拍头下沉</h3><p class="cue">拍头落到背后</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.flat-contact-light.png" alt="平击发球 · 平击触球"></span><h3><span class="no hit">4</span>平击触球</h3><p class="cue">拍面正对球</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.flat-landing-light.png" alt="平击发球 · 前脚承重"></span><h3><span class="no">5</span>前脚承重</h3><p class="cue">左脚缓冲，右膝后折</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.flat-follow-light.png" alt="平击发球 · 随挥收拍"></span><h3><span class="no">6</span>随挥收拍</h3><p class="cue">拍收到身体左侧</p></li>
     </ol>
-    <p class="clock"><img class="dial" src="../../../content/figure/flat/phases/sv.flat-clock-light.svg" alt="抛球钟面：从身后看，球在 12 点，球拍正对球的后面打"><span>抛球在 <span class="num">12</span> 点（从身后看）</span></p>
+    <p class="clock"><img class="dial" src="../../../content/media/figure/flat/phases/sv.flat-clock-light.svg" alt="抛球钟面：从身后看，球在 12 点，球拍正对球的后面打"><span>抛球在 <span class="num">12</span> 点（从身后看）</span></p>
   </div>
 </section>
 </div></figure>
 
 <!-- ===================== 6 侧旋发球 分解图 ===================== -->
-<!-- pilot (12-07): the 分解图 of the animation (scripts/phase-cards.ts) on a platform stance; the toss clock, enlarged, on the row under the cells -->
+<!-- pilot (12-07): the 分解图 of the animation (tools/phase-cards.ts) on a platform stance; the toss clock, enlarged, on the row under the cells -->
 <figure class="dev"><figcaption><span class="num">06</span>侧旋发球 · 分解图<small>card-serve-slice</small></figcaption><div class="phone">
 <section class="screen" data-id="card-serve-slice">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
@@ -370,20 +370,20 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
     <h1 class="title">侧旋发球</h1>
     <div class="mode"><div class="sw" role="tablist"><button role="tab">动画</button><button class="on" role="tab" aria-selected="true">分解图</button></div><p>两脚分开<br>一起蹬地</p><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button></div>
     <ol class="grid g3">
-      <li class="ph"><span class="fig"><img src="flat/sv.slice-toss-light.png" alt="侧旋发球 · 抛球落点"></span><h3><span class="no">1</span>抛球落点</h3><p class="cue">球抛在右前方</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.slice-trophy-light.png" alt="侧旋发球 · 屈膝蓄力"></span><h3><span class="no">2</span>屈膝蓄力</h3><p class="cue">拍竖在头后</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.slice-drop-light.png" alt="侧旋发球 · 拍头下沉"></span><h3><span class="no">3</span>拍头下沉</h3><p class="cue">拍头落到背后</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.slice-contact-light.png" alt="侧旋发球 · 切刷球侧"></span><h3><span class="no hit">4</span>切刷球侧</h3><p class="cue">拍面削球的右侧</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.slice-follow-light.png" alt="侧旋发球 · 随挥收拍"></span><h3><span class="no">5</span>随挥收拍</h3><p class="cue">拍往左下收</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.slice-landing-light.png" alt="侧旋发球 · 前脚承重"></span><h3><span class="no">6</span>前脚承重</h3><p class="cue">左脚缓冲，右膝后折</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.slice-toss-light.png" alt="侧旋发球 · 抛球落点"></span><h3><span class="no">1</span>抛球落点</h3><p class="cue">球抛在右前方</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.slice-trophy-light.png" alt="侧旋发球 · 屈膝蓄力"></span><h3><span class="no">2</span>屈膝蓄力</h3><p class="cue">拍竖在头后</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.slice-drop-light.png" alt="侧旋发球 · 拍头下沉"></span><h3><span class="no">3</span>拍头下沉</h3><p class="cue">拍头落到背后</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.slice-contact-light.png" alt="侧旋发球 · 切刷球侧"></span><h3><span class="no hit">4</span>切刷球侧</h3><p class="cue">拍面削球的右侧</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.slice-follow-light.png" alt="侧旋发球 · 随挥收拍"></span><h3><span class="no">5</span>随挥收拍</h3><p class="cue">拍往左下收</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.slice-landing-light.png" alt="侧旋发球 · 前脚承重"></span><h3><span class="no">6</span>前脚承重</h3><p class="cue">左脚缓冲，右膝后折</p></li>
     </ol>
-    <p class="clock"><img class="dial" src="../../../content/figure/flat/phases/sv.slice-clock-light.svg" alt="抛球钟面：从身后看，球在 1 点，球拍刷过球的右侧"><span>抛球在 <span class="num">1</span> 点（从身后看）</span></p>
+    <p class="clock"><img class="dial" src="../../../content/media/figure/flat/phases/sv.slice-clock-light.svg" alt="抛球钟面：从身后看，球在 1 点，球拍刷过球的右侧"><span>抛球在 <span class="num">1</span> 点（从身后看）</span></p>
   </div>
 </section>
 </div></figure>
 
 <!-- ===================== 7 上旋发球 分解图 ===================== -->
-<!-- pilot (12-07): the 分解图 of the animation (scripts/phase-cards.ts) on a platform stance; the toss clock, enlarged, on the row under the cells -->
+<!-- pilot (12-07): the 分解图 of the animation (tools/phase-cards.ts) on a platform stance; the toss clock, enlarged, on the row under the cells -->
 <figure class="dev"><figcaption><span class="num">07</span>上旋发球 · 分解图<small>card-serve-kick</small></figcaption><div class="phone">
 <section class="screen" data-id="card-serve-kick">
   <div class="sb"><span>9:41</span><span class="sb-i"><svg width="18" height="12"><use href="#sb-sig"/></svg><svg width="16" height="12"><use href="#sb-wifi"/></svg><svg width="27" height="13"><use href="#sb-bat"/></svg></span></div>
@@ -392,15 +392,15 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
     <h1 class="title">上旋发球</h1>
     <div class="mode"><div class="sw" role="tablist"><button role="tab">动画</button><button class="on" role="tab" aria-selected="true">分解图</button></div><p>两脚分开<br>一起蹬地</p><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button></div>
     <ol class="grid g3">
-      <li class="ph"><span class="fig"><img src="flat/sv.kick-toss-light.png" alt="上旋发球 · 抛球落点"></span><h3><span class="no">1</span>抛球落点</h3><p class="cue">球抛到头顶左后方</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.kick-trophy-light.png" alt="上旋发球 · 屈膝蓄力"></span><h3><span class="no">2</span>屈膝蓄力</h3><p class="cue">背弓起，膝弯下</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.kick-drop-light.png" alt="上旋发球 · 拍头下沉"></span><h3><span class="no">3</span>拍头下沉</h3><p class="cue">拍头落到背后</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.kick-swing-light.png" alt="上旋发球 · 拍框领挥"></span><h3><span class="no">4</span>拍框领挥</h3><p class="cue">拍框领先向上</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.kick-contact-light.png" alt="上旋发球 · 向上刷球"></span><h3><span class="no hit">5</span>向上刷球</h3><p class="cue">拍面从7点刷到1点</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.kick-follow-light.png" alt="上旋发球 · 向侧上随挥"></span><h3><span class="no">6</span>向侧上随挥</h3><p class="cue">内旋，拍向右上送</p></li>
-      <li class="ph"><span class="fig"><img src="flat/sv.kick-landing-light.png" alt="上旋发球 · 前脚承重"></span><h3><span class="no">7</span>前脚承重</h3><p class="cue">左脚缓冲，右膝后折</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.kick-toss-light.png" alt="上旋发球 · 抛球落点"></span><h3><span class="no">1</span>抛球落点</h3><p class="cue">球抛到头顶左后方</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.kick-trophy-light.png" alt="上旋发球 · 屈膝蓄力"></span><h3><span class="no">2</span>屈膝蓄力</h3><p class="cue">背弓起，膝弯下</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.kick-drop-light.png" alt="上旋发球 · 拍头下沉"></span><h3><span class="no">3</span>拍头下沉</h3><p class="cue">拍头落到背后</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.kick-swing-light.png" alt="上旋发球 · 拍框领挥"></span><h3><span class="no">4</span>拍框领挥</h3><p class="cue">拍框领先向上</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.kick-contact-light.png" alt="上旋发球 · 向上刷球"></span><h3><span class="no hit">5</span>向上刷球</h3><p class="cue">拍面从7点刷到1点</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.kick-follow-light.png" alt="上旋发球 · 向侧上随挥"></span><h3><span class="no">6</span>向侧上随挥</h3><p class="cue">内旋，拍向右上送</p></li>
+      <li class="ph"><span class="fig"><img src="../../../content/media/flat/sv.kick-landing-light.png" alt="上旋发球 · 前脚承重"></span><h3><span class="no">7</span>前脚承重</h3><p class="cue">左脚缓冲，右膝后折</p></li>
     </ol>
-    <p class="clock"><img class="dial" src="../../../content/figure/flat/phases/sv.kick-clock-light.svg" alt="抛球钟面：从身后看，球在 11 点，球拍从左下往右上刷"><span>抛球在 <span class="num">11</span> 点（从身后看）</span></p>
+    <p class="clock"><img class="dial" src="../../../content/media/figure/flat/phases/sv.kick-clock-light.svg" alt="抛球钟面：从身后看，球在 11 点，球拍从左下往右上刷"><span>抛球在 <span class="num">11</span> 点（从身后看）</span></p>
   </div>
 </section>
 </div></figure>
@@ -418,11 +418,11 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
     <figure class="stage sv">
       <div class="sw" role="tablist"><button class="on" role="tab" aria-selected="true">动画</button><button role="tab">分解图</button></div>
       <button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button>
-      <img class="ghost" style="opacity:.1" src="flat/sv.kick-ready-light.png" alt="">
-      <img class="ghost" style="opacity:.12" src="flat/sv.kick-trophy-light.png" alt="">
-      <img class="ghost" style="opacity:.1" src="flat/sv.kick-contact-light.png" alt="">
-      <img src="flat/sv.kick-toss-light.png" alt="上旋发球，慢速循环">
-      <figcaption class="toss"><img src="../../../content/figure/flat/phases/sv.kick-clock-light.svg" alt="抛球钟面：从身后看，球在 11 点，球拍从左下往右上刷"><span><span class="num">11</span> 点 · 从身后看</span></figcaption>
+      <img class="ghost" style="opacity:.1" src="../../../content/media/flat/sv.kick-ready-light.png" alt="">
+      <img class="ghost" style="opacity:.12" src="../../../content/media/flat/sv.kick-trophy-light.png" alt="">
+      <img class="ghost" style="opacity:.1" src="../../../content/media/flat/sv.kick-contact-light.png" alt="">
+      <img src="../../../content/media/flat/sv.kick-toss-light.png" alt="上旋发球，慢速循环">
+      <figcaption class="toss"><img src="../../../content/media/figure/flat/phases/sv.kick-clock-light.svg" alt="抛球钟面：从身后看，球在 11 点，球拍从左下往右上刷"><span><span class="num">11</span> 点 · 从身后看</span></figcaption>
     </figure>
     <ul class="pts">
       <li>两脚分开，一起蹬地</li>
@@ -443,9 +443,9 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
   <div class="page">
     <div class="tt"><h1 class="title">分腿垫步</h1><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button></div>
     <ol class="strip">
-      <li><span class="fig"><img src="flat/fw.split_step-hop-light.png" alt="起跳，两脚离地"></span><h3><span class="no">1</span>起跳</h3><p class="cue">对手挥拍时</p></li>
-      <li><span class="fig"><img src="flat/fw.split_step-land-light.png" alt="落地，屈膝"></span><h3><span class="no hit">2</span>落地</h3><p class="cue">对手击球时</p>
-        <p class="top"><img src="../../../content/figure/flat/cards/fw-split-top-light.svg" alt="俯视：两脚比肩宽"><span>俯视<br>比肩宽</span></p></li>
+      <li><span class="fig"><img src="../../../content/media/flat/fw.split_step-hop-light.png" alt="起跳，两脚离地"></span><h3><span class="no">1</span>起跳</h3><p class="cue">对手挥拍时</p></li>
+      <li><span class="fig"><img src="../../../content/media/flat/fw.split_step-land-light.png" alt="落地，屈膝"></span><h3><span class="no hit">2</span>落地</h3><p class="cue">对手击球时</p>
+        <p class="top"><img src="../../../content/media/figure/flat/cards/fw-split-top-light.svg" alt="俯视：两脚比肩宽"><span>俯视<br>比肩宽</span></p></li>
     </ol>
     <ul class="pts">
       <li>两脚比肩宽</li>
@@ -467,8 +467,8 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
     <p class="dose">左右交替，各<span class="numeral">5</span>次 · 做<span class="numeral">2</span>组</p>
     <p class="reps"><span class="dots" data-dots="10"></span><span class="dots" data-dots="10"></span></p>
     <ol class="strip">
-      <li><span class="fig"><img src="../../../content/figure/flat/cards/ft-lunge-1-light.svg" alt="弓步"></span><h3><span class="no">1</span>弓步</h3><p class="cue">向前跨一大步</p></li>
-      <li><span class="fig"><img class="ghost" style="opacity:.14" src="../../../content/figure/flat/cards/ft-lunge-1-light.svg" alt=""><img src="../../../content/figure/flat/cards/ft-lunge-2-light.svg" alt="转体，箭头指向前腿"></span><h3><span class="no">2</span>转体</h3><p class="cue">上身转向前腿</p></li>
+      <li><span class="fig"><img src="../../../content/media/figure/flat/cards/ft-lunge-1-light.svg" alt="弓步"></span><h3><span class="no">1</span>弓步</h3><p class="cue">向前跨一大步</p></li>
+      <li><span class="fig"><img class="ghost" style="opacity:.14" src="../../../content/media/figure/flat/cards/ft-lunge-1-light.svg" alt=""><img src="../../../content/media/figure/flat/cards/ft-lunge-2-light.svg" alt="转体，箭头指向前腿"></span><h3><span class="no">2</span>转体</h3><p class="cue">上身转向前腿</p></li>
     </ol>
     <ul class="pts">
       <li>膝盖对着脚尖</li>
@@ -488,7 +488,7 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
     <h1 class="title">发球局</h1>
     <article class="tc">
       <h3>单打 · 外角拉开</h3>
-      <img src="../../../content/figure/tactics/tc-serve-wide-light.svg" alt="战术板：你外角发球，对手回球到中路，你正手打空当">
+      <img src="../../../content/media/figure/tactics/tc-serve-wide-light.svg" alt="战术板：你外角发球，对手回球到中路，你正手打空当">
       <ol class="tl">
         <li><span class="tn">1</span>外角发球，拉开对手</li>
         <li><span class="tn">2</span>对手回球到中路</li>
@@ -497,7 +497,7 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
     </article>
     <article class="tc">
       <h3>双打一前一后</h3>
-      <img src="../../../content/figure/tactics/tc-doubles-basic-light.svg" alt="战术板：双打发球时的站位">
+      <img src="../../../content/media/figure/tactics/tc-doubles-basic-light.svg" alt="战术板：双打发球时的站位">
       <ol class="tl"><li><span class="tn">1</span>你发球</li></ol>
       <ul class="pts">
         <li>发球方：搭档站网前</li>
@@ -517,10 +517,10 @@ h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height:
   <div class="page">
     <h1 class="title">分与分之间</h1><p class="crumb">赛间流程示意</p>
     <ol class="rows">
-      <li><div><h3><span class="no">1</span>走回底线</h3><p class="cue">放下上一分</p></div><span class="fig"><img src="../../../content/figure/flat/cards/mt-walk-light.svg" alt="走回底线"></span></li>
-      <li><div><h3><span class="no">2</span>理理拍线</h3><p class="cue">让心静下来</p></div><span class="fig"><img src="../../../content/figure/flat/cards/mt-strings-light.svg" alt="理拍线"></span></li>
-      <li><div><h3><span class="no">3</span>深呼吸</h3><p class="cue">呼气比吸气长</p></div><span class="fig"><img src="../../../content/figure/flat/cards/mt-breathe-light.svg" alt="闭眼深呼吸"></span></li>
-      <li><div><h3><span class="no">4</span>站好准备</h3><p class="cue">想好下一分打哪</p></div><span class="fig"><img src="../../../content/figure/flat/cards/mt-ready-light.svg" alt="站好准备"></span></li>
+      <li><div><h3><span class="no">1</span>走回底线</h3><p class="cue">放下上一分</p></div><span class="fig"><img src="../../../content/media/figure/flat/cards/mt-walk-light.svg" alt="走回底线"></span></li>
+      <li><div><h3><span class="no">2</span>理理拍线</h3><p class="cue">让心静下来</p></div><span class="fig"><img src="../../../content/media/figure/flat/cards/mt-strings-light.svg" alt="理拍线"></span></li>
+      <li><div><h3><span class="no">3</span>深呼吸</h3><p class="cue">呼气比吸气长</p></div><span class="fig"><img src="../../../content/media/figure/flat/cards/mt-breathe-light.svg" alt="闭眼深呼吸"></span></li>
+      <li><div><h3><span class="no">4</span>站好准备</h3><p class="cue">想好下一分打哪</p></div><span class="fig"><img src="../../../content/media/figure/flat/cards/mt-ready-light.svg" alt="站好准备"></span></li>
     </ol>
   </div>
 </section>
@@ -553,7 +553,7 @@ for (const dev of document.querySelectorAll("#light-phones > .dev")) {
 }
 // The film tab opens the same take as this strip, in the chosen handedness.
 for (const tab of document.querySelectorAll(".sw button")) {
-  const page = tab.closest(".page"), id = page.querySelector("img[src^='flat/']")?.getAttribute("src").slice(5).split("-")[0];
+  const page = tab.closest(".page"), id = page.querySelector("img[src*='/media/flat/']")?.src.split("/").at(-1).split("-")[0];
   if (id) tab.onclick = () => { location.href = `viewer3d/?2d&stroke=${id}&mode=${tab.textContent.trim()==="动画"?"video":"study"}&mirror=${page.querySelector(".flip")?.getAttribute("aria-pressed") === "true" ? 1 : 0}`; };
 }
 // 2. 镜像 (owner 12-10): the figures and toss clocks flip, and the text with them (mirror.js); the mock is drawn unflipped

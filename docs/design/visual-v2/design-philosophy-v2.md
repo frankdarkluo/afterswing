@@ -12,6 +12,8 @@ v2 仍把网球知识看作一本带上球场的工作手册，只是把 v1 里�
 
 ## 相对 v1 与现有界面的修订
 
+> 此处保留当时的分支路径。旧版源码现位于 [tools/legacy/frontend](../../../tools/legacy/frontend/)，画廊引用该目录下的 [tokens.css](../../../tools/legacy/frontend/src/app/tokens.css)。
+
 数值实测自 v1 画布（`../visual-v1/mvp-directions.html`）与 `guoqing` 分支的 `frontend/src/app/globals.css`。
 
 | 项目 | v1 稿 / 现有应用 | v2 |

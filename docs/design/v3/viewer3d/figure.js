@@ -1,4 +1,4 @@
-// The 2D cartoon player (content/figure/flat/style.json) in 3D, built from capsules, spheres, lathes and extrusions hung
+// The 2D cartoon player (content/media/figure/flat/style.json) in 3D, built from capsules, spheres, lathes and extrusions hung
 // on a Rig: big head under a cap whose brim shows where he looks, blue shirt with a lighter panel on the chest front
 // only, dark shorts, bare legs, sneakers, orange racket with a light face and strings, hands with jointed fingers (the
 // racket hand closed on the handle in the stroke's grip, the free one relaxed and opening as its arm reaches out) and a

@@ -3,7 +3,7 @@ import { layout } from './layout.js';
 const $ = id => document.getElementById(id);
 const key = 'afterswing.issue-map.demo.v1';
 const ids = ['fh-01', 'fh-02', 'fh-03', 'fh-04', 'fh-05', 'fh-07'];
-const data = await fetch('../../../../content/wiki.json').then(r => {
+const data = await fetch('../../../../content/wiki/wiki.json').then(r => {
   if (!r.ok) throw Error(r.status);
   return r.json();
 }).catch(() => null);

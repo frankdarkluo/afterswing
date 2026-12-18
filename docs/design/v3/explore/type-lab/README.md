@@ -1,6 +1,6 @@
 # 字体试印场 · 设计试样
 
-**已选用（2026-12-11）**：手机原型用 B「发球线」的得意黑短标题、直立 Noto Sans SC 正文；中英字标、比分和档位数字用 M1「底线手记」，0 不加斜杠。实际页面：[问教练](../../prototype.html#coach) / [我的档案](../../prototype.html#memory)。同站发布的字体与许可见 [`type/`](../../type/)。
+**已选用（2026-12-11）**：手机原型用 B「发球线」的得意黑短标题、直立 Noto Sans SC 正文；中英字标、比分和档位数字用 M1「底线手记」，0 不加斜杠。实际页面：[问教练](../../prototype.html#coach) / [我的档案](../../prototype.html#memory)。同站发布的字体与许可见 [`frontend/assets/type/`](../../../../../frontend/assets/type/)。
 
 直接打开 [并排比较](index.html)，或打开两张固定图版：[问教练](compare-coach.png) / [我的档案](compare-memory.png)。[字标和数字](compare-marks.png) 单独选。截图内底部导航、对话、运动示意图、训练日历皆取自本仓库 `app.html`；不是借图重做的样机。四列都用了原页的文案、纸色、字号、行距、页面宽度以及正文黑体。浅深色各 8 张。这些图版保留当时的对照。
 

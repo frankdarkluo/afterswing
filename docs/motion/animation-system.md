@@ -2,7 +2,7 @@
 
 ## 一份动作，三种检查方式
 
-`content/anim3d/index.json` 决定动作列表；各 ID 的 `phases`、`frames`、`ball_spec` 是动作、阶段与模拟球路的来源。`viewer3d/rig.js` 在同一时间轴采样局部四元数，`Figure` 生成手、鞋与球拍。`scripts/flat-take.js` 用同一套骨架和手型做正交绘制。`apps/app/src/homeMedia.ts` 引用成片与对应阶段图，不再手调一套关键帧。
+`content/motion/anim3d/index.json` 决定动作列表；各 ID 的 `phases`、`frames`、`ball_spec` 是动作、阶段与模拟球路的来源。`docs/design/v3/viewer3d/rig.js` 在同一时间轴采样局部四元数，`Figure` 生成手、鞋与球拍。`tools/flat-take.js` 用同一套骨架和手型做正交绘制。`frontend/src/today/homeMedia.ts` 引用成片与对应阶段图，不再手调一套关键帧。
 
 1. **3D** 看空间关系。**2D 正交**用固定机位和无光照填色查看同姿态遮挡，不等于发行版视频。
 2. **2D 成片**看实际 MP4。按 30 fps 定位到包含目标时刻的帧；±25 ms 是时间窗，不保证落到两张不同的视频帧。“握拍特写”固定在拍柄坐标，隐藏躯干、头与下肢以检查各指；用“手腕与拍柄”查看正常遮挡和手臂时序。两侧共用时钟，媒体解码可能有延迟，精查时暂停、逐帧。非成片模式可转机位、看手脚。
@@ -21,30 +21,32 @@
 在完整 Git 检出中运行，须能读取对照提交 `8d98984b090ec88744e6e786e6d66654ea45bbcd`。服务仅绑定本机回环地址，仅读取名单内的教学资产，未接入普通 App 导航。不要将其作为公网文件服务器。
 
 ```sh
-node scripts/motion-review/serve.mjs
+node tools/motion-review/serve.mjs
 # 在另一终端，使用安装了 Playwright 的 Python、Chromium 与 FFmpeg
-python scripts/motion-review/smoke.py
-python scripts/motion-review/capture.py fh.topspin sv.kick fw.recovery
+python tools/motion-review/smoke.py
+python tools/motion-review/capture.py fh.topspin sv.kick fw.recovery
 # 从索引读取全部 ID；下列两次分别生成阶段对照和逐事件慢放
-ids=$(node -p "require('./content/anim3d/index.json').map(r=>r.id).join(' ')")
-python scripts/motion-review/capture.py $ids
-python scripts/motion-review/capture.py --sweep $ids
+ids=$(node -p "require('./content/motion/anim3d/index.json').map(r=>r.id).join(' ')")
+python tools/motion-review/capture.py $ids
+python tools/motion-review/capture.py --sweep $ids
 ```
 
 打开 `http://127.0.0.1:8791/`。左为 Git 基线，右为工作区。按需加 `?stroke=sv.kick`。左右键步进，空格播放；先用净画面判断动作，再打开说明与参考编号。选择“转体不足对照”时只看两版错误动作，不显示球，也不冒充发行版成片。对照图、慢放和离线审阅页输出到忽略目录 `.review/motion-current/`，与原有按日期归档的研究结果分开，不作公开资产。
 
-修改动作后，从仓库根目录重导。以下命令覆盖全部动作；局部重导可在前两行追加动作 ID。球路或触球点改变时先按 `content/anim3d/README.md` 重新计算球，不手改轨迹。技术卡映射有改动时需先刷新 `wiki.json`，成片齐后再生成一次。
+修改动作后，从仓库根目录重导。以下命令覆盖全部动作；局部重导可在前两行追加动作 ID。球路或触球点改变时先按 `content/motion/anim3d/README.md` 重新计算球，不手改轨迹。技术卡映射有改动时需先刷新 `content/wiki/wiki.json`，成片齐后再生成一次。
 
 ```sh
-node scripts/anim3d-stills.cjs --flat
-node scripts/anim3d-stills.cjs
-node scripts/anim3d-stills.cjs --fh-07
-node scripts/training-films.cjs
-node scripts/wiki-build.ts
-node scripts/home-assets.mjs
-node scripts/home-assets.mjs --check
-node scripts/anim3d-check.mjs --all --json /tmp/afterswing-motion-check.json
+node tools/anim3d-stills.cjs --flat
+node tools/anim3d-stills.cjs
+node tools/anim3d-stills.cjs --fh-07
+node tools/training-films.cjs
+node tools/wiki-build.ts
+node tools/home-assets.mjs
+node tools/home-assets.mjs --check
+node tools/anim3d-check.mjs --all --json /tmp/afterswing-motion-check.json
 ```
+
+`anim3d-stills.cjs` 默认重建卡片封面及历史原型 `app.html` 使用的两张正手上旋引拍对照图。要检查各阶段的 3D 画面，另跑 `node tools/anim3d-stills.cjs --phases fh.topspin`，省略动作 ID 可检查全部。审阅图写入 `.review/stills/phases/`，不改公开封面或 `content/media/flat/` 下的 2D 分解图，也不进入导出包。
 
 最终还要重跑 `npm run typecheck`、`npm test`、`npm run pages:prepare`、审阅页回归及两个 Git 差异检查。导出不是发布，浏览器小屏不是设备验收。私人参照、拼图和完整转写不进入仓库。
 
@@ -54,27 +56,27 @@ node scripts/anim3d-check.mjs --all --json /tmp/afterswing-motion-check.json
 - `events.phase_ms` 是阶段键时刻的显示值，`timeMs` 是最近的 200 Hz 测量点。`film_frame` 按原始阶段时刻 `p.t × duration_ms` 取包含它的 30 fps 帧（从 0 计），**不用 `timeMs`**。两种算法在 308 个阶段中有 20 处会给出不同帧号。`film_sample_ms` 是这帧实际取姿时刻。`film_range` 是按 `Motion.phaseAt` 对实际取姿时刻分配最近阶段所得的闭区间。不是对真人阶段的分割。
 - `filmSamples` 让含 `contact` 或 `volley` 的帧精准取整套姿态，前后 3 帧等间隔，偏移量各用 20 帧平滑退出。解码 PTS、时长、帧数不变。反切 1310.022 ms 用第 39 帧，上旋发球 2990.002 ms 用第 89 帧，切削接发 1299.960 ms 仍在第 38 帧。发上正截 4580.012 ms 用第 137 帧，切上反截 3200 ms 用第 96 帧。**同一帧号不保证同一曝光时刻**，严格同刻比较选正交或 3D。双视频对照以源动作时间而非视频末帧补齐后的片长换算阶段。
 - `foot_l_r` 依次是角色左脚和右脚，镜像不交换原始数据。以后跟（鞋局部 x≤0 cm）和前掌（x≥10 cm）两区网格最低点是否在 0.5 cm 以内标注 `heel`、`forefoot`、`both`、`neither`。0.5 cm 是本模型近地观察带，不是脚底容许穿入量。结合脚尖横移、脚向、膝屈和骨盆高度的前后变化区分蹬离、支点转向、腾空、落地与缓冲；不能用单帧判断压力或受力。
-- 原 CLI 的全量检查包含所有手型切换，不给过渡单独放宽阈值。另用 `node --test --test-isolation=none scripts/motion-contact.test.mjs scripts/motion-teaching.test.mjs scripts/study-review.test.mjs` 复现亚毫秒重点窗口、两段击球、收步、尾迹与成片帧区间用例。
+- 原 CLI 的全量检查包含所有手型切换，不给过渡单独放宽阈值。另用 `node --test --test-isolation=none tools/motion-contact.test.mjs tools/motion-teaching.test.mjs tools/study-review.test.mjs` 复现亚毫秒重点窗口、两段击球、收步、尾迹与成片帧区间用例。
 
 ## 技术卡
 
-正文编辑 `content/wiki/*.md`，运行 `node scripts/wiki-build.ts`。它同时生成 `content/wiki.json` 和原生端的 `apps/app/src/techniqueFilms.ts` 静态资源清单。Web 由 `techniqueFilms.web.ts` 按主题请求，不把原生资源路径写进 URL。技术卡默认只展示文字；展开才创建播放器。iOS / Android 用与首页相同的本地 2D 播放器；Web 的 3D 链接带入动作、镜像、机位、部位、速度和阶段。`dr-04` 与 `lb-04` 用 16:9 球路片，不能改回普通全身镜头。`dr-01/02` 切换正反手后使用另一侧自己的时间线。
+正文编辑 `content/wiki/*.md`，运行 `node tools/wiki-build.ts`。它同时生成 `content/wiki/wiki.json` 和原生端的 `frontend/src/technique/techniqueFilms.ts` 静态资源清单。Web 由 `frontend/src/technique/techniqueFilms.web.ts` 按主题请求，不把原生资源路径写进 URL。技术卡默认只展示文字；展开才创建播放器。iOS / Android 用与首页相同的本地 2D 播放器；Web 的 3D 链接带入动作、镜像、机位、部位、速度和阶段。`dr-04` 与 `lb-04` 用 16:9 球路片，不能改回普通全身镜头。`dr-01/02` 切换正反手后使用另一侧自己的时间线。
 
-封面取 `anim.phase`，不能再统一取特写开头；`wiki-build` 检查该瞬间在镜头范围内。抛球镜头取景还要包括上升的球。更新机位或封面时运行 `node scripts/anim3d-stills.cjs --cards <卡号...>`；`fh-07` 的专门循环另用 `--fh-07`。
+封面取 `anim.phase`，不能再统一取特写开头；`wiki-build` 检查该瞬间在镜头范围内。抛球镜头取景还要包括上升的球。更新机位或封面时运行 `node tools/anim3d-stills.cjs --cards <卡号...>`；`fh-07` 的专门循环另用 `--fh-07`。
 
-在 `npm run pages:prepare` 后执行 `python scripts/motion-review/cards.py`。它从本地导出目录启动临时回环服务，遍历关联卡和对照，检查深色 320 px Web 播放、左手镜像、链接机位、实际 WebGL 动作与特写时间，再比较 iOS 和 Android 导出文件的 SHA-256。此检查需要 Python Playwright 和 Chromium，不需要登录或提交数据。它不会将审阅工具放到 App 导航。
+在 `npm run pages:prepare` 后执行 `python tools/motion-review/cards.py`。它从本地导出目录启动临时回环服务，遍历关联卡和对照，检查深色 320 px Web 播放、左手镜像、链接机位、实际 WebGL 动作与特写时间，再比较 iOS 和 Android 导出文件的 SHA-256。此检查需要 Python Playwright 和 Chromium，不需要登录或提交数据。它不会将审阅工具放到 App 导航。
 
 ## 可重建的离线审阅页
 
 `AfterSwing-Review.html` 是本机审阅副本，不加入 Git、Pages 或 App 导航。用支持 WebGL 2、ES 模块及 import map 的桌面浏览器直接打开。默认是正手上旋。「重点复核」有 46 个书签；可先选「启动转髋 · 背面裤缝」（`fw.first_step` 631.332 ms）、「背面 · 短裤与腿根」和「低位截击 · 屈髋与裤口」。书签会同步切换动作、镜头、时刻和 0.25× 速度；点播放才开始。想看原始节奏请切到 1×。「握拍特写」随拍柄转，不能判断掌心相对人体的朝向；改用「肩肘到拍头」或「手腕与拍柄」。
 
-- 离线与回环服务都从 `scripts/motion-review/compare.mjs` 读取同一基线 `8d98984`。左侧正、反挑高分别比较旧 `lb.topspin_fh` 和 `lb.defensive_bh`，右侧是生成时的现役动作。内嵌两版动作、骨架、人物、两主题 MP4、字体与许可。需有完整 Git 对象和已重导媒体。
+- 离线与回环服务都从 `tools/motion-review/compare.mjs` 读取同一基线 `8d98984`。左侧正、反挑高分别比较旧 `lb.topspin_fh` 和 `lb.defensive_bh`，右侧是生成时的现役动作。内嵌两版动作、骨架、人物、两主题 MP4、字体与许可。需有完整 Git 对象和已重导媒体。
 - 对齐同名事件后只平移时间，不拉速。上一版没有这个事件（例如切上第二拍）或超出其片长时，左侧留空，不拿末帧代替。成片各有固定镜头，严格同构图对读用 2D 正交或 3D。开启「净画面」会隐藏书签与标记，再点一次退出。
 - 「修订」与[逐项清单](motion-review-status.json)中的 `issues_before`、`changes` 描述本轮，不混入历史累计说明。前八轮原表保留在 Git 对照提交中。现役阶段与球心观测看 `evidence.events`、`evidence.impact_local`。
 
 ```sh
-node scripts/motion-review/offline.mjs
-python scripts/motion-review/smoke.py --offline
+node tools/motion-review/offline.mjs
+python tools/motion-review/smoke.py --offline
 # 打开生成命令打印的本地路径。已有根目录审阅件可能是历史版本。
 ```
 

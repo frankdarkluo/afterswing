@@ -1,5 +1,17 @@
 # 随挥笔记 · AfterSwing 设计与交互
 
+## 技术页三种交互稿
+
+在仓库根目录运行 `node docs/design/v3/explore/technique/build.mjs`，用浏览器打开 `.review/technique/index.html`。成品内嵌字体、成片与 3D 动作，不需要启动服务。宽屏并排看，手机顶部切换。点「换动作」选择示范，右上角可切换持拍手和明暗。练习、收藏和反馈不写进正式笔记。
+
+从同一拍「截击放小球」开始比较：
+
+- **动作拆解**：先看触球，拖动或选阶段，切到 3D 转一下，看持拍手怎么缓冲。
+- **场边练习**：先看一句口令。搭档喂两球，一深一短，只比较第一跳。点连拍看示范，练过再说效果。
+- **从问题找**：先选「落点太深」「过网太高」或「总是下网」，按需展开一条提示和相应示范。球路线条只作示意。
+
+建议用「场边练习」作主入口，保留另两版分别服务动作细看和问题查找。三稿位于 [explore/technique](explore/technique/)，不进入应用发布包。现役技术页仍按分类和搜索进入卡片。
+
 ## 先看问教练
 
 [打开对照体验](coach-concept.html) · [场上练](prototype.html?welcome=1&coach=court) · [随手记](prototype.html?welcome=1&coach=note) · [模拟断线](prototype.html?welcome=1&coach=offline)
@@ -22,13 +34,13 @@
 | 设计稿总览：18 个页面，浅色和深色各一套 | `png/app-board.png` |
 | [手机体验](prototype.html) | Expo Web 实际记录界面，从空白笔记开始，数据只存在当前浏览器。 |
 | 历史可点原型：在手机上一页一页点着看，深浅色跟随系统；点状态栏中间的小灰条可以换页面、换深浅色；字按真实大小显示，页面比浏览器可见区域高时往下滚；行尾带"›"的行点开能看到收起来的内容 | `sample.html`，手机浏览器打开 `<站点>/docs/design/v3/sample.html`（现在的站点是 `https://www.frankgqluo.xyz/afterswing`） |
-| 单页高清图（3 倍） | `png/app-<页面>.png`，深色版文件名加 `-dark` |
-| 名字和图标（浅底、深底各一版） | `png/brand-board.png`，图标源文件在 `icons/` |
+| 按需生成的单页高清图（3 倍） | `png/app-<页面>.png`，深色版文件名加 `-dark` |
+| 名字和图标（浅底、深底各一版） | `png/brand-board.png`，图标源文件在 `frontend/assets/icons/` |
 | 小人画风：扁平卡通，以及转体对比 | `png/figures-board.png` |
 | 视觉语言"残影账本"的两张样板（问教练、我的，12-09 业主定），各页都照它改过（12-09 晚又按"每块一行"减了字，字体回到改版前） | `explore/afterimage-ledger.png`、`explore/afterimage-ledger-2.png`，理念写在 `explore/afterimage-ledger.md` |
 | 字体试印场：真实「问教练 / 我的档案」四列对照，保留两组定制中英字标和计分数字的原始对照；手机原型已采用 B 标题＋M1 字标和数字 | [打开比较](explore/type-lab/index.html) |
-| 卡通卡片：分解图、对错对比、双反、步法、体能、战术板、心理；12-07 加了单手反拍和平击、侧旋、上旋三种发球的分解图（换掉原来的平台式发球页；发球页下面放大抛球钟面），还有上旋发球切到"动画"的样子（钟面在"镜像"下面）；浅色和深色各 12 页，同一种动作排在一起。"镜像"按钮在分解图、对错对比、步法和动画上，战术板、体能、心理没有 | `png/cards-board.png`，单页是 `png/cards-card-<卡片>.png` |
-| 3D 截图：难点卡和教练对话里的 3D 特写、视频分析结果里的同角度对比（12-09），截自 `viewer3d/`，怎么截写在 `spec.md` 的"文件约定" | `stills/`，浅色、深色各一张 |
+| 卡通卡片：分解图、对错对比、双反、步法、体能、战术板、心理；12-07 加了单手反拍和平击、侧旋、上旋三种发球的分解图（换掉原来的平台式发球页；发球页下面放大抛球钟面），还有上旋发球切到"动画"的样子（钟面在"镜像"下面）；浅色和深色各 12 页，同一种动作排在一起。"镜像"按钮在分解图、对错对比、步法和动画上，战术板、体能、心理没有 | `png/cards-board.png`，单页重建后在 `png/cards-card-<卡片>.png` |
+| 3D 截图：难点卡和教练对话里的 3D 特写、视频分析结果里的同角度对比（12-09），截自 `viewer3d/`，怎么截写在 `spec.md` 的"文件约定" | `content/media/stills/`，浅色、深色各一张 |
 | 正手上旋动画（只在本地，不进 git） | 仓库根目录 `.review/` 下的 `fh.topspin-flat-{light,dark}.gif`（正确动作）、`fh.topspin-compare-flat-{light,dark}.gif`（正确 vs 转体不足）、`fh.topspin-phases-flat-{light,dark}.png`（分解图） |
 
 18 个页面是：today 今天、plus "＋"面板、log 随手记、keypad 输入球数、voice 说一句、calendar 日历、tech 技术、wiki 技术难点卡、coach 问教练、memory 我的档案、camera 相机、confirm 确认动作、video 分析结果、settings 设置、memory-detail 档案详情、hand 惯用手（第一次打开时问）、coach-try 教练对话（讲、试、问感受）、plan 计划详情。
@@ -43,13 +55,13 @@
 2. 打开任一分类，按名字或症状筛难点，右边标着「待审」或「存疑」。单双打路线、球场热身、药球和分间重置的代表卡可逐步播放、暂停或回看，不借击球动作占位。
 3. 点一个难点打开难点卡。存疑的卡在标题下面写着要问你的问题，可以先看这几张（名单顶上写着有几张）。返回时名单停在原来的位置。卡片最底下的"下一个"直接翻到同一类的下一张，返回仍回名单。
 4. 也可以直接打开某一页：`sample.html#fh` 是正手名单（`#bh`、`#sv` 同理），`sample.html#sv-06` 是某一张卡（编号见 md 文件）。这样打开的卡，左上返回先回名单，再回技术。
-5. 审完把意见告诉我们：哪几张过了、存疑怎么定、哪里要改。我们改 md 文件（过了的"审核"写成"已审 日期"），再跑 `node scripts/wiki-build.ts`；推送以后重新打开原型就是新内容，原型本身不用改。
+5. 审完把意见告诉我们：哪几张过了、存疑怎么定、哪里要改。我们改 md 文件（过了的"审核"写成"已审 日期"），再跑 `node tools/wiki-build.ts`；推送以后重新打开原型就是新内容，原型本身不用改。
 
 全部技术的 13 栏都有可搜索的名单。已有相应素材的难点卡能播放该难点的 2D 片段、展开同源分解图或进入 3D 特写。缺封面不阻断 2D；没有匹配动作就标待补，不借别的动作占位。左上角「返回」回到原卡或原对话，底部「结束特写，看完整动作」只切换播放范围。
 
 样卡 `sample.html#fh-07`（左手闲着）在 3D 区例外：从球员左前方并排看引拍和随挥，画面保留腰线，腕上的亮点标出非持拍手。这个版本演示不接拍的收尾，不要求每次都把手收到腰旁。「播放慢动作」在卡内循环，「进入 3D 观摩」才跳转。其余卡保持原样。
 
-`flat/` 里的 2D 成片和分解图取自 `content/anim3d/index.json` 中的动作，采用同一动作的正交投影、无光照平涂和细描边。打开 `viewer3d/?2d&stroke=sv.pinpoint` 可在没有 WebGL 的设备上看。`stills/phases/` 是 3D 阶段截图，不是 2D 成片。
+`content/media/flat/` 里的 2D 成片和分解图取自 `content/motion/anim3d/index.json` 中的动作，采用同一动作的正交投影、无光照平涂和细描边。打开 `viewer3d/?2d&stroke=sv.pinpoint` 可在没有 WebGL 的设备上看。历史原型 `sample.html` 通过 `app.html` 加载视频对照图，导出包的 `content/media/stills/phases/` 只保留 `fh.topspin-backswing-{light,dark}.png`。其他 3D 阶段截图仅供本机审阅。
 
 ### 手机分解图、球路与档案试样
 
@@ -74,23 +86,26 @@
 
 ## 重新生成
 
+`png/` 保留总览板和 `personal-*.png`。单页图和对比度报告按需在本机重建，不随应用导出。重建有差异的历史单页图和报告单独保留在 [原稿存档](explore/proof-archive/) 中。`render.sh` 也会重画总览板；核对旧稿请在独立副本运行，新截图不保证与历史稿逐像素相同。
+
 ```bash
 docs/design/v3/render.sh app.html brand.html figures.html cards.html           # 设计稿 → png/，同时检查对比度
 export PATH=${OT_TOOLS:-../tools}/node/bin:$PATH                               # OT_TOOLS 默认是仓库旁边的 tools 目录
-node scripts/anim3d-check.mjs --all                                            # 检查动作、球拍和球路
-node scripts/anim3d-stills.cjs                                                 # 3D 阶段图和已绑定的卡片特写；可追加动作 ID
-node scripts/anim3d-stills.cjs --fh-07                                         # 只重建「左手闲着」样卡：同机位两帧、标出手腕的 0.5× 3D 片段
-node scripts/anim3d-stills.cjs --details                                       # 只生成 2D 同时刻局部图
-node scripts/anim3d-stills.cjs --flat                                          # 浅深两套 2D MP4 和透明 PNG；需要 ffmpeg，可追加动作 ID
-node scripts/figure-pose.ts                                                    # 静态小人 → content/figure/flat/
-node scripts/card-poses.ts                                                     # 卡片小人 → content/figure/flat/cards/（在 figure-pose 之后跑）
-node scripts/tactics-board.ts                                                  # 战术板 → content/figure/tactics/
-node scripts/training-films.cjs                                                # 体能卡的独立 3D 影片
-node scripts/wiki-build.ts                                                     # 素材就绪后重新生成卡片清单
-node scripts/phase-cards.ts sv.flat                                            # 分解图小人和发球钟面 → content/figure/flat/phases/（sv.slice、sv.kick、bh.one_handed 同样跑）
-node scripts/anim-gif.ts fh.topspin                                            # 动画 → .review/
-node scripts/anim-gif.ts fh.topspin --variant turn_short
-node --test --test-isolation=none scripts/*.test.mjs packages/core/src/anim/*.test.ts  # 动作、教学镜头和卡片数据回归
+node tools/anim3d-check.mjs --all                                            # 检查动作、球拍和球路
+node tools/anim3d-stills.cjs                                                 # 公开卡片封面和历史视频对照图；可追加动作 ID
+node tools/anim3d-stills.cjs --phases fh.topspin                             # 仅输出到 .review/stills/phases/；省略 ID 则审阅全部动作
+node tools/anim3d-stills.cjs --fh-07                                         # 只重建「左手闲着」样卡：同机位两帧、标出手腕的 0.5× 3D 片段
+node tools/anim3d-stills.cjs --details                                       # 只生成 2D 同时刻局部图
+node tools/anim3d-stills.cjs --flat                                          # 浅深两套 2D MP4 和透明 PNG；需要 ffmpeg，可追加动作 ID
+node tools/figure-pose.ts                                                    # 静态小人 → content/media/figure/flat/
+node tools/card-poses.ts                                                     # 卡片小人 → content/media/figure/flat/cards/（在 figure-pose 之后跑）
+node tools/tactics-board.ts                                                  # 战术板 → content/media/figure/tactics/
+node tools/training-films.cjs                                                # 体能卡的独立 3D 影片
+node tools/wiki-build.ts                                                     # 素材就绪后重新生成卡片清单
+node tools/phase-cards.ts sv.flat                                            # 分解图小人和发球钟面 → content/media/figure/flat/phases/（sv.slice、sv.kick、bh.one_handed 同样跑）
+node tools/anim-gif.ts fh.topspin                                            # 动画 → .review/
+node tools/anim-gif.ts fh.topspin --variant turn_short
+npm test                                                                     # 动作、教学镜头和卡片数据回归
 ```
 
 `render.sh` 和动画脚本默认从仓库旁边的 `tools` 目录取 Node、Chromium 和字体。放在别处时，用环境变量 `OT_TOOLS` 指定。

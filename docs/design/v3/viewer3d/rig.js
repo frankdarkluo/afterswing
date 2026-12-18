@@ -1,4 +1,4 @@
-// The afterswing-3d-v1 skeleton and the motion sampler for content/anim3d/<id>.json.
+// The afterswing-3d-v1 skeleton and the motion sampler for content/motion/anim3d/<id>.json.
 //
 // Format (cm; x toward the net, y up, z to the player's right): phases [{ name, label, t (0..1), cue, pose: { root,
 // rot: { joint: [qx, qy, qz, qw] local to the parent, rest pose = identity } }, racket: quaternion relative to the racket
@@ -49,7 +49,7 @@ export const PARENT = {
 };
 export const JOINTS = Object.keys(PARENT);
 
-// Bone lengths (cm) of packages/core/src/anim/rig.ts; head: the 2D style's head radius and neck base to head centre.
+// Bone lengths (cm) of tools/motion/rig.ts; head: the 2D style's head radius and neck base to head centre.
 export const BONES = { thigh: 44, shin: 44, ankle: 7, torso: 50, shoulder: 18, hip: 10, upper: 29, fore: 26, hand: 8, racket: 43, face: [15, 11.5], head: [19, 21] };
 export const NECK = 6; // neck base (joint "neck") to the head joint; the head centre is BONES.head[1] above the neck base
 

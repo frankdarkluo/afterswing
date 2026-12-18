@@ -1,58 +1,84 @@
-# 随挥笔记 · P0-3A 本地保存与同步交接
+---
+title: 本地保存、账号同步与运动导入
+aliases: [笔记同步, 外部训练记录]
+tags: [afterswing/同步, afterswing/训练]
+---
 
-2026-12-14 · 基于 `0372562` 整合首次使用流程和 P0-2。**下一项是用真实 Supabase 测试项目验证邮件与跨设备同步。** 本地迁移、权限、故障回退和浏览器测试已通过。未连接线上数据库，未验收原生真机。
+# 本地保存、账号同步与运动导入
 
-## MSRA 接手
+断网时也能保存训练。**登录、复制访客记录、授权教练参考记忆，是三件不同的事。** 云端 Qwen 邀请码只开通对话，不开通笔记同步。
 
-在现有工作区使用 `main`。先查看本机状态和远端新增提交。
+[文档目录](../README.md) · [个人训练记忆](personal-model.md) · [教练授权](coach-api.md#训练记忆与授权) · [开发与验收](../development.md)
+
+## 记录归谁
+
+| 使用方式 | 保存位置与切换规则 |
+| --- | --- |
+| 普通 Expo Web / 原生 App | Web 用 IndexedDB `afterswing-expo`，原生用 SQLite `afterswing.db`。访客和每个账号分区保存，换浏览器或网页来源不会自动带走本机记录。 |
+| 临时体验 `?welcome=1` | Web 只用内存，刷新清空；不连接同步项目。不能用它验收持久化。 |
+| [独立 Web 笔记](../../frontend/journal/index.html) | 使用另一个库 `afterswing-journal`。与 Expo 共用部分教练规则，不自动迁移或合并数据。 |
+
+配置了同步的构建可从「我的 → 账号与同步」登录。登录后访客记录仍留在原处。点「复制本机未登录记录」并确认后，程序复制所有有内容的访客条目，包括档案、内置教练记录及可能已有的外部运动事实。账号本机副本里已有相同编号或删除标记的条目会跳过。这个操作不复制模型连接和记忆授权。
+
+会话过期时仍可在原分区记笔记，重新登录同一账号后补发。主动退出回到访客分区，不会擦除账号的本机副本。仅在可信设备上使用；清除应用或站点数据前先确认没有待同步修改。
+
+## 保存和同步（P0-3A）
+
+- **升级旧库**：[IndexedDB](../../frontend/src/training/data/indexed.ts) 在版本变更事务中把 v1 记录移到 v2 访客分区；[SQLite](../../frontend/src/training/data/sqlite.ts) 同时迁移旧记录和未发出的删除。浏览器升级受阻时先关闭旧标签页，不要清站点数据。回滚应用时须保留能读新版库的适配器。
+- **先落盘**：[副本与待发变更](../../frontend/src/training/data/replica.ts) 共用一行。连续编辑合并未发快照，已尝试的旧变更保留编号。迟到的回执可更新基础版本，不能清除新编辑。[应用](../../frontend/src/training/data/useNotebook.ts) 在加载、写入、回到前台和每隔 15 秒尝试同步；失败的条目最长退避 5 分钟。访客不发请求。
+- **按账号收发**：[云端适配器](../../frontend/src/training/data/cloud.ts) 在请求前校验当前账号与登录会话。[现行迁移](../../backend/database/supabase/migrations/202612140001_notebook.sql) 用行级安全策略（RLS）限制本人读取 `notebook_entries`。客户端只能通过 `apply_notebook_change` 写入；服务端核对身份、记录类型和基础版本，按用户和变更编号返回幂等回执。`notebook_receipts` 不保存笔记正文。
+- **断点恢复**：按 `revision` 每次最多拉 100 条，逐条验证并合并，整页写完才推进游标。推送回执不推进拉取游标；中途失败可从原游标重放。
+- **冲突与删除**：不同设备并发修改时，在「账号与同步」对照两个版本后确认取舍。删除保留编号和版本，正文置空。云端已删除时，本机未发文字只供冲突复核，先另存需要的内容，再接受删除。旧设备不能复活原记录。
+
+## 外部运动事实
+
+P0-3B 已实现[导入规则](../../core/training/external.ts)和[访客存储适配器](../../frontend/src/training/data/external.ts)。`ExternalTrainingFact` 是独立的 `external-training` 条目，和 `training`、`profile`、`coach` 使用同一套副本与同步格式，不覆盖球友的笔记。当前导入函数只读写访客分区；「我的 → 连接」展示记录数量，运动手表仍标为「暂不支持直连」。
+
+| 步骤 | 现有规则 |
+| --- | --- |
+| 校验 | `source` 区分 Apple Health、Health Connect、华为、小米及其他来源。须有非空外部编号、活动类型和有效开始时间。结束不能早于开始；时长（秒）、距离（米）、热量和心率必须是非负有限值，平均心率不能高于最高心率。可带 `rawMetadataDigest`。 |
+| 去重与刷新 | 按 `source + externalId` 去重，保留本地 ID。`importedAt` 只表示本次观察时间。时间相同也可接收新内容；只变时间不重复写入。`planExternalTrainingImport` 区分 `writes` 与 `unchanged`，适配器逐条写入前者。 |
+| 判断关联 | 默认找开始时间相差不超过 30 分钟的训练。没有合格项为 `unlinked`；若前两项的时间偏差相差不足 5 分钟（如分别偏 8 分钟和 10 分钟），记为 `candidate`，不写猜测的训练 ID；否则关联最近一项，记为 `linked`。 |
+| 解绑与删除 | 刷新保留已有链接，也保留已保存的 `unlinked` 状态。`disconnectExternalTrainingSource(id)` 只解除这一条关联，不撤销厂商授权。删除只给该外部事实写删除标记；关联训练不变。解绑、删除或原训练消失后，该事实不再为原训练提供支持。 |
+
+> [!WARNING]
+> **尚未接入真实设备。** 目前适配器将只有日期的 `Training.date` 作为匹配时间，不能据此确认实际开球时刻。接入前要获得可靠时间或让本人确认；逐平台核实权限，按需申请最小读取范围，提供撤销来源授权和清除导入数据的操作。还要在复制访客记录前明确提示运动数据范围。来源枚举不代表已获授权；运动指标本身不构成技术诊断。
+
+## 如何验收
+
+### 不连接真实项目
+
+在仓库根目录按[开发环境说明](../development.md)准备依赖。先运行：
 
 ```sh
-git status -sb
-git fetch origin main
-git rev-list --left-right --count HEAD...origin/main
-git log -5 --oneline origin/main
+node --test core/training/external.test.ts core/memory/personal.test.ts tools/sync.test.mjs
 ```
 
-若在 main 且本机没有独有提交或未提交的代码改动，执行 `git pull --ff-only origin main`。有分叉或本地修改时先比较差异，保留本机工作，按[原交接的同步表](msra-p0-2.md)处理。不要重置、强推或把本地设计 PDF、私人训练数据、环境文件加入提交。先读[产品说明书](../product-guide.md)，再看最新代码和下面的验收记录。
+核对重复导入、同一时刻刷新、候选歧义、手动解绑后刷新，以及拉取后重启、解绑和删除只撤回该条证据。同步测试使用模拟 IndexedDB、Node SQLite、PGlite 和模拟身份，覆盖旧库升级、断网、错误回执、并发编辑、权限隔离、冲突与删除。
 
-## 用户体验与数据归属
-
-- 普通[体验页](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html)默认本地保存。首次使用可以点「记今天」，写一句话后保存，或直接「问教练」。补充字段和视频在「更多信息」。有问题时才邀请用户看建议。保留真人教练要求优先、反馈改变下次建议和技术卡分层展示。
-- [临时体验](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html?welcome=1)只用内存。公开构建不包含项目配置。不同站点、不同浏览器及 legacy `journal/` 的本地数据相互独立。
-- `apps/app/src/data/indexed.ts` 和 `sqlite.ts` 在事务内迁移旧笔记到未登录空间。浏览器提示等待时先关闭旧版标签页，保留站点数据。新版数据库升级后旧版客户端无法直接读取，回滚前应保留新版存储适配器。
-- 单独配置的构建在「我的 → 账号与同步」登录。未登录记录不会自动上传。确认复制后仅导入账号下尚无相同编号的记录，原记录仍保留。退出回到本机未登录空间。账号本机副本保留以便离线使用，退出不等于擦除设备数据。仅在可信个人设备使用。
-- `replica.ts` 将最新快照和待发送变更放在同一行。连续编辑合并，已尝试的变更保留编号以识别迟到回执。写入后、回到前台及每 15 秒尝试同步，失败退避最长 5 分钟。拉取按版本分页，整页落盘才推进游标。网络、会话故障均不阻塞本地保存。
-- 数据库中的 `training` 保存用户原话，`profile` 保存明确资料，`coach` 保存建议、执行反馈和纠正。RLS 限定本人读取，客户端只经核对身份和基础版本的 RPC 写入。回执只保留编号与版本。删除写入空内容和删除标记，旧设备无法覆盖。冲突在「账号与同步」展示双方，确认后取舍。云端已删除时只能接受删除，先复制仍需保留的本机文字。
-
-## 真实项目验收（待办）
-
-1. 取得授权的测试项目后先核对已有迁移。在该项目应用 [SQL 迁移](../../supabase/migrations/202612140001_notebook.sql) 一次。检查两张表的 RLS、授权和 RPC。不要在生产库盲目重跑。
-2. 开启邮箱登录。邮件模板可使用 `{{ .Token }}` 和 `{{ .ConfirmationURL }}`。重定向白名单填测试 Web 页的 origin 加路径及原生 `afterswing://auth`。PKCE 登录链接要在发起请求的同一浏览器或 App 内打开。
-3. 仅在已忽略的 `apps/app/.env.local` 设置 `EXPO_PUBLIC_SUPABASE_URL` 和 `EXPO_PUBLIC_SUPABASE_ANON_KEY`，客户端只用公开权限的密钥。严禁使用 service role。执行 `npm run export` 后在本地托管 `apps/app/dist` 并访问根路径。含配置的构建不要打包进 Pages。
-4. 在两台设备使用同一测试账号。验证验证码、邮件链接、访客笔记显式复制、离线新建并重启、联网恢复、另一端拉取。两端离线改同一条，重连后检查冲突双方。再测试一端删除、另一端离线编辑，确认旧数据无法复活。
-5. 换第二账号，确认无法读写前一账号的数据。测试令牌失效时仍可记录、给反馈，再登录同一账号确认补发。原生端需用安装了原生依赖和对应 URL scheme 的构建验证冷启动、热启动、SQLite 和安全存储。记录结果时移除真实标识和凭据。
-
-## 可复现检查与发布
-
-Node 24 下运行 `npm ci`。准备 Python Playwright 与 Chromium 后执行 `npm run pages:prepare`。此命令跳过 dotenv、清空 Metro 缓存，依次跑类型检查、测试、三端导出、Pages 打包及真实子路径浏览器回归。检查生成的 HTML 和 JS，与源码一起提交到 main，推送后核对 Pages 构建的提交号。该命令不会自行推送。
-
-本轮 84 项测试通过。迁移和权限测试使用 PGlite 上的 PostgreSQL 与模拟身份，存储测试使用 fake-indexeddb 和 Node SQLite。Chromium 回归覆盖离线记录、反馈、视频标记及首次体验。另用上一版页面写入记录，验证旧标签页关闭后 IndexedDB v1 升级到 v2、刷新保留及临时数据隔离。旧版 Web 回归在 `node scripts/journal.mjs` 运行时执行 `python scripts/journal-smoke.py`。
-
-可在仓库根目录用独立的本机测试构建验证真实 SDK 与模拟的邮件、数据库响应。以下参数仅指向回环地址。
+再用独立 Web 导出测试真实客户端 SDK。下列命令只使用回环地址和占位值；[浏览器脚本](../../tools/auth-smoke.py)模拟邮件与数据库响应，验证验证码、PKCE 回调、访客显式复制、账号间记忆授权隔离和退出。不要发布这份测试包。
 
 ```sh
 out=$(mktemp -d)
 EXPO_NO_DOTENV=1 EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:3176 \
 EXPO_PUBLIC_SUPABASE_ANON_KEY=offline-test-placeholder \
-./node_modules/.bin/expo export apps/app --platform web --clear --output-dir "$out" --max-workers 2
-ln -s "$PWD/docs" "$out/docs"
-python -m http.server 3176 --bind 127.0.0.1 --directory "$out"
-# 另一个终端
-python scripts/auth-smoke.py
+./node_modules/.bin/expo export frontend --platform web --clear --output-dir "$out" --max-workers 2
+node --input-type=module - "$out" <<'JS'
+import { cpSync } from 'node:fs'
+import { publicFiles } from './deploy/public-files.mjs'
+for (const file of publicFiles) cpSync(file, `${process.argv[2]}/${file}`)
+JS
+python3 -m http.server 3176 --bind 127.0.0.1 --directory "$out"
+# 另一终端，在仓库根目录运行
+python3 -B tools/auth-smoke.py
 ```
 
-## 后续顺序
+### 真实项目与真机（待验）
 
-- **P0-3B** 在 3A 联调通过后调研 HealthKit、华为和小米实际开放范围，按最小权限读取运动事实。按来源和外部编号去重，保留来源和候选关联，支持撤销授权和清除导入，保留用户原话。
-- **P0-3C** 分清明确事实、观察、候选原因、干预反馈与有效策略。用新证据更新可信度，用户纠正和真人教练明确要求优先。
-- **P0-3D** 用视频时间点与可核查动作作为证据，保留不确定性。只向用户呈现优先建议，避免直接把姿态指标解释成原因。
+> [!NOTE]
+> **旧协议的结果不能代替现行验收。** 历史测试项目曾以两个专用账号的密码登录，验证跨客户端拉取、账号隔离、版本冲突、重复提交和删除保护。`npm run test:supabase` 运行[旧版脚本](../../tools/supabase-p03a-integration.py)，读取根目录私有 `.env.local`，通过[旧协议](../../backend/database/supabase/migrations/20261214_local_sync.sql)的 `push_changes`、`pull_changes` 读写 `records`。它不验证当前 App 的 `notebook_entries` 协议。默认邮件链接曾返回 `otp_expired`，邮件投递与自定义 SMTP 仍须独立验证。
+
+1. 只用获准的隔离测试项目和合成数据。数据库工作目录为 `backend/database/`。先核对已应用的迁移和权限，不要在生产库重跑 SQL，也不要仅为旧脚本安装旧表。客户端只用公开权限的密钥，严禁 `service_role`。
+2. 在被忽略的 `frontend/.env.local` 配置 `EXPO_PUBLIC_SUPABASE_URL`、`EXPO_PUBLIC_SUPABASE_ANON_KEY`，单独导出，不打包进 Pages。邮件回调允许测试网页的来源加路径，以及原生 `afterswing://auth`。分别验证邮箱验证码和发起登录的同一浏览器或 App 内的 PKCE 链接。
+3. 用账号 A 在两端验证：访客确认复制、离线写入并强退重开、恢复网络、重复提交、迟到回执、跨页拉取、令牌过期后补发。两端离线改同一条，再试一端删除另一端编辑。用账号 B 确认不能读写 A 的记录或删除标记。外部记录也要覆盖这套检查。
+4. 在安装了对应依赖和 URL scheme 的 iOS、Android 构建上验证冷启动、热启动、SQLite 和安全存储。只记录环境、版本及脱敏结果，不保留账号、令牌、原始笔记或健康样本。

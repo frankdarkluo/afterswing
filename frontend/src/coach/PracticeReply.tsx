@@ -1,0 +1,417 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import ArrowRight from 'lucide-react-native/icons/arrow-right'
+import Bookmark from 'lucide-react-native/icons/bookmark'
+import ChevronDown from 'lucide-react-native/icons/chevron-down'
+import Check from 'lucide-react-native/icons/check'
+import CirclePlay from 'lucide-react-native/icons/circle-play'
+import PencilLine from 'lucide-react-native/icons/pencil-line'
+import ThumbsUp from 'lucide-react-native/icons/thumbs-up'
+import ThumbsDown from 'lucide-react-native/icons/thumbs-down'
+import CircleHelp from 'lucide-react-native/icons/circle-help'
+import Clock from 'lucide-react-native/icons/clock'
+import X from 'lucide-react-native/icons/x'
+import type { Turn } from '@afterswing/core'
+import { CoachVisual, PictureFrames } from '../technique/PracticeMedia'
+import { pictureFor } from '../technique/teaching'
+import { Button, Field, Label, font, styles, useColors } from '../ui'
+import { practiceTap } from '../ui/practiceTap'
+
+type Result = NonNullable<Turn['result']>
+const outcomes = {
+  有帮助: { icon: ThumbsUp, reply: '下次用相同的节奏再试一组，找找这个感觉。' },
+  没帮助: { icon: ThumbsDown, reply: '那先放下这个练法，换个方向试试。' },
+  还不确定: { icon: CircleHelp, reply: '不急着下结论。下次练的时候，还是只看这一点。' },
+  没做: { icon: Clock, reply: '没关系，等有机会再试。' },
+}
+
+function reason(lesson: NonNullable<Turn['lesson']>) {
+  if (lesson.id === 'height')
+    return '球如果总是贴着网带飞，就很难留出余地。下一组看看：球过网高一点，落点会不会更深？'
+  if (lesson.id === 'bhReady')
+    return '接深球时，转肩稍晚一点，挥拍就容易赶。你不一定是这样，可以请球友看看球落地时你的胸口朝哪边。'
+  if (lesson.id === 'serve')
+    return '怕双误时，有时会不自觉地把挥拍收住。先不管球落在哪儿，试试能不能轻松地挥完。'
+  return lesson.guess
+}
+
+function ResultChoices({ value, choose }: { value?: Result; choose: (v: Result) => void }) {
+  const c = useColors()
+  return (Object.keys(outcomes) as Result[]).map((result) => {
+    const Icon = outcomes[result].icon
+    return (
+      <Pressable
+        key={result}
+        accessibilityRole="button"
+        accessibilityLabel={result}
+        accessibilityState={{ selected: value === result }}
+        onPress={() => {
+          practiceTap()
+          choose(result)
+        }}
+        style={({ pressed }) => [
+          styles.row,
+          {
+            flexWrap: 'nowrap', gap: 12, minHeight: 52, borderTopWidth: 1,
+            borderColor: c.line, opacity: pressed ? 0.6 : 1,
+          },
+        ]}
+      >
+        <Icon size={18} color={c.muted} strokeWidth={1.7} />
+        <View style={{ flex: 1 }}>
+          <Label muted={result === '没做'}>{result}</Label>
+        </View>
+        {value === result && <Check size={18} color={c.accent} />}
+      </Pressable>
+    )
+  })
+}
+
+function Action({
+  title, onPress, icon, primary, label, expanded, selected,
+}: {
+  title: string
+  onPress: () => void
+  icon?: ReactNode
+  primary?: boolean
+  label?: string
+  expanded?: boolean
+  selected?: boolean
+}) {
+  const c = useColors()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label ?? title}
+      accessibilityState={{ expanded, selected }}
+      onPress={() => {
+        practiceTap()
+        onPress()
+      }}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          flexWrap: 'nowrap', gap: 6, minHeight: 44, minWidth: 44, justifyContent: 'center',
+          alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1,
+          ...(primary && { backgroundColor: c.accent, paddingHorizontal: 19, borderRadius: 24 }),
+        },
+      ]}
+    >
+      {icon}
+      <Text style={{ fontFamily: font(), fontSize: 15, lineHeight: 22, fontWeight: '500', color: primary ? c.on : c.accent }}>
+        {title}
+      </Text>
+      {primary && <ArrowRight size={17} color={c.on} />}
+      {expanded !== undefined && (
+        <ChevronDown size={16} color={c.accent} style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }} />
+      )}
+    </Pressable>
+  )
+}
+
+function PracticeSheet({ title, close, practice, children }: {
+  title: string; close: () => void; practice?: boolean; children: ReactNode
+}) {
+  const c = useColors()
+  return (
+    <Modal transparent animationType="none" onRequestClose={close}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(10,25,17,.32)', justifyContent: 'flex-end' }}>
+        <Pressable style={{ position: 'absolute', inset: 0 }} onPress={close} accessible={false} />
+        <View style={{
+          backgroundColor: c.paper, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+          maxHeight: '95%', maxWidth: 490, width: '100%', alignSelf: 'center',
+        }}>
+          <View style={[styles.row, { paddingTop: 10, paddingHorizontal: 20 }]}>
+            <View style={{ flex: 1 }}>
+              <Label size={practice ? 21 : 16} muted={!practice}>{title}</Label>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="收起练习"
+              onPress={close}
+              style={{ minWidth: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}
+            >
+              <X size={21} color={c.muted} />
+            </Pressable>
+          </View>
+          <ScrollView
+            automaticallyAdjustKeyboardInsets
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: 26, gap: 14 }}
+          >
+            {children}
+          </ScrollView>
+        </View>
+      </SafeAreaView>
+    </Modal>
+  )
+}
+
+// Model feedback only drafts a message. Notebook feedback edits the original turn.
+export function FeedbackButton({ title, turn, choose }: {
+  title: string
+  turn?: Turn
+  choose: (result: Result, note: string) => Promise<boolean> | void
+}) {
+  const c = useColors()
+  const [open, show] = useState(false)
+  const [note, edit] = useState('')
+  const [failed, report] = useState(false)
+  const result = turn?.result
+  async function submit(choice: Result) {
+    if (await choose(choice, note.trim()) === false) return report(true)
+    show(false)
+  }
+  return (
+    <>
+      <Action
+        title={result ?? '练后感受'}
+        label={result ? '修改感受' : '练后感受'}
+        icon={<PencilLine size={17} color={c.accent} />}
+        onPress={() => {
+          edit(turn?.reflection ?? '')
+          report(false)
+          show(true)
+        }}
+      />
+      {open && (
+        <PracticeSheet title={title} close={() => show(false)}>
+          <Label size={21}>这组练下来，感觉怎么样？</Label>
+          {turn ? (
+            <Field label="补一句感受（选填）" value={note} onChangeText={edit} maxLength={500} />
+          ) : (
+            <Label size={14} muted>选一句改改，点发送后才会加入本次对话。</Label>
+          )}
+          {failed && <Label>没有保存成功，请保留文字后重试。</Label>}
+          <View>
+            <ResultChoices value={result} choose={submit} />
+          </View>
+          {result && note !== (turn.reflection ?? '') && (
+            <Button title="保存感受" onPress={() => submit(result)} />
+          )}
+        </PracticeSheet>
+      )}
+    </>
+  )
+}
+
+export function PracticeFooter({ turn, reference, day, save, reveal }: {
+  turn: Turn
+  reference: ReactNode
+  day: () => string
+  save: (turn: Turn) => Promise<boolean>
+  reveal: () => void
+}) {
+  const [why, explain] = useState(false)
+  const c = useColors()
+  const { lesson, rejected, result, reflection } = turn
+  useEffect(() => {
+    if (!why) return
+    const id = requestAnimationFrame(reveal)
+    return () => cancelAnimationFrame(id)
+  }, [why, reveal])
+  if (!lesson) return null
+  const correct = async () => {
+    if (await save({ ...turn, rejected: !rejected, correctedOn: day() })) explain(false)
+  }
+  if (rejected) return (
+    <View>
+      {result && <Label muted>上次感受：{result}{reflection ? ` · ${reflection}` : ''}</Label>}
+      <Action title="撤销纠正" onPress={correct} />
+    </View>
+  )
+  return (
+    <View>
+      <View style={[styles.row, { justifyContent: 'space-between', rowGap: 0 }]}>
+        {reference}
+        <Action title="为什么" label="为什么这样练" expanded={why} onPress={() => explain(!why)} />
+        <FeedbackButton title={lesson.cue} turn={turn} choose={(choice, note) => save({
+          ...turn, result: choice, reflection: note, respondedOn: choice === result ? turn.respondedOn : day(),
+        })} />
+      </View>
+      {!!reflection && <Label muted size={14}>{reflection}</Label>}
+      {why && (
+        <View style={{ borderLeftWidth: 2, borderColor: c.line, paddingLeft: 12, marginVertical: 6 }}>
+          <Label muted>{reason(lesson)}</Label>
+          <Action title="和我的情况不符" onPress={correct} />
+        </View>
+      )}
+    </View>
+  )
+}
+
+// Both studies use the notebook's actual turn and its separate result / correction fields.
+export function PracticeReply({
+  turn, day, variant, active, left, pinned, pin, chooseFocus, save, next, reference, reveal,
+}: {
+  turn: Turn
+  day: () => string
+  variant: 'court' | 'note'
+  active: boolean
+  left: boolean
+  pinned: boolean
+  pin?: () => void
+  chooseFocus?: () => void
+  save: (value: Turn) => void
+  next: () => void
+  reference: ReactNode
+  reveal: () => void
+}) {
+  const c = useColors()
+  const [stage, setStage] = useState<'practice' | 'result'>()
+  const [why, explain] = useState(false)
+  const [note, edit] = useState(turn.reflection ?? '')
+  const { lesson, result, rejected } = turn
+  const court = variant === 'court'
+  useEffect(() => {
+    if (!why && (court || !stage)) return
+    const id = requestAnimationFrame(reveal)
+    return () => cancelAnimationFrame(id)
+  }, [court, stage, why, reveal])
+  if (!lesson) return <Label>{turn.reply}</Label>
+  const picture = pictureFor(lesson.id)
+  const close = () => {
+    setStage(undefined)
+    edit(turn.reflection ?? '')
+  }
+  const correction = () => {
+    close()
+    explain(false)
+    save({ ...turn, rejected: !rejected, correctedOn: day() })
+  }
+  const demo = picture && <CoachVisual chat hideDrill left={left} kind={picture} intro="" />
+  const resultForm = (
+    <View>
+      <Label size={21}>这组练下来，感觉怎么样？</Label>
+      <View style={{ marginVertical: 12 }}>
+        <Field label="补一句感受（选填）" value={note} onChangeText={edit} maxLength={500} />
+      </View>
+      <ResultChoices
+        value={result}
+        choose={(choice) => {
+          const respondedOn = choice === result ? turn.respondedOn : day()
+          save({ ...turn, result: choice, respondedOn, reflection: note.trim() })
+          setStage(undefined)
+        }}
+      />
+    </View>
+  )
+  const retry = rejected || result === '没帮助'
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
+        <View style={{ flex: 1 }}>
+          <Label size={court ? 24 : 21}>{lesson.cue}</Label>
+        </View>
+        {pin && (active || pinned) && (
+          <Action
+            title={pinned ? (retry ? '取消重点' : '已记下') : '下次练'}
+            icon={<Bookmark size={17} color={c.accent} fill={pinned ? c.accent : 'none'} />}
+            label={pinned ? '取消下次重点' : '记作下次重点'}
+            selected={pinned}
+            onPress={pin}
+          />
+        )}
+        {chooseFocus && active && (
+          <Action
+            title="选下次练习"
+            icon={<Bookmark size={17} color={c.accent} />}
+            onPress={chooseFocus}
+          />
+        )}
+      </View>
+      {rejected ? (
+        <>
+          <Label>知道了。再聊这件事时，我会换个方向。</Label>
+          {result && <Label muted>上次感受：{result}{turn.reflection ? ` · ${turn.reflection}` : ''}</Label>}
+        </>
+      ) : result ? (
+        <View style={{ gap: 6 }} accessibilityLiveRegion="polite">
+          <Label>{result}{turn.reflection ? ` · ${turn.reflection}` : ''}</Label>
+          <Label muted>{outcomes[result]?.reply}</Label>
+        </View>
+      ) : active ? (
+        <>
+          <Label>{lesson.how}</Label>
+          {court && picture ? (
+            <View style={{ width: '100%', maxWidth: 300, alignSelf: 'center' }}>
+              <PictureFrames kind={picture} left={left} />
+            </View>
+          ) : (
+            <View style={{ borderLeftWidth: 2, borderColor: c.accent, paddingLeft: 12, marginVertical: 6 }}>
+              <Label muted>{lesson.check}</Label>
+            </View>
+          )}
+        </>
+      ) : <Label muted>先放下这个练习。</Label>}
+      {!court && stage === 'practice' && active && (
+        <>
+          {result && <Label>{lesson.how}</Label>}
+          {demo}
+        </>
+      )}
+      {!court && stage === 'result' ? (
+        <>
+          {resultForm}
+          <Action title="取消" onPress={close} />
+        </>
+      ) : (
+        <View style={[styles.row, { columnGap: court && !result ? 24 : 16 }]}>
+          {retry && <Action primary={court} title="换个练法" onPress={next} />}
+          {rejected ? (
+            <Action title="撤销纠正" onPress={correction} />
+          ) : (
+            <>
+              {active && (!result || result === '没做' || result === '还不确定') && (
+                <Action
+                  primary={court}
+                  title={court ? '试一组' : stage === 'practice' ? '收起示范' : '看示范'}
+                  icon={!court && <CirclePlay size={18} color={c.accent} />}
+                  onPress={() => setStage(stage === 'practice' ? undefined : 'practice')}
+                />
+              )}
+              {(!court || result) && (
+                <Action
+                  title={result ? '修改感受' : '练后感受'}
+                  icon={<PencilLine size={17} color={c.accent} />}
+                  onPress={() => setStage('result')}
+                />
+              )}
+              <Action
+                title={result || !court ? '为什么' : '为什么这样练'}
+                label="为什么这样练"
+                expanded={why}
+                onPress={() => explain(!why)}
+              />
+            </>
+          )}
+        </View>
+      )}
+      {why && !rejected && stage !== 'result' && (
+        <View style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 12 }}>
+          <Label>{reason(lesson)}</Label>
+          <View style={[styles.row, { justifyContent: 'space-between' }]}>
+            {reference}
+            <Action title="和我的情况不符" onPress={correction} />
+          </View>
+        </View>
+      )}
+      {court && stage && (
+        <PracticeSheet key={stage} title={lesson.cue} close={close} practice={stage === 'practice'}>
+          {stage === 'result' ? resultForm : (
+            <>
+              {result && <Label>{lesson.how}</Label>}
+              <Label>{lesson.check}</Label>
+              {demo}
+              <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                {reference}
+                <Action title="记录感受" primary onPress={() => setStage('result')} />
+              </View>
+            </>
+          )}
+        </PracticeSheet>
+      )}
+    </View>
+  )
+}

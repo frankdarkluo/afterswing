@@ -8,7 +8,7 @@
 <!-- Clickable phone prototype. The screens, their styles and the icon sprite come from app.html, loaded in a
      hidden same-origin iframe, so app.html's own script has already built the dark copies and sheet backdrops.
      Open it over http(s) (GitHub Pages or a local server); browsers block this when it is opened as a plain file. -->
-<link rel="stylesheet" href="type/type.css">
+<link rel="stylesheet" href="../../../frontend/assets/type/type.css">
 <style>
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 body { background: none; }                                     /* the page colour follows the current screen, see show() */
@@ -31,7 +31,7 @@ body { background: none; }                                     /* the page colou
 #pages .on { background: var(--acc-soft); color: var(--acc-ink); font-weight: 600; }
 #menu:not([hidden]) ~ #stage { cursor: pointer; }             /* iOS Safari sends taps only on pointer elements; needed to close the menu */
 #phone .scrim { position: fixed; }                            /* the dimmed backdrop also covers the side margins left by fit() */
-/* 技术: the lists and 难点卡 the script builds from content/wiki.json; they borrow the wiki screen's styles (spec.md 7, 8) */
+/* 技术: the lists and 难点卡 the script builds from content/wiki/wiki.json; they borrow the wiki screen's styles (spec.md 7, 8) */
 #phone .dyn .page > .sect { margin-top: 24px; }
 #phone .dyn .page > .sub { margin-top: 12px; }                 /* 即将推出 */
 #phone .dyn .page > .note { margin-top: 10px; }                /* the 存疑 question */
@@ -101,7 +101,7 @@ body { background: none; }                                     /* the page colou
 // Rows bind in order and an element takes the first row that matches it; unlisted elements do nothing.
 // The 3D close-ups (wiki, coach-try, the 难点卡) are plain links to viewer3d/?stroke=<id>&view=&speed=&phase=: they leave the prototype like
 // the menu's 3D 观摩. Rows whose details only open on a tap (点开才看) are in INFO below.
-// The 技术 category cells get their rows once content/wiki.json is read (see 技术 below).
+// The 技术 category cells get their rows once content/wiki/wiki.json is read (see 技术 below).
 const NAV = [
   ["*", ":scope > .tabs > a:nth-child(1)", "today"],
   ["*", ":scope > .tabs > a:nth-child(2)", "calendar"],
@@ -251,9 +251,9 @@ const flip = (b) => {                                // 镜像 flips the figure,
   };
 };
 
-// ---- 技术 (spec.md 7, 8): a list per category and a 难点卡 per point, built from content/wiki.json when first opened, in the
-// wiki screen's layout and styles; names from content/taxonomy.md. #fh is a list, #fh-01 a card, #sl a category not written yet.
-const CONTENT = "../../../content/";
+// ---- 技术 (spec.md 7, 8): a list per category and a 难点卡 per point, built from content/wiki/wiki.json when first opened, in the
+// wiki screen's layout and styles; names from content/taxonomy/taxonomy.md. #fh is a list, #fh-01 a card, #sl a category not written yet.
+const CONTENT = "../../../content/", MEDIA = CONTENT + "media/";
 const VIEW = { 侧面: "side", 正面: "front", 背后: "back", 前斜: "front3q", 俯视: "top" };
 const wiki = {}, point = {}, cats = {}, tags = {}, media = {};
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -271,7 +271,7 @@ function wireStudy(s,p,theme) {
     function stop() { clearInterval(timer); timer = null; play.textContent = "播放"; play.setAttribute("aria-pressed","false"); }
     function draw() {
       const {asset,label,cue} = seq[i];
-      img.src = `../../../content/figure/${asset}-${theme}.svg`; img.alt = label;
+      img.src = `${MEDIA}figure/${asset}-${theme}.svg`; img.alt = label;
       text.textContent = `${i+1}/${seq.length} · ${label}：${cue}`;
       prev.disabled = !i; next.disabled = i === seq.length-1;
       if (next.disabled) stop();
@@ -290,7 +290,7 @@ function wireStudy(s,p,theme) {
     if (!box.open || box.dataset.ready) return;
     const figures=media[p.id].frames.map(k=>{
       const f=document.createElement("figure"), img=new Image(), label=document.createElement("figcaption");
-      img.src=`flat/${media[p.id].flatId ?? p.anim.id}-${k.name}-${theme}.png`; img.alt=k.label; label.textContent=k.label;
+      img.src=`${MEDIA}flat/${media[p.id].flatId ?? p.anim.id}-${k.name}-${theme}.png`; img.alt=k.label; label.textContent=k.label;
       if(s.querySelector(".flip")?.getAttribute("aria-pressed")==="true") img.style.transform="scaleX(-1)";
       f.append(img,label); return f;
     });
@@ -305,7 +305,7 @@ function list(c) {
     rows(ps.map((p) => [p.id, esc(p.name), mark(p.review)])) + `<p class="sub nofind" hidden>没有找到，换个词试试</p></div>`;
 }
 function card(p) {
-  const c = p.id.slice(0, 2), s = p.sections, shot = p.closeup, still = p.id === "fh-01" ? "stills/fh-closeup" : `stills/wiki/${p.id}`, lines = (k) => s[k].split("\n");
+  const c = p.id.slice(0, 2), s = p.sections, shot = p.closeup, still = MEDIA + (p.id === "fh-01" ? "stills/fh-closeup" : `stills/wiki/${p.id}`), lines = (k) => s[k].split("\n");
   const m = media[p.id], na = m.state === "不适用";
   const clipURL = (id,ph) => `viewer3d/?stroke=${id}&amp;view=${VIEW[shot.view]}&amp;speed=${shot.speed}&amp;phase=${ph[0]}&amp;until=${ph.at(-1)}&amp;parts=${shot.parts.join(",")}`;
   const viewer = shot && (clipURL(p.anim.id,shot.phases) + (m.flatId && m.video && m.poster ? `&amp;flat=${m.flatId}` : "")), other=m.alternate, flat=m.flatId ?? p.anim?.id;
@@ -315,17 +315,17 @@ function card(p) {
   return head(cats[c] + (p.tags.length > 1 ? "" : ` › ${tags[p.tags[0]]}`), mark(p.review)) + `<div class="page"><h1>${esc(p.name)}</h1>` +
     (p.review.question ? `<p class="note"><b>存疑</b>：${esc(p.review.question)}</p>` : "") +
     `<figure class="afterimage">` + (m.video ? `<div class="stage ${c}"><button class="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button>` +
-      `<flat-player src="flat/${flat}-light.mp4" ${m.poster ? `poster="flat/${flat}-${p.anim.phase}-light.png"` : ""} label="${esc(p.name)}" ${shot ? `begin="${shot.seconds[0]}" end="${shot.seconds.at(-1)}" speed="${shot.speed}"` : ""}></flat-player></div>` : "") +
+      `<flat-player src="${MEDIA}flat/${flat}-light.mp4" ${m.poster ? `poster="${MEDIA}flat/${flat}-${p.anim.phase}-light.png"` : ""} label="${esc(p.name)}" ${shot ? `begin="${shot.seconds[0]}" end="${shot.seconds.at(-1)}" speed="${shot.speed}"` : ""}></flat-player></div>` : "") +
     `<figcaption><p class="lbl">口令</p><b>${esc(p.cue)}</b></figcaption></figure>` +
     (m.sequence ? `<figure class="lesson-steps"><img alt=""><figcaption aria-live="polite"></figcaption><div class="hand-controls"><button type="button">上一步</button><button type="button" aria-pressed="false">播放</button><button type="button">下一步</button></div></figure>` : "") +
     (m.frames.length ? `<details class="phase-compare"><summary>看这个难点的 2D 分解图</summary><div></div>${m.full2d ? `<a href="viewer3d/?2d&amp;stroke=${p.anim.id}&amp;focus=${p.anim.phase}">${p.anim.id.startsWith("sv.") ? "看这项发球的技术重点" : "看完整动作的全部阶段"} ›</a>` : ""}</details>` : "") +
     ((!m.sequence || p.anim) && (!m.video || !m.frames.length) ? `<p class="sub">${na ? (({tc:"战术板",ft:"训练示意",mt:"分步流程"}[c] ?? "球场示意") + "待补") : [!m.video && "2D 动画", !m.frames.length && "分解图"].filter(Boolean).join("、") + (m.state === "需重做" ? "返修中" : "待补")}</p>` : "") +
     (other ? `<details class="alternate"><summary>对照看：${esc(other.cue.split("：")[0])}</summary><p>${esc(other.cue)}</p>` +
-      (other.video ? `<div class="stage ${c}"><flat-player src="flat/${other.id}-light.mp4" ${other.poster ? `poster="flat/${other.id}-${other.phases[0]}-light.png"` : ""} begin="${other.seconds[0]}" end="${other.seconds.at(-1)}" speed="${shot.speed}"></flat-player></div>` : `<p class="sub">对照 2D 动画待补</p>`) +
+      (other.video ? `<div class="stage ${c}"><flat-player src="${MEDIA}flat/${other.id}-light.mp4" ${other.poster ? `poster="${MEDIA}flat/${other.id}-${other.phases[0]}-light.png"` : ""} begin="${other.seconds[0]}" end="${other.seconds.at(-1)}" speed="${shot.speed}"></flat-player></div>` : `<p class="sub">对照 2D 动画待补</p>`) +
       `<div class="hand-controls"><a href="${clipURL(other.id,other.phases)}">看同机位 3D 对照 ›</a></div></details>` : "") +
     part("怎么回事", `<p>${esc(s.表现 + s.原因)}</p>`) +
     part("为什么", `<p>${lead(s.为什么)}</p>`) +
-    (na ? "" : m.state === "专项训练" ? part("3D 训练示范",m.training ? `<video class="hand-film" controls muted playsinline preload="metadata" src="flat/${p.id}-training-light.mp4" aria-label="${esc(p.name)}：三维训练示范"></video>` : `<p class="sub">独立训练影片待补</p>`) : part("3D 特写", !m.cover ? (viewer ? `<p class="sub">封面待补</p><div class="hand-controls"><a href="${viewer}">进入 3D 特写 ›</a></div>` : `<p class="sub">${m.shotState === "需重做" ? "这个镜头正在返修" : "这个难点的 3D 特写待补"}</p>`) : p.id === "fh-07" ? `<figure class="shot hand-study"><div class="hand-steps">
+    (na ? "" : m.state === "专项训练" ? part("3D 训练示范",m.training ? `<video class="hand-film" controls muted playsinline preload="metadata" src="${MEDIA}flat/${p.id}-training-light.mp4" aria-label="${esc(p.name)}：三维训练示范"></video>` : `<p class="sub">独立训练影片待补</p>`) : part("3D 特写", !m.cover ? (viewer ? `<p class="sub">封面待补</p><div class="hand-controls"><a href="${viewer}">进入 3D 特写 ›</a></div>` : `<p class="sub">${m.shotState === "需重做" ? "这个镜头正在返修" : "这个难点的 3D 特写待补"}</p>`) : p.id === "fh-07" ? `<figure class="shot hand-study"><div class="hand-steps">
       <div><img src="${still}-reach-light.png" alt="引拍：左臂从肩向来球伸出，亮点标出手腕"><b>① 伸向来球</b></div>
       <div><img src="${still}-fold-light.png" alt="随挥：左肘随转肩收拢，放松的手掌在左腰侧前方"><b>② 随转体收肘</b></div></div>
       <video class="hand-film" hidden muted loop playsinline preload="none" src="${still}-loop-light.mp4" aria-label="非持拍手从伸出到收回的 3D 半速特写"></video>
@@ -396,7 +396,7 @@ function build(id) {
 }
 async function readWiki() {
   const get = (f) => fetch(CONTENT + f + fresh).then((r) => (r.ok ? r : Promise.reject(new Error(`${f}: ${r.status}`))));
-  const [w, md] = await Promise.all([get("wiki.json").then((r) => r.json()), get("taxonomy.md").then((r) => r.text())]);
+  const [w, md] = await Promise.all([get("wiki/wiki.json").then((r) => r.json()), get("taxonomy/taxonomy.md").then((r) => r.text())]);
   for (const [, c, name] of md.matchAll(/^## ([a-z]{2}) (\S+)/gm)) cats[c] = name;
   for (const [, t, name] of md.matchAll(/^- ([a-z]{2}\.\w+) ([^｜\n]+)/gm)) tags[t] = name.trim();
   Object.assign(wiki, w.categories);
@@ -449,7 +449,7 @@ frame.onload = async () => {
     $("pages").append(Object.assign(document.createElement("button"), { className: "tap", value: s.dataset.id, textContent: name || s.dataset.id }));
   }
   $("pages").append(Object.assign(document.createElement("a"), { className: "tap", href: "viewer3d/", textContent: "3D 观摩" }));
-  await readWiki().catch((e) => console.error("技术: content/wiki.json or content/taxonomy.md not read", e));
+  await readWiki().catch((e) => console.error("技术: content/wiki/wiki.json or content/taxonomy/taxonomy.md not read", e));
   // 技术: each category cell opens its list of 难点 (正手 反手 发球) or 即将推出
   screens.tech?.querySelectorAll(".cats a").forEach((a, i) => {
     const c = Object.keys(cats).find((k) => cats[k] === a.textContent.trim());

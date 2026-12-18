@@ -1,138 +1,37 @@
-# Legacy MVP (single-owner web app)
+---
+title: 旧单用户版与早期检索原型
+aliases: [Legacy MVP, Open Tennis Backend RAG Handoff]
+tags: [afterswing/archive]
+status: archived
+---
 
-> Moved here from the README on 2026-12-07; only the title and the relative link paths changed. It describes the legacy single-owner web MVP in `backend/` and `frontend/`. The [local journal pilot](../README.md) runs separately and does not migrate these records.
+# 旧单用户版与早期检索原型
 
-A private tennis learning workspace: **technical wiki + personal training wiki + a bounded, application-integrated agent**.
+> [!WARNING]
+> 这里只用于维护已有的[单用户系统](../tools/legacy/README.md)。运行新版 [Expo 应用](../README.md)不需要 FastAPI、Chroma 或旧数据库。移动源码不会导入旧笔记，也不要用新服务覆盖原来的数据卷。
 
-Read a source, ask a sourced question, adopt a training card, record what happened, and reuse that record in the next practice. The agent organizes derived wiki pages; it never overwrites the original tutorials or journal entries.
+## 旧版在做什么
 
-## What is implemented
+所有者导入教程，核对原文后发布技术 Wiki，选择一张训练卡，练后保存观察。助手可以生成带出处的个人 Wiki，但技术修改只能保存为草稿，由本人决定是否发布。回滚会产生一个新版本；编译失败不影响原始记录。术语见[旧版词汇](GLOSSARY.md#旧版术语)。
 
-- A responsive Next.js/React Web application with an installable PWA manifest and original green/gold branding.
-- Technical-source import, owner-reviewed publication, original-source links, version history, Markdown export, and rollback.
-- Personal records with stable submission IDs, exact-content replay checks, and durable wiki-compilation jobs.
-- Automatically published **personal** wiki versions; **technical** agent proposals require explicit owner approval.
-- Separate answer sections for technical support, personal observations, and unverified model supplements.
-- Canonical training-card previews, explicit adoption, owner edits, and atomic plan/drill persistence.
-- Explicit offline saves for pages/cards and their sources; local drafts and durable submission receipts in IndexedDB.
-- A bounded Gemini adapter, restart-recoverable jobs, optional consent-aware Chroma indexing, typed errors, and privacy-conscious event logs.
-- Single-owner authentication on the Web entry and every backend route, plus a private HTTPS deployment configuration.
-
-This is a single-owner MVP, not an autonomous coach, a medical product, a match-scoring platform, or a native iOS/Android application. Store citations verify which material was used; they do **not** prove that an interpretation is technically correct.
-
-## Content and agent permissions
-
-| Content | Agent behavior |
+| 维护任务 | 入口与注意事项 |
 | --- | --- |
-| Original tutorial snapshots | Read only; imports create snapshots rather than rewriting files |
-| Original journal entries | Read only; an identical submission can be replayed but not replaced |
-| Personal wiki | Automatically creates a new version with original-record citations |
-| Technical wiki | Creates a draft; only an explicit owner action publishes it |
-| Training cards | Generates a preview; the owner adopts it |
-| Model supplements | Always labeled as unverified, never promoted into technical authority |
+| 升级或恢复 | 先核对 Compose 项目、卷、路径和浏览器内草稿，再按[备份与恢复](../tools/legacy/deploy/README.md#backup-and-restore)复制 SQLite 并恢复到**新文件**。启动会执行迁移；看到空库先停下来检查挂载。 |
+| 运行后端 | 从 `tools/legacy/backend/` 按 [FastAPI 说明](../tools/legacy/backend/README.md)安装并启动。开发时优先使用仓库外的新数据库绝对路径。私人教程只读挂载，导入不等于批准。 |
+| 运行前端 | 在另一个终端进入 `tools/legacy/frontend/`，按 [Next.js 说明](../tools/legacy/frontend/README.md)启动。两端的所有者配置和 `PUBLIC_ORIGIN` 必须一致。凭据只在服务端，不能放入 `NEXT_PUBLIC_*`。 |
+| 配置公网入口 | 见[原部署与持久化说明](../tools/legacy/deploy/README.md)。只让 HTTPS 入口对外；数据库、索引、来源快照和备份不公开。 |
+| 回归 | 分别运行[后端检查](../tools/legacy/backend/README.md#tests-and-backup)与[前端检查](../tools/legacy/frontend/README.md#checks)，再用合成数据走一遍导入、审核、采纳、反馈、重试和恢复。根目录 `npm test` 不代替这两套检查。 |
 
-Rollback creates an auditable new version and invalidates stale wiki jobs. A failed compilation leaves the original record intact. Tutorial files are no longer tracked or copied into the image. Mount private sources read-only at `/app/data/tutorial` if needed. The original corpus was mostly forehand material; it must not be presented as complete coverage of tennis.
+## 数据与权限
 
-See [domain language](../CONTEXT.md), [backend details](../backend/README.md), [frontend behavior](../frontend/README.md), and [private deployment](../deploy/README.md).
+- **不覆盖原文**：重复提交只允许相同编号和内容重放。明确保存到本机的页面与训练卡带来源；草稿不会随重连自动上传。收到对应回执并保存到本地后才移除草稿。登录保护不能擦除其他设备的离线副本。
+- **显式启用生成**：普通阅读和记录无需模型。`AGENT_ENABLED` 控制生成，`ALLOW_PERSONAL_MODEL_CONTEXT` 单独控制个人材料能否送给模型。提问还要看逐次授权；自动编译个人 Wiki 需要服务端许可。失败时保留原文和重试入口。
+- **两份索引分开**：可选的 `SEMANTIC_INDEX_ENABLED` 用独立集合索引已批准技术依据和获准的个人原文，不把未审草稿或模型摘要算成证据。未启用、尚未就绪或失败时明确显示文本检索。旧 CLI 使用 `CHROMA_DB_PATH` 指向的教程索引，不与该集合互换。
 
-## Local setup
+## 2026 年 5 月的 Open Tennis 原型
 
-Use the existing environment:
+`calvinkawai/open-tennis` 的 `guoqing` 分支在 `07c53c1` 做过一次后端验证：把教程拆成技术要点和分段，结合向量距离、关键词和来源去重选片段，由 Gemini 生成结构化练习计划，按需存入 SQLite。原记录中的 58 个片段、`/api/v1/plans` 和临时数据库测试只描述当时的实验，不是当前 AfterSwing 的 API、内容数量或运行前提。
 
-```bash
-cd backend
-conda activate opentennis
-pip install -e . pytest pytest-asyncio pyright
-```
+原始英文交接及当时的命令可只读追溯：`git show 45ed768:docs/open-tennis-handoff-2026-05-22.md`。请勿在现有索引上复跑历史重建命令。
 
-Copy [the backend example](../backend/.env.example) to an untracked `backend/.env`. Set a strong `OWNER_PASSWORD`; the default username is `owner`. Use a **new private database path**, such as `../.local/open-tennis.db`, rather than testing against the old tracked POC database.
-
-For local development, set `PUBLIC_ORIGIN=http://localhost:3000` in both backend and frontend environments. The username/password must match on both sides.
-
-```bash
-# Terminal 1, backend/
-conda activate opentennis
-python -m uvicorn main:app --host 127.0.0.1 --port 8000 --no-access-log
-```
-
-```bash
-# Terminal 2
-cd frontend
-npm ci
-# Copy .env.example to .env.local and set the same owner credentials.
-npm run dev
-```
-
-Open `http://localhost:3000` and authenticate in the browser. Missing owner credentials fail closed with HTTP 503; unauthorized access returns HTTP 401.
-
-1. Use **导入现有教程** to import the configured tutorial folder as drafts.
-2. Open a draft, review its original citations, and explicitly approve it.
-3. Ask a question or generate a training-card preview.
-4. Explicitly adopt the card and record completion/observations.
-5. Save locally first; confirm submission when connected.
-6. Inspect the agent run, personal wiki version, and links back to the original record.
-
-## Enabling the model
-
-Reading and recording do not require a model key. Model use is opt-in server configuration:
-
-```dotenv
-GOOGLE_API_KEY=
-AGENT_ENABLED=false
-ALLOW_PERSONAL_MODEL_CONTEXT=false
-SEMANTIC_INDEX_ENABLED=false
-```
-
-Set a real key and `AGENT_ENABLED=true` to allow generation. Set `ALLOW_PERSONAL_MODEL_CONTEXT=true` only after deciding that personal observations may be sent to the configured model provider. The question UI also has a per-request personal-context checkbox. Automatic personal-wiki compilation needs the server-level permission; otherwise the original is saved and the run fails visibly with a retry option.
-
-Optional `SEMANTIC_INDEX_ENABLED=true` builds a **separate** wiki Chroma collection. It indexes only approved technical evidence and, when permitted, original personal records. It does not index unapproved technical drafts or treat generated summaries as independent evidence. With indexing disabled/pending/failed, answers explicitly disclose local-text retrieval instead of silently claiming semantic search.
-
-The default model is `gemini-2.5-flash`, with bounded request time, retry count, input size, and output tokens. An enabled model still incurs provider usage charges. There is no model fine-tuning and no background web crawling.
-
-## Offline behavior
-
-- Save a page or card explicitly to keep its original sources and provenance offline.
-- Practice completion is written to a device-local draft.
-- Text edits show whether they are saved; use **保存到本机** before leaving.
-- Reconnecting never uploads drafts automatically.
-- A submission is removed from drafts only after the matching server acknowledgement is durably recorded locally.
-- Lost acknowledgements retry with the same ID and payload, not a new record.
-- Export private local data before clearing it. Browser/OS eviction may remove unsubmitted drafts; local storage is **not a backup**.
-- New AI operations require connectivity. The PWA does not rely on continuous background execution or background sync.
-
-Basic authentication protects online data, not copies already saved on a trusted personal device.
-
-## Validation
-
-```bash
-cd backend
-conda activate opentennis
-python -m pytest -q
-python -m pyright --pythonpath "$CONDA_PREFIX/bin/python"
-```
-
-```bash
-cd frontend
-npm test
-npm run typecheck
-NEXT_TELEMETRY_DISABLED=1 npm run build
-```
-
-Tests use synthetic material and isolated SQLite/Chroma directories. They cover original-record preservation, duplicate submissions, technical review, stale writes and rollback, canonical citations, plan adoption, database upgrades/restoration, API authentication, UI evidence separation, and offline drafts.
-
-Browser integration has also been exercised against the real backend/frontend with an injected test model. This validates the product wiring, **not real-model coaching quality**. Live-provider evaluation, actual iPhone/Android installation, and deployment under your own HTTPS domain remain separate release checks.
-
-## Private deployment and data
-
-[Deploy with persistent storage and HTTPS](../deploy/README.md). Do not put SQLite or Chroma in ephemeral serverless function storage, expose the backend port publicly, or place provider keys in `NEXT_PUBLIC_*` variables.
-
-Back up before upgrading an existing database:
-
-```bash
-cd backend
-conda activate opentennis
-python -m app.cli.backup --source /private/path/open-tennis.db \
-  --output /private/path/open-tennis-backup.db
-```
-
-The output path must not exist. The same command can restore a backup into a **new** database; point the application at that file after verifying it. Chroma is derived and can be rebuilt. Keep database copies private because they contain original notes and source snapshots.
+[文档导航](README.md) · [当前架构](architecture.md)

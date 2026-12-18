@@ -1,7 +1,7 @@
 {
   "baseline": "8d98984b090ec88744e6e786e6d66654ea45bbcd",
   "date": "2026-12-17",
-  "scope": "第九轮：42 套主动作，双主题成片与阶段图。33 套有局部真人参考，9 套待补；所有动作均复看指定抽帧。视觉复核、自动通过不等于完整真人依据、教练签收或真机验证。",
+  "scope": "第十轮增量（2026-12-17 UTC）：复测 42 套主动作和 turn_short，更新正反手放小球与 5 套截击的观测、双主题抽帧及 vo-06 至 vo-08 映射。motion-quality-report.md 第九轮为 2026-12-17 基线，其他 35 套沿用当日记录。33 套有局部真人参考，9 套待补；复核不代替教练、业主或真机验收。",
   "review_baselines": {
     "offline_left": "8d98984b090ec88744e6e786e6d66654ea45bbcd",
     "local_left": "8d98984b090ec88744e6e786e6d66654ea45bbcd",
@@ -9,13 +9,14 @@
       "lb.forehand": "lb.topspin_fh",
       "lb.backhand": "lb.defensive_bh"
     },
-    "previous_evidence": "8d98984b090ec88744e6e786e6d66654ea45bbcd:docs/motion/motion-review-status.json"
+    "previous_evidence": "8d98984b090ec88744e6e786e6d66654ea45bbcd:docs/motion/motion-review-status.json",
+    "round9_evidence": "45ed768eae27d395fd9254a30167482b7cb2ec31:docs/motion/motion-review-status.json"
   },
   "method": {
     "coordinates": "右手原片，球拍局部 +X 为 A 面，−X 为 B 面；镜像不交换实体面。世界 +X 向网，+Y 向上，+Z 向右。",
     "events": "200 Hz 主检查。phase_ms 为事件原时钟，timeMs 为网格采样；film_frame 从 0 起，film_sample_ms 为实际取姿时间而非 30 fps 的 PTS。首个检查窗口锚定击球或步法落地。",
     "impact_local": "将实际播放球心转入同刻球拍局部，normal_cm 沿预定击球面取正，tangent_cm 为平面内离拍心的距离；两侧各复测 0.5 ms。",
-    "hands": "主动作和 turn_short 另作 0.25 ms 加密及键点采样：掌指对拍柄、尾盖、领圈、拍叉共 487935 次，左前臂和腕桥对拍共 488863 次。无命中不等于连续体全碰撞证明。",
+    "hands": "2026-12-17 基线（含 turn_short）：掌指 487935 次，左前臂及腕桥 488863 次。第十轮增量（2026-12-17 UTC）仅复核 7 套：0.25 ms 网格与原键去重后共 71154 个时刻，检查左手掌指、双前臂与可见腕桥对拍柄、尾盖、领圈及两支拍叉，右手固定握姿逐套查一次。无顶点命中不等于连续体全碰撞证明。",
     "references": "真人资料沿用已核窗口并增补 P24。context_only、serve_preparation_only 和动捕底片单独列出，不计作同技术完整参考。",
     "cards": "cards 为技术卡默认主示范。可切换的另一侧或对照不重复计数。"
   },
@@ -7390,7 +7391,7 @@
           "scapula_measured": false
         },
         "elbow": {
-          "right_joint_speed_peak_offset_ms": -40,
+          "right_joint_speed_peak_offset_ms": -20,
           "load_measured": false
         },
         "forearm": {
@@ -7398,12 +7399,12 @@
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 2.167,
+          "max_local_rotation_deg_per_sample": 1.629,
           "anatomical_angle": false
         },
         "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.172,
+          "max_switch_step_cm": 1.17,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -7462,20 +7463,18 @@
             }
           ]
         },
-        "ball": "模拟击球，见 impact_local。",
-        "follow_through": "留住短引拍、右腿先伸再收、左手渐开和原触球点。",
+        "ball": "模拟来球不落地，A 面截击；出球过网余高 51 cm。",
+        "follow_through": "前臂带拍短送，收稳后在身前回扶拍喉。",
         "recovery": {
           "last_visible_phase": "settle",
           "root_reset_cm": 70
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "左肘在放手附近转得偏急。"
+        "转肩时拍头下探，随后又得抬起，容易看成先放低再抡拍。"
       ],
       "changes": [
-        "放开拍喉后自然前指，回手从拍叉外侧接回。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "转肩时抬高拍头，缩短后引；上步迎球后屈肘收拍。"
       ],
       "evidence": {
         "samples": 411,
@@ -7540,7 +7539,7 @@
               -0.5
             ],
             "pelvis_cm": 80.87,
-            "forearm_shaft_deg": 56.927,
+            "forearm_shaft_deg": 52.727,
             "support_grip": 0
           },
           {
@@ -7570,7 +7569,7 @@
               -0.511
             ],
             "pelvis_cm": 80.269,
-            "forearm_shaft_deg": 44.947,
+            "forearm_shaft_deg": 45.606,
             "support_grip": 0
           },
           {
@@ -7630,7 +7629,7 @@
               5.066
             ],
             "pelvis_cm": 83.71,
-            "forearm_shaft_deg": 44.156,
+            "forearm_shaft_deg": 43.984,
             "support_grip": 0
           },
           {
@@ -7660,7 +7659,7 @@
               2.266
             ],
             "pelvis_cm": 86.21,
-            "forearm_shaft_deg": 44.102,
+            "forearm_shaft_deg": 44.001,
             "support_grip": 0
           }
         ],
@@ -7676,8 +7675,8 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 1.489,
-          "max_palm_turn_deg": 2.686,
+          "max_palm_step_cm": 1.522,
+          "max_palm_turn_deg": 2.652,
           "turn_ms": 1685
         },
         "hand_clothing": {
@@ -7696,9 +7695,9 @@
         "speed_peak_offset_ms": {
           "pelvis": -260,
           "upper_arm_r": -240,
-          "forearm_r": -40,
+          "forearm_r": -20,
           "hand_r": -20,
-          "racket": -20,
+          "racket": 0,
           "foot_l": -385,
           "foot_r": 200
         },
@@ -7722,34 +7721,34 @@
           "approach_ms": 500,
           "contact_ms": 1100,
           "end_ms": 1300,
-          "pre_hit_roll_range_deg": 60.222,
+          "pre_hit_roll_range_deg": 53.129,
           "mount_drift_deg": {
             "value": 0,
             "time_ms": 500
           },
           "min_net_dot": {
-            "value": 0.413,
+            "value": 0.474,
             "time_ms": 500
           },
           "min_ball_dot": {
-            "value": 0.535,
+            "value": 0.598,
             "time_ms": 500
           },
           "bridge_deg": {
-            "value": 44.132,
-            "time_ms": 1100
+            "value": 44.251,
+            "time_ms": 1280
           },
           "shaft_roll_step_deg": {
-            "value": 1.033,
+            "value": 1.032,
             "time_ms": 1085
           },
           "wrist_step_deg": {
-            "value": 0.784,
-            "time_ms": 720
+            "value": 0.685,
+            "time_ms": 680
           },
           "wrist_100ms_deg": {
-            "value": 14.759,
-            "time_ms": 740
+            "value": 12.973,
+            "time_ms": 720
           }
         }
       },
@@ -7758,14 +7757,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
+        "visual_3d": "双主题非淡出阶段图。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
+        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
         "mobile": "未单独验证真机。",
         "left_handed": "未单独验证。",
-        "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "dark_mode": "深色成片抽帧及阶段图。",
+        "owner_review": "pending",
+        "date": "2026-12-17"
       },
       "status": "visual_reviewed"
     },
@@ -7773,7 +7773,9 @@
       "stroke_id": "vo.backhand",
       "name": "反手截击",
       "category": "截击",
-      "cards": [],
+      "cards": [
+        "vo-08"
+      ],
       "reference_sources": {
         "instructional": [
           "G19"
@@ -7799,7 +7801,7 @@
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 2.041,
+          "max_local_rotation_deg_per_sample": 1.558,
           "anatomical_angle": false
         },
         "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
@@ -7812,7 +7814,7 @@
               "throat"
             ],
             [
-              840,
+              600,
               "relaxed"
             ],
             [
@@ -7863,20 +7865,18 @@
             }
           ]
         },
-        "ball": "模拟击球，见 impact_local。",
-        "follow_through": "前跨短挡后左手重新接拍，提前开始回收以分散末段速度。",
+        "ball": "模拟来球不落地，B 面截击；出球过网余高 38 cm。",
+        "follow_through": "拍头保持在手腕上方，左臂后展平衡，再回扶拍喉。",
         "recovery": {
           "last_visible_phase": "follow",
           "root_reset_cm": 80
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "空手在 1195 ms 附近突然反向。"
+        "扶拍手松开偏迟，上步时两手仍靠得近，拍柄相对持拍手转动。"
       ],
       "changes": [
-        "左臂向后打开到截击之后，再弯肘接拍。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "固定握柄，松手切换点从 840 ms 提前至 600 ms；右脚上步时两臂分开。"
       ],
       "evidence": {
         "samples": 379,
@@ -7911,7 +7911,7 @@
               -0.499
             ],
             "pelvis_cm": 83.07,
-            "forearm_shaft_deg": 80.18,
+            "forearm_shaft_deg": 83.568,
             "support_grip": 1
           },
           {
@@ -7941,8 +7941,8 @@
               1.064
             ],
             "pelvis_cm": 83.19,
-            "forearm_shaft_deg": 69.779,
-            "support_grip": 1
+            "forearm_shaft_deg": 62.902,
+            "support_grip": 0.926
           },
           {
             "phase": "step",
@@ -7971,8 +7971,8 @@
               -0.265
             ],
             "pelvis_cm": 77.38,
-            "forearm_shaft_deg": 47.294,
-            "support_grip": 0.028
+            "forearm_shaft_deg": 49.776,
+            "support_grip": 0
           },
           {
             "phase": "contact",
@@ -8031,7 +8031,7 @@
               -0.499
             ],
             "pelvis_cm": 88.1,
-            "forearm_shaft_deg": 46.856,
+            "forearm_shaft_deg": 47.728,
             "support_grip": 0
           }
         ],
@@ -8068,12 +8068,12 @@
           "pelvis": 320,
           "upper_arm_r": 270,
           "forearm_r": 280,
-          "hand_r": 280,
+          "hand_r": -20,
           "racket": -20,
           "foot_l": 400,
           "foot_r": -265
         },
-        "peak_racket_jerk_offset_ms": 30,
+        "peak_racket_jerk_offset_ms": -10,
         "impact_local": [
           {
             "phase": "contact",
@@ -8082,25 +8082,27 @@
             "normal_cm": 4.1824,
             "tangent_cm": 0.0342,
             "normal_minus_plus_500us_cm": [
-              5.4895,
-              4.7636
+              5.4898,
+              4.7639
             ]
           }
         ]
       },
       "uncertainties": [
-        "回收仍偏快，需对照更多连续两次截击。"
+        "回收仍偏快，需对照更多连续两次截击。",
+        "侧面便于看两臂分开，但击球时拍面投影偏窄；可对照 2D 成片查看球心位置。"
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
+        "visual_3d": "双主题非淡出阶段图。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
+        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
         "mobile": "未单独验证真机。",
         "left_handed": "未单独验证。",
-        "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "dark_mode": "深色成片抽帧及阶段图。",
+        "owner_review": "pending",
+        "date": "2026-12-17"
       },
       "status": "visual_reviewed"
     },
@@ -8108,7 +8110,9 @@
       "stroke_id": "vo.half_volley",
       "name": "半截击",
       "category": "截击",
-      "cards": [],
+      "cards": [
+        "vo-07"
+      ],
       "reference_sources": {
         "instructional": [
           "G28"
@@ -8126,20 +8130,20 @@
           "scapula_measured": false
         },
         "elbow": {
-          "right_joint_speed_peak_offset_ms": -60,
+          "right_joint_speed_peak_offset_ms": -20,
           "load_measured": false
         },
         "forearm": {
-          "shaft_angle_deg": 28.575,
+          "shaft_angle_deg": 23.929,
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 5.219,
+          "max_local_rotation_deg_per_sample": 1.444,
           "anatomical_angle": false
         },
         "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.884,
+          "max_switch_step_cm": 1.206,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -8198,20 +8202,18 @@
             }
           ]
         },
-        "ball": "模拟击球，见 impact_local。",
-        "follow_through": "前腿深屈，弹起后低点击球，随后托回。",
+        "ball": "模拟来球约 1040 ms 落地，约 40 ms 后用 A 面接球；出球首跳在片段结束后。",
+        "follow_through": "球弹起后向前上方托送，从击球到随挥拍心由约 37 cm 升至 72 cm。",
         "recovery": {
           "last_visible_phase": "follow",
           "root_reset_cm": 86
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "低位时空手急甩、擦框，头颈下探过多。"
+        "上步时拍头还偏高，低接前腕部折转集中。"
       ],
       "changes": [
-        "以屈膝下沉，稳住头颈，左肘渐开；球弹起后低接、向前上方送。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "屈膝时就把拍头放低，调整持拍肘和前臂，左手让开拍叉。"
       ],
       "evidence": {
         "samples": 411,
@@ -8246,7 +8248,7 @@
               -0.499
             ],
             "pelvis_cm": 83.68,
-            "forearm_shaft_deg": 81.492,
+            "forearm_shaft_deg": 79.984,
             "support_grip": 1
           },
           {
@@ -8276,7 +8278,7 @@
               -0.513
             ],
             "pelvis_cm": 82.59,
-            "forearm_shaft_deg": 58.133,
+            "forearm_shaft_deg": 58.148,
             "support_grip": 0
           },
           {
@@ -8306,7 +8308,7 @@
               -0.491
             ],
             "pelvis_cm": 77.44,
-            "forearm_shaft_deg": 55.15,
+            "forearm_shaft_deg": 22.587,
             "support_grip": 0
           },
           {
@@ -8336,7 +8338,7 @@
               2.494
             ],
             "pelvis_cm": 66.21,
-            "forearm_shaft_deg": 28.575,
+            "forearm_shaft_deg": 23.929,
             "support_grip": 0
           },
           {
@@ -8366,7 +8368,7 @@
               5.501
             ],
             "pelvis_cm": 71.46,
-            "forearm_shaft_deg": 24.968,
+            "forearm_shaft_deg": 25.745,
             "support_grip": 0
           }
         ],
@@ -8382,9 +8384,9 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 1.884,
-          "max_palm_turn_deg": 5.094,
-          "turn_ms": 395
+          "max_palm_step_cm": 1.342,
+          "max_palm_turn_deg": 4.699,
+          "turn_ms": 405
         },
         "hand_clothing": {
           "max_exit_cm": 0,
@@ -8402,13 +8404,13 @@
         "speed_peak_offset_ms": {
           "pelvis": -180,
           "upper_arm_r": -140,
-          "forearm_r": -60,
+          "forearm_r": -20,
           "hand_r": -20,
           "racket": -20,
           "foot_l": -460,
           "foot_r": 500
         },
-        "peak_racket_jerk_offset_ms": 450,
+        "peak_racket_jerk_offset_ms": -30,
         "impact_local": [
           {
             "phase": "contact",
@@ -8417,25 +8419,27 @@
             "normal_cm": 4.184,
             "tangent_cm": 0.0228,
             "normal_minus_plus_500us_cm": [
-              4.9311,
-              4.5588
+              4.9314,
+              4.5591
             ]
           }
         ]
       },
       "uncertainties": [
-        "G28 支持先弹再接低球；并非同站位网前原片，原动捕是低截击。"
+        "G28 支持先弹再接低球；并非同站位网前原片，原动捕是低截击。",
+        "默认 3D 击球图中拍头与前脚投影接近，宜对照 vo-07 的前斜特写。"
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
+        "visual_3d": "双主题非淡出阶段图。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
+        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
         "mobile": "未单独验证真机。",
         "left_handed": "未单独验证。",
-        "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "dark_mode": "深色成片抽帧及阶段图。",
+        "owner_review": "pending",
+        "date": "2026-12-17"
       },
       "status": "visual_reviewed"
     },
@@ -9230,7 +9234,9 @@
       "stroke_id": "vo.drop_volley",
       "name": "截击放小球",
       "category": "截击",
-      "cards": [],
+      "cards": [
+        "vo-06"
+      ],
       "reference_sources": {
         "instructional": [
           "T4"
@@ -9248,7 +9254,7 @@
           "scapula_measured": false
         },
         "elbow": {
-          "right_joint_speed_peak_offset_ms": -80,
+          "right_joint_speed_peak_offset_ms": 120,
           "load_measured": false
         },
         "forearm": {
@@ -9256,12 +9262,12 @@
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 1.729,
+          "max_local_rotation_deg_per_sample": 1.965,
           "anatomical_angle": false
         },
         "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.054,
+          "max_switch_step_cm": 1.759,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -9271,6 +9277,10 @@
             [
               540,
               "relaxed"
+            ],
+            [
+              2060,
+              "throat"
             ]
           ]
         },
@@ -9309,27 +9319,25 @@
           "hits": [
             {
               "tc": 0.4314,
-              "peak_kmh": 17,
-              "peak_ms": -185,
+              "peak_kmh": 16,
+              "peak_ms": -65,
               "contact_kmh": 11,
-              "share": 0.67
+              "share": 0.72
             }
           ]
         },
-        "ball": "模拟击球，见 impact_local。",
-        "follow_through": "反手一侧短引，触球减速，拍面保持在身前。",
+        "ball": "模拟来球不落地，B 面截击放短；出球过网余高 16 cm，首跳距网 180 cm。",
+        "follow_through": "从触球到随挥，拍心只向网前移约 6.5 cm；随后回收，不做第二次推送。",
         "recovery": {
           "last_visible_phase": "follow",
           "root_reset_cm": 41
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "引拍偏高，空手猛甩，短卸之后又向膝部砍拍。"
+        "触球后肘快伸直，拍头低过拍柄，结束时左手没有重新扶拍。"
       ],
       "changes": [
-        "收短引拍，左臂适度展开；触球后短卸，拍头在身前收稳。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "双手带拍转肩；接球后屈肘缓冲，拍头留在拍柄上方，收回时重新扶拍。"
       ],
       "evidence": {
         "samples": 511,
@@ -9364,7 +9372,7 @@
               -0.498
             ],
             "pelvis_cm": 81.39,
-            "forearm_shaft_deg": 83.725,
+            "forearm_shaft_deg": 71.624,
             "support_grip": 1
           },
           {
@@ -9394,7 +9402,7 @@
               7.828
             ],
             "pelvis_cm": 80.46,
-            "forearm_shaft_deg": 71.921,
+            "forearm_shaft_deg": 59.037,
             "support_grip": 0.401
           },
           {
@@ -9424,7 +9432,7 @@
               -0.505
             ],
             "pelvis_cm": 81.69,
-            "forearm_shaft_deg": 37.543,
+            "forearm_shaft_deg": 32.101,
             "support_grip": 0
           },
           {
@@ -9484,7 +9492,7 @@
               -0.501
             ],
             "pelvis_cm": 85.88,
-            "forearm_shaft_deg": 16.198,
+            "forearm_shaft_deg": 35.943,
             "support_grip": 0
           }
         ],
@@ -9500,9 +9508,9 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 2.071,
-          "max_palm_turn_deg": 2.615,
-          "turn_ms": 805
+          "max_palm_step_cm": 2.108,
+          "max_palm_turn_deg": 3.494,
+          "turn_ms": 720
         },
         "hand_clothing": {
           "max_exit_cm": 0,
@@ -9520,9 +9528,9 @@
         "speed_peak_offset_ms": {
           "pelvis": -400,
           "upper_arm_r": -420,
-          "forearm_r": -80,
-          "hand_r": -80,
-          "racket": -180,
+          "forearm_r": 120,
+          "hand_r": 120,
+          "racket": -80,
           "foot_l": 280,
           "foot_r": -440
         },
@@ -9535,8 +9543,8 @@
             "normal_cm": 4.2307,
             "tangent_cm": 0.0232,
             "normal_minus_plus_500us_cm": [
-              5.1334,
-              4.6136
+              5.137,
+              4.6185
             ]
           }
         ]
@@ -9546,14 +9554,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
+        "visual_3d": "双主题非淡出阶段图。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
+        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
         "mobile": "未单独验证真机。",
         "left_handed": "未单独验证。",
-        "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "dark_mode": "深色成片抽帧及阶段图。",
+        "owner_review": "pending",
+        "date": "2026-12-17"
       },
       "status": "visual_reviewed"
     },
@@ -9581,7 +9590,7 @@
           "scapula_measured": false
         },
         "elbow": {
-          "right_joint_speed_peak_offset_ms": -40,
+          "right_joint_speed_peak_offset_ms": -20,
           "load_measured": false
         },
         "forearm": {
@@ -9594,7 +9603,7 @@
         },
         "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.132,
+          "max_switch_step_cm": 0.995,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -9653,20 +9662,18 @@
             }
           ]
         },
-        "ball": "模拟击球，见 impact_local。",
-        "follow_through": "第一截击后先收拍，再轻跳、落地，和上网前的垫步不同。",
+        "ball": "模拟正手截击一次，与标准正截共用首拍球路；落地是脚步事件。",
+        "follow_through": "先收拍到身前，再轻跳、分腿落地；没有第二次挥拍。",
         "recovery": {
           "last_visible_phase": "land",
           "root_reset_cm": 93
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "接拍前空手有二次折返。"
+        "第一截击与标准正截一样，转肩时拍头下探，后引偏长。"
       ],
       "changes": [
-        "保持与正截相同的击球姿态，随后绕开拍叉回扶，再屈膝。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "前 1500 ms 与正手截击同步缩短后引和送拍；之后单独演示回拍、再垫步和落地。"
       ],
       "evidence": {
         "samples": 689,
@@ -9731,7 +9738,7 @@
               -0.5
             ],
             "pelvis_cm": 80.87,
-            "forearm_shaft_deg": 56.927,
+            "forearm_shaft_deg": 52.727,
             "support_grip": 0
           },
           {
@@ -9761,7 +9768,7 @@
               -0.511
             ],
             "pelvis_cm": 80.269,
-            "forearm_shaft_deg": 44.947,
+            "forearm_shaft_deg": 45.606,
             "support_grip": 0
           },
           {
@@ -9821,7 +9828,7 @@
               5.066
             ],
             "pelvis_cm": 83.71,
-            "forearm_shaft_deg": 44.156,
+            "forearm_shaft_deg": 43.984,
             "support_grip": 0
           },
           {
@@ -9851,7 +9858,7 @@
               2.266
             ],
             "pelvis_cm": 86.21,
-            "forearm_shaft_deg": 44.102,
+            "forearm_shaft_deg": 44.001,
             "support_grip": 0
           },
           {
@@ -9957,7 +9964,7 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 1.489,
+          "max_palm_step_cm": 1.522,
           "max_palm_turn_deg": 2.749,
           "turn_ms": 2195
         },
@@ -9978,9 +9985,9 @@
         "speed_peak_offset_ms": {
           "pelvis": -260,
           "upper_arm_r": -240,
-          "forearm_r": -40,
+          "forearm_r": -20,
           "hand_r": -20,
-          "racket": -20,
+          "racket": 0,
           "foot_l": -385,
           "foot_r": 200
         },
@@ -10004,34 +10011,34 @@
           "approach_ms": 500,
           "contact_ms": 1100,
           "end_ms": 1300,
-          "pre_hit_roll_range_deg": 60.222,
+          "pre_hit_roll_range_deg": 53.129,
           "mount_drift_deg": {
             "value": 0,
             "time_ms": 500
           },
           "min_net_dot": {
-            "value": 0.413,
+            "value": 0.474,
             "time_ms": 500
           },
           "min_ball_dot": {
-            "value": 0.535,
+            "value": 0.598,
             "time_ms": 500
           },
           "bridge_deg": {
-            "value": 44.132,
-            "time_ms": 1100
+            "value": 44.251,
+            "time_ms": 1280
           },
           "shaft_roll_step_deg": {
-            "value": 1.033,
+            "value": 1.032,
             "time_ms": 1085
           },
           "wrist_step_deg": {
-            "value": 0.784,
-            "time_ms": 720
+            "value": 0.685,
+            "time_ms": 680
           },
           "wrist_100ms_deg": {
-            "value": 14.759,
-            "time_ms": 740
+            "value": 12.973,
+            "time_ms": 720
           }
         }
       },
@@ -10040,14 +10047,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
+        "visual_3d": "双主题非淡出阶段图。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
+        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
         "mobile": "未单独验证真机。",
         "left_handed": "未单独验证。",
-        "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "dark_mode": "深色成片抽帧及阶段图。",
+        "owner_review": "pending",
+        "date": "2026-12-17"
       },
       "status": "visual_reviewed"
     },
@@ -14570,7 +14578,7 @@
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 3.394,
+          "max_local_rotation_deg_per_sample": 2.06,
           "anatomical_angle": false
         },
         "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
@@ -14591,26 +14599,26 @@
         "knees": {
           "phase": "contact",
           "bend_deg_l_r": [
-            61.29,
-            74.961
+            60.673,
+            60.467
           ],
           "anatomical_angle": false
         },
         "ankles": "见 events.foot_l_r 的后跟与前掌最低点。",
         "foot_contact": {
           "l": {
-            "min_cm": -0.589,
+            "min_cm": 0.063,
             "min_ms": 310,
-            "end_cm": -0.526,
-            "low_toe_120ms_cm": 0.244,
-            "start_ms": 605
+            "end_cm": 0.08,
+            "low_toe_120ms_cm": 0,
+            "start_ms": null
           },
           "r": {
-            "min_cm": -0.647,
-            "min_ms": 360,
-            "end_cm": -0.524,
-            "low_toe_120ms_cm": 1.148,
-            "start_ms": 335
+            "min_cm": 0.052,
+            "min_ms": 350,
+            "end_cm": 0.08,
+            "low_toe_120ms_cm": 0,
+            "start_ms": null
           }
         },
         "weight_transfer": "只测足底和骨盆轨迹，不推断地面反力。",
@@ -14626,20 +14634,18 @@
             }
           ]
         },
-        "ball": "模拟击球，见 impact_local。",
-        "follow_through": "先保留底线准备，再短切，过网与首跳另看全场机位。",
+        "ball": "模拟来球先弹一次；出球过网余高 41 cm，首跳距网 200 cm。全场机位见 dr-04。",
+        "follow_through": "拍柄先走，A 面向前下方短送；右脚先收、左脚再调，首跳前拍回身前。",
         "recovery": {
           "last_visible_phase": "first_bounce",
-          "root_reset_cm": 36
+          "root_reset_cm": 39
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "触球前空手突然抬到脸前再折返，腕部过折。"
+        "前挥时拍面相对前臂转动偏急，收拍后脚步没有及时跟上。"
       ],
       "changes": [
-        "转肩后留出空间，左掌随前臂回收；保留拍柄先走和紧凑的短送。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "前臂带拍，空手留在身前平衡；调整鞋底高度，后脚蹬转后两步回到准备位。"
       ],
       "evidence": {
         "samples": 681,
@@ -14659,19 +14665,19 @@
             "film_sample_ms": 0,
             "foot_l_r": [
               {
-                "heel_cm": -0.497,
-                "forefoot_cm": -0.496,
+                "heel_cm": 0.08,
+                "forefoot_cm": 0.081,
                 "near_ground": "both"
               },
               {
-                "heel_cm": -0.502,
-                "forefoot_cm": -0.502,
+                "heel_cm": 0.08,
+                "forefoot_cm": 0.08,
                 "near_ground": "both"
               }
             ],
             "sole_cm": [
-              -0.497,
-              -0.502
+              0.08,
+              0.08
             ],
             "pelvis_cm": 81,
             "forearm_shaft_deg": 48.336,
@@ -14694,14 +14700,14 @@
                 "near_ground": "neither"
               },
               {
-                "heel_cm": -0.57,
-                "forefoot_cm": -0.563,
+                "heel_cm": 0.08,
+                "forefoot_cm": 0.087,
                 "near_ground": "both"
               }
             ],
             "sole_cm": [
               3.634,
-              -0.57
+              0.08
             ],
             "pelvis_cm": 81.3,
             "forearm_shaft_deg": 48.396,
@@ -14719,22 +14725,22 @@
             "film_sample_ms": 1070.617,
             "foot_l_r": [
               {
-                "heel_cm": -0.393,
-                "forefoot_cm": -0.419,
+                "heel_cm": 0.105,
+                "forefoot_cm": 0.079,
                 "near_ground": "both"
               },
               {
-                "heel_cm": 0.028,
-                "forefoot_cm": -0.499,
-                "near_ground": "both"
+                "heel_cm": 0.607,
+                "forefoot_cm": 0.079,
+                "near_ground": "forefoot"
               }
             ],
             "sole_cm": [
-              -0.419,
-              -0.499
+              0.079,
+              0.079
             ],
             "pelvis_cm": 83.917,
-            "forearm_shaft_deg": 51.427,
+            "forearm_shaft_deg": 51.428,
             "support_grip": 0
           },
           {
@@ -14749,19 +14755,19 @@
             "film_sample_ms": 1341.012,
             "foot_l_r": [
               {
-                "heel_cm": -0.235,
-                "forefoot_cm": -0.493,
+                "heel_cm": 0.089,
+                "forefoot_cm": 0.079,
                 "near_ground": "both"
               },
               {
-                "heel_cm": 1.469,
-                "forefoot_cm": -0.034,
+                "heel_cm": 1.861,
+                "forefoot_cm": 0.079,
                 "near_ground": "forefoot"
               }
             ],
             "sole_cm": [
-              -0.493,
-              -0.034
+              0.079,
+              0.079
             ],
             "pelvis_cm": 81.6,
             "forearm_shaft_deg": 44.89,
@@ -14779,19 +14785,19 @@
             "film_sample_ms": 1507.9,
             "foot_l_r": [
               {
-                "heel_cm": 0.724,
-                "forefoot_cm": -0.535,
-                "near_ground": "forefoot"
+                "heel_cm": 0.089,
+                "forefoot_cm": 0.079,
+                "near_ground": "both"
               },
               {
-                "heel_cm": 12.201,
-                "forefoot_cm": 2.53,
-                "near_ground": "neither"
+                "heel_cm": 8.64,
+                "forefoot_cm": 0.077,
+                "near_ground": "forefoot"
               }
             ],
             "sole_cm": [
-              -0.535,
-              2.53
+              0.079,
+              0.077
             ],
             "pelvis_cm": 80.4,
             "forearm_shaft_deg": 37.557,
@@ -14809,19 +14815,19 @@
             "film_sample_ms": 1641.176,
             "foot_l_r": [
               {
-                "heel_cm": 0.316,
-                "forefoot_cm": -0.515,
+                "heel_cm": 0.089,
+                "forefoot_cm": 0.08,
                 "near_ground": "both"
               },
               {
-                "heel_cm": 18.759,
-                "forefoot_cm": 3.036,
-                "near_ground": "neither"
+                "heel_cm": 12.789,
+                "forefoot_cm": 0.08,
+                "near_ground": "forefoot"
               }
             ],
             "sole_cm": [
-              -0.515,
-              3.036
+              0.08,
+              0.08
             ],
             "pelvis_cm": 79.8,
             "forearm_shaft_deg": 37.646,
@@ -14839,22 +14845,22 @@
             "film_sample_ms": 2400,
             "foot_l_r": [
               {
-                "heel_cm": 0.493,
-                "forefoot_cm": -0.543,
+                "heel_cm": 0.101,
+                "forefoot_cm": 0.089,
                 "near_ground": "both"
               },
               {
-                "heel_cm": 12.717,
-                "forefoot_cm": 2.248,
-                "near_ground": "neither"
+                "heel_cm": 0.08,
+                "forefoot_cm": 0.08,
+                "near_ground": "both"
               }
             ],
             "sole_cm": [
-              -0.543,
-              2.248
+              0.089,
+              0.08
             ],
-            "pelvis_cm": 85,
-            "forearm_shaft_deg": 58.052,
+            "pelvis_cm": 79.346,
+            "forearm_shaft_deg": 38.993,
             "support_grip": 0
           },
           {
@@ -14869,22 +14875,22 @@
             "film_sample_ms": 2666.667,
             "foot_l_r": [
               {
-                "heel_cm": -0.228,
-                "forefoot_cm": -0.469,
+                "heel_cm": 0.08,
+                "forefoot_cm": 0.08,
                 "near_ground": "both"
               },
               {
-                "heel_cm": 1.276,
-                "forefoot_cm": -0.01,
-                "near_ground": "forefoot"
+                "heel_cm": 0.08,
+                "forefoot_cm": 0.08,
+                "near_ground": "both"
               }
             ],
             "sole_cm": [
-              -0.469,
-              -0.01
+              0.08,
+              0.08
             ],
-            "pelvis_cm": 85.9,
-            "forearm_shaft_deg": 57.108,
+            "pelvis_cm": 80.998,
+            "forearm_shaft_deg": 38.944,
             "support_grip": 0
           }
         ],
@@ -14900,9 +14906,9 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 2.889,
-          "max_palm_turn_deg": 3.452,
-          "turn_ms": 1465
+          "max_palm_step_cm": 2.268,
+          "max_palm_turn_deg": 2.521,
+          "turn_ms": 1485
         },
         "hand_clothing": {
           "max_exit_cm": 0,
@@ -14912,19 +14918,19 @@
         },
         "fine_samples": {
           "palm": 13608,
-          "forearm_and_wrist": 13648
+          "forearm_and_wrist": 13608
         },
         "window_anchors_ms": {
           "contact": 1510
         },
         "speed_peak_offset_ms": {
-          "pelvis": 30,
+          "pelvis": 470,
           "upper_arm_r": 10,
           "forearm_r": -90,
           "hand_r": -70,
-          "racket": -70,
+          "racket": -65,
           "foot_l": -500,
-          "foot_r": -70
+          "foot_r": 390
         },
         "peak_racket_jerk_offset_ms": -60,
         "impact_local": [
@@ -14946,7 +14952,7 @@
           "approach_ms": 520,
           "contact_ms": 1508,
           "end_ms": 1708,
-          "pre_hit_roll_range_deg": 51.248,
+          "pre_hit_roll_range_deg": 51.267,
           "mount_drift_deg": {
             "value": 0,
             "time_ms": 1705
@@ -14964,16 +14970,16 @@
             "time_ms": 760
           },
           "shaft_roll_step_deg": {
-            "value": 2.042,
+            "value": 2.007,
             "time_ms": 1525
           },
           "wrist_step_deg": {
-            "value": 3.53,
+            "value": 2.308,
             "time_ms": 1525
           },
           "wrist_100ms_deg": {
-            "value": 51.961,
-            "time_ms": 1460
+            "value": 33.095,
+            "time_ms": 1480
           }
         }
       },
@@ -14982,14 +14988,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
+        "visual_3d": "双主题非淡出阶段图。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "320×740 Chromium 浏览器抽查，非真机。",
-        "left_handed": "浏览器镜像抽查，非独立左手动捕。",
-        "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
+        "mobile": "2026-12-17 基线：320×740 Chromium 浏览器抽查，非真机。",
+        "left_handed": "2026-12-17 基线：浏览器镜像抽查，非独立左手动捕。",
+        "dark_mode": "深色成片抽帧及阶段图。",
+        "owner_review": "pending",
+        "date": "2026-12-17"
       },
       "status": "visual_reviewed"
     },
@@ -15014,11 +15021,11 @@
         "preparation": "ready",
         "shoulder": {
           "phase": "contact",
-          "right_joint_speed_peak_offset_ms": 60,
+          "right_joint_speed_peak_offset_ms": 480,
           "scapula_measured": false
         },
         "elbow": {
-          "right_joint_speed_peak_offset_ms": -240,
+          "right_joint_speed_peak_offset_ms": 480,
           "load_measured": false
         },
         "forearm": {
@@ -15026,12 +15033,12 @@
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 2.278,
+          "max_local_rotation_deg_per_sample": 1.51,
           "anatomical_angle": false
         },
         "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.466,
+          "max_switch_step_cm": 2.376,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -15051,26 +15058,26 @@
         "knees": {
           "phase": "contact",
           "bend_deg_l_r": [
-            39.833,
-            70.201
+            41.247,
+            71.484
           ],
           "anatomical_angle": false
         },
         "ankles": "见 events.foot_l_r 的后跟与前掌最低点。",
         "foot_contact": {
           "l": {
-            "min_cm": -0.741,
-            "min_ms": 210,
-            "end_cm": -0.569,
-            "low_toe_120ms_cm": 0.607,
-            "start_ms": 645
+            "min_cm": 0.021,
+            "min_ms": 230,
+            "end_cm": 0.08,
+            "low_toe_120ms_cm": 0,
+            "start_ms": null
           },
           "r": {
-            "min_cm": -0.766,
-            "min_ms": 310,
-            "end_cm": -0.549,
-            "low_toe_120ms_cm": 1.792,
-            "start_ms": 255
+            "min_cm": 0.032,
+            "min_ms": 270,
+            "end_cm": 0.08,
+            "low_toe_120ms_cm": 0,
+            "start_ms": null
           }
         },
         "weight_transfer": "只测足底和骨盆轨迹，不推断地面反力。",
@@ -15086,20 +15093,18 @@
             }
           ]
         },
-        "ball": "模拟击球，见 impact_local。",
-        "follow_through": "扶喉准备，切向球背后减速短送。",
+        "ball": "模拟来球先弹一次；出球过网余高 80 cm，首跳在片段结束后。",
+        "follow_through": "B 面迎球，短送后左脚先收、右脚再调，拍回身前。",
         "recovery": {
           "last_visible_phase": "follow",
-          "root_reset_cm": 43
+          "root_reset_cm": 46
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "击后空手相对胸部停住太久。"
+        "离喉时空手转得快，短送后拍头继续下落，回位不够清楚。"
       ],
       "changes": [
-        "左手松喉后向后平衡，短送之后逐渐收回。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "保留 1140 ms 松手切换点，平顺拉开双臂；短送后收住拍头，调整鞋底高度和回位步。"
       ],
       "evidence": {
         "samples": 481,
@@ -15119,19 +15124,19 @@
             "film_sample_ms": 0,
             "foot_l_r": [
               {
-                "heel_cm": -0.503,
-                "forefoot_cm": -0.499,
+                "heel_cm": 0.08,
+                "forefoot_cm": 0.084,
                 "near_ground": "both"
               },
               {
-                "heel_cm": -0.498,
-                "forefoot_cm": -0.499,
+                "heel_cm": 0.08,
+                "forefoot_cm": 0.08,
                 "near_ground": "both"
               }
             ],
             "sole_cm": [
-              -0.503,
-              -0.499
+              0.08,
+              0.08
             ],
             "pelvis_cm": 81,
             "forearm_shaft_deg": 40.045,
@@ -15154,14 +15159,14 @@
                 "near_ground": "neither"
               },
               {
-                "heel_cm": 1.137,
-                "forefoot_cm": -0.529,
+                "heel_cm": 1.746,
+                "forefoot_cm": 0.08,
                 "near_ground": "forefoot"
               }
             ],
             "sole_cm": [
               2.859,
-              -0.529
+              0.08
             ],
             "pelvis_cm": 86.4,
             "forearm_shaft_deg": 67.536,
@@ -15179,22 +15184,22 @@
             "film_sample_ms": 1003.333,
             "foot_l_r": [
               {
-                "heel_cm": -0.514,
-                "forefoot_cm": -0.521,
+                "heel_cm": 0.086,
+                "forefoot_cm": 0.079,
                 "near_ground": "both"
               },
               {
-                "heel_cm": -0.476,
-                "forefoot_cm": -0.48,
+                "heel_cm": 0.084,
+                "forefoot_cm": 0.079,
                 "near_ground": "both"
               }
             ],
             "sole_cm": [
-              -0.521,
-              -0.48
+              0.079,
+              0.079
             ],
             "pelvis_cm": 82.167,
-            "forearm_shaft_deg": 72.721,
+            "forearm_shaft_deg": 72.719,
             "support_grip": 1
           },
           {
@@ -15209,19 +15214,19 @@
             "film_sample_ms": 1273.147,
             "foot_l_r": [
               {
-                "heel_cm": -0.563,
-                "forefoot_cm": -0.57,
+                "heel_cm": 0.085,
+                "forefoot_cm": 0.078,
                 "near_ground": "both"
               },
               {
-                "heel_cm": -0.539,
-                "forefoot_cm": -0.543,
+                "heel_cm": 0.084,
+                "forefoot_cm": 0.08,
                 "near_ground": "both"
               }
             ],
             "sole_cm": [
-              -0.57,
-              -0.543
+              0.078,
+              0.08
             ],
             "pelvis_cm": 79.55,
             "forearm_shaft_deg": 47.909,
@@ -15239,19 +15244,19 @@
             "film_sample_ms": 1440,
             "foot_l_r": [
               {
-                "heel_cm": 0.931,
-                "forefoot_cm": -0.54,
+                "heel_cm": 1.352,
+                "forefoot_cm": 0.08,
                 "near_ground": "forefoot"
               },
               {
-                "heel_cm": -0.509,
-                "forefoot_cm": -0.505,
+                "heel_cm": 0.081,
+                "forefoot_cm": 0.08,
                 "near_ground": "both"
               }
             ],
             "sole_cm": [
-              -0.54,
-              -0.509
+              0.08,
+              0.08
             ],
             "pelvis_cm": 75.2,
             "forearm_shaft_deg": 63.984,
@@ -15269,22 +15274,22 @@
             "film_sample_ms": 1606.48,
             "foot_l_r": [
               {
-                "heel_cm": -0.486,
-                "forefoot_cm": -0.543,
-                "near_ground": "both"
+                "heel_cm": 10.764,
+                "forefoot_cm": 5.536,
+                "near_ground": "neither"
               },
               {
-                "heel_cm": -0.533,
-                "forefoot_cm": -0.53,
-                "near_ground": "both"
+                "heel_cm": 0.961,
+                "forefoot_cm": 0.079,
+                "near_ground": "forefoot"
               }
             ],
             "sole_cm": [
-              -0.543,
-              -0.533
+              5.536,
+              0.079
             ],
-            "pelvis_cm": 73.417,
-            "forearm_shaft_deg": 52.698,
+            "pelvis_cm": 74.279,
+            "forearm_shaft_deg": 51.959,
             "support_grip": 0
           }
         ],
@@ -15300,9 +15305,9 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 2.466,
-          "max_palm_turn_deg": 8.422,
-          "turn_ms": 1195
+          "max_palm_step_cm": 2.49,
+          "max_palm_turn_deg": 5.39,
+          "turn_ms": 1180
         },
         "hand_clothing": {
           "max_exit_cm": 0,
@@ -15318,13 +15323,13 @@
           "contact": 1440
         },
         "speed_peak_offset_ms": {
-          "pelvis": 60,
-          "upper_arm_r": 60,
-          "forearm_r": -240,
-          "hand_r": -100,
+          "pelvis": 480,
+          "upper_arm_r": 480,
+          "forearm_r": 480,
+          "hand_r": 480,
           "racket": -60,
-          "foot_l": -60,
-          "foot_r": -500
+          "foot_l": 240,
+          "foot_r": 480
         },
         "peak_racket_jerk_offset_ms": 10,
         "impact_local": [
@@ -15346,7 +15351,7 @@
           "approach_ms": 480,
           "contact_ms": 1440,
           "end_ms": 1640,
-          "pre_hit_roll_range_deg": 25.335,
+          "pre_hit_roll_range_deg": 25.334,
           "mount_drift_deg": {
             "value": 0.001,
             "time_ms": 1620
@@ -15364,32 +15369,34 @@
             "time_ms": 1460
           },
           "shaft_roll_step_deg": {
-            "value": 0.617,
+            "value": 0.616,
             "time_ms": 1245
           },
           "wrist_step_deg": {
-            "value": 2.406,
+            "value": 1.663,
             "time_ms": 1365
           },
           "wrist_100ms_deg": {
-            "value": 44.62,
+            "value": 30.916,
             "time_ms": 1400
           }
         }
       },
       "uncertainties": [
-        "P23 只支持反手放短的局部对照，并非阿尔卡拉斯训练；仍缺同技术练习近景。"
+        "P23 只支持反手放短的局部对照，并非阿尔卡拉斯训练；仍缺同技术练习近景。",
+        "约 1880 ms，2D 回位时两脚在画面上短暂重叠；可转动 3D 查看间距。"
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
+        "visual_3d": "双主题非淡出阶段图。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "320×740 Chromium 浏览器抽查，非真机。",
-        "left_handed": "浏览器镜像抽查，非独立左手动捕。",
-        "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
+        "mobile": "2026-12-17 基线：320×740 Chromium 浏览器抽查，非真机。",
+        "left_handed": "2026-12-17 基线：浏览器镜像抽查，非独立左手动捕。",
+        "dark_mode": "深色成片抽帧及阶段图。",
+        "owner_review": "pending",
+        "date": "2026-12-17"
       },
       "status": "visual_reviewed"
     },

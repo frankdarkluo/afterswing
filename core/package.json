@@ -1,0 +1,16 @@
+{
+  "name": "@afterswing/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./training/training.ts",
+    "./coaching/*": "./coaching/*",
+    "./feedback/*": "./feedback/*",
+    "./memory/*": "./memory/*",
+    "./training/*": "./training/*"
+  },
+  "dependencies": {
+    "zod": "^4.1.0"
+  }
+}

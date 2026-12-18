@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>随挥笔记 · 三种看法</title>
+<style>
+/* fonts */
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--table:#e4e7e0;--paper:#f3f2ea;--panel:#faf9f3;--ink:#1e3228;--muted:#53665a;--line:#d1d6c9;--accent:#2e5c45;--soft:#e3e9dc;--lime:#c8f03c;--hi:#cce97a;--net:#25503e;--shadow:0 12px 38px -20px #203c2945;--pad:22px;--flip:1;color-scheme:light}
+:root[data-theme=dark]{--table:#080e0c;--paper:#0d1210;--panel:#151e19;--ink:#edf2e9;--muted:#a5b9a9;--line:#2d3d33;--accent:#c8f03c;--soft:#23332a;--hi:#4d6729;--net:#1c3c2e;--shadow:none;color-scheme:dark}
+:root[data-left=true]{--flip:-1}
+body{margin:0;color:var(--ink);background:var(--table);font:15px/1.65 var(--reading);-webkit-font-smoothing:antialiased}
+button,select,input,summary{font:inherit;cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}button,select{border:0;background:none;padding:0}button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.45;touch-action:manipulation}button:active{transform:scale(.98);opacity:.8}button[aria-pressed=true]{color:var(--accent)}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+@media (prefers-reduced-motion:no-preference){button{transition:opacity 140ms,transform 140ms,background 140ms}dialog[open]{animation:rise 180ms ease-out}@keyframes rise{from{transform:translateY(8px);opacity:.4}}}
+svg{display:block;flex:none}h1,h2,h3,p,figure{margin:0}h1,h2{font-family:var(--headline);font-weight:400;line-height:1.23;letter-spacing:.02em}h1{font-size:34px}h2{font-size:26px}h3{font-weight:650;font-size:18px;line-height:1.55}small{font-size:13px}p{text-wrap:pretty}strong{font-weight:620}img,video,canvas{display:block}a{color:inherit}hr{margin:0;border:0;border-top:1px solid var(--line)}.num{font-family:var(--digits);font-variant-numeric:tabular-nums}.subtle{color:var(--muted)}.row,.spread,.tools{display:flex;align-items:center;gap:10px}.spread,.tools{justify-content:space-between}.round{min-width:44px;min-height:44px;border-radius:50%}.round:hover,.nav button:hover,.data-variant:hover{background:var(--soft)}
+/* Everything outside the three sheets is a review control, not part of the product. */
+body{padding:0 28px 28px}.tools,main,.meta{max-width:1173px;margin:auto}.tools{height:79px}.brand{display:flex;align-items:center;gap:20px;font-size:15px;color:var(--muted)}.brand svg{height:28px;width:auto}.brand span{border-left:1px solid var(--line);padding-left:20px}html[data-theme=dark] .brand svg{filter:brightness(0) invert(.96)}.tools .row{gap:4px}.pick{border:1px solid var(--line);background-color:var(--paper);min-height:44px;border-radius:25px;padding:0 15px;font-size:14px;color:var(--ink);gap:12px;margin-right:8px}.flip{font-size:14px;gap:5px;padding-inline:12px;border-radius:24px}.flip[aria-pressed=true]{background-color:var(--soft)}.flip svg{transform:scaleX(var(--flip))}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.tag{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:14px;padding:0 8px;margin:0 0 8px}.tag button{padding-inline:0 8px;font-size:14px}.tag .num{font-size:16px;letter-spacing:.05em;margin-right:3px}.tag .round{margin-right:-8px;padding:0}.tag .round:hover{background:var(--paper)}.sheet,dialog{display:flex;flex-direction:column;position:relative;background:var(--paper);border-radius:27px;box-shadow:inset 0 0 0 1px #607d661c,var(--shadow);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain;container-type:inline-size}.sheet{height:812px;scrollbar-width:none}.sheet::-webkit-scrollbar{display:none}.sheet>*{flex-shrink:0}.nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:9px calc(var(--pad) - 7px);font-size:14px;min-height:64px}.nav>strong{font-weight:620;font-size:16px}.nav>button{border-radius:12px;padding:0 7px 0 2px;gap:2px;justify-self:start;color:var(--muted)}.nav>button:last-child{justify-self:end;min-width:44px;margin-right:-6px;padding:0}.nav>button[aria-pressed=true]{color:var(--accent)}.copy{padding:0 var(--pad)}.meta{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;margin-top:15px;color:var(--muted)}.meta button{min-width:44px}.mobile{display:none}.action{padding:0 18px;min-height:48px;border-radius:26px;gap:13px;background:var(--accent);color:var(--panel);font-weight:600;font-size:15px}.action svg{width:19px}.link{color:var(--accent);font-weight:580;padding-right:3px}.end{margin:auto var(--pad) 0;border-top:1px solid var(--line);min-height:92px;gap:8px;padding:18px 0 23px}.end small{display:block;margin-bottom:2px}.end .action{flex:none}.underline{position:relative;isolation:isolate;white-space:nowrap}.underline::before{content:'';position:absolute;height:.28em;bottom:.02em;left:-1%;width:102%;background:var(--hi);transform:rotate(-2deg);border-radius:70% 30% 65% 30%;z-index:-1}
+/* 01  Motion as the index */
+.study-title{padding-top:4px;display:flex;align-items:center;justify-content:space-between;gap:10px}.study-title h1{font-size:clamp(28px,9cqw,35px)}.modes{display:flex;align-items:center}.modes button{min-width:44px;position:relative;z-index:0;font:600 14px/1 var(--reading);color:var(--muted)}.modes button::after{content:'';z-index:-1;background:var(--soft);position:absolute;inset:5px 0;border-radius:22px;opacity:0}.modes button[aria-pressed=true]::after{opacity:1}.stage{height:min(89cqw,338px);position:relative;isolation:isolate;overflow:hidden;margin:7px 0 0}.stage[data-dim='3D']{touch-action:pan-y;cursor:grab}.stage[data-dim='3D']:active{cursor:grabbing}.stage>img,.stage video,.stage canvas{height:100%;width:100%;object-fit:contain;position:absolute;inset:0;pointer-events:none;transform:scaleX(var(--flip))}.stage>img{z-index:2}.stage canvas{z-index:1}.stage:not([data-dim='3D']) canvas,.stage[data-dim='3D'] video,.stage[data-dim='3D'] img,.stage:has(img:not([hidden])) video{visibility:hidden}.court{position:absolute;width:100%;bottom:0;left:0;color:var(--muted);opacity:.22;z-index:-1}.stage video{mix-blend-mode:multiply}html[data-theme=dark] .stage video{mix-blend-mode:screen}.orbit{position:absolute;inset:0 9px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:3;color:var(--accent)}.orbit>button{pointer-events:auto;background:color-mix(in srgb,var(--paper) 85%,transparent);border:1px solid var(--line)}.playline{height:57px;gap:12px;margin:0 var(--pad)}.playline button:first-child{background:var(--accent);color:var(--panel)}.speed{min-width:44px;font-size:14px;font-weight:580;flex-shrink:0}.scrub{position:relative;flex:1;height:44px;display:flex;align-items:center}.scrub i{top:calc(50% - 4px);position:absolute;border:1px solid var(--accent);background:var(--paper);height:8px;width:8px;border-radius:50%;pointer-events:none;transform:translateX(-50%)}.scrub input{width:100%;height:44px;min-width:0;margin:0;appearance:none;background:linear-gradient(to right,var(--accent) var(--played),var(--line) var(--played)) left center/100% 3px no-repeat;border:0;border-radius:0}.scrub input::-webkit-slider-thumb{appearance:none;background:var(--lime);height:16px;width:16px;border:2px solid var(--ink);border-radius:50%;position:relative;z-index:2}.scrub input::-moz-range-thumb{background:var(--lime);height:13px;width:13px;border:2px solid var(--ink);border-radius:50%}.stops{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:11px var(--pad) 0}.stops button{gap:6px;color:var(--muted);border-bottom:1px solid var(--line);font-size:14px}.stops button[aria-pressed=true]{border-bottom:2px solid currentColor;font-weight:650}.stops button[aria-pressed=true]::before{content:'';display:block;width:6px;height:6px;background:currentColor;border-radius:50%}.explain{padding:23px var(--pad) 20px;min-height:137px}.explain p{margin-top:9px;font-size:16px;line-height:1.73}.focus-cue{font-size:clamp(22px,7cqw,27px)}
+/* 02  A pocket-sized exercise */
+.note{padding-top:15px}.note h1{font-size:clamp(36px,11.6cqw,44px);line-height:1.28}.series{position:relative;background:var(--panel);width:100%;padding:8px 5px 7px;border:1px solid var(--line);border-radius:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:26px 0}.series figure{padding:5px 0;border-right:1px solid var(--line)}.series figure:last-of-type{border:0}.series img{width:100%;transform:scaleX(var(--flip))}.series figcaption{font-size:12px;margin:3px 0 0;color:var(--muted)}.series .watch{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;color:var(--accent);border-top:1px solid var(--line);margin:5px 9px 0;min-height:37px;padding-top:7px;font-weight:600}.drill-name{align-items:baseline;margin:3px 0 4px}.drill-name small{flex-shrink:0}.drill-name h2{font-size:24px}.steps{margin:14px 0 18px;padding:0;list-style:none}.steps li{display:flex;align-items:baseline;gap:15px;margin:11px 0;font-size:16px;line-height:1.7}.steps .num{font-size:18px;min-width:16px;color:var(--accent)}.look{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.7;margin:17px 0 24px;color:var(--accent)}.look svg{margin-top:3px}.dots{display:flex;gap:6px;margin:8px 0}.dots i{width:12px;height:12px;display:block;border-radius:50%;border:1px solid var(--muted)}.dots .hit{background:var(--accent);border-color:var(--accent)}
+/* 03  Start with an observed result. The flight sketch is a cue, not a tracked trajectory. */
+.find{padding-top:15px}.find h1{font-size:32px;margin-bottom:22px}.diagram{background:var(--net);border-radius:17px;position:relative;overflow:hidden;color:#fbfbef}.diagram svg{width:100%;height:auto}.diagram .canvas-label{position:absolute;top:12px;left:16px;font-size:12px;display:flex;align-items:center;gap:6px}.canvas-label i{width:7px;height:7px;border-radius:50%;background:var(--lime)}.diagram .pin{position:absolute;right:15px;top:12px;color:#d0e3d9;font-size:12px}.diagram .pose-small{height:175px;width:100%;object-fit:contain;transform:scaleX(var(--flip));position:relative;z-index:1;margin-top:18px}.diagram .pose-floor{position:absolute;inset:0;opacity:.72}.choice{margin:20px 0 22px}.symptom{border-bottom:1px solid var(--line)}.symptom>button{justify-content:flex-start;text-align:left;font-weight:540;font-size:16px;width:100%;min-height:62px;gap:14px}.symptom [aria-expanded=true]{color:var(--accent);font-weight:660}.badge{width:10px;height:10px;flex:none;border-radius:50%;border:1px solid var(--muted);margin-left:3px}.symptom [aria-expanded=true] .badge{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 4px var(--soft)}.symptom button>svg:last-child{margin-left:auto}.symptom .reason{padding:0 5px 12px 27px}.reason p{line-height:1.75}.reason .link{font-size:14px;margin-top:5px;gap:6px}.reason .link>svg:last-child{margin-left:0}.end .note-label{font-size:14px;line-height:1.6;max-width:58%;color:var(--muted)}
+/* Shared drill and review actions */
+dialog:not([open]){display:none}dialog{padding:0;border:0;width:min(375px,calc(100vw - 24px));max-width:none;max-height:min(95dvh,854px);color:var(--ink);overflow-x:hidden;gap:0}dialog::backdrop{background:#0e211c66}dialog>*{flex-shrink:0}.head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 9px var(--pad);min-height:65px;position:sticky;top:0;background:var(--paper);z-index:5}.head h2{font-size:23px}.inside{padding:10px var(--pad) 25px}.inside h3{margin-bottom:13px}.inside p+p{margin-top:10px}.inside small{margin-top:14px;display:block}.block{display:flex;width:100%;text-align:left;justify-content:space-between;min-height:62px;border-top:1px solid var(--line);font-weight:520;gap:14px}.block img{width:63px;height:63px;object-fit:contain;transform:scaleX(var(--flip))}.block span{flex:1}.block .extra{font-size:13px;color:var(--accent)}.picker .block{min-height:75px}.feedback{margin-top:22px}.modal-title{padding-top:9px}.hands{width:100%;max-width:176px;margin:0 auto 16px;transform:scaleX(var(--flip))}.caption{margin:15px 0 8px}.inside pre,.source{white-space:pre-wrap;line-height:1.7;font:13px/1.75 var(--reading);overflow-wrap:anywhere}.inside pre{font-family:monospace}.inside summary{min-height:44px;padding-top:9px}#snack{position:fixed;z-index:7;bottom:22px;left:50%;transform:translateX(-50%);font-size:14px;color:var(--paper);background:var(--ink);border-radius:24px;padding:10px 20px;max-width:90%;text-align:center;pointer-events:none;box-shadow:var(--shadow);width:max-content}#snack:empty{display:none}
+@media(max-width:1080px){:root{--pad:18px}main{gap:15px}body{padding:0 16px 18px}.end .action{padding-inline:15px}.sheet{height:784px}}
+@media(max-width:980px){body{padding:0 0 10px;background:var(--paper)}main{display:block;max-width:455px}.tag,.brand,.tools .pick,.panel:not(.active){display:none}.tools{max-width:455px;height:58px;position:sticky;top:0;z-index:6;padding:0 12px 0 16px;border-bottom:1px solid var(--line);background:var(--paper)}.mobile{display:flex;gap:2px}.mobile button{position:relative;min-width:50px;padding-inline:9px;color:var(--muted);font-size:14px}.mobile [aria-pressed=true]{font-weight:650}.mobile [aria-pressed=true]::after{position:absolute;content:'';bottom:-7px;background:currentColor;left:9px;right:9px;height:2px}.sheet{border-radius:0;box-shadow:none;height:auto;min-height:calc(100dvh - 58px);overflow:visible}.meta{margin:0 auto;padding:0 18px;max-width:455px}.tools .row{gap:1px}.flip{min-width:44px;padding:0}.flip span{display:none}.end{min-height:80px}.stage{height:min(79cqw,300px)}.explain{min-height:auto}}
+@media(max-width:352px){:root{--pad:16px}.mobile button{padding-inline:5px;min-width:46px}.tools{padding:0 6px}.nav{font-size:14px}.study-title h1{font-size:26px}.end .action{padding-inline:12px}.note h1{font-size:35px}}
+body.solo{padding:0;background:var(--paper)}body.solo main{display:block;max-width:455px}body.solo .tools,body.solo .meta,body.solo .tag,body.solo .panel:not(.active){display:none}body.solo .sheet{min-height:100dvh;height:auto;border-radius:0;box-shadow:none;overflow:visible}body.solo .stage{height:min(86cqw,338px)}
+@media(min-width:981px){.single main{display:block;width:375px}.single .panel:not(.active){display:none}.single .tag .round{transform:rotate(180deg)}}
+</style>
+<!-- materials -->
+</head><body>
+<header class="tools"><div class="brand"><!-- wordmark --><span>技术页对比</span></div>
+<nav class="mobile" aria-label="选择设计稿"></nav>
+<div class="row"><button class="pick" data-library></button><button id="hand" class="flip" title="切换持拍手"></button><button class="round" id="night" title="切换深浅色"></button></div></header>
+<main></main>
+<footer class="meta"><span>交互样稿 · 练习、收藏与反馈只在本页演示</span><button data-info>说明与来源</button></footer>
+<dialog id="drawer" aria-labelledby="modal-title"></dialog><div id="snack" role="status"></div>
+<template id="licenses"><!-- credits --></template>
+<script type="module">
+const $ = selector => document.querySelector(selector), $$ = selector => [...document.querySelectorAll(selector)]
+const pack = JSON.parse($('#assets').textContent)
+const icons = {
+ next:'<path d="m9 5 7 7-7 7"/>', arrow:'<path d="M3 12h17M13 5l7 7-7 7"/>',
+ down:'<path d="m6 9 6 6 6-6"/>', up:'<path d="m6 15 6-6 6 6"/>', close:'<path d="m6 6 12 12M6 18 18 6"/>',
+ play:'<path d="M7 5v14l12-7z" fill="currentColor"/>', pause:'<path d="M8 5v14m8-14v14" stroke-width="4"/>',
+ save:'<path d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4z"/>', saved:'<path d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4z" fill="currentColor"/>',
+ expand:'<path d="M6 18 18 6M7 6h11v11"/>', check:'<path d="m4 12 5 5L20 6"/>',
+ moon:'<path d="M20.8 13A9 9 0 0 1 11 3a9.2 9.2 0 1 0 9.8 10Z"/>', sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+ hand:'<g transform="rotate(37 12 12)"><ellipse cx="12" cy="8" rx="5.4" ry="6.5"/><path d="m8 12 4 5 4-5M12 17v5m-1 0h2M10 6h4m-4 4h4M12 4v8"/></g>',
+ eye:'<path d="M2 12q10-15 20 0Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>', circle:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5-3.5z" fill="currentColor"/>',
+ rotate:'<path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/>', reverse:'<path d="M21 11a9 9 0 1 0-2 7m2-13v6h-6"/>'
+}
+const icon = (name,n=20) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">${icons[name]}</svg>`
+const queries = new URLSearchParams(location.search), versions = ['动作拆解','场边练习','从问题找']
+let active = +queries.get('view') || 0, theme = queries.get('theme') === 'dark' ? 'dark' : 'light', left = false
+if (queries.has('solo')) document.body.classList.add('solo')
+// These short scripts are editorial variants for comparison, not model output or private notes.
+const notes = {
+ 'vo.drop_volley': {
+  title:'截击放小球', short:'深浅交替', steps:['搭档轻喂，第一球照常截深。','准备动作不变，第二球轻轻挡到网前。'], watch:'只看第一跳。放短那球更靠网吗？',
+  heads:['像平时一样上步','轻轻接，少往前送','拍子留在身前'],
+  tips:['用脚找好距离，让对手看不出你想把球放短。','握稳拍柄，别捏紧。球碰到拍面后，手顺着来球缓一下。','看碰球后拍头走了多远。手还在身前，就能准备下一拍。'],
+  ask:'球飞到哪儿了？', issues:[['落点太深','两球都用一样的准备。第二球碰拍后，试着少往前送一点。'],['过网太高','先把拍面稳住，不急着在碰球时把拍头往上挑。'],['总是下网','先让球过网，再慢慢缩短落点。试试在身体侧前方接球。']],
+ },
+ 'vo.half_volley': {
+  title:'半截击', short:'听两声', steps:['在发球线附近，请搭档把球喂到你前面一步。','屈膝放低拍头，趁球刚弹起时轻送过网。'], watch:'球落地和碰拍的两声，能听出间隔吗？',
+  heads:['在球落地前降低拍头','先放低，弹起就接','向前送一小段'],tips:['先看落点。拍头和膝盖一起降低，不等球弹起再伸手。','在脚前迎住刚刚弹起的球，听听落地声和碰拍声离得多近。','拍面稳定地向前走，不必用手腕把球捞起来。'],
+  ask:'接脚下球时，哪里卡住了？',issues:[['总是打到拍框','球还在往下落时就屈膝放低拍头，看看能不能碰到拍面中间。'],['等不到舒服的高度','不必等球弹到最高点。试试刚听见落地声，就在身前接球。'],['球一碰就飘','把向上的大挥拍换成短短的前送，只看过网高度有没有变化。']],
+ },
+ 'vo.forehand': {
+  title:'正手截击',short:'转肩后迎球',steps:['请搭档向正手轻喂，转肩把拍子放在身前。','用小动作截回去，再把拍子带回中间。'],watch:'拍头有没有绕到肩膀后面？',
+  heads:['脚步带你靠近来球','转肩就够，不往后拉','短送，回到中间'],tips:['用小步调整距离。别等到来球贴身才伸手。','保持拍面稳定，在身体侧前方迎住球。','这一拍结束，把拍子带回身前，准备下一拍。'],
+  ask:'哪一下最不顺？',issues:[['快球总来不及','先把引拍收小。转肩时，看看拍头有没有一直留在身体前侧。'],['触球时被挤住','换几次不同距离的来球，用脚步找能在侧前方碰球的位置。'],['拍面总在变','试试让肩和前臂一起向球移动，留意触球时手腕有没有突然翻转。']],
+ },
+ 'vo.backhand': {
+  title:'反手截击',short:'双臂分开',steps:['先空挥，另一只手扶着拍喉，和肩膀一起转。','搭档轻喂。迎球时两手逐渐分开，再把拍子带回来。'],watch:'触球后站得稳吗？能准备下一球吗？',
+  heads:['扶拍手开始向后展开','先扶拍，迎球时分开','收回身前准备下一拍'],tips:['转肩时轻扶拍喉，上步迎球时松开。看看两只手的距离。','持拍手在身前迎球，另一只手自然向后展开。','身体先站稳，两手再回到一起，留意肩膀是否放松。'],
+  ask:'两只手配合得怎么样？',issues:[['触球时挤在一起','试着让空手自然向后展开，而不是也跟着拍子往前跑。'],['拍头准备不稳','转肩时先用空手轻扶拍喉，等到迎球再分开。'],['击完球站不稳','先缩小动作幅度，不必把两臂拉直。下一拍来时能站稳就好。']],
+ },
+ 'vo.first_recovery': {
+  title:'截击后回位',short:'两球衔接',steps:['第一球截完，让拍子回到身前。','请搭档再随机喂一球，向来球侧迈出第一步。'], watch:'第二球来时，能向两边都启动吗？',
+  heads:['第一拍不是终点','拍子回到身前','落地，准备下一拍'],tips:['第一球在身前碰拍，不必为了打深而大幅随挥。','先找回平衡，再面对下一球。双手把拍子带回身前。','看对方触球的时机，小垫步后落地，准备向两侧启动。'],
+  ask:'第二球为什么难接？',issues:[['打完就停住了','用两球一组来练。第一球刚结束就让拍子回到身前。'],['来不及向另一侧走','请搭档先固定方向，能重新站稳再随机喂球。'],['身体还在往前冲','用一两小步找回平衡，在对方下一次击球前后垫步。']],
+ },
+}
+for (const side of ['forehand','backhand']) {
+ const fh=side==='forehand', title=(fh?'正手':'反手')+'放小球'
+ notes['dr.'+side]={
+  title,short:'一深一短',steps:[`先在发球线内，用${fh?'正手':'反手'}接一次落地球，轻松送深。`,'第二球照常准备，收小前挥，轻送过网。'],watch:'第一跳能落在发球区，弹得不高吗？',
+  heads:[fh?'像打深球一样准备':'扶拍的手自然松开','动作小，拍面稳','跟着球走一小段'],tips:[fh?'先用脚找好距离，再让拍柄带着拍头向前走。':'就像准备切削，先扶住拍喉。转肩后松开，让持拍手向前。',fh?'在身体侧前方轻接来球。拍面稍稍打开，不要临时翻腕。':'在身前用同一面迎球，借来球的力，别在碰球时翻手腕。','让球拍顺势往前送，停在舒服的位置，再回到准备姿势。'],
+  ask:'放短时，球飞到哪儿了？',issues:[['落点太深','同样的准备，第二拍把前挥收小，观察第一跳有没有变近。'],['过网太高','别等触球才向上翻腕。试着让拍面早一些稳定下来。'],['总是下网','把目标区放大，先轻送过网，再逐步缩短落点。']],
+ }
+}
+let id = Object.hasOwn(notes,queries.get('stroke')) ? queries.get('stroke') : 'vo.drop_volley'
+const current = () => ({ ...pack.takes[id], ...notes[id] })
+const saved = new Set(), trials = new Map(), choices = new Map(), drawer = $('#drawer')
+let pauses = [], stopModal, timer
+const keys = Object.keys(notes)
+const court = `<svg class="court" viewBox="0 0 375 155" aria-hidden="true"><g fill="none" stroke="currentColor"><path d="M-2 46H377M-2 122H377M-4 93L129 46M379 89 261 46M193 122 186 46" stroke-width="1.5"/><path d="M0 18H375M0 22H375M0 38H375M0 31H375"/><path d="M0 30H375" stroke-dasharray="1 5" stroke-width="20" opacity=".55"/></g></svg>`
+function player() {
+ const {title, times,labels} = current()
+ return `<section class="player" aria-label="${title}示范"><div class="study-title copy"><h1>${title}</h1><div class="modes"><button data-dim="2D" aria-pressed="true">2D</button><button data-dim="3D" aria-pressed="false">3D</button></div></div>
+ <div class="stage" data-dim="2D">${court}<video muted playsinline aria-label="${title}慢放" preload="metadata"></video><img class="pose" alt="${title}分解动作"><div class="orbit" hidden><button class="round" data-angle="-30" aria-label="向左转动视角">${icon('reverse')}</button><button class="round" data-angle="30" aria-label="向右转动视角">${icon('rotate')}</button></div></div>
+ <div class="row playline"><button data-play class="round" aria-label="播放动作">${icon('play',19)}</button>
+ <div class="scrub"><input type="range" aria-label="动作进度" min="0" max="1000" step="1">${times.map(t=>`<i style="left:${t*100}%"></i>`).join('')}</div><button class="speed" aria-label="切换速度" data-speed>0.5×</button></div>
+ <div class="stops">${labels.map((name,i)=>`<button data-step="${i}">${name}</button>`).join('')}</div>
+ <div class="explain"><h2 class="focus-cue"></h2><p class="focus-text"></p></div></section>`
+}
+function nav(center = true) {
+ return `<div class="nav"><button data-library>换动作${icon('down',16)}</button><strong>${center ? current().title : ''}</strong><button data-save aria-pressed="${saved.has(id)}" aria-label="${saved.has(id) ? '取消下次练习' : '留到下次练'}">${icon(saved.has(id) ? 'saved':'save',21)}</button></div>`
+}
+function dots(n) {
+ return `<div class="dots" aria-hidden="true">${[1,2,3].map(i=>`<i class="${n>=i?'hit':''}"></i>`).join('')}</div>`
+}
+function refreshEnds() {
+ $$('.sheet .end').forEach((el,i) => {
+  const fragment = document.createElement('template'); fragment.innerHTML = end(i)
+  el.firstElementChild.innerHTML=fragment.content.querySelector('.end>div').innerHTML
+  el.querySelector('button').innerHTML=fragment.content.querySelector('button').innerHTML
+ })
+}
+function end(version) {
+ const take = current(), n = trials.get(id)?.n || 0, rated = trials.get(id)?.rating
+ const label = rated === '没做' ? '开始练习' : rated ? '再练一次' : n >= 3 ? '说说效果' : n > 0 ? '接着练' : version === 0 ? '试一组' : '开始练习'
+ const foot = rated ? `<small class="subtle">上次反馈</small><strong>${rated}</strong>` : version === 0 ? `<small class="subtle">场边练习</small><strong>${take.short} · 3 组</strong>`
+ : version === 1 ? `<small class="subtle">已练 ${n} / 3 组</small>${dots(n)}`
+ : `<span class="note-label">${take.short} · 3 组</span>`
+ return `<div class="spread end"><div>${foot}</div><button class="action" data-practice>${label} ${icon('arrow')}</button></div>`
+}
+function how() {
+ const take = current()
+ return `<div class="spread drill-name"><h2>${take.short}</h2><small class="subtle">搭档喂球 · 3 组</small></div><ol class="steps">${take.steps.map((s,i)=>`<li><span class="num">${i+1}</span><span>${s}</span></li>`).join('')}</ol><div class="look">${icon('eye')}<span>${take.watch}</span></div>`
+}
+function note() {
+ const take=current(), cue = take.cue.split('，')
+ return `${nav()}<div class="copy note"><h1>${cue.length>1?cue.shift()+'，<br>':''}<span class="underline">${cue.join('，')}</span></h1>
+ <button data-watch class="series" aria-label="看动作示范">${take[theme].frames.map((f,i)=>`<figure><img src="${f}" alt=""><figcaption>${take.labels[i]}</figcaption></figure>`).join('')}<span class="watch">${icon('circle',18)}看动作示范</span></button>${how()}</div>${end(1)}`
+}
+function scene(i) {
+ const take = current(), which = i < 0 ? -i-1 : i
+ if(!id.startsWith('dr.') && id !=='vo.drop_volley') {
+   const index = [1,0,2][which]
+   return `<div class="diagram"><div class="pose-floor">${court}</div><span class="canvas-label"><i></i>${take.labels[index]}</span><img class="pose-small" alt="${take.labels[index]}" src="${take.dark.frames[index]}"></div>`
+ }
+ const paths=['M25 90Q156 24 282 145q28-23 58-9','M25 90Q147 -38 230 145q22-48 82-9','M25 90Q64 74 127 100l-9 45']
+ const xy=[[282,145],[230,145],[127,100]][which]
+ return `<div class="diagram"><span class="canvas-label"><i></i>${take.issues[which][0]}</span><span class="pin">球路示意</span><svg viewBox="0 0 330 192" role="img" aria-label="${take.issues[which][0]}，虚线为较短的参考球路">
+ <defs><pattern id="net" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5V0H5" fill="none" stroke="#e2ebd7" stroke-width=".7" opacity=".6"/></pattern></defs>
+ <path d="M0 121H330V192H0Z" fill="#35674d"/><g fill="none" stroke="#d4e2cc" stroke-width="1.2" opacity=".65"><path d="M-1 121H331M-1 166H331M130 121l-4 71M24 121 0 168M260 121l34 71M-1 145H331"/></g>
+ <path d="M135 76l-9 15v70l9-36z" fill="url(#net)"/><path d="M135 76l-9 15v70m9-85v49" fill="none" stroke="#f5f2df" stroke-width="2.4" stroke-linecap="round"/>
+ <ellipse cx="194" cy="145" rx="23" ry="6" fill="#d5ecb1" opacity=".24"/><path d="M25 90Q135 36 194 145q15-19 45-8" fill="none" stroke="#e3eddb" stroke-width="1.9" stroke-dasharray="4 5"/>
+ <g stroke-linecap="round"><path d="${paths[which]}" stroke="#d6f654" stroke-width="2.6" fill="none"/><circle cx="25" cy="90" r="3.8" fill="#ecf1df"/><circle cx="${xy[0]}" cy="${xy[1]}" r="11" fill="#d6f654" opacity=".2"/><circle cx="${xy[0]}" cy="${xy[1]}" r="5.6" fill="#d6f654" stroke="#173d2b" stroke-width="1.4"/></g></svg></div>`
+}
+function issues() {
+ const take=current(), sel=choices.get(id)??0
+ return `${nav()}<div class="copy find"><h1>${take.ask}</h1>${scene(sel)}<div class="choice">${take.issues.map(([title,tip],i)=>`<div class="symptom"><button data-choice="${i}" aria-expanded="${sel===i}"><i class="badge"></i>${title}${icon(i===sel?'up':'down',18)}</button>${sel===i?`<div class="reason"><p>${tip}</p><button class="link" data-watch>${icon('circle',17)}看动作示范</button></div>`:''}</div>`).join('')}</div></div>${end(2)}`
+}
+let previous
+function closeModal() {stopModal?.();stopModal=null;drawer.close();drawer.replaceChildren()}
+function modal(title, body) {
+ pauses.forEach(fn=>fn());stopModal?.();stopModal=null
+ const open = drawer.open
+ drawer.innerHTML=`<div class="head"><h2 id="modal-title">${title}</h2><button class="round" data-close aria-label="关闭">${icon('close')}</button></div>`+body
+ if (!open) { previous=document.activeElement; drawer.showModal() }
+ drawer.scrollTop=0; drawer.querySelector('button').focus({preventScroll:true})
+}
+drawer.addEventListener('cancel',e=>{e.preventDefault();closeModal()})
+drawer.addEventListener('close',()=>{if(previous?.isConnected) previous.focus({preventScroll:true})})
+function setAppearance() {
+ const root=document.documentElement
+ root.dataset.theme=theme;root.dataset.left=left
+ $('#hand').innerHTML=icon('hand',22)+`<span>${left?'左手':'右手'}持拍</span>`
+ $('#hand').setAttribute('aria-label',left?'切换为右手持拍':'切换为左手持拍'); $('#hand').setAttribute('aria-pressed',left)
+ $('#night').innerHTML=icon(theme==='light'?'moon':'sun',21)
+ $('#night').setAttribute('aria-label',theme==='light'?'切换深色':'切换浅色')
+}
+function takeLabel(key) {
+ const side = key==='vo.drop_volley' ? '反手' : ['vo.half_volley','vo.first_recovery'].includes(key) ? '正手' : ''
+ return notes[key].title + (side ? ` · ${side}` : '')
+}
+function draw() {
+ pauses.forEach(fn=>fn()); pauses=[]; setAppearance()
+ $('.pick').innerHTML=takeLabel(id)+icon('down',16)
+ $('.mobile').innerHTML=versions.map((v,i)=>`<button data-select="${i}" aria-pressed="${active===i}">${['看动作','跟着练','找问题'][i]}</button>`).join('')
+ const views=[nav(false)+player()+end(0),note(),issues()]
+ $('main').innerHTML=versions.map((v,i)=>`<section class="panel${active===i?' active':''}" aria-label="方案${i+1} ${v}"><div class="tag"><button data-select="${i}"><span class="num">0${i+1}</span> ${v}</button><button class="round" data-select="${i}" aria-label="${document.body.classList.contains('single')?'返回对比':'单独查看'+v}">${icon('expand',17)}</button></div><article class="sheet">${views[i]}</article></section>`).join('')
+ pauses.push(bindPlayer($('.sheet'),id==='vo.first_recovery'?0:1))
+}
+function toast(text) {clearTimeout(timer);$('#snack').textContent=text;timer=setTimeout(()=>$('#snack').textContent='',2100)}
+function choose() {
+ modal('切换技术',`<div class="inside picker">${keys.map(k => `<button class="block" data-take="${k}" aria-pressed="${k===id}"><img src="${pack.takes[k][theme].frames[1]}" alt=""><span>${takeLabel(k)}</span>${saved.has(k)?icon('saved',17):''}${k===id?icon('check'):''}</button>`).join('')}</div>`)
+}
+function review() {
+ modal('试完，感觉怎么样？',`<div class="inside"><p class="subtle">${current().title} · ${current().short}</p><div class="feedback">${['有帮助','没帮助','还不确定','没做'].map((s,i)=>`<button class="block" data-rate="${i}">${s}${icon('next',16)}</button>`).join('')}</div><small class="subtle">仅作交互演示，不会写入训练档案。</small></div>`)
+}
+function practice() {
+ let trial=trials.get(id)
+ if(!trial || trial.rating) {trial = {n:0};trials.set(id,trial);refreshEnds()}
+ if(trial.n>=3) return review()
+ modal(current().title,`<div class="inside"><img class="hands" alt="触球" src="${current()[theme].frames[+!(id==='vo.first_recovery')]}">${how()}<hr><div class="spread caption"><div><small>第 ${trial.n+1} / 3 组</small>${dots(trial.n)}</div><button class="action" data-done>这组练完了 ${icon('check')}</button></div><button data-review class="link">提前结束</button></div>`)
+}
+const response=['下次用相近的来球再试一次，看看感觉还在不在。','先放下这组。换个角度，看看碰球时你站在哪里。','下次再试一组，只观察一件事：','先留着这组练习，等有机会再试。']
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return
+ const d=b.dataset
+ if (b.id==='hand'||b.id==='night') {
+  if(b.id==='hand')left=!left;else theme=theme==='light'?'dark':'light'
+  setAppearance()
+  if(b.id==='night') {
+   $('.sheet .player').refresh()
+   $$('.series img').forEach((img,i)=>img.src=current()[theme].frames[i])
+  }
+  return
+ }
+ if('library' in d)return choose()
+ if(d.take){id=d.take;closeModal();draw();window.scrollTo(0,0);$('.active .nav button').focus({preventScroll:true});return}
+ if('select' in d){
+  active=+d.select
+  const desktop=matchMedia('(min-width:981px)').matches
+  if(desktop) document.body.classList.toggle('single')
+  draw();window.scrollTo(0,0)
+  if(!desktop) $$('.mobile button')[active].focus({preventScroll:true})
+  else $('.active .tag .round').focus({preventScroll:true})
+  return
+ }
+ if('close' in d)return closeModal()
+ if('save' in d){
+  if(saved.has(id)) saved.delete(id); else saved.add(id)
+  for(const button of $$('[data-save]')){button.setAttribute('aria-pressed',saved.has(id));button.setAttribute('aria-label',saved.has(id)?'取消下次练习':'留到下次练');button.innerHTML=icon(saved.has(id)?'saved':'save',21)}
+  return toast(saved.has(id)?'已留到下次练 · 仅本页':'已取消')
+ }
+ if('watch' in d){modal('动作示范',player());stopModal=bindPlayer(drawer,id==='vo.first_recovery'?0:1);return}
+ if(d.choice!==undefined){
+  const i=Number(d.choice), sel=choices.get(id)??0, parent=b.closest('article')
+  choices.set(id,sel===i?-i-1:i); parent.innerHTML=issues();parent.querySelector(`[data-choice="${i}"]`).focus({preventScroll:true});return
+ }
+ if('practice' in d)return practice()
+ if('done' in d){trials.get(id).n++;refreshEnds();return practice()}
+ if('review' in d)return review()
+ if(d.rate!==undefined){
+  const i=+d.rate, rating=b.textContent.trim();trials.get(id).rating=rating; refreshEnds()
+  modal(rating,`<div class="inside"><p>${response[i]}${i===2?current().watch:''}</p><small class="subtle">本页模拟，不计入训练记录。</small><div class="spread caption"><button data-watch class="link">再看示范</button><button data-close class="action">知道了</button></div></div>`);return
+ }
+ if('info' in d){
+  modal('说明与来源',`<div class="inside"><h3>${current().title} · ${current().status}</h3><p>三种稿件共用同一套公开教学动作。切换持拍手会镜像示范。3D 画面可以拖动，球路图是示意，不是实测落点。</p><p>演示练习可随时退出。选择、反馈不会离开本页，刷新即清空。</p><hr><details><summary>技术资料</summary><div class="source"></div></details><details><summary>动作及字体许可</summary><pre></pre></details></div>`)
+  drawer.querySelector('pre').textContent=$('#licenses').content.textContent
+  drawer.querySelector('.source').textContent=current().refs+'\n\n'+JSON.stringify(current().motion.source,null,2)
+ }
+})
+/* player */
+draw()
+</script>
+</body></html>

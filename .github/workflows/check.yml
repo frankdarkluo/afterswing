@@ -17,7 +17,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: node scripts/taxonomy.mjs && git diff --exit-code content/training-tags.json
+      - name: Verify teaching assets
+        run: |
+          node tools/taxonomy.mjs
+          node tools/wiki-build.ts
+          node tools/home-assets.mjs --check
+          git diff --exit-code -- content/taxonomy/training-tags.json content/wiki/wiki.json frontend/src/technique/techniqueFilms.ts
       - run: npm run typecheck
       - run: npm test
       - run: npm run export
+      - run: node deploy/package-pages.mjs

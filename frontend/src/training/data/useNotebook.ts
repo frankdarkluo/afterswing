@@ -1,0 +1,127 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AppState, Platform } from 'react-native'
+import { randomUUID } from 'expo-crypto'
+import { previewOnly } from '../../ui/design'
+import { database } from './store'
+import { edit, guest, resolve, synchronize, visible, type Row } from './replica'
+import { cloud } from './cloud'
+import type { Entry } from '@afterswing/core'
+
+export function useNotebook(owner: string) {
+  const [rows, setRows] = useState<Row[]>([])
+  const [status, report] = useState('')
+  const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const running = useRef(false)
+  const queued = useRef(false)
+  const generation = useRef(0)
+  const changes = useRef<BroadcastChannel | null>(null)
+  const refresh = useCallback(async () => {
+    const version = ++generation.current
+    const next = await (await database).rows(owner)
+    if (generation.current === version) {
+      setRows(next)
+      setReady(true)
+    }
+  }, [owner])
+  // In particular, a guest with the profile and coach in separate tabs has no cloud poll.
+  // Invalidate the snapshot only; never broadcast an entry or a permission.
+  useEffect(() => {
+    if (previewOnly || Platform.OS !== 'web' || typeof BroadcastChannel === 'undefined') return
+    const channel = new BroadcastChannel('afterswing.notebook.' + owner)
+    changes.current = channel
+    channel.onmessage = () => void refresh().catch(() => report('读取本机记录失败'))
+    return () => {
+      changes.current = null
+      channel.close()
+    }
+  }, [owner, refresh])
+  const sync = useCallback(async () => {
+    if (owner === guest) return
+    if (running.current) {
+      queued.current = true
+      return
+    }
+    running.current = true
+    try {
+      await synchronize(await database, owner, cloud)
+      report('已检查云端更新')
+    } catch {
+      report('暂时无法同步。本机记录已保留，稍后会重试。若登录失效，请重新登录。')
+    } finally {
+      running.current = false
+      await refresh().catch(() => report('读取本机记录失败'))
+      if (queued.current) {
+        queued.current = false
+        void sync()
+      }
+    }
+  }, [owner, refresh])
+  useEffect(() => {
+    refresh()
+      .then(sync)
+      .catch(() => setFailed(true))
+    if (owner === guest) return
+    const timer = setInterval(() => void sync(), 15000)
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void sync()
+    })
+    return () => {
+      clearInterval(timer)
+      sub.remove()
+    }
+  }, [refresh, sync, owner])
+  async function afterEdit() {
+    changes.current?.postMessage('refresh')
+    await refresh()
+    void sync()
+  }
+  async function write(id: string, data: Entry | null, expected: Entry | undefined) {
+    await (
+      await database
+    ).update(owner, id, (old) => {
+      // Compare the actual value the editor saw, not a revision that may change on ACK.
+      if (old?.conflict || JSON.stringify(old?.data ?? undefined) !== JSON.stringify(expected))
+        throw new StaleEdit()
+      if (old?.data === null) throw new StaleEdit()
+      return edit(owner, id, data, randomUUID(), Date.now(), old)
+    })
+    await afterEdit()
+  }
+  async function importGuest() {
+    if (owner === guest) return
+    const db = await database
+    // Explicit, non-destructive copy. Never overwrite an existing account row or tombstone.
+    for (const r of await db.rows(guest))
+      if (r.data)
+        await db.update(owner, r.id, (old) => old ?? edit(owner, r.id, r.data, randomUUID(), r.created))
+    await afterEdit()
+  }
+  async function decide(row: Row, local: boolean) {
+    await (
+      await database
+    ).update(owner, row.id, (current) => {
+      if (
+        !current ||
+        current.conflict?.revision !== row.conflict?.revision ||
+        current.pending?.changeId !== row.pending?.changeId
+      )
+        throw new StaleEdit()
+      return resolve(current, local, randomUUID(), Date.now())
+    })
+    await afterEdit()
+  }
+  return {
+    entries: useMemo(() => visible(rows), [rows]),
+    ready,
+    failed,
+    write,
+    sync,
+    decide,
+    status,
+    importGuest,
+    conflicts: rows.filter((r) => r.conflict),
+    pending: rows.filter((r) => r.pending && !r.conflict).length,
+  }
+}
+export class StaleEdit extends Error {}

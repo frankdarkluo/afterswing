@@ -15,7 +15,7 @@ downloads/
 eggs/
 .eggs/
 lib/
-!frontend/src/lib/
+!tools/legacy/frontend/src/lib/
 lib64/
 parts/
 sdist/
@@ -219,18 +219,25 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Backend script output
-backend/tmp/
+/tools/legacy/backend/tmp/
+/backend/tmp/
 
 # Local diagnostic exports, not app content
 /tmp/
 
 # Private application data and local deployment credentials
 .local/
-backend/data/wiki_index/
-backend/data/*.db-wal
-backend/data/*.db-shm
-backend/data/*.backup.db
-deploy/.env
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+/tools/legacy/backend/data/
+/backend/data/
+/backend/database/supabase/.temp/
+/backend/database/supabase/.branches/
+/deploy/*.env
 
 # Local reference books and review renders, not public app assets.
 /docs/*.pdf
@@ -238,11 +245,17 @@ deploy/.env
 .review/
 /AfterSwing-Review.html
 
+# Local Obsidian workspaces, plugins and deleted notes are not documentation.
+/.obsidian/
+/docs/.obsidian/
+/.trash/
+/docs/.trash/
+
 # Expo and npm workspaces
 node_modules/
 .expo/
-apps/app/android/
-apps/app/ios/
+frontend/android/
+frontend/ios/
 *.keystore
 *.jks
 *.p8
@@ -252,8 +265,15 @@ apps/app/ios/
 *.aab
 *.ipa
 *.tsbuildinfo
-!apps/**/lib/
-!packages/**/lib/
-!apps/**/parts/
-!packages/**/parts/
-backend/data/
+!frontend/**/lib/
+!core/**/lib/
+!frontend/**/parts/
+!core/**/parts/
+
+# Local V3 render outputs. Overview boards and the personal prototype stay tracked.
+/docs/design/v3/png/app-*.png
+/docs/design/v3/png/brand-*.png
+/docs/design/v3/png/cards-*.png
+/docs/design/v3/png/figures-*.png
+!/docs/design/v3/png/*-board.png
+/docs/design/v3/png/*-contrast.json
