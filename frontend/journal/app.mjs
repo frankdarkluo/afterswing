@@ -245,13 +245,30 @@ function tech() {
       .join('')
   )
 }
+function reference({ title, author, links }) {
+  // An official Bilibili alternative follows the original link in the wiki.
+  const href = links.findLast((link) => {
+    if (!/^https:\/\/\S+$/i.test(link)) return false
+    try {
+      const url = new URL(link)
+      return !url.username && !url.password
+    } catch {
+      return false
+    }
+  })
+  const label = href
+    ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`
+    : `<span>${esc(title)}</span>`
+  return `<li>${label}<small>${esc(author)}</small></li>`
+}
 function card(c) {
   const lesson = Object.values(lessons).find((l) => l.card === c.id)
   const stem = lesson && c.anim.id + '-' + c.anim.phase
+  const review = c.review.status === '存疑' ? '存疑 · ' : ''
   return (
     title(esc(c.name), link('tech', '技术库', '')) +
     `
-    <small>${category(c)} · ${c.review.status} · 仅供观察，不代表你的问题</small>
+    <small>${category(c)} · ${review}仅供观察，不代表你的问题</small>
     ${
       lesson
         ? `<div class="demo">${picture(stem, c.name + '动作示范')}<div><h2>${lesson.cue}</h2>
@@ -260,11 +277,13 @@ function card(c) {
         : ''
     }
     ${Object.entries(c.sections)
+      .filter(([key]) => key !== '参考')
       .map(
         ([key, value]) =>
           `<details ${!lesson && key === '表现' ? 'open' : ''}><summary>${key === '原因' ? '可能原因' : key}</summary><p class="original">${esc(value)}</p></details>`,
       )
       .join('')}
+    <details><summary>参考资料</summary><ul class="refs">${c.refs.map(reference).join('')}</ul></details>
     <h3>相关难点</h3>${c.related.map(cardFor).filter(Boolean).map(cardLink).join('')}`
   )
 }
@@ -404,7 +423,7 @@ async function save(form) {
       if (quiet(data.text)) row = { ...row, ...capture(data.text) }
       else {
         tell('正在整理…')
-        const { label, offline } = await route(data.text, data.key.trim())
+        const { label, offline } = await route(data.text, data.key.trim(), fetch, turns.at(-1)?.reply)
         form.elements.key.value = ''
         if (!form.isConnected) return
         row = { ...row, ...advise(data.text, rows, profile, label), label }

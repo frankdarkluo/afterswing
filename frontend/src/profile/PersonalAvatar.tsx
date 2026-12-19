@@ -155,7 +155,7 @@ export function PersonalAvatar({ owner }: { owner: string }) {
       >
         <Portrait photo={photo} size={52} />
         <View style={{
-          position: 'absolute', right: -4, bottom: -4, width: 22, height: 22,
+          position: 'absolute', right: 0, bottom: 0, width: 22, height: 22,
           borderRadius: 11, backgroundColor: c.accent, borderWidth: 2, borderColor: c.paper,
           alignItems: 'center', justifyContent: 'center',
         }}>

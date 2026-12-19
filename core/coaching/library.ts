@@ -1,6 +1,6 @@
 import wiki from '../../content/wiki/wiki.json' with { type: 'json' }
 import { appliesTo, differentSituation, practiceTags, isSide } from '../feedback/context.mjs'
-import { bothSides, declinesPractice, practiceFeedback, quiet, rejectsLatePrep, safety } from '../feedback/intent.mjs'
+import { bothSides, chatPause, declinesPractice, practiceFeedback, quiet, rejectsLatePrep, safety } from '../feedback/intent.mjs'
 import { dropSignals, netShot, starterCard, volleyIssue, volleySignals } from './questions.ts'
 import { topics, lessons, mirrorCue } from './homeLessons.ts'
 import type { Message } from './api.ts'
@@ -290,7 +290,7 @@ export function rankCards(cards: Card[], history: Message[], question: string, p
 function candidates(
   cards: Card[], history: Message[], question: string, excluded: Set<string>, preferences?: Preferences,
 ) {
-  if (quiet(question) || safety(question) || practiceFeedback(question, !!history.at(-1)?.cardId) || /天气|订场|球场价格|换个话题|谢谢|先不练/.test(question))
+  if (quiet(question) || chatPause(history, question) || practiceFeedback(question, !!history.at(-1)?.cardId) || /天气|订场|球场价格|换个话题|谢谢|先不练/.test(question))
     return []
   const { topic, input, single, double } = cardContext(history, question, preferences?.backhand)
   if (!topic) return []

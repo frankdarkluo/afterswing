@@ -1,31 +1,36 @@
 import { assetRoot } from './design'
-import { Platform, Pressable, Text, useColorScheme, View } from 'react-native'
-import Svg, { Circle, Path, Rect } from 'react-native-svg'
+import { Platform, Pressable, Text, useColorScheme, useWindowDimensions, View } from 'react-native'
+import Svg, { Circle, Path, Rect, SvgXml } from 'react-native-svg'
+import ChevronDown from 'lucide-react-native/icons/chevron-down'
+import ChevronUp from 'lucide-react-native/icons/chevron-up'
 import { font, Label, styles, useColors } from './index'
+import { appMarks, wordmarks } from '../today/homeAssets'
+
+function AppMark({ size }: { size: number }) {
+  const theme = useColorScheme() === 'dark' ? 'dark' : 'light'
+  return appMarks
+    ? <SvgXml xml={appMarks[theme]} width={size} height={size} />
+    : <img alt="" width={size} height={size} src={`${assetRoot}icons/app-mark-${theme}.svg`} />
+}
 
 // Paths from the tab and action symbols in docs/design/v3/app.html.
-type Glyph = '今天' | '日历' | '教练' | '我的' | '＋' | 'video' | 'next' | 'write' | 'play'
+type Glyph = '首页' | '日历' | '教练' | '我的' | 'video' | 'next' | 'write' | 'play'
 function Icon({ name, active = false }: { name: Glyph; active?: boolean }) {
   const c = useColors()
+  if (name === '首页') return <View style={{ opacity: active ? 1 : 0.6 }}><AppMark size={24} /></View>
   const fill = active ? c.fill : 'none'
-  const size = name === '＋' ? 30 : name === 'next' ? 18 : 24
+  const size = name === 'next' ? 18 : name === '日历' ? 23 : 29
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill="none"
-      stroke={name === '＋' ? c.on : active ? c.accent : c.muted}
-      strokeWidth={name === '＋' ? 2.4 : 1.8}
+      stroke={active ? c.ink : c.muted}
+      strokeWidth={active ? 1.9 : 1.65}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {name === '今天' && (
-        <>
-          <Circle cx="12" cy="12" r="8.6" fill={fill} />
-          <Path d="M5.7 6.4c2.5 1.5 3.8 3.4 3.8 5.6s-1.3 4.1-3.8 5.6M18.3 6.4c-2.5 1.5-3.8 3.4-3.8 5.6s1.3 4.1 3.8 5.6" />
-        </>
-      )}
       {name === '日历' && (
         <>
           <Rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
@@ -48,7 +53,6 @@ function Icon({ name, active = false }: { name: Glyph; active?: boolean }) {
           <Path d="M4.5 20.5c.9-4 3.8-6.2 7.5-6.2s6.6 2.2 7.5 6.2" />
         </>
       )}
-      {name === '＋' && <Path d="M12 5v14M5 12h14" />}
       {name === 'video' && (
         <>
           <Rect x="2.75" y="6.25" width="13" height="11.5" rx="2.25" />
@@ -68,86 +72,53 @@ function Icon({ name, active = false }: { name: Glyph; active?: boolean }) {
 }
 
 export function Brand() {
+  const c = useColors()
+  const { width } = useWindowDimensions()
   const dark = useColorScheme() === 'dark'
-  return Platform.OS === 'web' ? (
-    <View style={styles.row}>
-      <img
-        width="36"
-        height="36"
-        alt=""
-        src={assetRoot + 'icons/app-mark-' + (dark ? 'dark' : 'light') + '.svg'}
-      />
-      <View>
-        <img className="wordmark" style={{ height: 26 }} alt="随挥笔记" src={assetRoot + 'type/m1-zh.svg'} />
-        <img
-          className="wordmark"
-          style={{ height: 13, marginLeft: 5 }}
-          alt="AfterSwing"
-          src={assetRoot + 'type/m1-en.svg'}
-        />
+  const en = width < 350 ? 122 : 140
+  function mark(lang: 'en' | 'zh', name: string, width: number, height: number) {
+    if (!wordmarks) return <img className="wordmark" style={{ width, height }} alt={name} src={`${assetRoot}type/m1-${lang}.svg`} />
+    const xml = wordmarks[lang]
+    return <SvgXml accessibilityLabel={name} width={width} height={height}
+      xml={dark ? xml.replace(/#20372a|#62823c/g, c.ink) : xml} />
+  }
+  return (
+    <View style={{ gap: 1 }}>
+      {mark('en', 'AfterSwing', en, en * 41 / 226)}
+      <View style={[styles.row, { gap: 6, marginLeft: 2, flexWrap: 'nowrap' }]}>
+        <AppMark size={Math.round(en * .18)} />
+        {mark('zh', '随挥笔记', en * .74, en * .74 * 62 / 203)}
       </View>
     </View>
-  ) : (
-    <Label size={24}>随挥笔记</Label>
   )
 }
-const pages = ['今天', '日历', '＋', '教练', '我的'] as const
-export type Page = (typeof pages)[number]
+
+export function CalendarLink({ now, onPress }: { now: Date; onPress: () => void }) {
+  const c = useColors()
+  return <Pressable accessibilityRole="button" accessibilityLabel="日历" accessibilityHint="查看训练记录"
+    onPress={onPress} style={({pressed}) => [styles.row, { minHeight: 48, flexWrap: 'nowrap', opacity: pressed ? 0.6 : 1, gap: 8 }]}>
+    <Text style={{ fontFamily: font(), fontSize: 14, color: c.muted }}>{now.getMonth()+1} 月 {now.getDate()} 日</Text>
+    <Icon name="日历" />
+  </Pressable>
+}
+
+const pages = ['首页', '教练', '我的'] as const
+export type Page = (typeof pages)[number] | '随手记' | '日历'
 export function Tabs({ page, go }: { page: Page; go: (p: Page) => void }) {
   const c = useColors()
+  const tab = page === '随手记' || page === '日历' ? '首页' : page
   return (
-    <View style={{ borderTopWidth: 1, borderColor: c.line, backgroundColor: c.panel }}>
-      <View
-        style={{ flexDirection: 'row', maxWidth: 560, width: '100%', alignSelf: 'center', paddingBottom: 8 }}
-      >
+    <View style={{ borderTopWidth: 1, borderColor: c.line, backgroundColor: c.paper }}>
+      <View style={{ flexDirection: 'row', maxWidth: 480, width: '100%', alignSelf: 'center', paddingBottom: 4 }}>
         {pages.map((p) => (
-          <Pressable
-            key={p}
-            accessibilityRole="button"
-            accessibilityLabel={p}
-            accessibilityState={{ selected: p === page }}
-            onPress={() => go(p)}
-            style={({ pressed }) => ({
-              flex: 1,
-              alignItems: 'center',
-              paddingTop: 7,
-              gap: 3,
-              opacity: pressed ? 0.65 : 1,
-            })}
-          >
-            {p === '＋' ? (
-              <View
-                style={{
-                  width: 64,
-                  height: 64,
-                  marginTop: -30,
-                  borderWidth: 5,
-                  borderColor: c.panel,
-                  borderRadius: 32,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: c.accent,
-                  boxShadow: '0 7px 14px -8px rgba(20,36,28,0.6)',
-                }}
-              >
-                <Icon name={p} />
-              </View>
-            ) : (
-              <>
-                <Icon name={p} active={p === page} />
-                <Text
-                  style={{
-                    fontFamily: font(),
-                    color: page === p ? c.accent : c.muted,
-                    fontWeight: page === p ? '700' : '400',
-                    fontSize: 14,
-                    lineHeight: 21,
-                  }}
-                >
-                  {p}
-                </Text>
-              </>
-            )}
+          <Pressable key={p} accessibilityRole="button" accessibilityLabel={p}
+            {...(Platform.OS === 'web' && p === tab && { 'aria-current': 'page' })}
+            accessibilityState={{ selected: p === tab }} onPress={() => go(p)}
+            style={({ pressed }) => ({ flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            <View style={{ borderRadius: 20, width: 57, height: 37, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: p === tab ? c.soft : 'transparent' }}>
+              <Icon name={p} active={p === tab} />
+            </View>
           </Pressable>
         ))}
       </View>
@@ -160,17 +131,21 @@ export function Line({
   title,
   onPress,
   detail,
+  expanded,
 }: {
   icon?: Glyph
   title: string
   onPress: () => void
   detail?: string
+  expanded?: boolean
 }) {
   const c = useColors()
+  const Disclosure = expanded ? ChevronUp : ChevronDown
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
+      aria-expanded={expanded}
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: 'row',
@@ -192,7 +167,7 @@ export function Line({
           {detail}
         </Label>
       )}
-      <Icon name="next" />
+      {expanded === undefined ? <Icon name="next" /> : <Disclosure size={18} color={c.muted} />}
     </Pressable>
   )
 }

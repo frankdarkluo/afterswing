@@ -27,7 +27,7 @@
 - 为了制造下旋把拍面开得越来越大。
 - 只看拍面，不管挥拍有没有继续向前。
 ### 参考
-- The Integrated Approach to the Backhand: The One-Handed Slice — Ron Waite — http://www.tennisserver.com/turbo/turbo_03_09.html
+- The Integrated Approach to the Backhand: The One-Handed Slice — Ron Waite — https://www.tennisserver.com/turbo/turbo_03_09.html
 - Types of Tennis Shots and Strokes Explained — Manos（Tennis Overload） — https://tennisoverload.com/types-of-tennis-shots-and-strokes-explained/
 
 ## sl-02 只往下砍，没有向前送
@@ -83,7 +83,7 @@
 - 伸手去够前点而不移动脚步。
 - 发现晚了以后用手腕临时补拍面。
 ### 参考
-- The Integrated Approach to the Backhand: The One-Handed Slice — Ron Waite — http://www.tennisserver.com/turbo/turbo_03_09.html
+- The Integrated Approach to the Backhand: The One-Handed Slice — Ron Waite — https://www.tennisserver.com/turbo/turbo_03_09.html
 - How To Watch The Ball In Tennis — Feel Tennis — https://www.feeltennis.net/watching-the-ball/
 
 ## sl-04 手腕松散，拍面不稳定
@@ -112,7 +112,7 @@
 - 用快速翻腕刻意增加下旋。
 ### 参考
 - Tennis Grip Pressure Guidelines For All Strokes — Feel Tennis — https://www.feeltennis.net/grip-pressure/
-- The Integrated Approach to the Backhand: The One-Handed Slice — Ron Waite — http://www.tennisserver.com/turbo/turbo_03_09.html
+- The Integrated Approach to the Backhand: The One-Handed Slice — Ron Waite — https://www.tennisserver.com/turbo/turbo_03_09.html
 
 ## sl-05 切削后站着看球
 - 子标签：sl.approach, sl.backhand, sl.forehand

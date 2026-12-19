@@ -36,8 +36,10 @@ body { background: none; }                                     /* the page colou
 #phone .dyn .page > .sub { margin-top: 12px; }                 /* 即将推出 */
 #phone .dyn .page > .note { margin-top: 10px; }                /* the 存疑 question */
 #phone .dyn .note b { color: var(--warn); }
-#phone .dyn .rv { flex: none; margin: 0 0 0 auto; padding: 0 8px; border-radius: 11px; box-shadow: inset 0 0 0 1px currentColor; font-size: 14px; line-height: 22px; color: var(--ink-3); }   /* 待审 */
-#phone .dyn .rv.doubt { color: var(--warn); }                  /* 存疑 */
+#phone .dyn .rv { flex: none; margin: 0 0 0 auto; padding: 0 8px; border-radius: 11px; box-shadow: inset 0 0 0 1px currentColor; font-size: 14px; line-height: 22px; color: var(--warn); }
+#phone .dyn .refs + ul li { padding-bottom: 12px; overflow-wrap: anywhere; }
+#phone .dyn .refs + ul :is(a,span) { display: flex; align-items: flex-end; min-height: 48px; padding: 12px 0 4px; }
+#phone .dyn .refs + ul a { color: var(--acc-ink); text-decoration: underline; text-underline-offset: 3px; text-wrap: balance; text-spacing-trim: space-all; }
 #phone .dyn .stage { border-bottom: 1px solid var(--line-2); } /* the ground */
 #phone flat-player video { width: 100%; height: 100%; object-fit: contain; }
 #phone flat-player[mirror] video { transform: scaleX(-1); }
@@ -258,7 +260,16 @@ const VIEW = { 侧面: "side", 正面: "front", 背后: "back", 前斜: "front3q
 const wiki = {}, point = {}, cats = {}, tags = {}, media = {};
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const lead = (s) => esc(s).replace(/^(怎么知道做对了)：|(打个比方)：/, (m, a, b) => `<b>${a || b}</b>：`);
-const mark = ({ status }) => (status === "已审" ? "" : `<span class="rv${status === "存疑" ? " doubt" : ""}">${status}</span>`);
+const mark = ({ status }) => status === "存疑" ? `<span class="rv">存疑</span>` : "";
+function reference({ title, author, links }) {
+  // The optional Bilibili mirror is the last link in the wiki.
+  const href = links.findLast((link) => {
+    if (!/^https:\/\/\S+$/i.test(link)) return false;
+    try { const url = new URL(link); return !url.username && !url.password; } catch { return false; }
+  });
+  const label = href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>` : `<span>${esc(title)}</span>`;
+  return `<li>${label}<p class="sub">${esc(author)}</p></li>`;
+}
 const head = (sub, tail = "") => `<div class="sb"></div><header class="nav"><button class="icon-btn" aria-label="返回" data-go="back"><svg class="ic"><use href="#i-chev-l"/></svg></button><p class="sub">${sub}</p>${tail}</header>`;
 const rows = (items) => `<ul class="ledger rel">${items.map(([to, text, tail = ""]) => `<li><a class="entry" data-go="${to}"><p>${text}</p>${tail}<svg class="ic chev"><use href="#i-chev-r"/></svg></a></li>`).join("")}</ul>`;
 const part = (title, body) => `<section class="part"><h2 class="sect">${title}</h2>${body}</section>`;
@@ -341,8 +352,7 @@ function card(p) {
     part("常见误区", `<ul class="myths">${lines("常见误区").map((l) => `<li><i class="dot off"></i>${esc(l.replace(/^- /, ""))}</li>`).join("")}</ul>`) +
     part("相关难点", rows(p.related.map((r) => [r, (r.startsWith(c) ? "" : cats[r.slice(0, 2)] + " · ") + esc(point[r].name)]))) +
     `<button class="refs" aria-expanded="false">参考资料（${p.refs.length}）<svg class="ic"><use href="#i-chev-d"/></svg></button><ul class="ledger" hidden>` +
-    // a B站 link, when there is one, comes second (plan: 国内打不开 YouTube)
-    p.refs.map((r) => `<li><a class="entry" href="${esc(r.links.at(-1))}" target="_blank" rel="noreferrer"><p>${esc(r.title)}</p><p class="sub">${esc(r.author)}</p></a></li>`).join("") + "</ul>" +
+    p.refs.map(reference).join("") + "</ul>" +
     (next ? `<ul class="ledger rel"><li><a class="entry" data-next="${next.id}"><p>下一个：${esc(next.name)}</p><svg class="ic chev"><use href="#i-chev-r"/></svg></a></li></ul>` : "") + "</div>";
 }
 function build(id) {

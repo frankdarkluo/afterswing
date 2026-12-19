@@ -26,6 +26,10 @@ const PARTS: Record<string, string[]> = {
 const problems: string[] = [];
 const bad = (id: string, msg: string) => { problems.push(`${id}：${msg}`); };
 const list = (s = "") => s.split(/[,，]\s*/).filter(Boolean);
+const publicLink = (link: string) => {
+  const url = URL.parse(link);
+  return /^https:\/\/[^\s\\]+$/i.test(link) && url && !url.username && !url.password;
+};
 const parts = (id: string, s: string) => [...new Set(s.split("、").flatMap((w) =>
   PARTS[w.trim()] ?? (bad(id, `不认识的部位「${w}」，先在 PARTS 里加`), [])))];
 const phase = (id: string, line: string, anim: any, label: string) => {
@@ -146,9 +150,10 @@ for (const f of readdirSync(new URL("content/wiki/", root)).filter((f) => /^[a-z
     if (!sec["为什么"]?.includes("打个比方")) bad(id, "「为什么」里要有「打个比方」");
     if (!/(^|\n)怎么知道做对了：.+$/.test(sec["体感小练习"] ?? "")) bad(id, "「体感小练习」最后一行要是「怎么知道做对了：…」");
 
-    const refs = [...(sec["参考"] ?? "").matchAll(/^- (.+)$/gm)].map((m) => {
-      const [title, author, ...links] = m[1].split(" — ").map((s) => s.trim());
-      if (!title || !author || !links.length || !links.every((l) => /^https?:\/\/\S+$/.test(l))) bad(id, `参考要写成「标题 — 作者 — 链接」：${m[1]}`);
+    const refs = (sec["参考"] ?? "").split(/\r?\n/).filter(Boolean).map((line) => {
+      const [title, author, ...links] = line.slice(2).split(" — ").map((s) => s.trim());
+      if (!line.startsWith("- ") || !title || !author || !links.length || !links.every(publicLink))
+        bad(id, "参考要写成「- 标题 — 作者 — HTTPS 链接」，不含账号凭据");
       return { title, author, links };
     });
     if (new Set(refs.map((r) => r.author)).size < 2) bad(id, "参考至少要有两个不同作者");

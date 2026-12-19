@@ -16,9 +16,11 @@ import type { Turn } from '@afterswing/core'
 import { CoachVisual, PictureFrames } from '../technique/PracticeMedia'
 import { pictureFor } from '../technique/teaching'
 import { Button, Field, Label, font, styles, useColors } from '../ui'
+import { Group, LeadTitle } from '../ui/Sections'
 import { practiceTap } from '../ui/practiceTap'
 
 type Result = NonNullable<Turn['result']>
+export type FeedbackEdit = Pick<Turn, 'result' | 'respondedOn' | 'reflection'> | Pick<Turn, 'rejected' | 'correctedOn'>
 const outcomes = {
   有帮助: { icon: ThumbsUp, reply: '下次用相同的节奏再试一组，找找这个感觉。' },
   没帮助: { icon: ThumbsDown, reply: '那先放下这个练法，换个方向试试。' },
@@ -38,14 +40,14 @@ function reason(lesson: NonNullable<Turn['lesson']>) {
 
 function ResultChoices({ value, choose }: { value?: Result; choose: (v: Result) => void }) {
   const c = useColors()
-  return (Object.keys(outcomes) as Result[]).map((result) => {
+  return (Object.keys(outcomes) as Result[]).map((result, i) => {
     const Icon = outcomes[result].icon
     return (
       <Pressable
         key={result}
         accessibilityRole="button"
         accessibilityLabel={result}
-        accessibilityState={{ selected: value === result }}
+        aria-selected={value === result}
         onPress={() => {
           practiceTap()
           choose(result)
@@ -53,7 +55,7 @@ function ResultChoices({ value, choose }: { value?: Result; choose: (v: Result) 
         style={({ pressed }) => [
           styles.row,
           {
-            flexWrap: 'nowrap', gap: 12, minHeight: 52, borderTopWidth: 1,
+            flexWrap: 'nowrap', gap: 12, minHeight: 52, borderTopWidth: i ? 1 : 0,
             borderColor: c.line, opacity: pressed ? 0.6 : 1,
           },
         ]}
@@ -84,7 +86,8 @@ function Action({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label ?? title}
-      accessibilityState={{ expanded, selected }}
+      aria-expanded={expanded}
+      aria-selected={selected}
       onPress={() => {
         practiceTap()
         onPress()
@@ -177,16 +180,16 @@ export function FeedbackButton({ title, turn, choose }: {
       />
       {open && (
         <PracticeSheet title={title} close={() => show(false)}>
-          <Label size={21}>这组练下来，感觉怎么样？</Label>
+          <LeadTitle>这组练下来，感觉怎么样？</LeadTitle>
           {turn ? (
             <Field label="补一句感受（选填）" value={note} onChangeText={edit} maxLength={500} />
           ) : (
             <Label size={14} muted>选一句改改，点发送后才会加入本次对话。</Label>
           )}
           {failed && <Label>没有保存成功，请保留文字后重试。</Label>}
-          <View>
+          <Group>
             <ResultChoices value={result} choose={submit} />
-          </View>
+          </Group>
           {result && note !== (turn.reflection ?? '') && (
             <Button title="保存感受" onPress={() => submit(result)} />
           )}
@@ -200,7 +203,7 @@ export function PracticeFooter({ turn, reference, day, save, reveal }: {
   turn: Turn
   reference: ReactNode
   day: () => string
-  save: (turn: Turn) => Promise<boolean>
+  save: (change: FeedbackEdit) => Promise<boolean>
   reveal: () => void
 }) {
   const [why, explain] = useState(false)
@@ -213,7 +216,7 @@ export function PracticeFooter({ turn, reference, day, save, reveal }: {
   }, [why, reveal])
   if (!lesson) return null
   const correct = async () => {
-    if (await save({ ...turn, rejected: !rejected, correctedOn: day() })) explain(false)
+    if (await save({ rejected: !rejected, correctedOn: day() })) explain(false)
   }
   if (rejected) return (
     <View>
@@ -226,9 +229,13 @@ export function PracticeFooter({ turn, reference, day, save, reveal }: {
       <View style={[styles.row, { justifyContent: 'space-between', rowGap: 0 }]}>
         {reference}
         <Action title="为什么" label="为什么这样练" expanded={why} onPress={() => explain(!why)} />
-        <FeedbackButton title={lesson.cue} turn={turn} choose={(choice, note) => save({
-          ...turn, result: choice, reflection: note, respondedOn: choice === result ? turn.respondedOn : day(),
-        })} />
+        <FeedbackButton title={lesson.cue} turn={turn} choose={async (choice, note) => {
+          const saved = await save({
+            result: choice, reflection: note, respondedOn: choice === result ? turn.respondedOn : day(),
+          })
+          if (saved) requestAnimationFrame(reveal)
+          return saved
+        }} />
       </View>
       {!!reflection && <Label muted size={14}>{reflection}</Label>}
       {why && (
@@ -253,7 +260,7 @@ export function PracticeReply({
   pinned: boolean
   pin?: () => void
   chooseFocus?: () => void
-  save: (value: Turn) => void
+  save: (change: FeedbackEdit) => Promise<boolean>
   next: () => void
   reference: ReactNode
   reveal: () => void
@@ -278,7 +285,7 @@ export function PracticeReply({
   const correction = () => {
     close()
     explain(false)
-    save({ ...turn, rejected: !rejected, correctedOn: day() })
+    save({ rejected: !rejected, correctedOn: day() })
   }
   const demo = picture && <CoachVisual chat hideDrill left={left} kind={picture} intro="" />
   const resultForm = (
@@ -291,7 +298,7 @@ export function PracticeReply({
         value={result}
         choose={(choice) => {
           const respondedOn = choice === result ? turn.respondedOn : day()
-          save({ ...turn, result: choice, respondedOn, reflection: note.trim() })
+          save({ result: choice, respondedOn, reflection: note.trim() })
           setStage(undefined)
         }}
       />

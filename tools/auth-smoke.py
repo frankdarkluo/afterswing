@@ -69,7 +69,7 @@ with sync_playwright() as engine:
         click('发送登录邮件')
         expect(field('邮箱验证码')).to_be_visible()
     page.goto(base)
-    click('记今天')
+    click('随手记')
     field('今天打得怎么样？').fill('访客笔记')
     click('保存')
     expect(page.get_by_text('已记录',exact=True)).to_be_visible()

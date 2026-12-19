@@ -597,7 +597,7 @@
 - 以为穿越一定要打得飞快。低和准比快更重要。
 ### 参考
 - Podcast #160: How To Hit Passing Shots — Essential Tennis — https://www.essentialtennis.com/podcast-160-how-to-hit-passing-shots/
-- Turbo Tennis: Done in Passing — Ron Waite — http://www.tennisserver.com/turbo/turbo_07_11.html
+- Turbo Tennis: Done in Passing — Ron Waite — https://www.tennisserver.com/turbo/turbo_07_11.html
 
 ## bh-21 一拍就想穿死
 - 子标签：bh.passing
@@ -685,4 +685,4 @@
 ### 参考
 - 网球反手“七字诀” — 盖奥网球 — https://www.xiaohongshu.com/explore/688797dd00000000150205eb
 - Tip of the Week: Use Your Two-Handed Backhand — Steve Annacone — https://longislandtennismagazine.com/tip-week-use-your-two-handed-backhand/
-- The Integrated Approach to the Backhand: The One-Handed Slice — Ron Waite — http://www.tennisserver.com/turbo/turbo_03_09.html
+- The Integrated Approach to the Backhand: The One-Handed Slice — Ron Waite — https://www.tennisserver.com/turbo/turbo_03_09.html

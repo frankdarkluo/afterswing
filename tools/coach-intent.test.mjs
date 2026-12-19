@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { advise, feedbackFor, route } from '../core/coaching/notebook.mjs'
-import { askModel, defaultModel, google, safety } from '../core/coaching/api.ts'
+import { askModel, CoachInputError, defaultModel, google, localBase, localModel, safety } from '../core/coaching/api.ts'
 import { practiceFeedback, publicCards, shortlist } from '../core/coaching/library.ts'
 import { localAdvice } from '../core/coaching/localAdvice.ts'
-import { cardFeedback, notebookAdvice } from '../core/memory/recall.ts'
+import { cardFeedback, coachInput, notebookAdvice } from '../core/memory/recall.ts'
 import { personalModel } from '../core/memory/personal.ts'
 import { bothSides, declinesPractice } from '../core/feedback/intent.mjs'
 
@@ -17,6 +17,7 @@ test('injury language stops the built-in coach, fallback, and model before any r
   for (const symptom of [
     '手腕麻木', '右肩肿胀', '昨天拉伤了', '脚踝肿了', '肩膀有点不舒服', '手腕有点麻', '我的胳膊肿了',
     '我今天有点不舒服', 'Aching elbow', 'Wrist feels numb', 'My wrist aches after hitting',
+    '明天想练双反接深球，可是腰不太舒服。', '手腕不大舒服', '我今天不太舒坦', '只是想吐槽，膝盖疼',
   ]) {
     const q = `${prompt}，${symptom}。`
     const reply = notebookAdvice(q, [])
@@ -29,6 +30,101 @@ test('injury language stops the built-in coach, fallback, and model before any r
     assert.deepEqual(await route(symptom, 'test-only'), {})
   }
   assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('listen or clarify locally before offering a drill, even with a prior cue and a goal', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => assert.fail('unexpected model request'))
+  const model = { enabled: true, provider: 'gemini', base: google, model: defaultModel, key: 'test-only' }
+  const machine = { ...model, provider: 'local', base: localBase, model: localModel }
+  const history = [{ role: 'user', text: prompt }, { role: 'assistant', text: first.lesson.cue, cardId: first.lesson.card }]
+  const profile = { goal: '反手接深球', hasCoach: true, coachNote: '先练五次转肩' }
+  const cards = shortlist(publicCards, [], '遇到深球，双反怎么提前准备？')
+  for (const [q, pattern] of [
+    ['我就想吐槽一下，不用教我', /我在听/], ['听我说说就好', /我在听/], ['先聊聊吧', /我在听/],
+    ['我就是想说说而已', /我在听/], ['今天打得很烂，不想练了。', /我在听/],
+    ['我今天反手打得很差，先别给我安排练习。', /我在听/],
+    ['反手今天稀碎，我只想发发牢骚，别跟我讲动作。', /我在听/],
+    ['我只想吐槽反手怎么这么差。', /我在听/],
+    ['我今天打得超级烂，又输给对手了，反手总是跟不上对方节奏', /聊聊.*练.*？/],
+    ['又输了，真沮丧。', /聊聊.*练.*？/], ['我今天怎么打得这么烂', /聊聊.*练.*？/],
+    ['我这反手感觉弯不下腰', /平时.*受限.*？/], ['腰弯不下去，还能怎么练？', /平时.*受限.*？/],
+    ['我的教练跟我说我的反手有大问题，可能拍面得是关闭式，不能拍面朝上，要拍面朝下', /引拍时.*碰球那一刻/],
+    ['教练跟我说的拍面，是不是让我每一拍都往下压？', /先别把这句话/],
+    ['最近打反手，弯腰好费劲，接低球要改步法吗？', /平时.*受限.*？/],
+    ['发球时手臂抬不起来', /平时.*受限.*？/],
+  ]) {
+    const app = notebookAdvice(q, [first])
+    const journal = advise(q, [first], profile, '反手')
+    assert.match(app.reply, pattern, q)
+    assert.equal(journal.reply, app.reply)
+    if (app.reply.includes('我在听')) assert.doesNotMatch(app.reply, /[?？]/)
+    for (const turn of [app, journal]) {
+      assert.equal(turn.text, q)
+      assert.ok(!turn.lesson && !turn.reference && !turn.feedback && !turn.question)
+    }
+    assert.deepEqual(await route(q, model.key), {})
+    assert.deepEqual(shortlist(publicCards, history, q), [])
+    for (const recall of [undefined, { facts: profile, hints: [], ratings: [] }])
+      assert.deepEqual(coachInput(recall, history, q), { cards: [], summary: undefined })
+    const reply = { text: app.reply, options: [], acknowledged: true }
+    assert.deepEqual(localAdvice(cards, q, history), reply)
+    for (const c of [model, machine]) assert.deepEqual(await askModel(c, history, q, undefined, cards), reply)
+  }
+  await assert.rejects(askModel(model, [], '不用教我 test-only'), CoachInputError)
+  await assert.rejects(askModel(model, [], '不用教我', AbortSignal.abort()), /取消/)
+  assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('a short answer to a private clarification stays local; recovery and a new topic are independent', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => assert.fail('unexpected model request'))
+  const model = { enabled: true, provider: 'gemini', base: google, model: defaultModel, key: 'test-only' }
+  const turn = (text, history = []) => ({ ...notebookAdvice(text, history), id: text, date: first.date })
+  const body = turn('我打反手时弯不下腰')
+  const unclear = turn('是的', [body])
+  const stopped = turn('平时也受限', [body])
+  const upset = turn('又输了，反手打得很差')
+  const reported = turn('老师让我把反拍拍面关一点，我怕理解反了。')
+  for (const [prior, q, pattern] of [
+    [body, '平时也是一样。', /先停下/], [body, '两个都很难', /先停下/],
+    [body, '是的', /平时.*吗/], [body, '那我该怎么练？', /平时.*吗/],
+    [body, '平时没问题', /知道了/], [unclear, '会', /先停下/], [stopped, '那怎么办？', /先停下/],
+    [upset, '好', /我在听/], [upset, '还是很难过。', /我在听/],
+    [reported, '我没听清。', /先不猜/],
+  ]) {
+    const app = turn(q, [prior])
+    assert.match(app.reply, pattern)
+    assert.ok(!app.lesson && !app.reference && !app.feedback)
+    assert.equal(advise(q, [prior]).reply, app.reply)
+    assert.deepEqual(await route(q, model.key, fetch, prior.reply), {})
+    const recent = [{ role: 'user', text: prior.text }, { role: 'assistant', text: prior.reply }]
+    assert.deepEqual(coachInput(undefined, recent, q), { cards: [], summary: undefined })
+    assert.deepEqual(await askModel(model, recent, q), localAdvice([], q, recent))
+  }
+  assert.equal(fetch.mock.callCount(), 0)
+  assert.equal(turn('现在腰不痛了，双反接深球怎么练？', [stopped]).lesson.card, 'bh-02')
+  assert.equal(turn('发球怎么抛得更准？', [body]).lesson.card, 'sv-01')
+  assert.ok(!turn('平时也受限', [body, first]).reply.includes('先停下'))
+  assert.ok(safety('腰不痛，但膝盖疼。'))
+  assert.ok(safety('我没那么痛了。'))
+})
+
+test('a pause preserves real corrections and verbatim notes, not a permanent ban on practice', () => {
+  const quiet = '只记录：我打得太烂，腰不大舒服。'
+  assert.deepEqual(advise(quiet, []).text, quiet)
+  assert.equal(advise(quiet, []).kind, '训练')
+  const pause = notebookAdvice('这条建议不对，我就想吐槽一下。', [first])
+  assert.deepEqual(pause.feedback, { rejected: true })
+  assert.equal(pause.previous, first.id)
+  assert.match(pause.reply, /我在听/)
+  assert.ok(!pause.lesson && !pause.reference)
+  const history = [first, { ...pause, id: 'reply', date: first.date }]
+  const retry = notebookAdvice(prompt, history)
+  assert.ok(retry.lesson && retry.lesson.card !== first.lesson.card)
+  for (const q of [
+    '打得太烂，又输了，双反接深球怎么练？', '今天好沮丧，想练双反接深球。', '又输了，双反怎么提前准备？',
+    '打得太差，给我来一组双反练习。', '反手打得很差，先帮我看看动作问题。',
+    '我只想说说怎么练发球', '反手总是跟不上对方节奏', '反手球拍抬不起来', '反手接不到低球',
+  ]) assert.ok(notebookAdvice(q, []).lesson, q)
 })
 
 test('training language is distinct from a report of discomfort', () => {
@@ -44,7 +140,8 @@ test('training language is distinct from a report of discomfort', () => {
   assert.equal(safety('我的手腕痛快一个月了。')?.safety, true)
 })
 
-test('a direct correction retires the offered cue without inventing a failed attempt', () => {
+test('a direct correction retires the offered cue without inventing a failed attempt', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-18T12:00:00') })
   assert.equal(first.lesson.card, 'fh-05')
   for (const text of ['这条建议不对。', '不是这样。', '这个判断错了。', '这条判断不准确。', '和我的情况不符。', '两边都不适用。']) {
     assert.equal(practiceFeedback(text), '纠正', text)
@@ -104,7 +201,8 @@ test('a correction with new details blocks the old cue but still needs an answer
   assert.ok(!next.some((c) => c.id === offer.id))
 })
 
-test('inferred praise alone cannot earn a lasting preference', () => {
+test('inferred praise alone cannot earn a lasting preference', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-18T12:00:00') })
   const rows = [1, 2].flatMap((day) => {
     const trial = { ...first, id: `trial-${day}`, date: `2026-12-0${day}` }
     const response = notebookAdvice('这个练法很有帮助。', [trial])

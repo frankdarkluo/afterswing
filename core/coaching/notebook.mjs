@@ -1,5 +1,5 @@
-import { differentSituation, practiceContext, practiceTags, recentOn } from '../feedback/context.mjs'
-import { feedbackFor, pauseTip, quiet, rejectsLatePrep, safety } from '../feedback/intent.mjs'
+import { differentSituation, localDay, practiceContext, practiceTags, recentOn } from '../feedback/context.mjs'
+import { acceptsCorrection, beforeDrill, feedbackFor, notebookStop, pauseTip, quiet, rejectsLatePrep, safety } from '../feedback/intent.mjs'
 export { feedbackFor, quiet }
 
 // No model or network on the capture path. Keep the original text byte-for-byte.
@@ -103,8 +103,8 @@ export const topicOf = (text) =>
     .replace(/一发|二发|抛球/, '发球')
 
 // The optional model can only route the current question. Never render generated claims.
-export async function route(text, key, request = fetch) {
-  if (!key || quiet(text) || safety(text) || topicOf(text) || feedbackFor(text)) return {}
+export async function route(text, key, request = fetch, previousReply) {
+  if (!key || quiet(text) || beforeDrill(text, previousReply) || topicOf(text) || feedbackFor(text)) return {}
   try {
     const response = await request('https://api.deepseek.com/chat/completions', {
       method: 'POST',
@@ -136,16 +136,22 @@ export async function route(text, key, request = fetch) {
 }
 
 // Keep the feedback statement on its own turn. Removing it restores the prior state.
-// An explicit button choice on the exercise always wins over inferred feedback.
+// A rating and a correction can arrive separately. Carry their own dates, not the suggestion date.
 export function applyFeedback(turns) {
-  const feedback = new Map()
+  const ratings = new Map(), corrections = new Map()
   for (const e of turns) {
-    if (e.previous && e.feedback) feedback.set(e.previous, e.feedback)
+    if (!e.previous || !e.feedback) continue
+    const correction = corrections.get(e.previous)
+    if (e.feedback.rejected && !(correction?.date > e.date)) corrections.set(e.previous, e)
+    const rating = ratings.get(e.previous)
+    if (e.feedback.result && !(rating?.date > e.date) &&
+        !(rating?.date === e.date && rating?.feedback.result === '没帮助')) ratings.set(e.previous, e)
   }
   return turns.map((e) => {
-    const response = feedback.get(e.id)
-    if (!response) return e
-    return { ...e, rejected: e.rejected ?? response.rejected, result: e.result ?? response.result }
+    const rating = ratings.get(e.id), correction = corrections.get(e.id)
+    if (rating && !e.result) e = { ...e, result: rating.feedback.result, respondedOn: rating.date }
+    if (correction && acceptsCorrection(e, correction)) e = { ...e, rejected: true, correctedOn: correction.date }
+    return e
   })
 }
 
@@ -159,6 +165,46 @@ function candidates(topic, text, pace) {
   if (/挤|击球点/.test(text)) return ['space', 'early', 'height']
   if (/快球|快速/.test(pace || '')) return ['early', 'height', 'space']
   return ['height', 'space', 'early']
+}
+
+const catalogShot = /挑高|放小球|放短|接[一二]?发|截击|切削|单反|单手反|高压|步法|回位|垫步|交叉步|最后两步|战术/
+const fastBall = /快球|快速对拉/
+const slowBall = /慢球|慢速/
+
+// A note and a question on the same day have no reliable ordering. Don't infer
+// speed from a feed, the order of a sync, or the date of a later rating.
+function recentPractice(history, topic, search, limited, journal) {
+  const today = localDay()
+  const target = practiceTags(search, limited)
+  let latest = '', note, paceNote
+  let fast = false, slow = false
+  for (const e of history) {
+    if (e.kind) {
+      if (topicOf(e.text) !== topic || catalogShot.test(e.text)) continue
+    } else if (e.type !== 'coach' || e.source || !e.lesson || e.topic !== topic) continue
+    const date = e.date ?? ''
+    if (date < latest || (date ? !recentOn(date, today) : !journal)) continue
+    if (quiet(e.text) || beforeDrill(e.text)) continue
+    const tags = practiceTags(e.kind ? e.kind + ' ' + e.text : e.text, e.limited)
+    if (differentSituation(target, tags)) continue
+    if (topic !== '发球' && e.text.includes(topic) && !tags.includes(topic)) continue
+    if (date > latest) {
+      latest = date
+      fast = slow = false
+      note = paceNote = undefined
+    }
+    const quick = fastBall.test(e.text), gentle = slowBall.test(e.text)
+    fast ||= quick
+    slow ||= gentle
+    if (e.kind) {
+      note = e.id
+      if (quick || gentle) paceNote = e.id
+    }
+  }
+  const explicit = fastBall.test(search) || slowBall.test(search)
+  const pace = explicit ? search : fast === slow ? undefined : fast ? '快球' : '慢球'
+  const evidence = fast && slow ? undefined : fast || slow ? paceNote : note
+  return { pace, evidence }
 }
 
 export function advise(text, history, profile = {}, label, memory) {
@@ -175,23 +221,24 @@ export function advise(text, history, profile = {}, label, memory) {
     (memory?.feedbackTarget !== null && topicOf(previous?.topic ?? '')) ||
     topicOf(profile.goal || '')
   const base = { type: 'coach', topic, text }
-  if (safety(text) || safety(profile.condition))
-    return { ...base, reply: '先停下让你不舒服的动作。持续不适请找专业医护人员评估。' }
-  if (memory?.readback) return { ...base, reply: memory.readback }
+  const pause = beforeDrill(text, memory ? memory.previousReply : previous?.reply)
+  if (pause?.safety || safety(profile.condition))
+    return { ...base, reply: notebookStop }
+  if (!pause && memory?.readback) return { ...base, reply: memory.readback }
   const active = memory?.model.facts ?? profile
   const instruction = !memory?.otherInstruction && active.hasCoach && active.coachNote?.trim()
   const prior = turns.findLast((e) => e.topic === topic && e.lesson)
   // Never apply a reaction to an older exercise across an intervening card or question.
   if (correction && (!prior || previous !== prior ||
     (memory?.feedbackTarget !== undefined && memory.feedbackTarget !== prior.id)))
-    return { ...base, reply: '你说的是哪一条建议？可以说说当时的情况，我先不把它算作练习结果。' }
-  if (correction?.paused)
-    return { ...base, previous: prior.id, feedback: correction, reply: pauseTip }
-  if (correction?.rejected) {
+    return { ...base, reply: pause?.text ?? '你说的是哪一条建议？可以说说当时的情况，我先不把它算作练习结果。' }
+  if (correction) {
     base.previous = prior.id
     base.feedback = correction
-    if (instruction) return { ...base, reply: '已记下你的纠正。先放下这个猜想，和教练核对后再试。' }
   }
+  if (pause) return { ...base, reply: pause.text }
+  if (correction?.paused) return { ...base, reply: pauseTip }
+  if (correction?.rejected && instruction) return { ...base, reply: '已记下你的纠正。先放下这个猜想，和教练核对后再试。' }
   if (instruction && (!topicOf(text) || !topicOf(instruction) || topicOf(text) === topicOf(instruction))) {
     return {
       ...base,
@@ -219,7 +266,7 @@ export function advise(text, history, profile = {}, label, memory) {
   // A catalog pointer is not a new diagnosis or trial in the player's personal model.
   const useHabit = topic === '反手' && !/[单双]手?反/.test(search)
   const single = useHabit && active.backhand === '单反'
-  if (memory?.catalog || single || /挑高|放小球|放短|接[一二]?发|截击|切削|单反|单手反|高压|步法|回位|垫步|交叉步|最后两步|战术/.test(search) || (!topic && !base.limited)) {
+  if (memory?.catalog || single || catalogShot.test(search) || (!topic && !base.limited)) {
     const card = !base.limited && !correction && memory?.lookup?.(single ? `单反 ${search}` : search)
     if (card) {
       const known = memory?.choice?.preferred === card.id
@@ -252,21 +299,8 @@ export function advise(text, history, profile = {}, label, memory) {
     return { ...base, reply: '你更想让球落得深一点，还是想用更小的力气打到原来的位置？先别急着使劲。' }
   const related = turns.filter((e) => e.topic === topic && e.lesson)
   base.previous = prior?.id
-  if (prior) base.feedback = correction
-  const note = history
-    .filter((e) => e.kind && (e.text.includes(topic) || topicOf(e.text) === topic))
-    .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
-    .at(-1)
-  const recentTexts = [
-    search,
-    note?.text,
-    ...related
-      .slice(-3)
-      .reverse()
-      .map((e) => e.text),
-  ]
-  const pace = recentTexts.find((t) => /快球|快速对拉|慢球|慢速|喂球/.test(t))
   const limited = base.limited
+  const { pace, evidence } = recentPractice(history, topic, search, limited, !memory)
   const ids = candidates(topic, useHabit && active.backhand === '双反' ? `双反 ${search}` : search, pace)
   const context = practiceContext(text, !!limited)
   const tags = practiceTags(text, !!limited)
@@ -286,7 +320,9 @@ export function advise(text, history, profile = {}, label, memory) {
       lesson.check === m.check
     )
   }
-  const learned = memory?.model.strategies.find(matches)
+  const restored = memory?.model.strategies.filter(matches) ?? []
+  const learned = restored[0]
+  const recovered = (id) => restored.some((m) => m.lessonId === id)
   const proven = learned && recentOn(learned.updatedAt) ? learned : undefined
   const supported = memory?.model.hypotheses.find(
     (h) => h.status === 'supported' && matches(h) && lessons[h.lessonId].guess === h.claim,
@@ -299,13 +335,15 @@ export function advise(text, history, profile = {}, label, memory) {
   for (const e of related) {
     if (!matchesContext(e)) continue
     if (e.rejected || (!memory && pauses.has(e.id))) blocked.add(e.lesson.id)
-    if (e.result === '没帮助' && learned?.lessonId !== e.lesson.id) blocked.add(e.lesson.id)
+    if (e.result === '没帮助' && !recovered(e.lesson.id)) blocked.add(e.lesson.id)
   }
   for (const h of memory?.model.hypotheses ?? [])
     if (matches(h) && h.status === 'rejected') blocked.add(h.lessonId)
   for (const revision of memory?.model.history ?? [])
-    if (matches(revision) && revision.lessonId !== learned?.lessonId) blocked.add(revision.lessonId)
-  if (last?.rejected || last?.result === '没帮助') blocked.add(last.lesson.id)
+    if (matches(revision) && !recovered(revision.lessonId)) blocked.add(revision.lessonId)
+  // A later-created suggestion may have an older rating. Only a new objection can override a recovery.
+  const failed = last?.result === '没帮助' && (correction?.result === '没帮助' || !recovered(last.lesson.id))
+  if (last?.rejected || failed) blocked.add(last.lesson.id)
   if (rejectsLatePrep(text)) {
     blocked.add('early')
     blocked.add('bhReady')
@@ -326,7 +364,6 @@ export function advise(text, history, profile = {}, label, memory) {
   // A specific current observation outranks a preference learned in a broader context.
   if (memory && topic === '正手' && /太挤|离身体太近/.test(text)) ids.unshift('space')
   const lesson = lessons[ids.find((id) => !blocked.has(id))]
-  const evidence = note?.id
   if (!lesson)
     return { ...base, evidence, reply: '先不重复旧练习。可以回看一球，记下触球时看到了什么，再决定下一步。' }
   const reply =
@@ -338,7 +375,7 @@ export function advise(text, history, profile = {}, label, memory) {
           ? '这类练法之前对你有帮助。今天先试一组，看看感觉还在不在。'
           : last?.rejected
             ? '上次的猜想已被你否定，换个方向试试。'
-            : last?.result === '没帮助'
+            : failed
               ? '上次的方法没帮到你，换个小实验。'
               : lastHelped && last.lesson.id === lesson.id
                 ? '这句口令你觉得有帮助。用相同条件再试一次，看看是否稳定。'
@@ -350,10 +387,10 @@ export function advise(text, history, profile = {}, label, memory) {
                       ? '试试这个感觉'
                       : '先做一个小实验，只看一件事。'
   const question =
-    topic === '正手' && /下网/.test(text) && !limited && !pace && !related.some((e) => e.question)
+    topic === '正手' && /下网/.test(text) && !limited && !pace && !correction && !/还不确定/.test(text)
       ? '慢球也下网，还是主要在快速对拉时下网？'
       : null
-  return { ...base, lesson, evidence, reply, question }
+  return { ...base, lesson, evidence: question ? undefined : evidence, reply, question }
 }
 
 // A comparison requires the same protocol and an explicit count, not just a positive impression.

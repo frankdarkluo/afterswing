@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
-import { Platform, View, Pressable, useColorScheme } from 'react-native'
+import { Platform, View, Pressable, Text, useColorScheme } from 'react-native'
 import { launchImageLibraryAsync } from 'expo-image-picker'
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video'
 import { useEvent } from 'expo'
-import { Line } from '../ui/Ledger'
-import { Button, Label, styles, useColors } from '../ui'
+import Video from 'lucide-react-native/icons/video'
+import { Button, font, Label, styles, useColors } from '../ui'
 import { homeMedia } from '../today/homeMedia'
 import { comparison, comparisons, type Shot } from './comparison'
 import { mirrorCue } from '@afterswing/core/coaching/homeLessons.ts'
 import { practiceTap } from '../ui/practiceTap'
 
-export function ChooseVideo({ select, row }: { row?: boolean; select: (uri: string) => void }) {
+export function ChooseVideo({ select, replacing }: { replacing: boolean; select: (uri: string) => void }) {
+  const c = useColors()
   const [failed, setFailed] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   async function pick() {
@@ -44,12 +45,19 @@ export function ChooseVideo({ select, row }: { row?: boolean; select: (uri: stri
           }}
         />
       )}
-      {row ? (
-        <Line icon="video" title="选择视频" detail="回看动作" onPress={pick} />
-      ) : (
-        <Button title="选择视频" onPress={pick} />
-      )}
-      {failed && <Label>无法读取视频，请检查相册权限或换一段视频。</Label>}
+      <Pressable
+        accessibilityRole="button"
+        onPress={pick}
+        style={({ pressed }) => [styles.row, {
+          alignSelf: 'flex-start', flexWrap: 'nowrap', minHeight: 44, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1,
+        }]}
+      >
+        <Video size={19} strokeWidth={1.8} color={c.accent} />
+        <Text style={{ fontFamily: font(), fontSize: 15, fontWeight: '600', color: c.accent }}>
+          {replacing ? '更换视频' : '添加视频'}
+        </Text>
+      </Pressable>
+      {failed && <View accessibilityRole="alert"><Label size={14}>无法读取视频，请检查相册权限或换一段视频。</Label></View>}
     </>
   )
 }
@@ -200,7 +208,7 @@ export function Clip({
       ) : (
         !picker && (
           <>
-            <Label muted>暂停在击球或想回看的那一刻。录像只在本机播放，保存时只记文字和时间点。</Label>
+            <Label size={14} muted>原片留在本机，只保存文字和时间点。</Label>
             {status === 'readyToPlay' && (
               <View style={styles.row}>
                 <View style={{ flex: 1 }}>

@@ -158,7 +158,7 @@ export function CoachVisual({
   return (
     <View style={{ gap: 10 }}>
       {chat ? (
-        !!intro && <Label>{intro}</Label>
+        !!intro && <Label muted size={14}>{intro}</Label>
       ) : (
         <View style={s.row}>
           <View style={{ backgroundColor: c.ball, width: 11, height: 11, borderRadius: 6 }} />
@@ -167,7 +167,7 @@ export function CoachVisual({
           </View>
         </View>
       )}
-      <Label size={chat ? 16 : 24}>{plain ? literal[kind] : picture.title}</Label>
+      <Label pageTitle size={chat ? 21 : 22}>{plain ? literal[kind] : picture.title}</Label>
       {playing ? <Replay source={video} left={left} slow /> : <PictureFrames left={left} kind={kind} />}
       <Label>{plain ? picture.plain : picture.image}</Label>
       <View

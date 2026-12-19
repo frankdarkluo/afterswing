@@ -1,7 +1,8 @@
 import { type ReactNode, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Image, Platform, Pressable, Text, type TextInput, View, useColorScheme } from 'react-native'
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, type TextInput, View, useColorScheme, useWindowDimensions } from 'react-native'
 import ArrowUp from 'lucide-react-native/icons/arrow-up'
 import { Button, Field, Label, styles, useColors, font } from '../ui'
+import { Group, Row } from '../ui/Sections'
 import { Dictation } from '../ui/Dictation'
 import type { CoachConnection } from './Settings'
 import { CoachMark, Working } from './CoachMark'
@@ -18,17 +19,18 @@ import { lessons, mirrorCue } from '@afterswing/core/coaching/homeLessons.ts'
 import { homeMedia } from '../today/homeMedia'
 import type { Topic } from '../today/home'
 import {
-  anotherLook, backhandDemoFor, courtTrial, declinedOffers, lessonFor, originalQuestion, practiceFeedback,
+  anotherLook, backhandDemoFor, courtTrial, declinedOffers, feedbackTags, lessonFor, originalQuestion, practiceFeedback,
   publicCards as cards, readExercise, type Dismissal,
 } from '@afterswing/core/coaching/library.ts'
 import { localDay } from '@afterswing/core/feedback/context.mjs'
+import { chatPause } from '@afterswing/core/feedback/intent.mjs'
 import { feedbackFor, quiet } from '@afterswing/core/coaching/notebook.mjs'
 import { coachInput, type Recall } from '@afterswing/core/memory/recall.ts'
 import { localAdvice } from '@afterswing/core/coaching/localAdvice.ts'
 import { CoachInputError, feedbackTip, problem, safety, type Answer, type Message } from '@afterswing/core/coaching/api.ts'
 
 type Bubble = Message & Partial<Answer> & { privateRead?: true; exerciseQuestion?: string; offerContext?: string }
-type Aside = { after: number; question: string; receipt?: Bubble }
+type Aside = { after: number; question: string; calendarIds?: string[]; receipt?: Bubble; veto?: Dismissal & { turnId: string } }
 type LocalChat = {
   turns: Turn[]
   older: Turn[]
@@ -89,6 +91,7 @@ type Learning = {
   study: (topic: Topic) => void
   left: boolean
   focus?: Topic
+  pausedFocus?: Topic
   alternate?: boolean
 }
 export function CoachCard({
@@ -232,10 +235,10 @@ const MessageRow = memo(function MessageRow({
   const c = useColors()
   if (message.role === 'user') return <UserMessage value={message.text} />
   return (
-    <View style={{ gap: 8 }}>
+    <Group plain contentStyle={{ gap: 8, paddingVertical: 14 }}>
       <View style={styles.row}>
         {message.privateRead ? <BookOpen size={18} color={c.muted} /> : <CoachMark size={24} />}
-        <Label muted>
+        <Label muted size={message.privateRead ? 14 : 16}>
           {message.privateRead ? '本机查阅' : message.safety ? '本地提醒' : message.acknowledged ? '本地回应' : message.fallback ? '本地建议' : source}
         </Label>
         {draft && message.cardId && (
@@ -264,15 +267,18 @@ const MessageRow = memo(function MessageRow({
           draft={draft}
         />
       )}
-    </View>
+    </Group>
   )
 })
 
 const emptyModel: PersonalModel = { observations: [], hypotheses: [], strategies: [], responses: [], history: [] }
 export function Conversation({
+  scroll,
+  header,
   local,
   connection,
   text,
+  calendarIds,
   edit,
   bottom,
   visible,
@@ -284,10 +290,12 @@ export function Conversation({
   openProfile,
   remember,
 }: {
+  scroll: React.RefObject<ScrollView | null>
+  header: ReactNode
   local?: LocalChat
   model?: PersonalModel
   recall?: Recall
-  readLocal: (previous: Message[], question: string) => string | undefined
+  readLocal: (previous: Message[], question: string, calendarIds?: string[]) => string | undefined
   writeNote: (text: string) => boolean
   openProfile: () => void
   remember: Remember
@@ -295,13 +303,16 @@ export function Conversation({
   learning: Learning
   connection: CoachConnection
   text: string
+  calendarIds?: string[]
   edit: (text: string) => void
   bottom: () => void
 }) {
   const c = useColors()
+  const narrow = useWindowDimensions().width < 340
   // A pinned public exercise is an explicit shortcut, independent of profile recall.
   const today = localDay()
-  const suggestions = useMemo(() => starters(model ?? emptyModel, learning.focus, today), [model, learning.focus, today])
+  const suggestions = useMemo(() => starters(model ?? emptyModel, learning.focus, today)
+    .filter(s => s.topic !== learning.pausedFocus), [model, learning.focus, learning.pausedFocus, today])
   const [notice, notify] = useState('')
   const composer = useRef<TextInput>(null)
   const draftFeedback = useCallback(
@@ -337,7 +348,7 @@ export function Conversation({
       const pos = entry.after + 2 * i
       messages.splice(pos, 0, { role: 'user', text: entry.question }, entry.receipt ?? {
         role: 'assistant', privateRead: true,
-        text: readLocal(messages.slice(0, pos), entry.question) ?? '记录已更改，请重新提问。',
+        text: readLocal(messages.slice(0, pos), entry.question, entry.calendarIds) ?? '记录已更改，请重新提问。',
       })
     }
     return messages
@@ -352,6 +363,26 @@ export function Conversation({
     return () => clearTimeout(timer)
   }, [pending])
   const job = useRef<AbortController | null>(null)
+  const empty = !history.length && !pending && !failure
+  // Mobile Web keyboards can resize the visual viewport without changing the layout viewport.
+  const pane = useRef<View>(null)
+  const [inset, setInset] = useState(0)
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !visible || !window.visualViewport) return
+    const viewport = window.visualViewport
+    function adjust() {
+      const root = pane.current as unknown as HTMLElement | null
+      const bottom = root?.getBoundingClientRect().bottom ?? 0
+      setInset(Math.max(0, Math.round(bottom - viewport.height - viewport.offsetTop)))
+    }
+    adjust()
+    viewport.addEventListener('resize', adjust)
+    viewport.addEventListener('scroll', adjust)
+    return () => {
+      viewport.removeEventListener('resize', adjust)
+      viewport.removeEventListener('scroll', adjust)
+    }
+  }, [visible])
   const last = history.at(-1)
   const source = local ? '随挥教练' : connection.source
   const beta = connection.config?.provider === 'beta'
@@ -360,8 +391,9 @@ export function Conversation({
   const rating = last?.acknowledged && practiceFeedback(history.at(-2)?.text ?? '', priorReply?.hasPractice)
   useEffect(() => () => job.current?.abort(), [])
   useEffect(() => {
+    if (!visible) { positioned.current = undefined; return }
     if (local && !local.followUp && !last?.privateRead && !last?.acknowledged) return
-    if (!visible || (!pending && !history.length && !failure)) return
+    if (!pending && !history.length && !failure) return
     const id = requestAnimationFrame(bottom)
     return () => cancelAnimationFrame(id)
   }, [pending, online, asides, local?.followUp, failure, visible, partial, bottom])
@@ -384,16 +416,27 @@ export function Conversation({
     const offer = rating === '没帮助' || rating === '纠正' || rating === '暂时停用' ? priorReply : last
     const alternative = offer?.cardId && offer.hasPractice && /^(?:那|能不能)?换(?:一)?个(?:练法|方法|练习)(?:吧|吗)?[？?。]*$/.test(q)
       ? anotherLook(offer.cardId) : undefined
-    if (readLocal(history, q) || study || alternative || detached || ((local || last?.fallback) && tip)) {
+    const pause = chatPause(history, q)
+    // Built-in turns keep their local correction target. Remote chats never replay this aside.
+    const picked = value === text ? calendarIds : undefined
+    const aside = pause ? !local : readLocal(history, q, picked)
+    // A calendar draft marked “仅本机查阅” must never fall through to a saved turn or provider.
+    if (picked && !aside) return notify('暂时无法对照，请回日历重新选两篇。')
+    if (aside || study || alternative || detached || ((local || last?.fallback) && tip)) {
       const note = detached ? '指的是哪一组练习？我先不把它算作练习结果。' : alternative ?? tip
-      const receipt: Bubble | undefined = study ? {
+      const receipt: Bubble | undefined = pause ? { role: 'assistant', ...pause } : study ? {
         role: 'assistant', privateRead: true, text: study, cardId: last.cardId,
         hasPractice: last.hasPractice, backhandDemo: last.backhandDemo,
         exerciseQuestion: originalQuestion(history, history.length - 1),
       } : note ? { role: 'assistant', text: note, acknowledged: true } : undefined
+      // A private read may also reject the immediately preceding built-in drill. Keep that veto in this chat only.
+      const prior = !receipt && !followUp && last === thread.at(-1) ? local?.turns.at(-1) : undefined
+      const feedback = prior?.lesson && feedbackFor(q, prior)
+      const veto = prior?.lesson && (feedback?.rejected || feedback?.paused || feedback?.result === '没帮助')
+        ? { turnId: prior.id, card: prior.lesson.card, tags: feedbackTags(prior.text, q) } : undefined
       // Don't turn the next question into an answer to a now-hidden clarification.
       if (followUp) local?.reset()
-      setAsides([...asides, { after: thread.length - (followUp ? 2 : 0), question: q, receipt }])
+      setAsides([...asides, { after: thread.length - (followUp ? 2 : 0), question: q, calendarIds: picked, receipt, veto }])
       setFailure(undefined)
       expand(false)
       notify('')
@@ -403,7 +446,12 @@ export function Conversation({
     if (local) {
       notify('')
       expand(false)
-      local.send(q, declinedOffers(history, q))
+      const dismissed = declinedOffers(history, q)
+      for (const { veto } of asides) {
+        if (veto && local.turns.some(t => t.id === veto.turnId && t.lesson?.card === veto.card && t.rejected !== false))
+          dismissed.push({ card: veto.card, tags: veto.tags })
+      }
+      local.send(q, dismissed)
       return
     }
     if (last?.fallback && last.options?.includes(q)) {
@@ -445,14 +493,13 @@ export function Conversation({
       }
     }
   }
-  const empty = !history.length && !pending && !failure
   const latest = local?.turns.at(-1)
   const disabled = !!pending || !text.trim()
   const canRespond =
     !pending && !failure && !text
   const status = receipt && receipt.message === last ? receipt.status : undefined
   const reference = !recall ? '记忆未开启' : local ? '记忆已开启' : connection.memory.shared ? '记忆已授权' : '记忆未共享'
-  const memoryLink = !previewOnly && (
+  const memoryLink = (
     <Pressable
       accessibilityRole="button" accessibilityLabel="训练记忆设置" accessibilityValue={{ text: reference }}
       onPress={openProfile}
@@ -476,311 +523,287 @@ export function Conversation({
       saving.current = false
     }
   }
-  return (
-    <>
-      {(!previewOnly || !!older?.length || !empty) && (
-        <View style={[styles.row, { justifyContent: 'space-between', gap: 0 }]}>
-          {memoryLink}
-          {!!older?.length && <Button title={expanded ? '收起提问历史' : '提问历史'} onPress={() => expand(!expanded)} />}
-          {!empty && previewOnly && !older?.length && (
-            <View style={{ flex: 1, minWidth: 164 }}>
-              <Label muted size={coachDesign ? 14 : 16}>
-                {coachDesign ? '刷新后清空' : local ? '提问存入笔记' : '本次对话 · 不存入笔记'}
-              </Label>
-            </View>
-          )}
-          {!!history.length && (
-            <Button
-              disabled={!!pending}
-              title="新对话"
-              onPress={() => {
-                if (local) {
-                  expand(false)
-                  local.reset(true)
-                }
-                setHistory([])
-                setAsides([])
-                record(undefined)
-                notify('')
-                setFailure(undefined)
-                edit('')
-              }}
-            />
-          )}
-        </View>
-      )}
-      {!previewOnly && !empty && !(local && last?.acknowledged && rating && priorReply?.cardId && recall) && (
-        <View style={{ marginTop: -12 }}>
-          <Label muted size={local ? 14 : 16}>
-            {last?.privateRead ? '仅本机查阅，不存入笔记'
-              : !local ? '本次对话 · 不存入笔记'
-              : last?.acknowledged ? '这条回复仅在本次对话中可见'
-              : '提问存入笔记'}
-          </Label>
-        </View>
-      )}
-      {expanded && older && [...older].reverse().map((t) => (
-        <View key={t.id} style={[styles.line, { borderColor: c.line }]}>
-          <Label muted>{t.date} · {t.text}</Label>
-          <Label>{t.lesson?.cue ?? t.reply} {t.rejected ? '已否定' : t.result}</Label>
-          {t.reflection && <Label muted>{t.reflection}</Label>}
-        </View>
-      ))}
-      {empty && (
-        <View
-          style={{
-            flexGrow: 1,
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: 10,
-            paddingVertical: 14,
-          }}
-        >
-          <CoachMark size={46} />
-          <Label size={24}>今天想聊哪一拍？</Label>
-          {model?.facts?.goal ? (
-            <Text numberOfLines={2} style={{ textAlign: 'center', color: c.muted, fontFamily: font(), fontSize: 15, lineHeight: 24 }}>
-              当前目标 · {model.facts.goal}
-            </Text>
-          ) : null}
-          {connection.launched && !connection.config && (
-            <Label size={14} muted>本机模型未连接，当前使用内置练习。请从启动器重新打开。</Label>
-          )}
-          {!previewOnly && <Label size={13} muted>{local ? '提问存入笔记' : `${source} · 不存入笔记`}</Label>}
-        </View>
-      )}
-      {(pending && pending === fallbackQuestion ? history.slice(0, -2) : history).map((message, i) => {
-        const row = (
-          <MessageRow
-            key={i}
-            message={message}
-            learning={learning}
-            source={source}
-            continued={!!history[i + 2]?.exerciseQuestion}
-            draft={canRespond && message === last ? draftFeedback : undefined}
-          >
-            {local && !followUp && message === thread.at(-1) ? local.answer : undefined}
-          </MessageRow>
-        )
-        if (!local || followUp || !latest || message !== thread.at(-2)) return row
-        if (i === 0 && (coachDesign || !latest.lesson)) return row
-        return (
-          <View
-            key={latest.id}
-            onLayout={(event) => {
-              if (positioned.current === latest.id) return
-              positioned.current = latest.id
-              local.showAt(event.nativeEvent.layout.y)
-            }}
-          >
-            {row}
-          </View>
-        )
-      })}
-      {!!recall && !previewOnly && !!rating && priorReply?.cardId && !pending && (
-        <View accessibilityLiveRegion="polite">
-          {status === 'saved' ? <Label muted size={14}>已记入训练档案</Label> : (
-            <>
-              <Label muted size={14}>{status === 'failed' ? '保存失败，请重试。' : `只记练法和「${rating}」，不存对话。`}</Label>
-              <View style={{ alignSelf: 'flex-start' }}>
-                <Button title="记入训练档案" disabled={status === 'saving'} onPress={saveFeedback} />
-              </View>
-            </>
-          )}
-        </View>
-      )}
-      {!pending && !failure && fallbackQuestion && (
-        <View style={[styles.row, { gap: 4 }]} accessibilityLiveRegion="polite">
-          <View style={{ flex: 1 }}>
-            <Label muted size={14}>
-              {coachDesign ? '模拟断线，未调用模型。' : last?.fallbackReason ?? '模型未能回复，先参考本地内容。'}
-            </Label>
-          </View>
-          {last?.fallbackAction === 'invite' && (
-            <Button title="更换邀请码" onPress={() => connection.show('invite')} />
-          )}
-          {!coachDesign && !last?.fallbackAction && !(priorReply?.fallback && priorReply.options?.includes(fallbackQuestion)) && (
-            <Button title="重新发送" onPress={() => send(fallbackQuestion)} />
-          )}
-        </View>
-      )}
-      {!pending &&
-        last?.options?.map((o, i) => (
-          <Pressable
-            accessibilityRole="button"
-            key={i}
-            accessibilityLabel={o}
-            onPress={() => send(o)}
-            style={({ pressed }) => [
-              styles.row,
-              {
-                backgroundColor: pressed ? c.soft : c.panel,
-                borderRadius: 14,
-                borderWidth: 1,
-                borderColor: c.line,
-                padding: 13,
-              },
-            ]}
-          >
-            <View
-              style={{
-                minWidth: 28,
-                minHeight: 28,
-                justifyContent: 'center',
-                alignItems: 'center',
-                borderRadius: 14,
-                backgroundColor: c.soft,
-              }}
-            >
-              <Label>{'ABC'[i]}</Label>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Label>{o}</Label>
-            </View>
-          </Pressable>
-        ))}
-      {local?.followUp && (
-        <Button
-          title="修改问题"
-          onPress={() => {
-            edit(local.followUp!.text)
-            local.reset()
-          }}
-        />
-      )}
-      {!!pending && (
-        <>
-          <UserMessage value={pending} />
-          <View style={[styles.row, { justifyContent: 'space-between' }]}>
-            <Working text={partial ? source : slow ? '还在等模型回复…' : '教练正在思考…'} />
-            <Button
-              title="取消"
-              onPress={() => {
-                job.current?.abort()
-                job.current = null
-                setPending('')
-                if (!text) edit(pending)
-              }}
-            />
-          </View>
-          {!!partial && <Label>{partial}</Label>}
-        </>
-      )}
-      {!!failure && (
-        <View accessibilityLiveRegion="polite">
-          <Label>{failure.message}</Label>
-          {failure.retry ? (
-            <Button title="重新发送" onPress={() => send(failure.question)} />
-          ) : (
-            <Button title={beta ? '检查内测连接' : '检查 API 设置'} onPress={() => connection.show(beta ? 'menu' : 'edit')} />
-          )}
+  const composerBar = (
+    <View style={[styles.wrap, { paddingTop: 8, paddingBottom: 12, gap: 8 }]}>
+      {!!notice && (
+        <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: 10 }}>
+          <Label muted>{notice}</Label>
         </View>
       )}
       <View
-        style={{
-          flexGrow: empty ? 0 : 1,
-          justifyContent: 'flex-end',
-          gap: 14,
-          alignSelf: 'center',
-          width: '100%',
-          maxWidth: 374,
-        }}
+        style={[
+          styles.row,
+          {
+            gap: 0,
+            flexWrap: 'nowrap',
+            backgroundColor: c.panel,
+            borderWidth: 1,
+            borderColor: c.line,
+            borderRadius: 25,
+            padding: 2,
+          },
+        ]}
       >
-        {empty && !text && (
-          <View>
-            {suggestions.map(({ topic, question }, i) => (
-              <Pressable
-                key={topic}
-                accessibilityRole="button"
-                accessibilityLabel={question}
-                accessibilityHint="填入输入框，可修改后发送"
-                onPress={() => {
-                  practiceTap()
-                  compose(question)
-                }}
-                style={({ pressed }) => [
-                  styles.row,
-                  {
-                    minHeight: 54,
-                    flexWrap: 'nowrap',
-                    paddingHorizontal: 4,
-                    paddingVertical: 6,
-                    borderTopWidth: i ? 1 : 0,
-                    borderColor: c.line,
-                    backgroundColor: pressed ? c.soft : undefined,
-                    opacity: pressed ? 0.7 : 1,
-                  },
-                ]}
-              >
-                <QuestionIcon topic={topic} compact />
-                <View style={{ flex: 1 }}>
-                  <Label>{question}</Label>
-                </View>
-                <ArrowUpRight size={16} color={c.muted} />
-              </Pressable>
-            ))}
-          </View>
+        <Field
+          ref={composer}
+          label="问教练或补充…"
+          value={pending ? '' : text}
+          multiline
+          blurOnSubmit
+          numberOfLines={pending || text.length < 13 ? 1 : text.length < 26 ? 2 : 3}
+          onChangeText={compose}
+          editable={!pending}
+          maxLength={2400}
+          style={{
+            flex: 1,
+            minWidth: 85,
+            minHeight: 44,
+            maxHeight: 116,
+            ...(Platform.OS === 'web' && { fieldSizing: 'content' }),
+            lineHeight: 24,
+            paddingVertical: 10,
+            borderWidth: 0,
+            backgroundColor: 'transparent',
+            paddingLeft: narrow ? 10 : 13,
+            paddingRight: narrow ? 4 : 13,
+          }}
+          onSubmitEditing={() => send(text)}
+          returnKeyType="send"
+        />
+        {!pending && (
+          <Dictation compact focusKeyboard={() => composer.current?.focus()} onNotice={notify} append={(t) => compose((text + t).slice(0, 2400))} />
         )}
-        {!!notice && (
-          <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: 10 }}>
-            <Label muted>{notice}</Label>
-          </View>
-        )}
-        <View
-          style={[
-            styles.row,
-            {
-              gap: 0,
-              flexWrap: 'nowrap',
-              backgroundColor: c.panel,
-              borderWidth: 1,
-              borderColor: c.line,
-              borderRadius: 25,
-              padding: 2,
-            },
-          ]}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="发送"
+          disabled={disabled}
+          onPress={() => send(text)}
+          style={({ pressed }) => ({
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            backgroundColor: disabled ? c.soft : c.accent,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: pressed ? 0.65 : 1,
+          })}
         >
-          <Field
-            ref={composer}
-            label="问教练或补充…"
-            value={pending ? '' : text}
-            onChangeText={compose}
-            editable={!pending}
-            maxLength={2400}
-            style={{
-              flex: 1,
-              minWidth: 85,
-              minHeight: 44,
-              paddingHorizontal: 13,
-              fontFamily: font(),
-              fontSize: 16,
-              color: c.ink,
-            }}
-            onSubmitEditing={() => send(text)}
-            returnKeyType="send"
-          />
-          {Platform.OS === 'web' && !pending && (
-            <Dictation compact onNotice={notify} append={(t) => compose((text + t).slice(0, 2400))} />
-          )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="发送"
-            disabled={disabled}
-            onPress={() => send(text)}
-            style={({ pressed }) => ({
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: disabled ? c.soft : c.accent,
-              alignItems: 'center',
-              justifyContent: 'center',
-              opacity: pressed ? 0.65 : 1,
-            })}
-          >
-            <ArrowUp size={23} color={disabled ? c.muted : c.on} />
-          </Pressable>
-        </View>
+          <ArrowUp size={23} color={disabled ? c.muted : c.on} />
+        </Pressable>
       </View>
-    </>
+    </View>
+  )
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View ref={pane} style={{ flex: 1, paddingBottom: inset }}>
+      <View style={[styles.wrap, { paddingBottom: 0 }, (!empty || inset > 0) && { paddingTop: 6, marginBottom: -12 }]}>{header}</View>
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.wrap, { paddingTop: 0, paddingBottom: 12, gap: empty ? 0 : 14 }, empty && { flexGrow: 1 }]}
+      >
+        {(!!older?.length || !empty) && (
+          <View style={[styles.row, { justifyContent: 'space-between', gap: 0, marginTop: empty ? -10 : 0 }]}>
+            {!empty && memoryLink}
+            {!!older?.length && <Button title={expanded ? '收起提问历史' : '提问历史'} onPress={() => expand(!expanded)} />}
+            {!!history.length && (
+              <Button
+                disabled={!!pending}
+                title="新对话"
+                onPress={() => {
+                  if (local) {
+                    expand(false)
+                    local.reset(true)
+                  }
+                  setHistory([])
+                  setAsides([])
+                  record(undefined)
+                  notify('')
+                  setFailure(undefined)
+                  edit('')
+                }}
+              />
+            )}
+          </View>
+        )}
+        {!previewOnly && !empty && !(local && last?.acknowledged && rating && priorReply?.cardId && recall) && (
+          <View style={{ marginTop: -12 }}>
+            <Label muted size={local ? 14 : 16}>
+              {last?.privateRead ? '仅本机查阅，不存入笔记'
+                : !local ? '本次对话 · 不存入笔记'
+                : last?.acknowledged ? '这条回复仅在本次对话中可见'
+                : '提问保存在历史中'}
+            </Label>
+          </View>
+        )}
+        {expanded && older && [...older].reverse().map((t) => (
+          <View key={t.id} style={[styles.line, { borderColor: c.line }]}>
+            <Label muted>{t.date} · {t.text}</Label>
+            <Label>{t.lesson?.cue ?? t.reply} {t.rejected ? '已否定' : t.result}</Label>
+            {t.reflection && <Label muted>{t.reflection}</Label>}
+          </View>
+        ))}
+        {empty && (
+          <>
+            {connection.launched && !connection.config && (
+              <Label size={14} muted>本机模型未连接，当前使用内置练习。请从启动器重新打开。</Label>
+            )}
+            <View style={{ flexGrow: .27, maxHeight: 90 }} />
+            {!text && suggestions.length > 0 && (
+              <Group title="试着问问" plain>
+                {suggestions.map(({ topic, question }, i) => (
+                  <Row
+                    key={topic}
+                    title={question}
+                    hint="填入输入框，可修改后发送"
+                    divider={i > 0}
+                    illustration={<QuestionIcon topic={topic} />}
+                    accessory={<ArrowUpRight size={17} color={c.muted} />}
+                    onPress={() => {
+                      compose(question)
+                      composer.current?.focus()
+                    }}
+                  />
+                ))}
+              </Group>
+            )}
+            <View style={{ flexGrow: 1 }} />
+          </>
+        )}
+        {(pending && pending === fallbackQuestion ? history.slice(0, -2) : history).map((message, i) => {
+          const row = (
+            <MessageRow
+              key={i}
+              message={message}
+              learning={learning}
+              source={source}
+              continued={!!history[i + 2]?.exerciseQuestion}
+              draft={canRespond && message === last ? draftFeedback : undefined}
+            >
+              {local && !followUp && message === thread.at(-1) ? local.answer : undefined}
+            </MessageRow>
+          )
+          if (!local || followUp || !latest || message !== thread.at(-2)) return row
+          if (i === 0 && (coachDesign || !latest.lesson)) return row
+          return (
+            <View
+              key={latest.id}
+              onLayout={(event) => {
+                if (positioned.current === latest.id) return
+                positioned.current = latest.id
+                local.showAt(event.nativeEvent.layout.y)
+              }}
+            >
+              {row}
+            </View>
+          )
+        })}
+        {!!recall && !previewOnly && !!rating && priorReply?.cardId && !pending && (
+          <View accessibilityLiveRegion="polite">
+            {status === 'saved' ? <Label muted size={14}>已记入训练档案</Label> : (
+              <>
+                <Label muted size={14}>{status === 'failed' ? '保存失败，请重试。' : `只记练法和「${rating}」，不存对话。`}</Label>
+                <View style={{ alignSelf: 'flex-start' }}>
+                  <Button title="记入训练档案" disabled={status === 'saving'} onPress={saveFeedback} />
+                </View>
+              </>
+            )}
+          </View>
+        )}
+        {!pending && !failure && fallbackQuestion && (
+          <View style={[styles.row, { gap: 4 }]} accessibilityLiveRegion="polite">
+            <View style={{ flex: 1 }}>
+              <Label muted size={14}>
+                {coachDesign ? '模拟断线，未调用模型。' : last?.fallbackReason ?? '模型未能回复，先参考本地内容。'}
+              </Label>
+            </View>
+            {last?.fallbackAction === 'invite' && (
+              <Button title="更换邀请码" onPress={() => connection.show('invite')} />
+            )}
+            {!coachDesign && !last?.fallbackAction && !(priorReply?.fallback && priorReply.options?.includes(fallbackQuestion)) && (
+              <Button title="重新发送" onPress={() => send(fallbackQuestion)} />
+            )}
+          </View>
+        )}
+        {!pending &&
+          last?.options?.map((o, i) => (
+            <Pressable
+              accessibilityRole="button"
+              key={i}
+              accessibilityLabel={o}
+              onPress={() => send(o)}
+              style={({ pressed }) => [
+                styles.row,
+                {
+                  backgroundColor: pressed ? c.soft : c.panel,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: c.line,
+                  padding: 13,
+                },
+              ]}
+            >
+              <View
+                style={{
+                  minWidth: 28,
+                  minHeight: 28,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  borderRadius: 14,
+                  backgroundColor: c.soft,
+                }}
+              >
+                <Label>{'ABC'[i]}</Label>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Label>{o}</Label>
+              </View>
+            </Pressable>
+          ))}
+        {local?.followUp && (
+          <Button
+            title="修改问题"
+            onPress={() => {
+              edit(local.followUp!.text)
+              local.reset()
+            }}
+          />
+        )}
+        {!!pending && (
+          <>
+            <UserMessage value={pending} />
+            <View style={[styles.row, { justifyContent: 'space-between' }]}>
+              <Working text={partial ? source : slow ? '还在等模型回复…' : '教练正在思考…'} />
+              <Button
+                title="取消"
+                onPress={() => {
+                  job.current?.abort()
+                  job.current = null
+                  setPending('')
+                  if (!text) edit(pending)
+                }}
+              />
+            </View>
+            {!!partial && <Label>{partial}</Label>}
+          </>
+        )}
+        {!!failure && (
+          <View accessibilityLiveRegion="polite">
+            <Label>{failure.message}</Label>
+            {failure.retry ? (
+              <Button title="重新发送" onPress={() => send(failure.question)} />
+            ) : (
+              <Button title={beta ? '检查内测连接' : '检查 API 设置'} onPress={() => connection.show(beta ? 'menu' : 'edit')} />
+            )}
+          </View>
+        )}
+      </ScrollView>
+      {empty && <View style={[styles.wrap, styles.row, { justifyContent: 'space-between', paddingTop: 0, paddingBottom: 0, rowGap: 0 }]}>
+        {memoryLink}
+        {!previewOnly && <Label size={13} muted>{calendarIds ? '仅本机查阅' : local ? '自动保留提问' : `${source} · 不存入笔记`}</Label>}
+      </View>}
+      {composerBar}
+      </View>
+    </KeyboardAvoidingView>
   )
 }

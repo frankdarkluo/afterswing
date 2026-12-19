@@ -1,13 +1,13 @@
-import { recentOn } from '@afterswing/core/feedback/context.mjs'
+import { localDay, recentOn } from '@afterswing/core/feedback/context.mjs'
 import { useState } from 'react'
 import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Target from 'lucide-react-native/icons/target'
 import TennisBall from 'lucide-react-native/icons/tennis-ball'
 import MessageCircle from 'lucide-react-native/icons/message-circle'
-import { playFrequencies, type PersonalModel, type Profile, type StrategyMemory, type Turn } from '@afterswing/core'
+import { playFrequencies, throughDay, type PersonalModel, type Profile, type StrategyMemory, type Turn } from '@afterswing/core'
 import { applyFeedback } from '@afterswing/core/coaching/notebook.mjs'
-import { Group, Row } from './PersonalCenter'
+import { Group, Row } from '../ui/Sections'
 import { StrategyCard } from './Strategy'
 import type { CoachConnection } from '../coach/Settings'
 import { selectRecall, sharedGoal, type Recall } from '@afterswing/core/memory/recall.ts'
@@ -191,14 +191,15 @@ function PracticeHistory({ model, turns, open, save, recall }: Pick<Props, 'mode
   const [expanded, expand] = useState<'ratings' | 'corrections'>()
   const [confirm, setConfirm] = useState<string>()
   // Read inferred reactions for display only; undo must edit the original stored turn.
-  const displayed: Turn[] = applyFeedback(turns)
-  const ratings = [...displayed].reverse().filter((t) => t.lesson && t.result)
+  const displayed: Turn[] = applyFeedback(throughDay(turns, localDay()))
+  const ratings = displayed.filter((t) => t.lesson && t.result).sort((a, b) =>
+    (b.respondedOn ?? '').localeCompare(a.respondedOn ?? '') || Number(b.result === '没帮助') - Number(a.result === '没帮助'))
   const revisions = model.history.map((r) => ({
     id: r.id, at: r.at, cue: r.cue, reason: r.id === r.sourceRecordId && r.status === 'rejected' ? '已纠正建议' : r.reason,
     record: r.sourceRecordId, revision: true,
   }))
   const corrections = displayed.filter((t) => t.lesson && t.rejected).map((t) => ({
-    id: t.id, at: t.correctedOn ?? t.date, cue: t.lesson!.guess, reason: '已否定', record: t.id, revision: false,
+    id: t.id, at: t.correctedOn ?? '', cue: t.lesson!.guess, reason: '已否定', record: t.id, revision: false,
   })).concat(revisions).sort((a, b) => b.at.localeCompare(a.at))
   const latest = displayed.findLast((t) => t.lesson && !t.source)
   const practicing = latest?.lesson && recentOn(latest.date) && !latest.rejected && !latest.revisions?.length &&
@@ -217,7 +218,7 @@ function PracticeHistory({ model, turns, open, save, recall }: Pick<Props, 'mode
         expanded={expanded === 'ratings'} onPress={() => expand(expanded === 'ratings' ? undefined : 'ratings')} />}
       {expanded === 'ratings' && ratings.map((t) => (
         <View key={t.id} style={[styles.line, { borderColor: c.line }]}>
-          <Label muted size={13}>{t.respondedOn ?? t.date} · {t.result}</Label>
+          <Label muted size={13}>{t.respondedOn || '未记日期'} · {t.result}</Label>
           <Label size={15}>{t.lesson!.cue}</Label>
           {!!t.reflection && <Label muted size={14}>{t.reflection}</Label>}
         </View>
@@ -226,7 +227,7 @@ function PracticeHistory({ model, turns, open, save, recall }: Pick<Props, 'mode
         expanded={expanded === 'corrections'} onPress={() => expand(expanded === 'corrections' ? undefined : 'corrections')} />}
       {expanded === 'corrections' && corrections.map((item) => (
         <View key={item.id} style={[styles.line, { borderColor: c.line }]}>
-          <Label muted size={13}>{item.at} · {item.reason}</Label>
+          <Label muted size={13}>{item.at || '未记日期'} · {item.reason}</Label>
           <Label size={15}>{item.cue}</Label>
           <View style={styles.row}>
             {confirm === item.id && <Button title="取消" onPress={() => setConfirm(undefined)} />}
@@ -234,7 +235,7 @@ function PracticeHistory({ model, turns, open, save, recall }: Pick<Props, 'mode
               if (confirm !== item.id) return setConfirm(item.id)
               const source = turns.find((t) => t.id === item.record)
               if (source) {
-                if (!item.revision) await save({ ...source, rejected: false })
+                if (!item.revision) await save({ ...source, rejected: false, correctedOn: localDay() })
                 else if (source.feedback?.paused) await save({ ...source, feedback: undefined })
                 else await save({ ...source, revisions: source.revisions?.filter((r) => r.id !== item.id) })
               }

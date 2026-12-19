@@ -10,7 +10,8 @@ import { pictures, pictureFor } from '../frontend/src/technique/teaching.ts'
 import { topics } from '../frontend/src/today/home.ts'
 import { lessons } from '../core/coaching/homeLessons.ts'
 import { exercise, drillRound } from '../frontend/src/today/drills.ts'
-import { compareTraining, linked } from '../frontend/src/calendar/review.ts'
+import { calendarHistory, compareTraining, comparisonDraft, initialPair, linked, topicPreview } from '../frontend/src/calendar/review.ts'
+import season from './fixtures/coach-season.json' with { type: 'json' }
 import { comparison, comparisons } from '../frontend/src/training/comparison.ts'
 
 test('each of 24 topics has two different exercises with an observation and a count', () => {
@@ -34,6 +35,58 @@ test('visual cues cover all current coach lessons with two poses and two explana
 })
 const row = (date, text, extra = {}) => ({ id: randomUUID(), kind: '对拉', date, text, blocks: [], ...extra })
 const practice = { topic: 'adjust', alternate: false }
+test('a second day on the same technique unlocks the timeline, not a future note, mark, old text or duplicate', () => {
+  const today = '2026-12-19'
+  const first = row('2026-12-08', '双反总是慢半拍')
+  const other = row(today, '发球时先稳住')
+  const rest = [row(first.date, '反手对拉'), row('2026-12-20', '反手'), other,
+    row(today, '视频 · 1.2 秒　双手反拍 · 击球（手动对齐）', { rawText: '单反' })]
+  for (const input of [[], [first], [other, first], [first, ...rest]])
+    assert.equal(calendarHistory(input, today).canCompare, false)
+  const next = row(today, '今天反手能接到更多球', { kind: '比赛' })
+  const { canCompare, recent: [group] } = calendarHistory([...rest, next, first], today)
+  assert.ok(canCompare)
+  assert.deepEqual([group.name, group.days, group.rows.length], ['反手', 2, 3])
+  assert.equal(comparisonDraft(group, [first, next]), undefined)
+  assert.equal(comparisonDraft(group, [first, rest[0]]), undefined)
+  const updated = calendarHistory([first, next], today)
+  assert.equal(comparisonDraft(updated.all[0], [first, next]), '对照 2026-12-08 和\n2026-12-19 的反手笔记')
+})
+test('the coach and calendar agree on the default pair; no excerpts or IDs enter the draft', () => {
+  const rows = season.notes.map(n => row(n.day, n.text, { kind: n.type, id: n.id }))
+  const view = calendarHistory(rows, season.today)
+  const primary = view.recent[0]
+  assert.deepEqual([primary.name, primary.rows.length], ['反手', 8])
+  assert.deepEqual(initialPair(primary), ['n06', 'n09'])
+  assert.equal(comparisonDraft(primary, [rows[5], rows[8]]), '对照 2026-12-04 和\n2026-12-17 的反手笔记')
+  const older = calendarHistory([row('2026-10-20', '接发球'), row('2026-10-21', '接二发')], season.today)
+  assert.ok(older.canCompare)
+  assert.equal(older.recent[0].days, 1)
+  assert.deepEqual(older.all.map(g => g.name), ['接发'])
+})
+test('an explicitly logged drill or group can be compared, but is not a quote from the diary', () => {
+  const a = row('2026-12-01', '今天发球不错。', { practice: { topic: 'backhand', alternate: false } })
+  const b = row('2026-12-08', '上了一节课。', { blocks: [
+    { category: 'bh', balls: 5, hits: 0, method: '喂球' }, { category: 'bh', balls: 12 }, { category: 'fh', balls: 9 },
+  ] })
+  const group = calendarHistory([a, b], b.date).all[0]
+  assert.equal(group.name, '反手')
+  assert.deepEqual(initialPair(group), [a.id, b.id])
+  assert.equal(topicPreview(a, group.name).words, '反手 · 落地前转好肩')
+  assert.equal(topicPreview(b, group.name).words, '反手 · 喂球 0 / 5 球、12 球')
+  assert.equal(topicPreview(a, '发球').words, a.text)
+  assert.equal(comparisonDraft(group, [a, b]), undefined)
+})
+
+test('a topic preview finds the relevant passage in a long entry and only highlights recorded conditions', () => {
+  const text = '先练十个发球。'.repeat(15) + '双反接快球不稳。第二盘脚步先乱，不是转肩。\n视频 · 2 秒　双手反拍'
+  const a = row('2026-12-17', text)
+  const preview = topicPreview(a, '反手')
+  assert.equal(preview.words, '双反接快球不稳。第二盘脚步先乱，不是转肩')
+  assert.equal(preview.highlight, '快球')
+  assert.equal(topicPreview(a, '步法').words, '第二盘脚步先乱，不是转肩')
+  assert.equal(topicPreview(row(a.date, season.notes[8].text), '反手').highlight, '第一盘之后')
+})
 test('both marker drills and both lob drills keep their saved exercise links and separate histories', () => {
   for (const topic of ['around', 'lob']) {
     for (const alternate of [false, true]) {
@@ -80,6 +133,9 @@ test('respect dates and keep different strokes, feeding methods and unknown hit 
   assert.equal(compareTraining(second, [first]).subject, '反手')
   assert.equal(compareTraining(second, [{ ...first, text: '正手和双反' }]), undefined)
   assert.equal(compareTraining(second, [{ ...first, kind: '比赛' }]), undefined)
+  const serve = row('2026-02-09', '发球抛得不够高。')
+  for (const text of ['接发球站得远。', '视频 · 1.2 秒　发球抛球 · 抛球（手动对齐）'])
+    assert.equal(compareTraining(serve, [row('2026-02-01', text)]), undefined)
 })
 test('calendar weeks start on Monday and run across month, leap day, and year boundaries', () => {
   assert.equal(weekOf('2026-01-01')[0], '2025-12-29')

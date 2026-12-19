@@ -2,7 +2,8 @@
 import json
 import shutil
 import sys
-from urllib.parse import urlsplit
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 from playwright.sync_api import sync_playwright, expect
 
 url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3000/journal/"
@@ -35,6 +36,27 @@ with sync_playwright() as engine:
     page.click("#note .primary")
     expect(page.locator("main")).to_contain_text("85 分钟")
     print("Offline save, reload, search and correction passed")
+    # Stay in the offline journal after the old /journal/ bookmark redirects.
+    page.goto(urljoin(page.url, "#card/fw-04"))
+    page.get_by_text("参考资料", exact=True).click()
+    expect(page.locator("main")).not_to_contain_text("待审")
+    footwork = json.loads(Path("content/wiki/wiki.json").read_text())["categories"]["fw"]
+    sources = next(c["refs"] for c in footwork if c["id"] == "fw-04")
+    refs = page.locator(".refs")
+    expect(refs).not_to_contain_text("://")
+    expect(refs.locator("small")).to_have_text([r["author"] for r in sources])
+    expect(refs.get_by_role("link")).to_have_text([r["title"] for r in sources])
+    # Exercise a real click without sending a request to a third party.
+    context.route("https://**/*", lambda route: route.fulfill(content_type="text/html", body="ok"))
+    with page.expect_popup() as popup:
+        refs.get_by_role("link", name=sources[0]["title"], exact=True).click()
+    assert popup.value.url == sources[0]["links"][-1]
+    assert popup.value.evaluate("!window.opener && !document.referrer")
+    popup.value.close()
+    context.unroute("https://**/*")
+    page.goto(urljoin(page.url, "#card/dr-04"))
+    expect(page.locator("main")).to_contain_text("存疑")
+    print("Offline references, external link isolation and review warnings passed")
     context.set_offline(False)
     page.click('nav a[href="#coach"]')
 

@@ -20,7 +20,8 @@ function permit(entries) {
 const ask = (entries, text = question) => coachInput(permit(entries).recall, [], text)
 const local = (entries, text = question) => notebookAdvice(text, [], permit(entries))
 
-test('local access is optional; a current follow-up works without unlocking previous workouts', () => {
+test('local access is optional; a current follow-up works without unlocking previous workouts', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-18T12:00:00') })
   assert.equal(notebookAdvice('今天练什么？', []).lesson, undefined)
   assert.match(notebookAdvice('我的目标是什么？', []).reply, /开启对话记忆/)
   assert.equal(local([profile], '今天练什么？').lesson.card, 'sv-20')
@@ -59,7 +60,8 @@ test('handedness follows consent in public cues, fallback details, and the built
   assert.equal(coachInput(undefined, [], text).cards[0].cue, '左手放开，右手送高')
 })
 
-test('after an ineffective drill, an observation about footwork can lead to a different exercise', () => {
+test('after an ineffective drill, an observation about footwork can lead to a different exercise', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-18T12:00:00') })
   const { recall } = permit([profile, reaction(1, '没帮助')])
   const history = [
     { role: 'user', text: question },
@@ -70,7 +72,8 @@ test('after an ineffective drill, an observation about footwork can lead to a di
   assert.ok(!coachInput(recall, history, '已经站稳').cards.some((card) => card.id === 'bh-02'))
 })
 
-test('ambiguous text cannot retire a drill or correct an old suggestion across a newer answer', () => {
+test('ambiguous text cannot retire a drill or correct an old suggestion across a newer answer', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-18T12:00:00') })
   const prior = { ...notebookAdvice(question, []), id: 'prior', date: date(1) }
   for (const text of ['我还没用过这个练习。', '还不确定有没有帮助', '双反总是来不及，我没用力。']) {
     const reply = { ...local([prior], text), id: 'reply', date: date(2) }
@@ -147,7 +150,8 @@ test('correction, ineffective feedback and superseded strategy have distinct con
   assert.ok(ask([...wins, pause, ...fresh]).summary.helpful)
 })
 
-test('neither a raw practiceContext fallback nor synced replacement wording can enter the summary', () => {
+test('neither a raw practiceContext fallback nor synced replacement wording can enter the summary', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-18T12:00:00') })
   const turn = {
     type: 'coach', id: 'private-id', reply: 'private-reply', text: '反手很赶，private-question',
     topic: '反手', lesson: lessons.bhReady, date: date(1), rejected: true, reflection: 'private-reflection',

@@ -1,8 +1,8 @@
-import { quiet, safety } from '../feedback/intent.mjs'
+import { chatPause, quiet } from '../feedback/intent.mjs'
 import { appliesTo, differentSituation, isSide, localDay, playFrequencies, practiceTags, recentOn } from '../feedback/context.mjs'
 import { strokes } from '../training/training.ts'
 import {
-  withdrawnMethods, personalModel,
+  methodKey, withdrawnMethods, personalModel, throughDay,
   type Entry, type PersonalModel, type Profile, type StrategyMemory, type Turn,
 } from './personal.ts'
 import { advise, lessons as notebookLessons } from '../coaching/notebook.mjs'
@@ -13,12 +13,14 @@ import {
   publicCards, rankCards, shotQuestion, shortlist, type Dismissal,
 } from '../coaching/library.ts'
 import { netShot } from '../coaching/questions.ts'
-import { matchesMotion, personalQuestion, recallScope, type Lookup } from './personalQuestions.ts'
+import { matchesMotion, personalQuestion, recallScope, type Lookup, type Review } from './personalQuestions.ts'
 
-type Description = { card: string; label: string; tags: string[]; at: string }
+type Description = { card: string; label: string; tags: string[]; at: string; series: number }
 type Hint = Description & ({ kind: 'corrected' | 'ineffective'; permanent: boolean } | { kind: 'helpful'; days: string[]; steps: string })
-type Rating = Description & { result: '有帮助' | '没帮助' }
-export type Recall = { facts: CoachMemory; hints: Hint[]; ratings: Rating[] }
+type Rating = Description & { result: NonNullable<Turn['result']> }
+type Change = Description & { permanent: boolean }
+export type Recall = { facts: CoachMemory; hints: Hint[]; ratings: Rating[]; changes: Change[] }
+const newest = (a: { at: string }, b: { at: string }) => b.at.localeCompare(a.at)
 
 // These descriptions come from the shipped library, never a generated reply or a synced text field.
 function cardLesson(cardId: string, practice: boolean) {
@@ -81,6 +83,8 @@ export function coachRecall(model: PersonalModel): Recall {
   if (p?.frequency && playFrequencies.includes(p.frequency)) facts.frequency = p.frequency
   const hints: Hint[] = []
   const ratings: Rating[] = []
+  // The full method key can contain private wording. Use only a snapshot-local number outside this function.
+  const series = new Map<string, number>()
   const orient = (s: string) => facts.hand === '左手' ? mirrorCue(s) : s
   function describe(m: Method, at: string, claim?: string) {
     const lesson = publicMethod(m)
@@ -92,7 +96,9 @@ export function coachRecall(model: PersonalModel): Recall {
     const title = orient(detail ? `${lesson.cue}（${detail}）` : lesson.cue)
     const subject = trial?.tag && strokes[trial.tag.split('.')[0]]?.tags[trial.tag]
     const label = Array.from([...new Set([subject || lesson.topic, ...tags, title])].join(' · ')).slice(0, 60).join('')
-    return { card: lesson.card, label, tags, at }
+    const key = methodKey(m)
+    if (!series.has(key)) series.set(key, series.size)
+    return { card: lesson.card, label, tags, at, series: series.get(key)! }
   }
   for (const { method, at, claim, kind, permanent } of withdrawnMethods(model)) {
     const item = describe(method, at, claim)
@@ -101,11 +107,11 @@ export function coachRecall(model: PersonalModel): Recall {
   // Single trials and dated evidence are for local reviews only. Never promote a trial to a strategy here.
   const dates = new Map<string, string>()
   for (const r of model.responses) {
-    if (r.result === '未知') continue
-    const item = describe(r, r.at)
+    if (r.result === '未知' && r.executed !== false) continue
+    const item = describe(r, r.feedbackDay ?? '')
     if (!item) continue
-    ratings.push({ ...item, result: r.result })
-    if (r.result === '有帮助') dates.set(r.ref, r.at)
+    ratings.push({ ...item, result: r.result === '未知' ? '没做' : r.result })
+    if (r.result === '有帮助' && r.feedbackDay) dates.set(r.ref, r.feedbackDay)
   }
   for (const s of model.strategies) {
     const item = describe(s, s.updatedAt)
@@ -116,8 +122,22 @@ export function coachRecall(model: PersonalModel): Recall {
     const steps = orient(s.lessonId.startsWith('practice:') && lessonFor(item.card) ? s.check : s.drill + s.check)
     hints.push({ ...item, kind: 'helpful', days, steps })
   }
-  const newest = (a: Description, b: Description) => b.at.localeCompare(a.at)
-  return { facts, hints: hints.sort(newest), ratings: ratings.sort(newest) }
+  // A loss wins a same-day tie regardless of sync order or random record IDs.
+  ratings.sort((a, b) => newest(a, b) || Number(b.result === '没帮助') - Number(a.result === '没帮助'))
+  // A resolved pause is still history. Conversely, a low score is not a correction by the player.
+  const changes: Change[] = []
+  for (const r of model.history) {
+    const item = describe(r, r.at)
+    if (item) changes.push({ ...item, permanent: r.status === 'rejected' })
+  }
+  for (const h of model.hypotheses) {
+    for (const e of h.evidence) {
+      if (e.kind !== 'correction') continue
+      const item = describe(h, e.undated ? '' : e.at, h.claim)
+      if (item) changes.push({ ...item, permanent: true })
+    }
+  }
+  return { facts, hints: hints.sort(newest), ratings, changes: changes.sort(newest) }
 }
 
 // Historical shared drills can be shown with an explicit unknown-side note.
@@ -125,9 +145,18 @@ export function coachRecall(model: PersonalModel): Recall {
 function missingSide(row: Description, shared: boolean) {
   return shared && !row.tags.some(isSide) && !row.tags.includes('两侧')
 }
-function matchesReview(row: Description, review: Exclude<Lookup, { kind: 'facts' }>) {
+function matchesReview(row: Description, review: Review) {
   return matchesMotion(row.card, review) && review.tags.every((tag) => row.tags.includes(tag) ||
     (isSide(tag) && (row.tags.includes('两侧') || missingSide(row, review.sharedSide))))
+}
+
+function inWindow(at: string, { window }: Review) {
+  return !window || (!!at && window !== 'unsupported' && at >= window.start && at <= window.end)
+}
+
+function recovered(h: Hint, n: Hint) {
+  return h.kind === 'helpful' && n.kind !== 'helpful' && !n.permanent && h.card === n.card &&
+    h.days[h.days.length - 2] > n.at && n.tags.every((t) => h.tags.includes(t) || t === '两侧')
 }
 
 export const sharedGoal = (goal?: string) => goal && Array.from(goal).slice(0, 72).join('').trimEnd()
@@ -151,9 +180,7 @@ export function selectRecall(recall: Recall, history: Message[], question: strin
   // a more general loss. Neither one win nor a later vote can undo a veto.
   const retried = relevant.filter((h) => h.kind === 'helpful' && !missingSide(h, scope.sharedSide) &&
     h.tags.every((t) => tags.includes(t)))
-  const negatives = relevant.filter((n) => n.kind !== 'helpful' && (n.permanent || review ||
-    !retried.some((h) => h.kind === 'helpful' && h.card === n.card && h.days[h.days.length - 2] > n.at &&
-      n.tags.every((t) => h.tags.includes(t) || t === '两侧'))))
+  const negatives = relevant.filter((n) => n.kind !== 'helpful' && (review || !retried.some((h) => recovered(h, n))))
   const blocked = new Set(negatives.map((h) => h.card))
   const holds = new Set(negatives)
   const usable = relevant.filter((h) => {
@@ -161,7 +188,7 @@ export function selectRecall(recall: Recall, history: Message[], question: strin
     if (h.kind !== 'helpful') return holds.has(h)
     if (!blocked.has(h.card)) return true
     // A failed slow-ball trial shouldn't erase a fast-ball success in a retrospective.
-    return review?.kind === 'helpful' && negatives.every((n) => n.card !== h.card || differentSituation(h.tags, n.tags))
+    return review?.kind === 'helpful' && negatives.every((n) => n.card !== h.card || differentSituation(h.tags, n.tags) || recovered(h, n))
   })
   // No current shot or goal: resume a proven exercise, not a random card from the catalog.
   const resume = generic && !subjects.length && !review
@@ -188,8 +215,10 @@ function rankedRecall(recall: Recall, history: Message[], question: string, quer
 }
 
 export function coachInput(recall: Recall | undefined, history: Message[], question: string, dismissed?: Dismissal[]) {
-  if (quiet(question) || safety(question)) return { cards: [], summary: undefined }
+  if (quiet(question) || chatPause(history, question)) return { cards: [], summary: undefined }
   const query = personalQuestion(history, question)
+  if (query && query.kind !== 'facts' && (query.window || query.kind === 'decline' || query.kind === 'compare' ||
+    query.kind === 'skipped' || query.detail === 'later')) return { cards: [], summary: undefined }
   if (!recall) {
     const cards = query ? [] : shortlist(publicCards, history, question, { blocked: new Set(), dismissed })
     return { cards, summary: undefined }
@@ -204,6 +233,101 @@ export function coachInput(recall: Recall | undefined, history: Message[], quest
     if (values.size) summary[kind] = [...values].slice(0, 3)
   }
   return { cards, summary }
+}
+
+const report = (row: Rating) => `${row.at || '未记日期'}「${row.result}」`
+const rated = (row: Rating) => row.result === '有帮助' || row.result === '没帮助'
+const reviewLabel = (row: Description, query: Review) =>
+  (missingSide(row, query.sharedSide) ? '未区分正反手 · ' : '') + row.label
+
+function since(recall: Recall, row: Description) {
+  const active = recall.hints.find((h) => h.series === row.series && h.kind === 'helpful')
+  const held = recall.hints.find((h) => h.kind === 'corrected' && h.card === row.card &&
+    appliesTo(h.tags, row.tags) && !(active && recovered(active, h)))
+  if (held) return held.at ? `${held.at} 你已纠正或停用这条建议。` : '这条建议已纠正或停用。'
+  if (!row.at) return ''
+  // Broader feedback can stop a recommendation without proving it failed at this speed or feed.
+  const related = recall.hints.find((h) => h.kind === 'ineffective' && h.card === row.card &&
+    h.tags.length < row.tags.length && h.tags.every((t) => row.tags.includes(t)) &&
+    appliesTo(h.tags, row.tags) && h.at > row.at && !(active && recovered(active, h)))
+  if (related) return `后来你给「${related.label}」标了「没帮助」。两次条件不一定相同，先不沿用。`
+  if (active?.kind === 'helpful' && active.days.at(-2)! > row.at)
+    return `后来 ${active.days.slice(-2).join('、')} 又标了「有帮助」。`
+  const next = recall.ratings.find((r) => r.series === row.series && r.at > row.at && rated(r))
+  return next ? `后来 ${next.at} 你标了「${next.result}」。` : ''
+}
+
+// Resolve the same first item again, even if another exercise has a more interesting follow-up.
+function laterReply(recall: Recall, query: Review, row?: Description) {
+  if (!row) return '还没有相符的记录可供比较。'
+  return `${reviewLabel(row, query)}\n${since(recall, row) || '这组后来还没有新的明确反馈。'}`
+}
+
+// A past rating and the current recommendation are separate. The date of a suggestion isn't feedback.
+function feedbackReview(recall: Recall, query: Review, available: Hint[]) {
+  const byMethod = new Map<number, Rating[]>()
+  const corrections = recall.hints.filter((h) => h.kind === 'corrected')
+  for (const row of recall.ratings) {
+    if (!matchesReview(row, query)) continue
+    const entries = byMethod.get(row.series) ?? []
+    entries.push(row)
+    byMethod.set(row.series, entries)
+  }
+  const results: { row: Rating; text: string }[] = []
+  for (const entries of byMethod.values()) {
+    const attempts = entries.filter(rated)
+    if (query.kind === 'skipped') {
+      const row = entries.find((r) => r.result === '没做' && inWindow(r.at, query))
+      if (row && !attempts.some((r) => inWindow(r.at, query))) results.push({ row, text: '' })
+      continue
+    }
+    if (query.kind === 'ineffective') {
+      const row = attempts.find((r) => r.result === '没帮助' && inWindow(r.at, query))
+      if (row) results.push({ row, text: report(row) + '。' })
+      continue
+    }
+    const days = attempts.filter((r, i) => r.at && attempts[i - 1]?.at !== r.at)
+    const period = days.filter((r) => inWindow(r.at, query))
+    const [latest, before] = period
+    if (!latest) continue
+    if (query.kind === 'compare') {
+      if (before) results.push({ row: latest, text: `${report(before)}，${report(latest)}。` })
+      continue
+    }
+    // For a change, the loss must fall in the requested period; the baseline can be earlier.
+    const decline = query.kind === 'decline'
+    if (decline && latest.result !== '没帮助') continue
+    const baseline = decline ? days.filter((r) => r.at < latest.at) : period
+    const i = baseline.findIndex((b, i) => {
+      const a = baseline[i + 1]
+      if (a?.result !== '有帮助' || b.result !== '有帮助') return false
+      if (recall.changes.some((p) => p.series === b.series && !p.permanent && p.at >= a.at && p.at <= b.at)) return false
+      return !corrections.some((h) => h.kind === 'corrected' && h.card === b.card && appliesTo(h.tags, b.tags) &&
+        h.at <= b.at && (h.permanent || h.at >= a.at))
+    })
+    if (i < 0) continue
+    const a = baseline[i + 1], b = baseline[i]
+    const text = `${a.at}、${b.at}：有帮助。` + (decline ? `${latest.at}：没帮助。` : '')
+    results.push({ row: decline ? latest : b, text })
+  }
+  results.sort((a, b) => newest(a.row, b.row))
+  const first = results[0]
+  if (query.detail === 'later') return laterReply(recall, query, first?.row)
+  if (query.kind === 'helpful') {
+    if (!first) return '这段时间还没有同一练法在两个不同日期都标为「有帮助」的记录。'
+    if (query.detail === 'evidence') return `${reviewLabel(first.row, query)}\n${first.text}\n这是当时的反馈，不能据此判断原因。`
+    if (query.detail === 'steps') {
+      const current = available.find((h) => h.series === first.row.series)
+      return current?.kind === 'helpful' ? `${reviewLabel(current, query)}\n${current.steps}` : '这组后来有了变化，先不按旧建议继续练。'
+    }
+  }
+  const items = results.slice(0, 3).map(({ row, text }) =>
+    [reviewLabel(row, query), text, text && since(recall, row)].filter(Boolean).join('\n')).join('\n')
+  if (query.kind === 'helpful') return items
+  if (query.kind === 'skipped') return items ? `${query.window ? '这段时间' : ''}你标了「没做」，没记下练后效果：\n${items}` : '还没有相符的「没做」记录。'
+  if (query.kind === 'decline') return items ? `${items}\n这是当时的感受，还不能断定练法失效。` : '还没有同一练法在两天有帮助、后来没帮助的明确记录。'
+  if (query.kind === 'compare') return items || '还没有同一练法、同一情境下两个不同日期的明确反馈。'
+  return items ? `你试过但觉得没帮助的练法：\n${items}` : '还没有相符的「没帮助」记录。'
 }
 
 // A local read is neither a failed model request nor a new observation for the notebook.
@@ -225,18 +349,28 @@ export function personalReply(recall: Recall | undefined, history: Message[], qu
     }
     return lines.join('\n')
   }
+  if (query.window === 'unsupported') return '这个时段还查不了。可以分开问，比如：上周哪些练法有帮助？'
   const sideNote = (row: Description) => missingSide(row, query.sharedSide) ? '这类练法的反馈没有区分正反手。\n' : ''
   if (query.kind === 'latest') {
-    const row = recall.ratings.find((r) => matchesReview(r, query) && !missingSide(r, query.sharedSide)) ??
-      recall.ratings.find((r) => matchesReview(r, query))
-    return row ? `${sideNote(row)}你最近记下的练后反馈：\n${row.label}。当时你觉得「${row.result}」。`
+    const attempts = recall.ratings.filter((r) => (rated(r) || (query.window && r.result === '还不确定')) &&
+      matchesReview(r, query) && inWindow(r.at, query))
+    const row = attempts.find((r) => !missingSide(r, query.sharedSide)) ?? attempts[0]
+    if (query.detail === 'later') return laterReply(recall, query, row)
+    return row ? `${sideNote(row)}你记下的练后反馈（${row.at || '未记日期'}）：\n${row.label}。当时你觉得「${row.result}」。`
       : '还没有这类练习的明确反馈，不能确定你上次试了哪一组。'
   }
+  if (query.kind === 'corrected') {
+    const rows = recall.changes.filter((r) => matchesReview(r, query) && inWindow(r.at, query))
+    if (query.detail === 'later') return laterReply(recall, query, rows[0])
+    const items = [...new Set(rows.map((r) => `${r.at || '未记日期'} · ${reviewLabel(r, query)}`))].slice(0, 3).join('\n')
+    return items ? `你纠正或停用过：\n${items}` : '还没有相符的纠正记录。'
+  }
+  if (query.kind !== 'helpful' || query.window)
+    return feedbackReview(recall, query, query.detail === 'steps' ? rankedRecall(recall, history, question, query).usable : [])
   const rows = rankedRecall(recall, history, question, query).usable
+  if (query.detail === 'later') return laterReply(recall, query, rows[0])
   const items = [...new Set(rows.map((r) => sideNote(r) + r.label + (r.kind === 'helpful' && !recentOn(r.at)
     ? `（${r.at}，最近还没复试）` : '')))].slice(0, 3).join('\n')
-  if (query.kind === 'corrected') return items ? `你纠正或停用过：\n${items}` : '还没有相符的纠正记录。'
-  if (query.kind === 'ineffective') return items ? `你试过但觉得没帮助的练法：\n${items}` : '还没有相符的「没帮助」记录。'
   const first = rows[0]
   if (first?.kind !== 'helpful') return '还没有合适的记录。同一练法有两天都帮到你，我再把它列出来。'
   if (query.detail === 'steps') return `${sideNote(first)}${first.label}\n${first.steps}`
@@ -251,8 +385,10 @@ export function notebookAdvice(
   allowed?: { entries: Entry[]; profile?: Profile; model: PersonalModel; recall: Recall },
   dismissed: Dismissal[] = [],
 ) {
-  const context = allowed?.entries ?? current
-  const model = allowed?.model ?? personalModel(current)
+  const today = localDay()
+  current = throughDay(current, today)
+  const context = allowed ? throughDay(allowed.entries, today) : current
+  const model = allowed?.model ?? personalModel(current, today)
   const recent = current.slice(-3).map((t): Message => ({ role: 'user', text: t.text }))
   const choice = selectRecall(allowed?.recall ?? coachRecall(model), recent, text)
   const subjects = groups(choice.search)
@@ -270,7 +406,7 @@ export function notebookAdvice(
     otherInstruction: requested.length > 0 && coaching.length > 0 && !coaching.some((key) => requested.includes(key)),
     catalog: catalog || follow,
     alternative: shot && choice.blocked.has(shot) ? anotherLook(shot) : undefined,
-    feedbackTarget: current.at(-1)?.id ?? null,
+    feedbackTarget: current.at(-1)?.id ?? null, previousReply: current.at(-1)?.reply,
     lookup: (q: string) => shortlist(publicCards, recent, q, choice)[0],
   }) as Turn
   // “反手截击” is a volley, not a baseline backhand. File it under the same topic as its feedback.

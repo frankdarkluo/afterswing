@@ -130,6 +130,37 @@ test('one exchange, then only an app token on the device; limited turns, public 
   assert.ok(!JSON.stringify(client).includes(settings.DASHSCOPE_API_KEY))
 })
 
+test('listening stays on device; an authenticated legacy client cannot trigger a drill or replay that exchange to Qwen', async (t) => {
+  const { access, client, cloud, post } = await setup(t)
+  const c = await redeemInvite(access.issue().code)
+  const q = '我就想吐槽一下，不用教我'
+  const answer = await askModel(c, [], q, undefined, cards)
+  assert.ok(answer.acknowledged && !answer.cardId)
+  assert.equal(client.length, 1) // redeem only
+  const data = { ...body, question: q }
+  assert.equal((await post(data)).status, 401)
+  const result = await post(data, c)
+  assert.deepEqual((await result.json()).answer, answer)
+  assert.equal(cloud.length, 0)
+  const recent = [{ role: 'user', text: q }, { role: 'assistant', text: answer.text }]
+  assert.equal((await post({ ...body, recent }, c)).status, 200)
+  assert.deepEqual(JSON.parse(JSON.parse(cloud[0].body).messages[1].content).recent, [])
+})
+
+test('a private mobility answer is removed along with the question before the next model call', async (t) => {
+  const { access, cloud, post } = await setup(t)
+  const c = await redeemInvite(access.issue().code)
+  const q = '反手接低球，弯腰好费劲。'
+  const prompt = await askModel(c, [], q)
+  const recent = [{ role: 'user', text: q }, { role: 'assistant', text: prompt.text }]
+  const answer = (await (await post({ ...body, recent, question: '平时也受限。' }, c)).json()).answer
+  assert.equal(answer.safety, true)
+  assert.equal(cloud.length, 0)
+  recent.push({ role: 'user', text: '平时也受限。' }, { role: 'assistant', text: answer.text })
+  assert.equal((await post({ ...body, recent }, c)).status, 200)
+  assert.deepEqual(JSON.parse(JSON.parse(cloud[0].body).messages[1].content).recent, [])
+})
+
 test('beta rebuilds the same drop-shot side for a shared goal, follow-up and explicit switch', async (t) => {
   const { coachInput } = await import('../core/memory/recall.ts')
   const { access, client, cloud } = await setup(t, {}, () => completion({ text: '留意拍面。', cardId: 'dr-02' }))

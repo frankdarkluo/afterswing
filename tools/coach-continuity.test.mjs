@@ -44,7 +44,8 @@ test('a dismissed offer survives topic changes and the model window, but not a n
   assert.doesNotMatch(JSON.stringify(payload.recent), /半截击|不对|先放下/)
 })
 
-test('one card can serve different sides, paces, feeds, locations, matches and serves', () => {
+test('one card can serve different sides, paces, feeds, locations, matches and serves', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-18T12:00:00') })
   for (const [q, other, card] of [
     [back, fore, 'vo-03'], ['反手放小球手腕不稳', '正手放小球手腕不稳', 'dr-02'],
     ['快球' + half, '慢球' + half, 'vo-07'], ['喂球时' + half, '对拉时' + half, 'vo-07'],
@@ -135,7 +136,8 @@ test('time alone never reverses a correction; a loss or revision needs two new h
   }
 })
 
-test('a generic goal-based offer keeps its original side without sending or filing the goal as feedback', () => {
+test('a generic goal-based offer keeps its original side without sending or filing the goal as feedback', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-18T12:00:00') })
   const data = saved([{ id: 'profile', type: 'profile', goal: '反手截击手腕不稳，PRIVATE-goal' }])
   const q = '今天练什么？'
   const first = notebookAdvice(q, [], data)

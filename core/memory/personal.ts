@@ -1,4 +1,5 @@
-import { playFrequencies, practiceContext } from '../feedback/context.mjs'
+import { localDay, playFrequencies, practiceContext } from '../feedback/context.mjs'
+import { acceptsCorrection } from '../feedback/intent.mjs'
 import { methodKey, strategy, type Method, type Trial } from '../feedback/strategy.ts'
 import type { ExternalTrainingFact, Training } from '../training/training.ts'
 export { methodKey, withdrawnMethods } from '../feedback/strategy.ts'
@@ -69,6 +70,8 @@ export type Evidence = {
   ref: string
   at: string
   kind: 'report' | 'support' | 'counter' | 'ineffective' | 'correction'
+  // Legacy vetoes still count, but their source day isn't a known correction date.
+  undated?: true
   // Correlated observations of one workout only get a single vote.
   unit?: string
   reviewedBy?: Assessment['reviewedBy']
@@ -151,8 +154,9 @@ export type InterventionResponse = Method & {
   trainingId?: string
   rawContext: string
   at: string
+  feedbackDay?: string
   executed: boolean | undefined
-  result: '有帮助' | '没帮助' | '未知'
+  result: '有帮助' | '没帮助' | '还不确定' | '未知'
   reflection?: string
 }
 export type StrategyMemory = Method & { refs: string[]; updatedAt: string }
@@ -177,6 +181,26 @@ function canonical(entries: readonly Snapshot[]) {
     else if (!('deleted' in row)) live.set(row.id, row)
   }
   return [...live.values()].sort((a, b) => compare(a.id, b.id))
+}
+
+// Project after resolving edits/deletions, before counting votes. Never save this view over a source record.
+export function throughDay<T extends Entry>(rows: readonly T[], today: string): T[] {
+  return rows.filter((row) => {
+    if (!('type' in row) || row.type === 'coach') return !row.date || row.date <= today
+    if (row.type !== 'external-training') return true
+    const at = row.startedAt
+    return (validDay(at) ? at : localDay(new Date(instant(at)))) <= today
+  }).map((row) => {
+    if (!('type' in row) || row.type !== 'coach') return row
+    const { respondedOn, correctedOn, revisions } = row
+    if (respondedOn && respondedOn > today && validDay(respondedOn))
+      row = { ...row, result: undefined, respondedOn: undefined, reflection: undefined }
+    if (correctedOn && correctedOn > today && validDay(correctedOn))
+      row = { ...row, rejected: undefined, correctedOn: undefined }
+    if (Array.isArray(revisions) && revisions.some((r) => r?.at > today))
+      row = { ...row, revisions: revisions.filter((r) => r?.at <= today) }
+    return row
+  })
 }
 
 function observe(rows: Entry[], training: Map<string, Training>): Observation[] {
@@ -231,8 +255,8 @@ function assessed(turn: Turn, observations: Map<string, Observation>): Evidence[
   return result
 }
 
-export function personalModel(entries: readonly Snapshot[]): PersonalModel {
-  const rows = canonical(entries)
+export function personalModel(entries: readonly Snapshot[], today = localDay()): PersonalModel {
+  const rows = throughDay(canonical(entries), today)
   const training = new Map(rows.filter((r): r is Training => 'blocks' in r).map((t) => [t.id, t]))
   const observations = observe(rows, training)
   const byRef = new Map(observations.map((o) => [o.source + ':' + o.id, o]))
@@ -272,15 +296,17 @@ export function personalModel(entries: readonly Snapshot[]): PersonalModel {
     // turn can withdraw a preference, but text matching never earns a win.
     const failure = !t.result ? failures.get(t.id) : undefined
     const result = failure ? '没帮助' : t.result === '有帮助' || t.result === '没帮助' ? t.result : '未知'
-    const at = failure?.date ?? (validDay(t.respondedOn) ? t.respondedOn : t.date)
+    const feedbackDay = failure?.date ?? (validDay(t.respondedOn) ? t.respondedOn : undefined)
+    const at = feedbackDay ?? t.date
     const response: InterventionResponse = {
       ...method,
       ref: t.id,
       trainingId,
       rawContext: t.text,
       at,
+      feedbackDay,
       executed: t.result === '没做' ? false : result === '未知' ? undefined : true,
-      result,
+      result: t.result === '还不确定' ? t.result : result,
       reflection: t.reflection,
     }
     model.responses.push(response)
@@ -298,12 +324,7 @@ export function personalModel(entries: readonly Snapshot[]): PersonalModel {
       revisions.push(item)
       model.history.push(item)
     }
-    trials.push({
-      method,
-      response,
-      feedbackDay: validDay(t.respondedOn) ? t.respondedOn : undefined,
-      revisions,
-    })
+    trials.push({ method, response, feedbackDay, revisions })
     methods.set(key, trials)
     if (!guess.trim()) continue
     const claimKey = JSON.stringify([method.topic, method.context, guess])
@@ -317,9 +338,10 @@ export function personalModel(entries: readonly Snapshot[]): PersonalModel {
       group.evidence.push({
         ref: 'correction:' + t.id,
         at: validDay(t.correctedOn) ? t.correctedOn : t.date,
+        undated: validDay(t.correctedOn) ? undefined : true,
         kind: 'correction',
       })
-    else if (t.rejected === undefined && correction)
+    else if (correction && acceptsCorrection(t, correction))
       group.evidence.push({ ref: 'correction:' + correction.id, at: correction.date, kind: 'correction' })
     if (result === '没帮助')
       group.evidence.push({

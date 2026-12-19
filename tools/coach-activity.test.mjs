@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { activityClarification, activityReply } from '../core/training/activity.ts'
+import { feedbackWindow } from '../core/training/dates.ts'
 
 const today = '2026-12-18' // Friday, dates are the player's local calendar days.
 const block = (category, balls, hits, tag, method = '喂球') => ({ category, balls, hits, method, tag, note: 'private-block' })
@@ -21,6 +22,16 @@ const history = (...questions) => questions.flatMap((text) => [
   { role: 'user', text }, { role: 'assistant', text: 'private-answer 练了9999分钟，正手9999球' },
 ])
 const ask = (q, ...previous) => activityReply(sessions, today, history(...previous), q)
+
+test('feedback uses the same local calendar as the training log; a missing date is not an unsupported one', () => {
+  assert.deepEqual(feedbackWindow('上个月我试过什么？', '2024-03-01'), { start: '2024-02-01', end: '2024-02-29' })
+  assert.deepEqual(feedbackWindow('上个星期的反馈', '2026-01-05'), { start: '2025-12-29', end: '2026-01-04' })
+  assert.deepEqual(feedbackWindow('过去 7 天', today), { start: '2026-12-12', end: today })
+  assert.deepEqual(feedbackWindow('这周二发的练法呢？', today), { start: '2026-12-14', end: today })
+  for (const q of ['上周三', '上上个月', '最近一个月', '上周和本周', '前几天', '昨天之前', '去年'])
+    assert.equal(feedbackWindow(q, today), 'unsupported', q)
+  for (const q of ['以前呢？', '上次呢？', '哪两天？', '后来呢？']) assert.equal(feedbackWindow(q, today), undefined, q)
+})
 
 test('weekly summaries separate days from records and distinguish partial minutes from zero', () => {
   const q = '我这周练了多久？'

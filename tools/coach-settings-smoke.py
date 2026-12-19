@@ -164,7 +164,8 @@ with sync_playwright() as pw:
     see("未能识别，可以用键盘继续输入。")
     expect(page.get_by_role("button", name="语音输入", exact=True)).to_be_visible()
     box = field("问教练或补充…").locator("..").bounding_box()
-    assert box["width"] <= 375 and box["height"] <= 52, box
+    # The dock now shares the app's 560 px column with 18 px gutters.
+    assert abs(box["width"] - (560 - 2 * 18)) <= 1 and box["height"] <= 52, box
     click("遇到深球，双反怎么提前准备？")
     expect(field("问教练或补充…")).to_have_value("遇到深球，双反怎么提前准备？")
     expect(page.get_by_text("未能识别，可以用键盘继续输入。")).to_have_count(0)
@@ -348,7 +349,8 @@ with sync_playwright() as pw:
     click("切换模型")
     page.get_by_text("本地教练", exact=True).last.click()
     see("本地")
-    see("今天想聊哪一拍？")
+    see("试着问问")
+    expect(field("问教练或补充…")).to_have_value("")
     count = len(calls)
     send("正手老下网怎么办？")
     see("慢球也下网，还是主要在快速对拉时下网？")
@@ -360,7 +362,8 @@ with sync_playwright() as pw:
     see("过网留一点余地")
     see("技术卡")
     click("新对话")
-    see("今天想聊哪一拍？")
+    see("试着问问")
+    expect(field("问教练或补充…")).to_have_value("")
     click("提问历史")
     see("收起提问历史")
     assert len(calls) == count

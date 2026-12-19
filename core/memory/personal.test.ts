@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  personalModel,
+  personalModel as replay,
   revise,
   practiceContext,
   type Turn,
@@ -9,6 +9,9 @@ import {
   type Profile,
   type StrategyRevision,
 } from './personal.ts'
+
+// The fixtures are December workouts, regardless of the date on the test runner.
+const personalModel = (entries: Parameters<typeof replay>[0], day = '2026-12-18') => replay(entries, day)
 
 function turn(id: string, result?: Turn['result']): Turn {
   return {
@@ -127,6 +130,26 @@ const assessments = notes.map((row) => ({
   reviewedBy: 'user' as const,
 }))
 const reviewed = { ...yes, evidence: 'a', assessments }
+test('the local-day cutoff precedes evidence scoring, recovery and undo, but follows deletion', () => {
+  const today = '2026-12-18', tomorrow = '2026-12-19'
+  const rows = [reviewed, again, notes[0], { ...notes[1], date: tomorrow }]
+  assert.equal(personalModel(rows, today).hypotheses[0].status, 'open')
+  assert.equal(personalModel(rows, tomorrow).hypotheses[0].status, 'supported')
+  assert.deepEqual(personalModel([...rows, { id: 'b', deleted: true }], tomorrow), personalModel(rows, today))
+  const follow = { ...turn('3'), previous: yes.id, lesson: undefined, feedback: { rejected: true } }
+  const pending = { ...yes, rejected: false, correctedOn: tomorrow }
+  const before = JSON.stringify(pending)
+  assert.equal(personalModel([pending, again, follow], today).strategies.length, 0)
+  assert.equal(personalModel([pending, again, follow], tomorrow).strategies.length, 1)
+  assert.equal(JSON.stringify(pending), before)
+  const revision: StrategyRevision = {
+    id: 'later', at: tomorrow, via: '已经变了', reason: '现在相反', refs: [yes.id, again.id],
+  }
+  const withPause = [yes, { ...again, revisions: [revision] }]
+  assert.equal(personalModel(withPause, today).strategies.length, 1)
+  assert.equal(personalModel(withPause, tomorrow).strategies.length, 0)
+})
+
 test('only assessed observations with live references revise a specific claim', () => {
   assert.equal(personalModel([yes, ...notes]).hypotheses[0].status, 'open')
   const supported = personalModel([reviewed, ...notes])

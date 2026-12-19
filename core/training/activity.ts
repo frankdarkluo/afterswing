@@ -1,10 +1,10 @@
-import { methods, offsetDay, startOfWeek, strokes, summarize, weeklyRates, type Block, type Training } from './training.ts'
+import { methods, strokes, summarize, weeklyRates, type Block, type Training } from './training.ts'
+import { dateScope, periodWindow, type Period } from './dates.ts'
 import { quiet, safety } from '../feedback/intent.mjs'
 import type { Message } from '../coaching/api.ts'
 import { groups } from '../coaching/library.ts'
 import { netShot } from '../coaching/questions.ts'
 
-type Period = '今天' | '昨天' | '前天' | '本周' | '上周' | '本月' | '上月' | '过去 7 天' | '上次' | '累计'
 type Query = {
   period: Period
   metric: 'date' | 'minutes' | 'count' | 'balls' | 'hits' | 'rate' | 'exercises'
@@ -15,14 +15,6 @@ type Query = {
   limitation?: string
 }
 
-const dates: [Period, RegExp][] = [
-  ['过去 7 天', /(?:过去|最?近)(?:7天|七天|一周)/],
-  ['上周', /上一?个?(?:周|星期|礼拜)/],
-  ['本周', /[本这]个?(?:周|星期|礼拜)/],
-  ['上月', /上一?个?月/], ['本月', /[本这]个?月/],
-  ['今天', /今天|今日/], ['昨天', /昨天|昨日/], ['前天', /前天/],
-]
-const lastDay: [Period, RegExp] = ['上次', /(?:最近|上|最后)一?[次回]/]
 const kinds = ['比赛', '上课', '自练'] as const
 const unsided = (tag?: string) => tag === 'vo.half_volley' || tag === 'vo.drop_volley'
 
@@ -58,14 +50,10 @@ function logQuestion(text: string) {
 }
 
 function queryScope(q: string) {
-  // Never let an unsupported date ("上周三") silently expand to a whole week or notebook.
-  const ranges = dates.filter(([, pattern]) => pattern.test(q))
-  const date = ranges[0] ?? (lastDay[1].test(q) ? lastDay : undefined)
-  const rest = date ? q.replace(date[1], '') : q
-  if (ranges.length > 1 || /上上个?[周月]|年|周末|月[初底末中]|(?:周|星期|礼拜)[一二三四五六日天](?!发|共)/.test(q) ||
-    /月|[一两二三四五六七八九十零〇\d]+个?(?:天|周|星期|礼拜|日|号)|\d+[./-]\d+/.test(rest) ||
-    (date?.[0].endsWith('月') && /[上下]半|某天|第.{1,3}周|周[一二三四五六日天]/.test(rest))) return
-  const range = date?.[0] ?? (/累计|[总一]共|所有记录|全部记录/.test(q) ? '累计' : undefined)
+  const scope = dateScope(q)
+  if (!scope) return
+  const { period: date, rest } = scope
+  const range = date ?? (/累计|[总一]共|所有记录|全部记录/.test(q) ? '累计' : undefined)
   // These questions need more than one filter of the same kind. Don't silently pick the first.
   if (/分别|各(?:几|多少)|和|与|、|或者|正[手拍]?反[手拍]|反[手拍]?正[手拍]/.test(q.replace(/一发和二发/g, ''))) return
   const input = q.replace(/发球机的?喂球/g, '发球机')
@@ -139,15 +127,7 @@ export function activityReply(sessions: Training[] | undefined, today: string, h
   if (!sessions) return '我还不能查看你的训练记录。可以在「我的 → 训练档案」开启对话记忆。'
   if (query.limitation) return query.limitation
   const { period, category, tag, method, metric, kind } = query
-  const monday = startOfWeek(today)
-  const month = today.slice(0, 8) + '01'
-  const lastMonthEnd = offsetDay(month, -1)
-  const start = period === '本月' ? month : period === '上月' ? lastMonthEnd.slice(0, 8) + '01'
-    : period === '本周' ? monday : period === '上周' ? offsetDay(monday, -7)
-    : period === '过去 7 天' ? offsetDay(today, -6) : period === '昨天' ? offsetDay(today, -1)
-    : period === '前天' ? offsetDay(today, -2) : period === '今天' ? today : ''
-  const end = period === '上月' ? lastMonthEnd : period === '上周' ? offsetDay(monday, -1)
-    : period === '昨天' || period === '前天' ? start : today
+  const { start, end } = periodWindow(period, today)
   const matches = (b: Pick<Block, 'category' | 'tag'> & { method?: string }) =>
     (!category || b.category === category) && (!tag || b.tag === tag) && (!method || b.method === method)
   const scope = [kind, label(query), method].filter(Boolean).join(' · ')

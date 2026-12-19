@@ -9,6 +9,7 @@ import {
 } from '@afterswing/core'
 import { mediaRoot } from '../ui/design'
 import { Button, Label, styles, useColors } from '../ui'
+import { Group, Lead, LeadTitle, PageHeader, SubpageTitle } from '../ui/Sections'
 
 function Afterimage({ topic }: { topic: string }) {
   const theme = useColorScheme() === 'dark' ? 'dark' : 'light'
@@ -115,27 +116,20 @@ export function StrategyDetail({
   )
   return (
     <>
-      <View
-        style={[
-          styles.row,
-          { justifyContent: 'space-between', borderBottomWidth: 1, borderColor: c.line, paddingBottom: 10 },
-        ]}
-      >
-        <Button
-          title={via ? '‹　返回依据' : '‹　我的'}
-          onPress={() => {
+      <PageHeader>
+        <SubpageTitle
+          title={via ? '修正判断' : current ? '对你有帮助' : '以前有效'}
+          label={via ? '‹　返回依据' : '‹　我的'}
+          back={() => {
             if (!via) return back()
             choose(undefined)
             select(undefined)
             top()
           }}
         />
-        <Label size={14} muted>
-          {via ? '修正判断' : current ? '对你有帮助' : '以前有效'}
-        </Label>
-      </View>
-      <View style={{ gap: 5 }}>
-        <Label size={28}>{strategy.cue}</Label>
+      </PageHeader>
+      <Lead>
+        <LeadTitle>{strategy.cue}</LeadTitle>
         <Label muted size={14}>
           {strategy.topic} · {strategy.context}
         </Label>
@@ -144,19 +138,18 @@ export function StrategyDetail({
             上次觉得有帮助：{strategy.updatedAt}
           </Label>
         )}
-      </View>
+      </Lead>
       {via ? (
         <>
-          <Label size={21}>这条已经不适合你了吗？</Label>
-          <View>
-            {correctionReasons.map((value) => (
+          <Group title="这条已经不适合你了吗？">
+            {correctionReasons.map((value, i) => (
               <Pressable
                 key={value}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: reason === value }}
                 accessibilityLabel={value}
                 onPress={() => select(value)}
-                style={[styles.row, { minHeight: 60, borderBottomWidth: 1, borderColor: c.line }]}
+                style={[styles.row, { minHeight: 57, borderTopWidth: i ? 1 : 0, borderColor: c.line, alignContent: 'center' }]}
               >
                 <View
                   style={{
@@ -176,10 +169,10 @@ export function StrategyDetail({
                 <Label>{value}</Label>
               </Pressable>
             ))}
+          </Group>
+          <View style={{ marginVertical: 16, paddingHorizontal: 4 }}>
+            <Label muted size={14}>确认后会撤下这条判断，保留训练记录和原来的反馈。</Label>
           </View>
-          <Label muted size={14}>
-            确认后会撤下这条判断，保留训练记录和原来的反馈。
-          </Label>
           <Button
             primary
             disabled={!reason}
@@ -191,44 +184,42 @@ export function StrategyDetail({
         </>
       ) : (
         <>
-          <View style={{ gap: 6 }}>
-            <Label size={21}>观察到</Label>
+          <Group title="观察到" contentStyle={{ paddingVertical: 14, gap: 12 }}>
             <Label>你有 {wins.length} 天反馈这句口令有帮助。</Label>
-          </View>
-          <View style={{ borderLeftWidth: 1, borderColor: c.line, marginLeft: 6, paddingLeft: 19, gap: 18 }}>
-            {(expanded ? wins : wins.slice(0, 3)).map((win, i) => (
-              <View key={win.ref} style={{ gap: 4 }}>
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: -25,
-                    top: 6,
-                    width: 11,
-                    height: 11,
-                    borderRadius: 6,
-                    borderColor: c.ink,
-                    borderWidth: i === 0 ? 1 : 0,
-                    backgroundColor: i === 0 ? c.ball : c.accent,
-                  }}
-                />
-                <Label muted size={14}>
-                  {win.at} · 教练反馈
-                </Label>
-                <Label>{win.reflection?.trim() ? '“' + win.reflection.trim() + '”' : '有帮助'}</Label>
-              </View>
-            ))}
-            {wins.length > 3 && (
-              <Button title={expanded ? '收起' : '查看全部反馈'} onPress={() => expand(!expanded)} />
-            )}
-          </View>
-          <View style={[styles.line, { borderTopWidth: 1, borderColor: c.line }]}>
-            <Label size={21}>目前的判断</Label>
+            <View style={{ borderLeftWidth: 1, borderColor: c.line, marginLeft: 6, paddingLeft: 19, gap: 18 }}>
+              {(expanded ? wins : wins.slice(0, 3)).map((win, i) => (
+                <View key={win.ref} style={{ gap: 4 }}>
+                  <View
+                    style={{
+                      position: 'absolute',
+                      left: -25,
+                      top: 6,
+                      width: 11,
+                      height: 11,
+                      borderRadius: 6,
+                      borderColor: c.ink,
+                      borderWidth: i === 0 ? 1 : 0,
+                      backgroundColor: i === 0 ? c.ball : c.accent,
+                    }}
+                  />
+                  <Label muted size={14}>
+                    {win.at} · 教练反馈
+                  </Label>
+                  <Label>{win.reflection?.trim() ? '“' + win.reflection.trim() + '”' : '有帮助'}</Label>
+                </View>
+              ))}
+              {wins.length > 3 && (
+                <Button title={expanded ? '收起' : '查看全部反馈'} onPress={() => expand(!expanded)} />
+              )}
+            </View>
+          </Group>
+          <Group title="目前的判断" contentStyle={{ paddingVertical: 14, gap: 10 }}>
             <Label>{current
               ? '再遇到相似情况时，可以先试这句口令。单凭这些反馈，还不能确定失误的原因。'
               : '这组以前有效，最近还没复试。先留作回顾，不把它排在今天的练习前面。'}</Label>
             {!current && <Label muted>{strategy.drill}　{strategy.check}</Label>}
-          </View>
-          <View style={styles.row}>
+          </Group>
+          <View style={[styles.row, { marginTop: 18 }]}>
             {action('不准确')}
             {action('已经变了')}
           </View>

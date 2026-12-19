@@ -13,12 +13,12 @@ const nightInk = [
   '0  0     0     1  0',
 ].join(' ')
 
-export function QuestionIcon({ topic, compact }: { topic: Topic; compact: boolean }) {
+export function QuestionIcon({ topic }: { topic: Topic }) {
   const id = 'ink' + useId().replace(/[^a-zA-Z0-9]/g, '')
   const dark = useColorScheme() === 'dark'
   const colorSpace = Platform.OS === 'web' ? { colorInterpolationFilters: 'sRGB' } : {}
   return (
-    <Svg width={compact ? 48 : 58} height={compact ? 35 : 40}>
+    <Svg width={48} height={35}>
       {dark && (
         <Defs>
           <Filter id={id} {...colorSpace}>

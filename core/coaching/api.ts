@@ -1,4 +1,4 @@
-import { declinesPractice, feedbackTip, practiceFeedback, safety } from '../feedback/intent.mjs'
+import { chatPause, declinesPractice, feedbackTip, practiceFeedback, safety } from '../feedback/intent.mjs'
 import { lessons } from './homeLessons.ts'
 import { changeSide, lessonFor, pairedFilm, publicCards, questionForCard, shortlist, type Candidate } from './library.ts'
 import { BetaError, betaFailure, checkBeta } from './beta.ts'
@@ -462,6 +462,10 @@ export async function askModel(
   const recent = (switching ? [] : history)
     .slice(-6)
     .filter((m, i, rows) => {
+      // Neither the private question nor its on-device response belongs in a later prompt.
+      const index = history.length - rows.length + i - (m.role === 'assistant' ? 1 : 0)
+      const user = history[index]
+      if (user?.role === 'user' && chatPause(history, user.text, index)) return false
       // Local messages and declined suggestions are not examples for a cloud model to copy.
       if (local) return true
       if (m.role === 'user') return !rows[i + 1]?.acknowledged
@@ -485,8 +489,8 @@ export async function askModel(
   })
   if (question.includes(c.key) || input.includes(c.key))
     throw new CoachInputError('消息中包含当前密钥，请删除后重试。')
-  const safe = safety(question)
-  if (safe) return safe
+  const pause = chatPause(history, question)
+  if (pause) return pause
   const original = history.at(-2), last = history.at(-1)
   const text = (local || c.provider === 'beta') && feedbackTip(question, !!last?.cardId)
   if (text && original?.role === 'user' && last?.role === 'assistant' && last.cardId) {

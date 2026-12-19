@@ -44,6 +44,22 @@ test("13 real lists, one canonical card per ID and no dangling related links", (
   assert.ok(get("rt-05").tags.includes("vo.approach"));
 });
 
+test("every reference has a distinct target on its card and readable link text", () => {
+  for (const { id, refs, sections } of cards) {
+    assert.equal(refs.length, sections.参考.split("\n").filter(Boolean).length, id);
+    assert.equal(new Set(refs.map(r => r.links.at(-1))).size, refs.length, id);
+    for (const { title, author, links } of refs) {
+      assert.ok(title.trim() && author.trim() && links.length, id);
+      assert.doesNotMatch(title + author, /https?:\/\//i, id);
+      for (const link of links) {
+        const url = new URL(link);
+        assert.equal(url.protocol, "https:", id);
+        assert.equal(url.username + url.password, "", id);
+      }
+    }
+  }
+});
+
 test("teaching clips and their comparisons use only active strokes and training tags", () => {
   const active = new Set(JSON.parse(read("content/motion/anim3d/index.json")).map(a => a.id));
   const tags = new Set(Object.values(JSON.parse(read("content/taxonomy/training-tags.json"))).flatMap(c => Object.keys(c.tags)));

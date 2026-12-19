@@ -5,9 +5,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   useColorScheme,
-  useWindowDimensions,
   View,
 } from 'react-native'
 import { QuestionIcon } from './QuestionIcon'
@@ -30,19 +28,23 @@ import X from 'lucide-react-native/icons/x'
 import { storage } from '../training/data/storage'
 import { previewOnly } from '../ui/design'
 import {
-  batchSize,
   changeQuestions,
+  changeVisit,
+  type homeRotation,
   openHome,
   sections,
+  toggleHomeFocus,
   topics,
   type HomeState,
   type Section,
   type Topic,
+  type Visit,
 } from './home'
 import { homeMedia } from './homeMedia'
 import { drillRound, exercise, type Exercise } from './drills'
 import { PracticeArt } from './PracticeCourt'
-import { Button, font, Label, useColors } from '../ui'
+import { Button, Label, useColors } from '../ui'
+import { Group, LeadTitle, Row, SectionTitle } from '../ui/Sections'
 
 const titles = { focus: '下次想练什么？', drill: '上场试一试', motion: '动作拆解' }
 
@@ -83,24 +85,26 @@ export function useHomePractice(owner: string) {
       .then(() => storage.setItem(key, JSON.stringify(state)))
       .catch(() => setTemporary(true))
   }, [state, key, temporary])
-  function toggleFocus(topic: Topic, alternate = false) {
+  function toggleFocus(topic: Topic, alternate = false, sourceTurn?: string) {
     practiceTap()
-    set((current) => {
-      if (!current) return current
-      const clear = current.focus === topic && !!current.alternate === alternate
-      return { ...current, focus: clear ? undefined : topic, alternate: !clear && alternate }
-    })
+    set((current) => current && toggleHomeFocus(current, topic, alternate, sourceTurn))
   }
-  return state && { state, set, lesson, study, toggleFocus, temporary: temporary || previewOnly }
+  function updateVisit(pick: Exercise, visit: Visit) {
+    practiceTap()
+    set((current) => current && changeVisit(current, pick, visit))
+  }
+  return state && { state, set, lesson, study, toggleFocus, updateVisit, temporary: temporary || previewOnly }
 }
 
 type Practice = NonNullable<ReturnType<typeof useHomePractice>> & {
+  rotation: ReturnType<typeof homeRotation>
   left: boolean
   library: (id: string) => void
   record: (pick: Exercise) => void
 }
 export function HomePractice({
   state,
+  rotation,
   set,
   lesson,
   study,
@@ -112,12 +116,13 @@ export function HomePractice({
 }: Practice) {
   const { section, pinned, focus } = state
   const [menu, showMenu] = useState(false)
+  const menuButton = useRef<View>(null)
   const [all, browse] = useState(false)
   const [sample, preview] = useState<Topic>()
-  const initial = focus ?? (state.remaining ?? topics)[0]
+  const { first, questions, skip } = rotation
   const [deck, deal] = useState<Exercise[]>([])
-  const current = deck[0] ?? { topic: initial, alternate: !!state.alternate }
-  const topic = section === 'drill' ? current.topic : (sample ?? initial)
+  const current = deck[0] ?? first
+  const topic = section === 'drill' ? current.topic : (sample ?? first.topic)
   function changeExercise() {
     practiceTap()
     const next = { ...current, alternate: !current.alternate }
@@ -127,9 +132,9 @@ export function HomePractice({
     practiceTap()
     if (section === 'focus') set(changeQuestions(state))
     else if (section === 'drill') {
-      deal((deck.length > 1 ? deck : drillRound(current)).slice(1))
+      deal((deck.length > 1 ? deck : drillRound(current).filter((p) => p.topic !== skip)).slice(1))
     } else {
-      const rest = topics.filter((t) => t !== topic)
+      const rest = topics.filter((t) => t !== topic && t !== skip)
       preview(rest[Math.floor(Math.random() * rest.length)])
     }
   }
@@ -149,126 +154,112 @@ export function HomePractice({
     showMenu(false)
   }
   return (
-    <View style={{ gap: 4 }}>
-      <View style={s.row}>
-        <View style={{ flex: 1 }}>
-          <Label size={22}>{menu ? '首页内容' : titles[section]}</Label>
-        </View>
-        {!menu && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="换一换"
-            style={({ pressed }) => [s.action, pressed && { opacity: 0.55, transform: [{ scale: 0.94 }] }]}
-            onPress={swap}
-          >
-            <Shuffle color={c.accent} size={16} />
-            <Label muted size={14}>
-              换一换
-            </Label>
-          </Pressable>
-        )}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={menu ? '关闭选择' : '选择首页内容'}
-          aria-expanded={menu}
-          style={s.more}
-          onPress={() => showMenu(!menu)}
-        >
-          {menu ? <X color={c.ink} size={20} /> : <Ellipsis color={c.ink} size={22} />}
-        </Pressable>
-      </View>
-      {menu ? (
-        <>
-          {sections.map((item) => (
-            <Pressable
-              key={item}
-              accessibilityRole="button"
-              aria-selected={section === item}
-              onPress={() => choose(item)}
-              style={[s.option, { borderColor: c.line }]}
-            >
-              <Label>{titles[item]}</Label>
-              {pinned === item && <Pin color={c.muted} size={15} />}
-              <View style={{ flex: 1 }} />
-              {section === item && <Check color={c.accent} size={20} />}
-            </Pressable>
-          ))}
-          {!temporary && (
+    <View>
+      <SectionTitle actions={
+        <View style={[s.row, { gap: 8 }]}>
+          {!menu && (
             <Pressable
               accessibilityRole="button"
-              style={s.action}
-              onPress={() => {
-                set({ ...state, pinned: pinned === section ? undefined : section })
-                showMenu(false)
-              }}
+              accessibilityLabel="换一换"
+              style={({ pressed }) => [s.action, pressed && { opacity: 0.55, transform: [{ scale: 0.94 }] }]}
+              onPress={swap}
             >
-              {pinned === section ? (
-                <Shuffle color={c.accent} size={17} />
-              ) : (
-                <Pin color={c.accent} size={17} />
-              )}
-              <Label muted size={15}>
-                {pinned === section ? '恢复随机展示' : '固定当前栏目'}
+              <Shuffle color={c.accent} size={16} />
+              <Label muted size={14}>
+                换一换
               </Label>
             </Pressable>
           )}
-        </>
-      ) : (
-        <>
-          <View style={[s.row, { justifyContent: 'space-between', gap: 6 }]}>
-            {focus ? (
+          <Pressable
+            ref={menuButton}
+            accessibilityRole="button"
+            accessibilityLabel={menu ? '关闭选择' : '选择首页内容'}
+            aria-expanded={menu}
+            style={s.more}
+            onPress={() => showMenu(!menu)}
+          >
+            {menu ? <X color={c.ink} size={20} /> : <Ellipsis color={c.ink} size={22} />}
+          </Pressable>
+        </View>
+      }>
+        {menu ? '首页内容' : titles[section]}
+      </SectionTitle>
+      <Group plain>
+        {menu ? (
+          <>
+            {sections.map((item) => (
               <Pressable
+                key={item}
                 accessibilityRole="button"
-                accessibilityLabel={'下次重点 · ' + content[focus].goal}
-                style={[s.reminder, { flex: 1 }]}
-                onPress={() => {
-                  practiceTap()
-                  study(focus)
-                }}
+                aria-selected={section === item}
+                onPress={() => choose(item)}
+                style={[s.option, { borderColor: c.line }]}
               >
-                <CircleCheck color={c.accent} size={16} />
-                <View style={{ flex: 1 }}>
-                  <Label muted size={14}>
-                    下次重点 · {content[focus].goal}
-                  </Label>
-                </View>
+                <Label>{titles[item]}</Label>
+                {pinned === item && <Pin color={c.muted} size={15} />}
+                <View style={{ flex: 1 }} />
+                {section === item && <Check color={c.accent} size={20} />}
               </Pressable>
-            ) : (
-              <Label muted size={14}>
-                {section === 'focus' ? '点开一题，看看怎么练。' : content[topic].goal}
-              </Label>
-            )}
+            ))}
             <Pressable
               accessibilityRole="button"
-              style={s.reminder}
+              style={({ pressed }) => [s.option, { borderColor: c.line, justifyContent: 'space-between', opacity: pressed ? 0.6 : 1 }]}
               onPress={() => {
                 practiceTap()
+                // The directory row unmounts, so give the modal a stable focus target to restore.
+                menuButton.current?.focus()
+                showMenu(false)
                 browse(true)
               }}
             >
-              <Label muted size={14}>
-                全部 {topics.length} 题
-              </Label>
-              <ChevronRight size={15} color={c.muted} />
+              <Label>练习目录</Label>
+              <ChevronRight size={18} color={c.muted} />
             </Pressable>
-          </View>
-          {section === 'focus' ? (
-            <Questions items={(state.remaining ?? topics).slice(0, batchSize)} focus={focus} select={study} />
-          ) : section === 'drill' ? (
-            <Drill
-              pick={current}
-              change={changeExercise}
-              left={left}
-              open={() => {
-                practiceTap()
-                study(topic)
-              }}
-            />
-          ) : (
-            <Motion key={topic} topic={topic} left={left} />
-          )}
-        </>
-      )}
+            {!temporary && (
+              <Pressable
+                accessibilityRole="button"
+                style={s.action}
+                onPress={() => {
+                  set({ ...state, pinned: pinned === section ? undefined : section })
+                  showMenu(false)
+                }}
+              >
+                {pinned === section ? (
+                  <Shuffle color={c.accent} size={17} />
+                ) : (
+                  <Pin color={c.accent} size={17} />
+                )}
+                <Label muted size={15}>
+                  {pinned === section ? '恢复随机展示' : '固定当前栏目'}
+                </Label>
+              </Pressable>
+            )}
+          </>
+        ) : (
+          <>
+            {section === 'focus' ? (
+              <Questions items={questions} focus={focus} select={study} />
+            ) : section === 'drill' ? (
+              <Drill
+                pick={current}
+                change={changeExercise}
+                left={left}
+                open={() => {
+                  practiceTap()
+                  study(topic)
+                }}
+              />
+            ) : (
+              <Motion key={topic} topic={topic} left={left} />
+            )}
+            {section !== 'focus' && (
+              <View style={{ paddingTop: 10, borderTopWidth: 1, borderColor: c.line }}>
+                <Label muted size={13}>{content[topic].goal}</Label>
+              </View>
+            )}
+          </>
+        )}
+      </Group>
       {(all || lesson) && (
         <StudySheet
           alternate={
@@ -303,70 +294,17 @@ export function HomePractice({
 type QuestionsProps = { items: Topic[]; focus?: Topic; select: (t: Topic) => void }
 function Questions({ items, focus, select }: QuestionsProps) {
   const c = useColors()
-  const compact = useWindowDimensions().width < 368
-  return (
-    <View>
-      {items.map((key) => {
-        const item = content[key]
-        return (
-          <Pressable
-            key={key}
-            accessibilityRole="button"
-            accessibilityLabel={item.question}
-            accessibilityHint="查看动作分解和练习"
-            onPress={() => {
-              practiceTap()
-              select(key)
-            }}
-            style={({ pressed }) => [
-              s.option,
-              {
-                minHeight: 66,
-                gap: compact ? 8 : 14,
-                paddingHorizontal: compact ? 0 : 6,
-                borderColor: c.line,
-                backgroundColor: pressed ? c.soft : undefined,
-                transform: [{ scale: pressed ? 0.975 : 1 }],
-              },
-            ]}
-          >
-            {({ pressed }) => (
-              <>
-                <View
-                  style={{
-                    width: compact ? 50 : 60,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transform: [{ scale: pressed ? 0.88 : 1 }],
-                  }}
-                >
-                  <QuestionIcon topic={key} compact={compact} />
-                </View>
-                <View style={{ flex: 1, paddingVertical: 10 }}>
-                  <Text
-                    style={{
-                      fontFamily: font(),
-                      fontSize: compact ? 16 : 18,
-                      lineHeight: 24,
-                      fontWeight: '700',
-                      color: c.ink,
-                    }}
-                  >
-                    {item.question}
-                  </Text>
-                </View>
-                {focus === key ? (
-                  <CircleCheck size={20} color={c.on} fill={c.accent} />
-                ) : (
-                  <ChevronRight color={c.muted} size={19} />
-                )}
-              </>
-            )}
-          </Pressable>
-        )
-      })}
-    </View>
-  )
+  return items.map((key, i) => (
+    <Row
+      key={key}
+      title={content[key].question}
+      hint="查看动作分解和练习"
+      divider={i > 0}
+      illustration={<QuestionIcon topic={key} />}
+      accessory={focus === key ? <CircleCheck size={20} color={c.on} fill={c.accent} /> : undefined}
+      onPress={() => select(key)}
+    />
+  ))
 }
 
 type SheetProps = Omit<QuestionsProps, 'items'> & {
@@ -422,20 +360,20 @@ export function StudySheet({
             borderTopWidth: 1,
             borderTopLeftRadius: 26,
             borderTopRightRadius: 26,
-            paddingHorizontal: 22,
+            paddingHorizontal: 16,
           }}
         >
           <View style={[s.row, { minHeight: 64, justifyContent: 'space-between' }]}>
             {back ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="返回全部问题"
+                accessibilityLabel="返回练习目录"
                 onPress={back}
                 style={s.action}
               >
                 <ArrowLeft size={19} color={c.accent} />
                 <Label muted size={15}>
-                  全部问题
+                  练习目录
                 </Label>
               </Pressable>
             ) : null}
@@ -447,7 +385,7 @@ export function StudySheet({
                 </Label>
               </View>
             ) : (
-              <Label size={22}>下次想练什么？</Label>
+              <Label size={22}>练习目录</Label>
             )}
             <Pressable
               accessibilityRole="button"
@@ -463,13 +401,13 @@ export function StudySheet({
               style={{ display: topic ? 'none' : 'flex' }}
               contentContainerStyle={{ paddingBottom: 18 }}
             >
-              <Questions items={topics} select={select} focus={focus} />
+              <Group><Questions items={topics} select={select} focus={focus} /></Group>
             </ScrollView>
           )}
           {topic && item && drill && (
             <>
               <ScrollView key={topic} contentContainerStyle={{ gap: 9, paddingBottom: 8 }}>
-                <Label size={24}>{item.question}</Label>
+                <LeadTitle>{item.question}</LeadTitle>
                 {topic === 'backhand' ? (
                   <CoachVisual kind="bhReady" left={left} hideDrill={other} />
                 ) : (
@@ -479,9 +417,7 @@ export function StudySheet({
                   </>
                 )}
                 {(topic !== 'backhand' || other) && (
-                  <View
-                    style={{ borderTopWidth: 1, borderColor: c.line, marginTop: 6, paddingTop: 14, gap: 7 }}
-                  >
+                  <Group contentStyle={{ paddingVertical: 12, gap: 7 }}>
                     <View style={[s.row, { gap: 10, flexWrap: 'wrap' }]}>
                       <Label size={19}>{drill.drill}</Label>
                       <Label size={15} muted>
@@ -489,7 +425,7 @@ export function StudySheet({
                       </Label>
                     </View>
                     <Label>{drill.instruction}</Label>
-                  </View>
+                  </Group>
                 )}
                 <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
                   <SwitchDrill
@@ -510,6 +446,9 @@ export function StudySheet({
                     <ChevronRight color={c.accent} size={17} />
                   </Pressable>
                 </View>
+              </ScrollView>
+              <View style={[s.row, { flexWrap: 'wrap', gap: 8, justifyContent: 'space-evenly', borderTopWidth: 1, borderColor: c.line,
+                paddingBottom: 18, paddingTop: 12 }]}>
                 {record && (
                   <Button
                     title="记下这次练习"
@@ -519,8 +458,6 @@ export function StudySheet({
                     }}
                   />
                 )}
-              </ScrollView>
-              <View style={{ paddingBottom: 18, paddingTop: 8 }}>
                 <FocusButton
                   topic={topic}
                   focus={focus}
@@ -545,7 +482,7 @@ export function FocusButton({
   save,
 }: Pick<SheetProps, 'focus' | 'temporary' | 'save'> & { topic: Topic; different?: boolean }) {
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: 6, minWidth: 138, alignSelf: 'center' }}>
       {temporary && (
         <Label size={14} muted>
           只在本次体验中保留
@@ -704,7 +641,7 @@ function Motion({ topic, left }: { topic: Topic; left: boolean }) {
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   action: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, alignSelf: 'flex-start' },
-  more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -9 },
+  more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -713,5 +650,4 @@ const s = StyleSheet.create({
     minHeight: 52,
     borderBottomWidth: 1,
   },
-  reminder: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 },
 })

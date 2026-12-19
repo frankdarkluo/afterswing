@@ -52,7 +52,21 @@ with sync_playwright() as engine:
         chat.goto(url + "?coach=1")
         def action(name):
             return chat.get_by_role("button", name=name, exact=True)
-        chat.get_by_label("问教练或补充…", exact=True).fill("正手对拉怎么打得又深又稳？")
+        composer = chat.get_by_label("问教练或补充…", exact=True)
+        def check_composer():
+            # Check before focusing: Playwright may scroll a covered input back into view.
+            expect(composer).to_be_in_viewport(ratio=1)
+            chat.wait_for_function("""() => {
+              const bar = document.querySelector('[aria-label="问教练或补充…"]').parentElement
+              const tab = document.querySelector('[aria-label="教练"][aria-current="page"]')
+              return tab && bar.getBoundingClientRect().bottom + 8 <= tab.getBoundingClientRect().top
+            }""", timeout=5000)
+        composer.focus()
+        chat.set_viewport_size({"width": 375, "height": 336})  # simulate losing space to the keyboard
+        expect(composer).to_be_focused()
+        check_composer()
+        chat.set_viewport_size({"width": 375, "height": 812})
+        composer.fill("正手对拉怎么打得又深又稳？")
         action("发送").click()
         expect(chat.get_by_text("过网留一点余地", exact=True)).to_be_visible()
         # Check the rendered trajectory against the ball in the actual contact PNG.
@@ -97,6 +111,16 @@ with sync_playwright() as engine:
             action(name).click()
             expect(action("修改感受")).to_contain_text(name)
             expect(chat.get_by_role("dialog")).to_have_count(0)
+            if name == "有帮助":  # The full exercise is still visible at this point.
+                chat.set_viewport_size({"width": 320, "height": 680})
+                check_composer()
+                chat.set_viewport_size({"width": 375, "height": 812})
+        check_composer()
+        composer.click()
+        expect(composer).to_be_focused()
+        composer.fill("还能怎么练？")
+        expect(action("发送")).to_be_enabled()
+        composer.clear()
         action("为什么这样练").click()
         action("和我的情况不符").click()
         expect(chat.get_by_text("上次感受：没帮助 · 落点还是浅", exact=True)).to_be_visible()
@@ -119,8 +143,9 @@ with sync_playwright() as engine:
         expect(pin).to_be_focused()
         pin.press("Enter")
         expect(button("取消下次重点")).to_be_visible()
-        button("今天").click()
-        see("下次重点 · 落地前先转肩")
+        button("首页").click()
+        expect(button("下次重点 · 落地前先转肩")).to_be_visible()
+        see("落地前先转肩")
         button("教练").click()
         button("试一组" if mode == "court" else "看示范").click()
         see("想象胸前有盏手电筒")
@@ -163,7 +188,8 @@ with sync_playwright() as engine:
         expect(page.get_by_text("遇到深球，双反怎么提前准备？", exact=True)).to_have_count(1)
         capture(mode + "-next")
         page.reload()
-        see("今天想聊哪一拍？")
+        expect(field).to_have_value("遇到深球，双反怎么提前准备？")
+        expect(button("新对话")).to_have_count(0)
         expect(button("提问历史")).to_have_count(0)
         # Rejecting a hypothesis before a trial must not record a failed trial.
         button("发送").click()

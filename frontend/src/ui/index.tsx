@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import {
   Platform,
   Pressable,
@@ -6,6 +7,7 @@ import {
   View,
   useColorScheme,
   StyleSheet,
+  type ScrollView,
   type TextInputProps,
 } from 'react-native'
 export function useColors() {
@@ -21,6 +23,7 @@ export function useColors() {
         on: '#0d1210',
         line: '#2a352f',
         muted: '#a9b3ab',
+        danger: '#f3aaa0',
       }
     : {
         paper: '#f3f2ea',
@@ -33,6 +36,7 @@ export function useColors() {
         on: '#ffffff',
         line: '#d8dbcd',
         muted: '#475a4d',
+        danger: '#973e30',
       }
 }
 export const font = (title = false) =>
@@ -41,7 +45,7 @@ export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   stack: { gap: 12 },
   line: { paddingVertical: 14, borderBottomWidth: 1, gap: 6 },
-  wrap: { maxWidth: 560, width: '100%', alignSelf: 'center', padding: 20, paddingBottom: 52, gap: 18 },
+  wrap: { maxWidth: 560, width: '100%', alignSelf: 'center', paddingHorizontal: 18, paddingTop: 22, paddingBottom: 52 },
 })
 export function Label({
   children,
@@ -75,12 +79,14 @@ export function Button({
   onPress,
   active = false,
   primary = false,
+  destructive = false,
   disabled = false,
 }: {
   title: string
   onPress: () => void
   active?: boolean
   primary?: boolean
+  destructive?: boolean
   disabled?: boolean
 }) {
   const c = useColors()
@@ -105,7 +111,7 @@ export function Button({
           fontSize: 16,
           fontFamily: font(),
           fontWeight: '600',
-          color: primary ? c.on : c.accent,
+          color: destructive ? c.danger : primary ? c.on : c.accent,
         }}
       >
         {title}
@@ -113,14 +119,46 @@ export function Button({
     </Pressable>
   )
 }
-export function Field({ label, ...props }: TextInputProps & { label: string; ref?: React.Ref<TextInput> }) {
+// A mobile browser can shrink the visible viewport after it has already focused the field.
+export function useVisibleField(scroll: React.RefObject<ScrollView | null>, visible: boolean) {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !visible) return
+    const pane: HTMLElement | undefined = scroll.current?.getScrollableNode()
+    if (!pane) return
+    const viewport = window.visualViewport
+    const target = viewport ?? window
+    let frame = 0
+    function reveal() {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const field = document.activeElement
+        if (!field?.matches('input, textarea') || !pane?.contains(field)) return
+        const box = field.getBoundingClientRect()
+        const bounds = pane.getBoundingClientRect()
+        const top = viewport?.offsetTop ?? 0
+        const bottom = top + (viewport?.height ?? window.innerHeight)
+        if (box.top < Math.max(bounds.top, top) + 4 || box.bottom > Math.min(bounds.bottom, bottom) - 4)
+          field.scrollIntoView({ block: 'center', inline: 'nearest' })
+      })
+    }
+    pane.addEventListener('focusin', reveal)
+    target.addEventListener('resize', reveal)
+    return () => {
+      cancelAnimationFrame(frame)
+      pane.removeEventListener('focusin', reveal)
+      target.removeEventListener('resize', reveal)
+    }
+  }, [scroll, visible])
+}
+
+export function Field({ label, style, ...props }: TextInputProps & { label: string; ref?: React.Ref<TextInput> }) {
   const c = useColors()
   return (
     <TextInput
       accessibilityLabel={label}
       placeholder={label}
       placeholderTextColor={c.muted}
-      style={{
+      style={[{
         backgroundColor: c.panel,
         borderColor: c.line,
         borderWidth: 1,
@@ -131,7 +169,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string; ref
         color: c.ink,
         minHeight: props.multiline ? 112 : 48,
         textAlignVertical: props.multiline ? 'top' : 'center',
-      }}
+      }, style]}
       {...props}
     />
   )

@@ -26,7 +26,7 @@ for (const [card, alternate] of [['vo-06'], ['vo-07'], ['vo-01'], ['vo-08'], ['v
     : [id.startsWith('dr.') ? 'forward' : 'step', 'contact', 'follow']
   const labels = phases.map(key => ({forward:'前挥', contact:'触球', step:'上步', follow:'随挥', guard:'回拍', land:'落地'})[key])
   const item = pack.takes[id] = { motion, view: flatView(motion).toArray(), labels, times: phases.map(key => motion.phases.find(p => p.name === key).t),
-    cue: row.cue, refs: row.sections.参考, status: row.review.status }
+    cue: row.cue, refs: row.refs, question: row.review.question }
   for (const theme of ['light','dark']) item[theme] = {
     film: data('video/mp4', read(`content/media/flat/${id}-${theme}.mp4`)),
     frames: phases.map(k => data('image/png', read(`content/media/flat/${id}-${k}-${theme}.png`))),

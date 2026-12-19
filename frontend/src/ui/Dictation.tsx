@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Pressable } from 'react-native'
+import { Platform, Pressable } from 'react-native'
 import Mic from 'lucide-react-native/icons/mic'
 import Square from 'lucide-react-native/icons/square'
 import { Button, Label, useColors } from './index'
@@ -22,10 +22,12 @@ export function Dictation({
   append,
   compact = false,
   onNotice,
+  focusKeyboard,
 }: {
   append: (text: string) => void
   compact?: boolean
   onNotice?: (message: string) => void
+  focusKeyboard?: () => void
 }) {
   const c = useColors()
   const current = useRef<Recognition | null>(null)
@@ -43,9 +45,12 @@ export function Dictation({
     [],
   )
   function dictate() {
-    const browser = window as SpeechBrowser
-    const Speech = browser.SpeechRecognition || browser.webkitSpeechRecognition
-    if (!Speech) return tell('请点输入框，使用手机键盘的语音输入。')
+    const browser = Platform.OS === 'web' ? window as SpeechBrowser : undefined
+    const Speech = browser?.SpeechRecognition || browser?.webkitSpeechRecognition
+    if (!Speech) {
+      focusKeyboard?.()
+      return tell(focusKeyboard ? '请使用键盘的语音输入。' : '请点输入框，使用手机键盘的语音输入。')
+    }
     if (current.current) return current.current.stop()
     if (!window.confirm('浏览器可能将这段语音发送到识别服务。继续录音？')) return
     tell('')

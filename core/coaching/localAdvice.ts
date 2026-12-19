@@ -1,4 +1,5 @@
-import { feedbackTip, safety, unclearSecondServe, type Answer, type Message } from './api.ts'
+import { chatPause } from '../feedback/intent.mjs'
+import { feedbackTip, unclearSecondServe, type Answer, type Message } from './api.ts'
 import type { Candidate } from './library.ts'
 
 const landingChecks = [
@@ -9,8 +10,8 @@ const landingChecks = [
 
 // Deterministic on-device advice; no diary, API key or network access.
 export function localAdvice(matches: Candidate[], question: string, history: Message[] = []): Answer & { offerContext?: string } {
-  const safe = safety(question)
-  if (safe) return safe
+  const pause = chatPause(history, question)
+  if (pause) return pause
   if (unclearSecondServe(question))
     return {
       fallback: true,

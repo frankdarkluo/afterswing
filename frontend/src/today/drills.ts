@@ -2,9 +2,10 @@ import { lessons } from '@afterswing/core/coaching/homeLessons.ts'
 import { topics, shuffle, type Topic } from './home.ts'
 
 export type Exercise = { topic: Topic; alternate: boolean }
-export type Route = 'deep' | 'cross' | 'serve' | 'short' | 'return' | 'recover' | 'adjust' | 'run' | 'volley'
+export type Route = 'deep' | 'cross' | 'serve' | 'short' | 'return' | 'recover' | 'adjust' | 'run' | 'volley' | 'backhand'
 const routes: Partial<Record<Topic, Route>> = {
   rally: 'deep',
+  backhand: 'backhand',
   serve: 'serve',
   adjust: 'adjust',
   recover: 'recover',
@@ -39,6 +40,7 @@ const alternatives: Record<Topic, ReturnType<typeof other>> = {
     '听到弹，停一下',
     '5 次',
     '请搭档慢慢放球，一落地就喊「停」。只做准备动作，看看肩和拍有没有一起转过去。',
+    'backhand',
   ),
   volley: other(
     '不越肩线',

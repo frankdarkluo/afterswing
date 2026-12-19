@@ -11,6 +11,7 @@ const routes: Record<
   { path: string; target: [number, number]; zone?: [number, number, number, number]; feet?: boolean }
 > = {
   deep: { path: 'M68 180 Q68 102 44 28', target: [44, 28], zone: [21, 12, 78, 37] },
+  backhand: { path: 'M66 29 Q15 92 34 145', target: [34, 145] },
   cross: { path: 'M92 180 Q68 92 35 33', target: [35, 33], zone: [21, 12, 37, 38] },
   serve: { path: 'M74 188 Q52 118 40 74', target: [40, 74], zone: [21, 51, 39, 48] },
   short: { path: 'M81 145 Q62 96 42 88', target: [42, 88], zone: [21, 76, 78, 23] },
@@ -53,6 +54,12 @@ export function PracticeArt({ pick, left }: { pick: Exercise; left: boolean }) {
               height={zone[3]}
               fill={dark ? '#638045' : '#729467'}
             />
+          )}
+          {route === 'backhand' && (
+            <>
+              <Circle cx={66} cy={29} r={3.5} fill={dark ? c.ball : c.ink} />
+              <Circle cx={x} cy={y} r={9} fill="none" stroke={dark ? c.ball : c.ink} opacity={.55} />
+            </>
           )}
           <Path
             d="M9 11 H111 V189 H9 Z M21 11 V189 M99 11 V189 M21 51 H99 M21 149 H99 M60 51 V149"

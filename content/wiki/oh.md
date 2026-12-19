@@ -112,7 +112,7 @@
 - 为追求“掉拍头”主动把球拍压到背后。
 ### 参考
 - Utilizing the Kinetic Chain to Increase Serve Velocity while Protecting the Shoulder — TennisPrehabLab — https://tennisprehablab.com/2019/05/24/serve-kinetic-chain/
-- How to Improve Your Tennis Serve — Saviano Tennis — https://www.savianotennis.com/online/how-to-improve-your-tennis-serve
+- How to Hit a Forehand Smash — Sikana — https://www.sikana.tv/en/sport/tennis/forehand-smash
 
 ## oh-05 后退高压失衡还强打
 - 子标签：oh.retreat

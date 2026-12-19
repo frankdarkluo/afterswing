@@ -18,7 +18,9 @@ tags: [afterswing/teaching]
 | 首页练习 | [主题、卡号和三个阶段](../../core/coaching/homeLessons.ts) | [首页](../../frontend/src/today/)、[示意图配置](../../frontend/src/technique/teaching.ts)、[素材生成器](../../tools/home-assets.mjs) |
 
 > [!note] 数量只用于核对版本
-> [卡库](../../content/wiki/wiki.json) `d2b73f2a46c89aa2` 有 13 类 123 张卡：106 张默认关联 34 套动作，另 11 处可切换示范；15 张单人动作不适用，2 张为专项训练。观摩页共 42 套。19 张有分步示意，与上述类别有重叠。86 张待审、37 张存疑，素材可播放不表示教法已审核。早期的 45、48 套和 120 张见[历史记录](teaching-history.md)。
+> [卡库](../../content/wiki/wiki.json) `a72e7b70c34e4ecf` 有 13 类 123 张卡、325 条参考：106 张默认关联 34 套动作，另 11 处可切换示范；15 张单人动作不适用，2 张为专项训练。观摩页共 42 套。19 张有分步示意，与上述类别有重叠。内部仍有 86 张待审、37 张存疑。阅读时只提示具体疑问；链接复核不替代教法审定。早期的 45、48 套和 120 张见[历史记录](teaching-history.md)。
+
+2026-12-18 来源复核：Saviano 的旧课地址跳到首页，`sv-05` 改引 Feel Tennis 的发球站位与转身示范，`oh-04` 改引 Sikana 的高压教学。`sv-09` 的 Improve Your Tennis 域名无法解析，改引 2MinuteTennis 的两种站姿对比。旧出处可查提交 `535cfc3` 的 `sv.md` 和 `oh.md`。
 
 ## 一张卡只解决一个问题
 

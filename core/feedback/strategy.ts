@@ -37,7 +37,11 @@ export function withdrawnMethods(model: PersonalModel) {
   const restored = new Set(model.strategies.map(methodKey))
   const held: { method: Method; at: string; kind: 'corrected' | 'ineffective'; permanent: boolean; claim?: string }[] = []
   for (const h of model.hypotheses) {
-    if (h.status === 'rejected') held.push({ method: h, at: h.updatedAt, kind: 'corrected', permanent: true, claim: h.claim })
+    if (h.status !== 'rejected') continue
+    // A later mention updates the hypothesis, not the day the player vetoed it.
+    const veto = h.evidence.find((e) => e.kind === 'correction')
+    const at = veto?.undated ? '' : veto?.at ?? h.updatedAt
+    held.push({ method: h, at, kind: 'corrected', permanent: true, claim: h.claim })
   }
   for (const r of model.history) {
     if (!restored.has(methodKey(r))) held.push({ method: r, at: r.at, kind: 'corrected', permanent: r.status === 'rejected' })

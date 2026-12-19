@@ -151,7 +151,7 @@
 ### 参考
 - 网球发球“七字诀”（细节比对） — 盖奥网球 — https://www.xiaohongshu.com/explore/68c18ac0000000001d02f693
 - 发球前充分侧身 — 盖奥网球 — https://www.xiaohongshu.com/explore/630c4b8f00000000110376a5
-- How to Improve Your Tennis Serve — Saviano Tennis — https://www.savianotennis.com/online/how-to-improve-your-tennis-serve
+- How To Serve In Tennis In 7 Steps - Serve Technique Tutorial — Feel Tennis Instruction — https://www.youtube.com/watch?v=CXgfNBnetzQ
 
 ## sv-06 发球动作卡顿
 - 子标签：sv.platform, sv.toss
@@ -272,7 +272,7 @@
 ### 参考
 - 发球动作的串联节奏（非要教会你发球系列） — 盖奥网球 — https://www.xiaohongshu.com/explore/65aa90b00000000011009a1d
 - 两种发球 学哪个？ — 盖奥网球 — https://www.xiaohongshu.com/explore/654fa1980000000033003210
-- Tennis Serve Stance: Pinpoint or Platform Stance? — Improve Your Tennis — http://www.improve-your-tennis.com/tennis-serve-stance.html
+- Platform Stance vs Pinpoint Stance | Tennis Serve Lesson — 2MinuteTennis — https://www.youtube.com/watch?v=iy0wxLXlk3E
 - ITF Rules of Tennis 2026 第 18 条 — ITF — https://www.world.tennis/media/7221/2026-rules-of-tennis-english.pdf
 
 ## sv-10 落地站不稳
