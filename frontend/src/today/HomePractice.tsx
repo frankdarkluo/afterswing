@@ -30,6 +30,7 @@ import { previewOnly } from '../ui/design'
 import {
   changeQuestions,
   changeVisit,
+  consumeRevisit,
   type homeRotation,
   openHome,
   sections,
@@ -93,7 +94,10 @@ export function useHomePractice(owner: string) {
     practiceTap()
     set((current) => current && changeVisit(current, pick, visit))
   }
-  return state && { state, set, lesson, study, toggleFocus, updateVisit, temporary: temporary || previewOnly }
+  return state && {
+    state, set, lesson, study, toggleFocus, updateVisit, temporary: temporary || previewOnly,
+    consumeRevisit: () => set(current => current && consumeRevisit(current, state)),
+  }
 }
 
 type Practice = NonNullable<ReturnType<typeof useHomePractice>> & {

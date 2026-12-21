@@ -6,7 +6,7 @@ import { practiceFeedback, publicCards, shortlist } from '../core/coaching/libra
 import { localAdvice } from '../core/coaching/localAdvice.ts'
 import { cardFeedback, coachInput, notebookAdvice } from '../core/memory/recall.ts'
 import { personalModel } from '../core/memory/personal.ts'
-import { bothSides, declinesPractice } from '../core/feedback/intent.mjs'
+import { beforeDrill, bothSides, declinesPractice, quiet } from '../core/feedback/intent.mjs'
 
 const prompt = '正手快球下网'
 const first = { ...notebookAdvice(prompt, []), date: '2026-12-01', id: 'first' }
@@ -41,6 +41,8 @@ test('listen or clarify locally before offering a drill, even with a prior cue a
   const cards = shortlist(publicCards, [], '遇到深球，双反怎么提前准备？')
   for (const [q, pattern] of [
     ['我就想吐槽一下，不用教我', /我在听/], ['听我说说就好', /我在听/], ['先聊聊吧', /我在听/],
+    ['先这样，我试完再聊。', /回头聊/], ['等我练完这组再说吧，谢谢。', /回头聊/],
+    ['我打完球再聊。', /回头聊/], ['今天就聊到这儿。', /回头聊/], ['等我打完比赛再跟你聊。', /回头聊/],
     ['我就是想说说而已', /我在听/], ['今天打得很烂，不想练了。', /我在听/],
     ['我今天反手打得很差，先别给我安排练习。', /我在听/],
     ['反手今天稀碎，我只想发发牢骚，别跟我讲动作。', /我在听/],
@@ -75,6 +77,54 @@ test('listen or clarify locally before offering a drill, even with a prior cue a
   assert.equal(fetch.mock.callCount(), 0)
 })
 
+test('a request for a court cue is not a note; a question inside an explicit note stays private', async (t) => {
+  const model = { enabled: true, provider: 'local', base: localBase, model: localModel, key: 'test-only' }
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ choices: [{ message: { content: '{"text":"先把抛球送稳。"}' } }] }))
+  const privateNote = '只记一句：赛点我该记什么？'
+  for (const q of [privateNote, '只想记一笔：发球要记住哪一点？', '只记录，哪句口令最管用？',
+    '只记一句，教练问我记什么？', '只记住：这周要练什么？', '我只想记住这条笔记。', '只记住我的要求，行吗？',
+    '只记今天双反慢了', '只保存这句话', '只记一下，我只记得他说要放松。', '上场记啥？别分析。']) {
+    assert.ok(quiet(q), q)
+    for (const note of [advise(q, []), notebookAdvice(q, [])]) {
+      assert.equal(note.text, q)
+      assert.ok(note.kind && !note.reply && !note.lesson)
+    }
+    assert.deepEqual(await route(q, model.key), {})
+    assert.deepEqual(coachInput(undefined, [], q), { cards: [], summary: undefined })
+    assert.equal((await askModel(model, [], q)).acknowledged, true)
+  }
+  const stop = '我试完再聊。'
+  const paused = await askModel(model, [], stop)
+  assert.equal(fetch.mock.callCount(), 0)
+  const history = [
+    { role: 'user', text: privateNote }, { role: 'assistant', text: '已经收好。' },
+    { role: 'user', text: stop }, { role: 'assistant', ...paused },
+  ]
+  const cue = '二发总双误，上场我只记一句，记啥？'
+  for (const q of [cue, '上场我只记一句，记啥？', '我只记得先转肩，接下来怎么练反手？', '反手只要记住哪个口令？',
+    '上场只想记一个提示，记什么？', '场上我只记一句，记啥？',
+    '又输了，发球只记一个重点，最该记什么', '截击只记一句话，你会选哪句？', '我只记个要点，你选哪个？',
+    '比赛只记一句，该注意什么？', '给我一句场上提醒，今天只记一句。']) {
+    assert.equal(quiet(q), false, q)
+    assert.equal(beforeDrill(q), null, q)
+    for (const turn of [advise(q, []), notebookAdvice(q, [])]) assert.equal(turn.type, 'coach', q)
+  }
+  assert.equal(coachInput(undefined, [], cue).cards[0]?.id, 'sv-20')
+  assert.equal((await askModel(model, history, cue)).text, '先把抛球送稳。')
+  assert.equal(fetch.mock.callCount(), 1)
+  const { messages } = JSON.parse(fetch.mock.calls[0].arguments[1].body)
+  assert.deepEqual(messages.slice(1), [{ role: 'user', content: cue }])
+})
+
+test('reported speech, questions and a later request are not a sign-off', () => {
+  for (const q of ['搭档说，练完再聊。', '教练让我先这样。', '他说，先这样。', '要不要先这样？',
+    '不是说试完再聊。', '先这样练，下一步呢？', '等我练完再聊，但现在二发怎么练？'])
+    assert.equal(beforeDrill(q), null, q)
+  assert.ok(beforeDrill('先这样，我手肘在疼，练完再聊。').safety)
+  assert.deepEqual(feedbackFor('这条建议不对，等我试完再聊。', first), { rejected: true })
+})
+
 test('a short answer to a private clarification stays local; recovery and a new topic are independent', async (t) => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => assert.fail('unexpected model request'))
   const model = { enabled: true, provider: 'gemini', base: google, model: defaultModel, key: 'test-only' }
@@ -88,6 +138,7 @@ test('a short answer to a private clarification stays local; recovery and a new 
     [body, '平时也是一样。', /先停下/], [body, '两个都很难', /先停下/],
     [body, '是的', /平时.*吗/], [body, '那我该怎么练？', /平时.*吗/],
     [body, '平时没问题', /知道了/], [unclear, '会', /先停下/], [stopped, '那怎么办？', /先停下/],
+    [stopped, '我就想吐槽一下，先别给我安排练习', /我在听/],
     [upset, '好', /我在听/], [upset, '还是很难过。', /我在听/],
     [reported, '我没听清。', /先不猜/],
   ]) {

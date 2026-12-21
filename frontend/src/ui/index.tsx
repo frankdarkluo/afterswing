@@ -52,11 +52,13 @@ export function Label({
   size = 16,
   muted = false,
   pageTitle = false,
+  balance = false,
 }: {
   children: React.ReactNode
   size?: number
   muted?: boolean
   pageTitle?: boolean
+  balance?: boolean
 }) {
   const c = useColors()
   return (
@@ -68,6 +70,7 @@ export function Label({
         letterSpacing: pageTitle ? 0.8 : 0,
         lineHeight: size * (size > 17 ? 1.36 : 1.65),
         fontWeight: size > 17 && !(pageTitle && Platform.OS === 'web') ? '700' : '400',
+        ...(balance && Platform.OS === 'web' && { textWrap: 'balance' }),
       }}
     >
       {children}

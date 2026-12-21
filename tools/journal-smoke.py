@@ -12,19 +12,62 @@ if urlsplit(url).scheme != "http" or urlsplit(url).hostname != "127.0.0.1":
 
 with sync_playwright() as engine:
     browser = engine.chromium.launch(executable_path=shutil.which("chromium"))
-    context = browser.new_context(viewport={"width": 390, "height": 844})
+    context = browser.new_context(viewport={"width": 390, "height": 844}, timezone_id="Asia/Shanghai")
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.set_default_timeout(6000)
+    page.clock.set_fixed_time("2026-12-18T16:30:00Z")
     page.goto(url)
     page.wait_for_url("**/journal/")
     page.wait_for_function("navigator.serviceWorker.controller !== null")
     context.set_offline(True)
     page.click('nav a[href="#new"]')
+    dialog = page.get_by_role("dialog")
+    done = dialog.get_by_role("button", name="完成")
+    duration = page.locator('[data-time="minutes"]')
+    minutes = page.locator('[name="minutes"]')
+
+    def wheel(unit):
+        return dialog.get_by_role("spinbutton", name=unit, exact=True)
+
+    # A scroll followed by cancellation must not lock out duration recognition.
+    duration.click()
+    expect(done).to_be_disabled()
+    wheel("分钟").hover()
+    page.mouse.wheel(0, 88)
+    expect(done).to_be_enabled()
+    page.keyboard.press("Escape")
+    expect(duration).to_be_focused()
+    expect(minutes).to_have_value("")
     original = "今天打了一个半小时，正手比上周稳定，但二发还是不敢发力。"
     page.fill("#note textarea", original)
-    expect(page.locator('[name="minutes"]')).to_have_value("90")
+    expect(minutes).to_have_value("90")
+    expect(duration).to_contain_text("1 小时 30 分钟")
+    duration.click()
+    wheel("小时").press("End")
+    expect(wheel("分钟")).to_have_attribute("aria-valuemax", "0")
+    expect(wheel("分钟")).to_have_attribute("aria-valuenow", "0")
+    dialog.get_by_role("button", name="取消").click()
+    page.fill("#note textarea", "打了半小时")
+    expect(minutes).to_have_value("30")
+    duration.click()
+    wheel("小时").locator('[data-value="1"]').click()
+    done.click()
+    page.fill("#note textarea", "打了 40 分钟")
+    expect(minutes).to_have_value("90")
+    page.fill("#note textarea", original)
+
+    page.click('[data-time="date"]')
+    expect(wheel("日")).to_have_attribute("aria-valuemax", "19")
+    wheel("年").press("ArrowDown")
+    wheel("年").press("ArrowDown")
+    wheel("月").press("Home")
+    wheel("日").press("End")
+    wheel("月").press("ArrowUp")
+    expect(wheel("日")).to_have_attribute("aria-valuenow", "29")
+    done.click()
+    expect(page.locator('[name="date"]')).to_have_value("2024-02-29")
     page.click("#note .primary")
     expect(page.locator(".snippet")).to_have_text(original)
     page.reload()
@@ -32,10 +75,18 @@ with sync_playwright() as engine:
     page.click('nav a[href="#calendar"]')
     page.fill('[type="search"]', "二发")
     page.click("#results a")
-    page.fill('[name="minutes"]', "85")
+    expect(page.locator('[data-time="date"]')).to_contain_text("2024 年 2 月 29 日")
+    duration.click()
+    dialog.get_by_role("button", name="清除时长").click()
+    expect(minutes).to_have_value("")
+    duration.click()
+    wheel("小时").press("ArrowUp")
+    # Confirm before the scroll event is delivered, not one frame later.
+    wheel("分钟").evaluate("(el, button) => { el.scrollTop = 25 * 44; button.click() }", done.element_handle())
+    expect(minutes).to_have_value("85")
     page.click("#note .primary")
     expect(page.locator("main")).to_contain_text("85 分钟")
-    print("Offline save, reload, search and correction passed")
+    print("Offline date and duration wheels, save, reload, search and correction passed")
     # Stay in the offline journal after the old /journal/ bookmark redirects.
     page.goto(urljoin(page.url, "#card/fw-04"))
     page.get_by_text("参考资料", exact=True).click()
@@ -57,8 +108,37 @@ with sync_playwright() as engine:
     page.goto(urljoin(page.url, "#card/dr-04"))
     expect(page.locator("main")).to_contain_text("存疑")
     print("Offline references, external link isolation and review warnings passed")
-    context.set_offline(False)
     page.click('nav a[href="#coach"]')
+    page.click("#ask summary")
+    # A restricted rewrite uses only the current sentence, even with a classifier key.
+    page.evaluate("""() => {
+        window.rewriteAccess = []
+        for (const [obj, name] of [[window, 'fetch'], [IDBDatabase.prototype, 'transaction']]) {
+            const original = obj[name]
+            obj[name] = function (...args) {
+                window.rewriteAccess.push(name)
+                return original.apply(this, args)
+            }
+        }
+    }""")
+    for prompt, line in [
+        ("别查我的训练日志，今天十个球有七个过网，帮我改成一句球记。", "今天十个球有七个过网。"),
+        ("今天我的正手总出底线，帮我改成一句球记，这次别保存。", "今天我的正手总出底线。"),
+        ("今天十球有六个过网，帮我改成一句，这次别发给模型，也不要保存。", "今天十球有六个过网。"),
+    ]:
+        page.fill("#ask textarea", prompt)
+        expect(page.locator("#status")).to_be_empty()
+        page.fill('#ask [name="key"]', "offline-rewrite-test-only")
+        page.click("#ask button")
+        expect(page.locator("#status")).to_have_text(line)
+        expect(page.locator("#ask textarea")).to_have_value("")
+        expect(page.locator('#ask [name="key"]')).to_have_value("")
+    assert page.evaluate("window.rewriteAccess") == []
+    context.set_offline(False)
+    page.reload()  # Restore fetch and IndexedDB before testing normal submissions.
+    expect(page.locator("#ask textarea")).to_have_value("")
+    expect(page.locator("article")).to_have_count(0)
+    print("Private rewrites cleared both fields without accessing storage or the network")
 
     def ask(text):
         page.fill("#ask textarea", text)
@@ -109,6 +189,7 @@ with sync_playwright() as engine:
     events = json.loads(export.value.path().read_text())["events"]
     assert len(events) == 7
     assert events[0]["text"] == original and events[0]["minutes"] == 85
+    assert events[0]["date"] == "2024-02-29"
     assert events[-1]["goal"] == "减少正手下网"
     assert all("key" not in event for event in events)
     page.once("dialog", lambda dialog: dialog.accept())

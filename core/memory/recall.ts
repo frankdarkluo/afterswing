@@ -1,5 +1,5 @@
-import { chatPause, quiet } from '../feedback/intent.mjs'
-import { appliesTo, differentSituation, isSide, localDay, playFrequencies, practiceTags, recentOn } from '../feedback/context.mjs'
+import { chatPause, coachEmpathy, decline, declinesPractice, lessonLimit, ownRequest, playerBoundary, quiet, writingTask } from '../feedback/intent.mjs'
+import { appliesTo, coversSet, differentSituation, isSet, isSide, localDay, matchesConditions, playFrequencies, practiceTags, recentOn } from '../feedback/context.mjs'
 import { strokes } from '../training/training.ts'
 import {
   methodKey, withdrawnMethods, personalModel, throughDay,
@@ -7,13 +7,18 @@ import {
 } from './personal.ts'
 import { advise, lessons as notebookLessons } from '../coaching/notebook.mjs'
 import { lessons, mirrorCue } from '../coaching/homeLessons.ts'
+import { savedCheck } from '../coaching/rallyCheck.ts'
+import { localAdvice } from '../coaching/localAdvice.ts'
+import { conversationFact, privateLookup, restrictedReply } from '../coaching/grounding.ts'
+import { nextSet } from '../coaching/nextSet.ts'
 import type { Answer, CoachMemory, Message } from '../coaching/api.ts'
 import {
   anotherLook, courtTrial, dismissedCards, expandPlans, feedbackTags, groups, lessonFor, planQuestion, practiceFeedback,
   publicCards, rankCards, shotQuestion, shortlist, type Dismissal,
 } from '../coaching/library.ts'
-import { netShot } from '../coaching/questions.ts'
+import { netShot, receivingSide } from '../coaching/questions.ts'
 import { matchesMotion, personalQuestion, recallScope, type Lookup, type Review } from './personalQuestions.ts'
+import { languageControl } from '../feedback/wording.ts'
 
 type Description = { card: string; label: string; tags: string[]; at: string; series: number }
 type Hint = Description & ({ kind: 'corrected' | 'ineffective'; permanent: boolean } | { kind: 'helpful'; days: string[]; steps: string })
@@ -41,11 +46,11 @@ function cardLesson(cardId: string, practice: boolean) {
 
 // Only an explicit save after responding to an offered card creates a notebook entry.
 export function cardFeedback(
-  offer: Partial<Answer>, question: string, feedback: string, id: string, date: string,
+  offer: Partial<Answer> & { checkId?: string }, question: string, feedback: string, id: string, date: string,
 ): Turn | undefined {
   const result = practiceFeedback(feedback, offer.hasPractice)
-  if (!offer.cardId || !result || (result !== '纠正' && result !== '暂时停用' && !offer.hasPractice)) return
-  const lesson = cardLesson(offer.cardId, !!offer.hasPractice)
+  if (!result || (result !== '纠正' && result !== '暂时停用' && !offer.hasPractice)) return
+  const lesson = offer.checkId ? savedCheck(offer.checkId) : offer.cardId && cardLesson(offer.cardId, !!offer.hasPractice)
   if (!lesson) return
   const turn: Turn = {
     type: 'coach', source: 'card-feedback', id, date, topic: lesson.topic, lesson,
@@ -64,16 +69,17 @@ export function cardFeedback(
 }
 
 type Method = Pick<StrategyMemory, 'lessonId' | 'topic' | 'cue' | 'drill' | 'check' | 'context'>
-function publicMethod(m: Method) {
+function knownMethod(m: Method, localChecks: boolean) {
   const id = m.lessonId
   const lesson = Object.hasOwn(notebookLessons, id) ? notebookLessons[id]
     : id.startsWith('practice:') ? cardLesson(id.slice(9), true)
-    : id.startsWith('card:') ? cardLesson(id.slice(5), false) : undefined
+    : id.startsWith('card:') ? cardLesson(id.slice(5), false) : localChecks ? savedCheck(id) : undefined
   if (lesson && lesson.topic === m.topic && lesson.cue === m.cue && lesson.how === m.drill && lesson.check === m.check)
     return lesson
 }
 
-export function coachRecall(model: PersonalModel): Recall {
+// Keep the model/consent projection limited to public methods. Diary checks are local only.
+export function coachRecall(model: PersonalModel, localChecks = false): Recall {
   const facts: CoachMemory = {}
   const p = model.facts
   // Preserve the whole field for the credential check in api.ts, before the wire limit is applied.
@@ -87,7 +93,7 @@ export function coachRecall(model: PersonalModel): Recall {
   const series = new Map<string, number>()
   const orient = (s: string) => facts.hand === '左手' ? mirrorCue(s) : s
   function describe(m: Method, at: string, claim?: string) {
-    const lesson = publicMethod(m)
+    const lesson = knownMethod(m, localChecks)
     if (!lesson || (claim && claim !== lesson.guess)) return
     // practiceContext can fall back to the entire original question. Only allow fixed tags out.
     const tags = practiceTags(lesson.topic + ' · ' + m.context)
@@ -160,26 +166,32 @@ function recovered(h: Hint, n: Hint) {
 }
 
 export const sharedGoal = (goal?: string) => goal && Array.from(goal).slice(0, 72).join('').trimEnd()
+// An exercise on a public card can still have a private set-specific history.
+export const shareableHint = (hint: Hint) => !savedCheck(hint.card) && !hint.tags.some(isSet)
 
 // Use the same evidence for the consent preview, model candidates and offline fallback.
 export function selectRecall(recall: Recall, history: Message[], question: string, query = personalQuestion(history, question)) {
-  const { previous, generic, search } = planQuestion(history, question, sharedGoal(recall.facts.goal), !!query)
+  const { previous, generic, search } = planQuestion(history, ownRequest(question), sharedGoal(recall.facts.goal), !!query)
   const review = query?.kind === 'facts' ? undefined : query
   const topic = groups(search).length || review ? search : previous?.text
   const scope = review ?? recallScope(topic ?? '')
   const { subjects } = scope
   const tags = review?.tags ?? practiceTags(topic === search ? search : question + ' ' + (topic ?? ''))
+  // A fast-ball memory can provide context for a fast rally, but only
+  // matching evidence below may promote a drill or reverse a loss.
+  const setting = tags.filter(t => isSet(t) || ['一发', '二发', '单打', '双打', '比赛', '练习'].includes(t))
   const today = localDay()
   const relevant = recall.hints.filter((h) => {
     if (!subjects.length && !generic && !review) return false
     if (!matchesMotion(h.card, scope) || differentSituation(tags, h.tags)) return false
     if (review) return true
-    return h.kind === 'helpful' ? recentOn(h.at, today) : appliesTo(h.tags, tags)
+    if (h.kind === 'helpful') return recentOn(h.at, today) && setting.every(t => h.tags.includes(t)) && coversSet(h.tags, tags)
+    return appliesTo(h.tags, tags) && (h.kind !== 'ineffective' || coversSet(h.tags, tags))
   })
   // Two new days on slow feeds can rehabilitate that specific exercise after
   // a more general loss. Neither one win nor a later vote can undo a veto.
   const retried = relevant.filter((h) => h.kind === 'helpful' && !missingSide(h, scope.sharedSide) &&
-    h.tags.every((t) => tags.includes(t)))
+    matchesConditions(h.tags, tags))
   const negatives = relevant.filter((n) => n.kind !== 'helpful' && (review || !retried.some((h) => recovered(h, n))))
   const blocked = new Set(negatives.map((h) => h.card))
   const holds = new Set(negatives)
@@ -188,13 +200,14 @@ export function selectRecall(recall: Recall, history: Message[], question: strin
     if (h.kind !== 'helpful') return holds.has(h)
     if (!blocked.has(h.card)) return true
     // A failed slow-ball trial shouldn't erase a fast-ball success in a retrospective.
-    return review?.kind === 'helpful' && negatives.every((n) => n.card !== h.card || differentSituation(h.tags, n.tags) || recovered(h, n))
+    return review?.kind === 'helpful' && negatives.every((n) => n.card !== h.card || differentSituation(h.tags, n.tags) ||
+      (n.kind === 'ineffective' && !coversSet(n.tags, h.tags)) || recovered(h, n))
   })
   // No current shot or goal: resume a proven exercise, not a random card from the catalog.
   const resume = generic && !subjects.length && !review
   const best = !review && usable.find((h) => h.kind === 'helpful' && !missingSide(h, scope.sharedSide) &&
     !(resume && recall.facts.backhand === '单反' && h.card.startsWith('bh-')) &&
-    (resume || h.tags.every((t) => tags.includes(t))))
+    (resume || matchesConditions(h.tags, tags)))
   const practice = resume && best && lessonFor(best.card)
   const resumeText = resume && best ? [practice ? lessons[practice].question : best.label, ...best.tags].join(' · ') : ''
   return {
@@ -211,11 +224,16 @@ function rankedRecall(recall: Recall, history: Message[], question: string, quer
   const choice = selectRecall(recall, thread, question, query)
   const { cards, excluded } = rankCards(publicCards, thread, choice.search, { ...choice, dismissed })
   const usable = choice.usable.filter((h) => h.kind !== 'helpful' || !excluded.has(h.card))
-  return { cards: choice.review ? [] : cards, usable, sharedSide: choice.sharedSide }
+  return { cards: choice.review ? [] : cards, usable, sharedSide: choice.sharedSide, blocked: choice.blocked, excluded }
 }
 
 export function coachInput(recall: Recall | undefined, history: Message[], question: string, dismissed?: Dismissal[]) {
-  if (quiet(question) || chatPause(history, question)) return { cards: [], summary: undefined }
+  if (quiet(question) || decline.test(question) || chatPause(history, question) || playerBoundary(question) ||
+      languageControl(question) || writingTask(question) || privateLookup(question))
+    return { cards: [], summary: undefined }
+  // Filter before ranking: even the order of public candidates must not reveal a private hint.
+  if (recall?.hints.some(h => !shareableHint(h)))
+    recall = { ...recall, hints: recall.hints.filter(shareableHint) }
   const query = personalQuestion(history, question)
   if (query && query.kind !== 'facts' && (query.window || query.kind === 'decline' || query.kind === 'compare' ||
     query.kind === 'skipped' || query.detail === 'later')) return { cards: [], summary: undefined }
@@ -233,6 +251,27 @@ export function coachInput(recall: Recall | undefined, history: Message[], quest
     if (values.size) summary[kind] = [...values].slice(0, 3)
   }
   return { cards, summary }
+}
+
+// Keep a private veto out of the request, including the order of public candidates.
+// A conflicting turn stays on device: filtering a card ID cannot retract streamed advice.
+export function guardedAdvice(
+  recall: Recall | undefined, history: Message[], question: string, dismissed: Dismissal[],
+): (Answer & { offerContext?: string }) | undefined {
+  if (!dismissed.length && !recall?.hints.some(h => h.kind !== 'helpful')) return
+  const candidates = coachInput(undefined, history, question, []).cards
+  if (!candidates.length) return
+  const ranked = recall && rankedRecall(recall, history, question, undefined, dismissed)
+  const { cards, excluded } = ranked ?? rankCards(publicCards, history, question, { blocked: new Set(), dismissed })
+  const held = candidates.find(c => ranked?.blocked.has(c.id) || excluded.has(c.id))
+  if (!held) return
+  const next = cards.find(c => c.practice)
+  if (!next) return {
+    text: coachEmpathy(question) + (anotherLook(held.id) ?? '换个观察点：按自己的节奏打 3 球。哪一球最顺手？那次有什么不同？'),
+    options: [],
+  }
+  const { fallback, ...answer } = localAdvice([next], question, history)
+  return answer
 }
 
 const report = (row: Rating) => `${row.at || '未记日期'}「${row.result}」`
@@ -331,7 +370,14 @@ function feedbackReview(recall: Recall, query: Review, available: Hint[]) {
 }
 
 // A local read is neither a failed model request nor a new observation for the notebook.
-export function personalReply(recall: Recall | undefined, history: Message[], question: string, coachNote?: string): string | undefined {
+export function personalReply(recall: Recall | undefined, history: Message[], question: string, coachNote?: string, condition?: string): string | undefined {
+  if (decline.test(question) || playerBoundary(question)) return
+  if (/[左右喂]/.test(question) && !quiet(question) && !chatPause(history, question) && !lessonLimit(question)) {
+    const lane = receivingSide(question, recall?.facts, !coachNote && !condition &&
+      !(recall && selectRecall(recall, history, question).blocked.size) &&
+      !history.slice(-6).some(m => m.role === 'user' && declinesPractice(m.text)))
+    if (lane) return lane
+  }
   const query = personalQuestion(history, question)
   if (!query) return
   if (!recall) return '我还不能参考你的档案。可以在「我的 → 训练档案」开启对话记忆。'
@@ -387,9 +433,17 @@ export function notebookAdvice(
 ) {
   const today = localDay()
   current = throughDay(current, today)
+  const recent = current.slice(-3).map((t): Message => ({ role: 'user', text: t.text }))
+  const reply = restrictedReply(recent, text)?.text ?? (!quiet(text) && !chatPause(recent, text) && conversationFact(recent, text))
+  if (reply) return { type: 'coach', text, reply } as Turn
   const context = allowed ? throughDay(allowed.entries, today) : current
   const model = allowed?.model ?? personalModel(current, today)
-  const recent = current.slice(-3).map((t): Message => ({ role: 'user', text: t.text }))
+  const control = languageControl(text)
+  if (control && !quiet(text) && !decline.test(text) && !chatPause(recent, text)) {
+    const name = control.teaching
+    const reply = name?.persistent && allowed ? `明白了，你说的「${name.word}」是指${name.meaning}。` : control.text
+    return { type: 'coach', text, reply } as Turn
+  }
   const choice = selectRecall(allowed?.recall ?? coachRecall(model), recent, text)
   const subjects = groups(choice.search)
   for (const id of dismissedCards(dismissed, choice.search)) {
@@ -397,13 +451,17 @@ export function notebookAdvice(
   }
   const coaching = groups(model.facts?.coachNote ?? '')
   const requested = groups(shotQuestion(recent, text))
+  const otherInstruction = requested.length > 0 && coaching.length > 0 && !coaching.some(key => requested.includes(key))
+  const selection = !allowed?.profile?.condition && (!allowed?.profile?.coachNote || otherInstruction) &&
+    nextSet([], text, allowed?.recall.facts, () => choice.blocked.size > 0)
+  if (selection) return { type: 'coach', text, reply: selection.text } as Turn
   const shot = netShot(choice.search)
   // Don't silently turn a net question into last week's forehand lesson.
   const catalog = subjects.length > 0 && !subjects.some((key) => ['fh', 'bh', 'sv'].includes(key))
   const follow = current.at(-1)?.reference && !subjects.length && /怎么|这样|下一|刚才|为什么|换个|落点|拍面|还[是会]/.test(text)
   const turn = advise(text, context, allowed?.profile, undefined, {
-    model, choice, readback: personalReply(allowed?.recall, recent, text, model.facts?.coachNote),
-    otherInstruction: requested.length > 0 && coaching.length > 0 && !coaching.some((key) => requested.includes(key)),
+    model, choice, readback: personalReply(allowed?.recall, recent, text, model.facts?.coachNote, allowed?.profile?.condition),
+    otherInstruction,
     catalog: catalog || follow,
     alternative: shot && choice.blocked.has(shot) ? anotherLook(shot) : undefined,
     feedbackTarget: current.at(-1)?.id ?? null, previousReply: current.at(-1)?.reply,

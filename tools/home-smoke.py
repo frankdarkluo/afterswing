@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright, expect
 url = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:3200/'
 with sync_playwright() as engine:
     browser = engine.chromium.launch(executable_path=shutil.which('chromium'))
-    page = browser.new_page(viewport={'width': 390, 'height': 844}, locale='zh-CN')
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, locale='zh-CN', timezone_id='Asia/Shanghai')
     page.set_default_timeout(5000)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -165,11 +165,18 @@ with sync_playwright() as engine:
     expect(text('动作拆解')).to_have_count(0)
     section('下次想练什么？')
     # A planned day and an impression survive reload independently, without logging a session.
+    page.clock.set_fixed_time('2026-12-28T04:00:00Z')
     click('日历')
     click('练习回访')
     click('选一天')
-    planned = page.locator('[aria-label^="安排到 "]').nth(3).get_attribute('aria-label')
-    click(planned)
+    year, month, day = [dialog.get_by_role('spinbutton', name=unit, exact=True) for unit in '年月日']
+    expect(day).to_have_attribute('aria-valuemin', '29')
+    year.press('ArrowUp')
+    expect(month).to_have_attribute('aria-valuenow', '1')
+    expect(day).to_have_attribute('aria-valuemax', '4')
+    day.press('Home')
+    inside('完成')
+    expect(text('下次计划 · 2027 年 1 月 1 日')).to_be_visible()
     click('记下感受')
     click('没帮助')
     expect(text('换个观察点')).to_be_visible()
@@ -179,8 +186,10 @@ with sync_playwright() as engine:
     click('日历')
     click('练习回访')
     click('换一天')
-    expect(page.get_by_role('button', name=planned, exact=True)).to_have_attribute('aria-selected', 'true')
-    click('先不定日期')
+    for column, value in zip((year, month, day), ('2027', '1', '1')):
+        expect(column).to_have_attribute('aria-valuenow', value)
+    inside('先不定日期')
+    expect(text('下次计划 · 下次上场')).to_be_visible()
     click('没帮助 · 更改')
     click('清除感受')
     click('记下这次练习')

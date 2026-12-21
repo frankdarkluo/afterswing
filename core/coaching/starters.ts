@@ -1,12 +1,11 @@
 import { withdrawnMethods, type PersonalModel } from '../memory/personal.ts'
-import { appliesTo, isSide, localDay, practiceTags, recentOn } from '../feedback/context.mjs'
+import { appliesTo, isSide, localDay, practiceTags, recentOn, serveReturn } from '../feedback/context.mjs'
 import { safety } from '../feedback/intent.mjs'
 import { lessons, type Topic } from './homeLessons.ts'
 import { courtQuestions, dropSignals, netShot, prompts, starterCard, volleyIssue } from './questions.ts'
 
 const rules: [RegExp, Topic][] = [
   [/切削/, 'slice'],
-  [/接发|接一发|接二发/, 'return'],
   [/抛球/, 'toss'],
   [/发球.{0,6}落地/, 'balance'],
   [/(发球|二发).{0,6}上旋/, 'brush'],
@@ -105,6 +104,7 @@ export function starters(model: PersonalModel, focus?: Topic, today = localDay()
     // A backhand lob is not a high ball coming to the backhand.
     const shot = text.match(/(正手|反手|单反)挑高/)
     if (shot) return add('lob', shot[1] === '正手' ? undefined : '反手挑高，单手怎样把球送深？')
+    if (serveReturn.test(text)) return add('return')
     if (/正手.{0,8}(快球|晚|慢半拍|来不及)/.test(text)) return add('rally', followUps.early)
     if (/正手.{0,6}下网/.test(text)) return add('spin', '正手总下网，怎么留出过网高度？')
     for (const [pattern, topic] of rules)

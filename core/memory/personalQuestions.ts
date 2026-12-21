@@ -3,6 +3,7 @@ import { practiceFeedback, quiet, safety } from '../feedback/intent.mjs'
 import type { Message } from '../coaching/api.ts'
 import { groups } from '../coaching/library.ts'
 import { netShot, supportingHand } from '../coaching/questions.ts'
+import { skillFromId } from '../coaching/skillChecks.ts'
 import { feedbackWindow, periodWindow } from '../training/dates.ts'
 
 type Scope = {
@@ -45,6 +46,8 @@ export function recallScope(text: string, prior?: Scope): Scope {
 }
 
 export function matchesMotion(card: string, { subjects, volley }: Scope) {
+  // Match a saved observation to its stroke, not to the public drill's vote count.
+  if (volley && card.startsWith('vo-watch-')) card = skillFromId(card)?.reference ?? card
   if (volley === 'backhand') return card.startsWith('vo-') && !/^vo-0[67]$/.test(card)
   if (volley === 'standard') return card.startsWith('vo-') && !/^vo-0[678]$/.test(card)
   if (volley) return card === volley
@@ -111,13 +114,18 @@ function lookup(text: string, previous?: Lookup): Lookup | undefined {
     : follow && prior && q.length <= 12 && (window || subjects.length || practiceTags(q).length) ? prior.kind
     : undefined
   if (!kind) return
-  // “哪些练习” doesn't imply practice rather than match conditions.
-  const tags = practiceTags(q.replace(/(?:练习|训练)(?!时|中|课|里)/g, ''))
+  // “哪些练习” names the drill; “那练习呢？” switches from a match to practice.
+  const setting = follow && /^(?:那|换成)?(?:训练|练习)呢?[？?]*$/.test(q)
+  const tags = practiceTags(setting ? q : q.replace(/(?:练习|训练)(?!时|中|课|里)/g, ''))
   const inherit = (follow || detail) && prior && !/所有|全部/.test(q)
   const sameShot = inherit && (!subjects.length || (subjects.length === 1 && prior.subjects.length === 1 &&
     subjects[0] === prior.subjects[0] && (scope.volley === prior.volley || switchSide.test(q))))
-  // A new pace replaces pace, not the side, feed or other conditions.
-  const keep = sameShot ? prior.tags.filter((t) => !tags.includes(t) && !differentSituation([t], tags)) : []
+  // A pace change keeps the feed, but a switch to match play doesn't imply
+  // the drill was still fed or played as a rally (and vice versa).
+  const changedSetting = sameShot && (prior.tags.includes('练习') && tags.includes('比赛') ||
+    prior.tags.includes('比赛') && tags.includes('练习'))
+  const keep = sameShot ? prior.tags.filter(t => !tags.includes(t) && !differentSituation([t], tags) &&
+    !(changedSetting && (t === '喂球' || t === '对拉'))) : []
   return { ...(sameShot && !subjects.length ? prior : scope), kind, tags: [...keep, ...tags], detail,
     window: window ?? (inherit ? prior.window : undefined) }
 }

@@ -24,7 +24,8 @@ def service(route):
         body = request.post_data_json
         local_calls.append(body)
         assert key not in request.post_data and other not in request.post_data
-        reply = json.dumps({"text": "先把胸口转向侧网。", "options": [], "cardId": "bh-02"})
+        text = "先看抛球。" if "发球抛球不稳" in body["messages"][-1]["content"] else "先把胸口转向侧网。"
+        reply = json.dumps({"text": text, "options": [], "cardId": "bh-02"})
         if not body["stream"]:
             return route.fulfill(json={"choices": [{"message": {"content": reply}}]})
         delta = json.dumps({"choices": [{"delta": {"content": reply}}]})
@@ -462,9 +463,16 @@ with sync_playwright() as pw:
     see("本地回应")
     assert len(local_calls) == 2
     send("双反引拍太大，来不及。")
-    expect(page.get_by_text("先把胸口转向侧网。", exact=True)).to_have_count(2)
+    see("下一球先试试：转身带拍，不举高。")
+    expect(page.get_by_role("button", name="动作拆解 · 双反引拍更紧凑")).to_be_visible()
+    expect(page.get_by_role("button", name="重新发送")).to_have_count(0)
+    expect(page.get_by_text("先把胸口转向侧网。", exact=True)).to_have_count(1)
+    assert len(local_calls) == 2
+    send("发球抛球不稳")
+    see("先看抛球。")
     assert len(local_calls) == 3
     assert "刚才这个练习，没帮助。" in [m["content"] for m in local_calls[-1]["messages"]]
+    assert not any("双反引拍太大" in m["content"] or "转身带拍，不举高" in m["content"] for m in local_calls[-1]["messages"])
     # Even if the service repeats the rejected ID, the client must not reattach it.
     expect(page.get_by_text("落地前转好肩 · 5 球", exact=True)).to_have_count(1)
     assert local_code not in page.content() and local_code not in page.evaluate("JSON.stringify(localStorage)")

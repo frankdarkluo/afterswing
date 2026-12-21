@@ -15,9 +15,9 @@ if (isMainThread) {
     t.after(() => rmSync(cwd, { recursive: true, force: true }))
     const copy = (file) => cpSync(join(root, file), join(cwd, file))
     for (const file of ['backend/coach/server.mjs', 'backend/coach/access.mjs', 'content/wiki/wiki.json']) copy(file)
-    for (const file of ['api.ts', 'beta.ts', 'library.ts', 'homeLessons.ts', 'questions.ts'])
+    for (const file of ['api.ts', 'beta.ts', 'library.ts', 'homeLessons.ts', 'questions.ts', 'prompt.ts', 'nextSet.ts', 'grounding.ts'])
       copy(`core/coaching/${file}`)
-    for (const file of ['context.mjs', 'intent.mjs']) copy(`core/feedback/${file}`)
+    for (const file of ['context.mjs', 'intent.mjs', 'speech.mjs', 'subjects.ts', 'wording.ts', 'results.ts', 'trials.ts']) copy(`core/feedback/${file}`)
 
     const worker = new Worker(import.meta.filename, { env: {}, workerData: pathToFileURL(cwd + sep).href })
     const [code] = await once(worker, 'exit')

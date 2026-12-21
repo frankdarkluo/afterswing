@@ -11,6 +11,7 @@ import { visitResults, type Visit } from '../today/home'
 import { PracticeArt } from '../today/PracticeCourt'
 import { Button, font, Label, useColors } from '../ui'
 import { SectionTitle } from '../ui/Sections'
+import { DatePicker } from '../ui/TimePicker'
 import { short } from './review'
 
 export type Plan = {
@@ -46,6 +47,10 @@ export function PracticeVisit({ plan, today, left, study, record }: Props) {
   const date = day
     ? `${day.slice(0, 4) === today.slice(0, 4) ? '' : day.slice(0, 4) + ' 年 '}${short(day)}`
     : '下次上场'
+  function schedule(next?: string) {
+    update({ ...visit, day: next })
+    show(undefined)
+  }
   const link = [s.text, { color: c.accent }]
   return (
     <>
@@ -71,28 +76,17 @@ export function PracticeVisit({ plan, today, left, study, record }: Props) {
           <Label>{paused ? '先放下这组，回首页选个新重点。'
             : `${drill.count}。${left ? mirrorCue(drill.instruction) : drill.instruction}`}</Label>
           {!suspended && <Pressable accessibilityRole="button" aria-expanded={panel === 'date'}
-            onPress={() => show(panel === 'date' ? undefined : 'date')} style={action}>
-            <Text style={[link, { fontSize: 14 }]}>{panel === 'date' ? '收起日期' : day ? '换一天' : '选一天'}</Text>
+            onPress={() => show('date')} style={action}>
+            <Text style={[link, { fontSize: 14 }]}>{day ? '换一天' : '选一天'}</Text>
             <ChevronRight size={15} color={c.accent} />
           </Pressable>}
         </View>
         {!paused && <View style={{ width: '29%', maxWidth: 110 }}><PracticeArt pick={pick} left={left} /></View>}
       </View>
       {!suspended && panel === 'date' && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {[1, 2, 3, 4, 5, 6, 7, 0].map((n) => {
-            const next = n ? offsetDay(today, n) : undefined
-            const active = next === day
-            return (
-              <Pressable key={n} accessibilityRole="button" aria-selected={active}
-                accessibilityLabel={next ? `安排到 ${next}` : '先不定日期'}
-                onPress={() => { update({ ...visit, day: next }); show(undefined) }}
-                style={({ pressed }) => [s.date, { borderColor: c.line, backgroundColor: active ? c.accent : c.panel, opacity: pressed ? 0.65 : 1 }]}>
-                <Text style={[s.text, { fontSize: 14, color: active ? c.on : c.ink }]}>{next ? next.slice(5).replace('-', '.') : '先不定'}</Text>
-              </Pressable>
-            )
-          })}
-        </View>
+        <DatePicker value={day && day > today ? day : offsetDay(today, 1)}
+          min={offsetDay(today, 1)} max={offsetDay(today, 7)}
+          select={schedule} clear={() => schedule()} cancel={() => show(undefined)} />
       )}
       {!paused && (
         <View style={[s.line, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
@@ -142,8 +136,6 @@ const s = StyleSheet.create({
   text: { fontFamily: font(), fontSize: 15, fontWeight: '600', lineHeight: 22 },
   week: { flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1, paddingBottom: 16 },
   day: { width: 35, height: 35, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  date: { width: '23%', marginHorizontal: '1%', marginVertical: 3, borderWidth: 1, borderRadius: 13,
-    minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   answer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 47, borderBottomWidth: 1 },
   cta: { marginTop: 12, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 19, minHeight: 46, borderRadius: 23 },
 })

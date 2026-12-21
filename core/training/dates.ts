@@ -3,6 +3,11 @@ import { offsetDay, startOfWeek } from './training.ts'
 
 export type Period = '今天' | '昨天' | '前天' | '本周' | '上周' | '本月' | '上月' | '过去 7 天' | '上次' | '累计'
 
+export function dateOf(date: string, today: string) {
+  const [year, month, day] = date.split('-')
+  return `${today.startsWith(year) ? '' : year + ' 年 '}${+month} 月 ${+day} 日`
+}
+
 const dates: [Period, RegExp][] = [
   ['过去 7 天', /(?:过去|最?近)(?:7天|七天|一周)/],
   ['上周', /上一?个?(?:周|星期|礼拜)/],

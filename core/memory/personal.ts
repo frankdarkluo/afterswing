@@ -86,7 +86,7 @@ export type Hypothesis = {
   status: 'open' | 'supported' | 'rejected'
 }
 const compare = (a: string, b: string) => (a === b ? 0 : a < b ? -1 : 1)
-function validDay(value?: string): value is string {
+export function validDay(value?: string): value is string {
   return (
     typeof value === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(value) &&

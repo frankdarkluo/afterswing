@@ -1,4 +1,5 @@
 import { safety } from '@afterswing/core/feedback/intent.mjs'
+import { labelReturns } from '@afterswing/core/feedback/context.mjs'
 import type { Training } from '@afterswing/core'
 import { capture, quiet, topicOf } from '@afterswing/core/coaching/notebook.mjs'
 
@@ -12,7 +13,7 @@ export function noteFields(text: string) {
         ? '上课'
         : /对拉/.test(text)
           ? '对拉'
-          : /发球练|练了?.{0,6}发球|二发练|一发练/.test(text)
+          : /发球练|练了?.{0,6}发球|二发练|一发练/.test(labelReturns(text))
             ? '发球练习'
             : '自练'
   return {
@@ -25,7 +26,7 @@ export function noteFields(text: string) {
 export function noteTopics(text: string) {
   return [
     ...new Set(
-      (text.match(/正手|反手|双反|双手反拍|发球|一发|二发|抛球|截击|切削|步法|高压/g) ?? []).map(
+      (labelReturns(text).match(/正手|反手|双反|双手反拍|接发|发球|一发|二发|抛球|截击|切削|步法|高压/g) ?? []).map(
         (word) => topicOf(word) ?? word,
       ),
     ),

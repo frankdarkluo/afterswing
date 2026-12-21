@@ -1,4 +1,5 @@
-"""Exercise the actual launcher and packaged UI, with synthetic data only. --real loads local weights."""
+"""Exercise the launcher and packaged UI with synthetic data. Only --real loads local weights."""
+import argparse
 import os
 from pathlib import Path
 import re
@@ -13,15 +14,26 @@ import time
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-real = "--real" in sys.argv
-terminal = "--terminal" in sys.argv or "--headless" in sys.argv
+parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+parser.add_argument("--real", action="store_true", help="Use the local Qwen model instead of mock inference")
+parser.add_argument("--cuda", action="store_true", help="Run --real on the caller's visible CUDA device")
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument("--terminal", action="store_true")
+mode.add_argument("--headless", action="store_true")
+args = parser.parse_args()
+if args.cuda and not args.real:
+    parser.error("--cuda requires --real")
+real = args.real
+terminal = args.terminal or args.headless
 with tempfile.TemporaryDirectory() as temp, socket.socket() as probe:
     probe.bind(("127.0.0.1", 0))
     port = probe.getsockname()[1]
     probe.close()
     origin = f"http://127.0.0.1:{port}"
     private = Path(temp)
-    env = dict(os.environ, HOME=temp, TMPDIR=temp, PYTHONDONTWRITEBYTECODE="1", CUDA_VISIBLE_DEVICES="")
+    env = dict(os.environ, HOME=temp, TMPDIR=temp, PYTHONDONTWRITEBYTECODE="1")
+    if not args.cuda:
+        env["CUDA_VISIBLE_DEVICES"] = ""
     # Intercept the OS open action, not the app, pairing exchange or inference transport.
     opener = private / "browser"
     opener.write_text('#!/bin/sh\nprintf "%s" "$1" > "$HOME/opened"\n')
@@ -33,6 +45,8 @@ with tempfile.TemporaryDirectory() as temp, socket.socket() as probe:
             env.pop(key, None)
     if real:
         cmd = ["sh", "./tools/AfterSwing.command"]
+        if args.cuda:
+            cmd.append("--cuda")
     else:
         cmd = [sys.executable, "-B", "-c", """
 from importlib.util import module_from_spec, spec_from_file_location
@@ -44,7 +58,7 @@ def generate(messages, emit):
 coach.load_model = lambda args: generate
 coach.main()
 """, "--app", temp]
-    if "--terminal" in sys.argv:
+    if args.terminal:
         # Remote IDEs can advertise a display that the person at the terminal cannot see.
         env["DISPLAY"] = ":test"
         cmd.append("--terminal")
@@ -129,6 +143,7 @@ coach.main()
                 # The streaming preview also says 本机模型. Only a completed turn enables 新对话.
                 expect(page.get_by_role("button", name="新对话", exact=True)).to_be_enabled(timeout=55000)
                 expect(page.get_by_text("本机模型", exact=True)).to_have_count(2)
+                assert sum(r.url == origin + "/v1/chat/completions" for r in requests) == 1
                 if not real:
                     see("先观察落地时的拍子。")
                 assert page.get_by_text("模型未能回复", exact=False).count() == 0
@@ -151,7 +166,7 @@ coach.main()
                 see("本地")
                 browser.close()
                 print("Local launch, pairing, reload, pause, SSE, tab isolation, single use and disconnect passed",
-                      "(real Qwen)" if real else "(mock inference)")
+                      "(real Qwen, CUDA)" if args.cuda else "(real Qwen, CPU)" if real else "(mock inference)")
         finally:
             if terminal:
                 os.close(master)

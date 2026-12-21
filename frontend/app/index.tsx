@@ -15,16 +15,23 @@ import { applyFeedback, quiet } from '@afterswing/core/coaching/notebook.mjs'
 import { StrategyDetail } from '../src/profile/Strategy'
 import { PersonalCenter, type PersonalPage } from '../src/profile/PersonalCenter'
 import { TrainingProfile } from '../src/profile/TrainingProfile'
+import { useLanguage } from '../src/profile/Language'
 import { CoachSettings, ModelButton, useCoachConnection } from '../src/coach/Settings'
 import { CoachCard, Conversation } from '../src/coach/Conversation'
 import { PracticeFooter, PracticeReply, type FeedbackEdit } from '../src/coach/PracticeReply'
-import { groups, lessonFor, type Dismissal } from '@afterswing/core/coaching/library.ts'
+import { dismissedCards, groups, lessonFor, type Dismissal } from '@afterswing/core/coaching/library.ts'
 import { cardFeedback, coachRecall, notebookAdvice, personalReply, selectRecall } from '@afterswing/core/memory/recall.ts'
 import { diaryReply } from '@afterswing/core/memory/diary.ts'
+import { createRallyIndex, decidePractice } from '@afterswing/core/memory/practiceDecision.ts'
+import { experienceReply, vetoCards } from '@afterswing/core/memory/experience.ts'
+import { heldReferences } from '@afterswing/core/memory/skillDecision.ts'
+import { revisit } from '@afterswing/core/coaching/revisit.ts'
 import { activityClarification, activityReply } from '@afterswing/core/training/activity.ts'
 import type { Message } from '@afterswing/core/coaching/api.ts'
-import { beforeDrill } from '@afterswing/core/feedback/intent.mjs'
-import { localDay as day, recentOn } from '@afterswing/core/feedback/context.mjs'
+import { restrictedReply } from '@afterswing/core/coaching/grounding.ts'
+import { beforeDrill, coachEmpathy, decline, noRetention, noRetentionReply } from '@afterswing/core/feedback/intent.mjs'
+import { languageControl } from '@afterswing/core/feedback/wording.ts'
+import { localDay as day, practiceTags, recentOn } from '@afterswing/core/feedback/context.mjs'
 import { prompts } from '@afterswing/core/coaching/questions.ts'
 import { Account } from '../src/profile/Account'
 import { guest } from '../src/training/data/replica'
@@ -45,8 +52,9 @@ import { pictureFor } from '../src/technique/teaching'
 import { lessons } from '@afterswing/core/coaching/homeLessons.ts'
 import { TodayLead, Records } from '../src/today/Overview'
 import { CalendarReview } from '../src/calendar/CalendarReview'
-import type { Exercise } from '../src/today/drills'
+import { exercise, type Exercise } from '../src/today/drills'
 import { Technique } from '../src/technique/Technique'
+import type { CardEntry } from '../src/technique/demo'
 
 function lessonDay(turn: Turn) {
   return turn.result === '有帮助' ? turn.respondedOn ?? turn.date : turn.date
@@ -98,7 +106,7 @@ function Notebook({
   const { ready, entries, write, failed } = notebook
   const startInLibrary = typeof location !== 'undefined' && location.hash === '#tech'
   const [tech, setTech] = useState(startInLibrary)
-  const [card, selectCard] = useState<{ id: string; backhandDemo?: boolean }>()
+  const [card, selectCard] = useState<CardEntry>()
   const calendarSample = previewOnly && new URLSearchParams(location.search).get('section') === 'calendar'
   const [page, setPage] = useState<Page>(
     initialSettings ? '我的' : startInLibrary || initialCoach ? '教练' : calendarSample ? '日历' : '首页',
@@ -144,9 +152,23 @@ function Notebook({
   const profile = entries.find((e): e is Profile => 'type' in e && e.type === 'profile')
   const savedTurns = useMemo(() => entries.filter((t): t is Turn => 'type' in t && t.type === 'coach'), [entries])
   const today = day()
+  const language = useLanguage(owner, entries, today, memory.enabled)
   const turns: Turn[] = useMemo(() => applyFeedback(throughDay(savedTurns, today).filter((t) => !t.source)), [savedTurns, today])
   const model = useMemo(() => personalModel(entries, today), [entries, today])
   const recall = useMemo(() => coachRecall(model), [model])
+  // This projection is never a provider input. Dropping access drops the per-owner cache too.
+  const indexRallies = useMemo(() => memory.enabled ? createRallyIndex(today) : undefined, [memory.enabled, today])
+  const court = useMemo(() => {
+    if (!indexRallies) return
+    const local = model.responses.some(r => r.lessonId.includes('-watch-')) ? coachRecall(model, true) : recall
+    const notes = indexRallies(sessions)
+    const vetoes = notes.experiences.flatMap(t => t.veto && t.date <= today ? vetoCards(t) : [])
+    return {
+      notes, recall: local, holds: [...heldReferences(local), ...vetoes],
+      instruction: model.facts?.hasCoach ? model.facts.coachNote?.trim() : undefined,
+      condition: profile?.condition,
+    }
+  }, [indexRallies, sessions, model, recall, profile?.condition, today])
   // A permission change takes effect on this render, before effects run. Other tabs can
   // update the notebook, but their questions aren't part of the open conversation.
   const ids = useMemo(() => {
@@ -154,17 +176,18 @@ function Notebook({
     const last = memory.enabled && turns.at(-1)
     // Leave the editable result on an archived lesson accessible; only its recommendation is retired.
     const card = last && last.reference?.id
-    if (!last || !recentOn(lessonDay(last), today) || (card && selectRecall(recall, [], last.text).blocked.has(card)))
+    if (!last || !recentOn(lessonDay(last), today) || (card &&
+        (selectRecall(recall, [], last.text).blocked.has(card) || dismissedCards(court?.holds ?? [], last.text).has(card))))
       return new Set<string>()
     return new Set([last.id])
-  }, [memory.enabled, chat, turns, recall, today])
+  }, [memory.enabled, chat, turns, recall, today, court])
   const current = useMemo(() => turns.filter((t) => ids.has(t.id)), [turns, ids])
   const readLocal = useCallback((previous: Message[], text: string, expectedIds?: string[]) =>
     diaryReply(memory.enabled ? sessions : undefined, day(), text, previous, expectedIds) ??
     activityReply(memory.enabled ? sessions : undefined, day(), previous, text) ??
     activityClarification(text) ??
-    personalReply(memory.enabled ? recall : undefined, previous, text, memory.enabled ? model.facts?.coachNote : undefined),
-  [memory.enabled, sessions, recall, model.facts?.coachNote])
+    personalReply(court?.recall, previous, text, memory.enabled ? model.facts?.coachNote : undefined, court?.condition),
+  [memory.enabled, sessions, court, model.facts?.coachNote])
   const [selection, inspect] = useState<string>()
   const detail = selection && model.strategies.find((s) => selection === JSON.stringify(s))
   const paused = new Set(model.history.map(methodKey))
@@ -172,7 +195,8 @@ function Notebook({
   const hidden = new Set(model.responses.filter((r) => paused.has(methodKey(r))).map((r) => r.ref))
   const last = (page === '教练' ? current : turns).at(-1)
   const retired = useMemo(() => memory.enabled && last?.lesson &&
-    selectRecall(recall, [], last.text).blocked.has(last.lesson.card), [memory.enabled, recall, last?.lesson?.card, last?.text])
+    (selectRecall(recall, [], last.text).blocked.has(last.lesson.card) ||
+      dismissedCards(court?.holds ?? [], last.text).has(last.lesson.card)), [memory.enabled, recall, court, last?.lesson?.card, last?.text])
   const activeLesson =
     last?.lesson && (page === '教练' || recentOn(lessonDay(last), today)) &&
     !retired && !hidden.has(last.id) && !last.rejected && last.result !== '没帮助'
@@ -186,6 +210,20 @@ function Notebook({
   const pausedFocus = rotation?.skip
   const focus = pausedFocus ? undefined : pinned
   const pick = pinned && { topic: pinned, alternate: !!practice?.state.alternate }
+  function checkIn(text: string, dismissed: Dismissal[]) {
+    if (!memory.enabled || !practice?.state.revisitOn || !pick) return
+    const blocked = selectRecall(recall, [], text).blocked
+    for (const card of dismissedCards(dismissed, text)) blocked.add(card)
+    const next = revisit({
+      plan: practice.state, question: text, today: day(), sessions, blocked,
+      turns: [...turns, ...savedTurns.filter(t => t.source && t.date <= today)],
+      suspended: rotation?.suspended, drill: exercise(pick).drill,
+    })
+    if (next) practice.consumeRevisit()
+    if (!next?.ask) return next
+    const lesson = lessons[pick.topic]
+    return { ask: next.ask, offer: { card: lesson.card, tags: practiceTags(`${lesson.name} ${text}`) } }
+  }
   const cue =
     last?.result === '没做' || (pinned && lessons[pinned].card === activeLesson?.card)
       ? undefined
@@ -257,14 +295,15 @@ function Notebook({
     try {
       const id = data?.id ?? draft!.id
       await write(id, data, page === '随手记' ? original.current : entries.find((e) => e.id === id))
-      if (data && 'type' in data && data.type === 'coach' && dest === '教练')
+      // “要不要让教练看看？” can submit from Home before the tab change renders.
+      const coachTurn = dest === '教练' && data && 'type' in data && data.type === 'coach'
+      if (coachTurn)
         setChat({ enabled: memory.enabled, ids: new Set(ids).add(id) })
 
       if (page === '随手记') {
         setDraft(undefined)
         setClip(undefined)
       }
-      const coachTurn = page === '教练' && data && 'type' in data && data.type === 'coach'
       const submittedQuestion = coachTurn && data.id !== last?.id
       if (submittedQuestion) {
         // Choosing another drill or a quick answer must not discard an unrelated draft.
@@ -303,6 +342,10 @@ function Notebook({
   function send(text = question, answer?: string, dismissed?: Dismissal[]) {
     if (!text.trim()) return tell('先写下你想问的问题。')
     const input = answer ? text + ' · ' + answer : text
+    if (noRetention(input)) {
+      ask('')
+      return tell(restrictedReply([], input)?.text ?? noRetentionReply)
+    }
     if (quiet(input)) {
       clarify(undefined)
       return persist({ ...blank(), text: input, rawText: input, ...noteFields(input) }, '首页')
@@ -310,7 +353,7 @@ function Notebook({
     const response = notebookAdvice(
       input, current,
       memory.enabled ? { entries, profile, model, recall } : undefined,
-      dismissed,
+      dismissed ?? court?.holds,
     )
     if (response.question && !answer) {
       ask('')
@@ -327,27 +370,29 @@ function Notebook({
   }
   function consult(row: Training) {
     go('教练')
-    const issue = concern(row.text)
-    // Don't strip out discomfort or a request to be heard by extracting just the technical clause.
+    // Keep a privacy boundary or definition attached to the original wording.
+    const issue = decline.test(row.text) || languageControl(row.text) ? undefined : concern(row.text)
     const text =
       issue &&
       /正手|反手|双反|双手反拍|发球|二发|一发/.test(issue) &&
-      !beforeDrill(row.text) && !/无球|没场地|在家|没球拍/.test(row.text)
+      !beforeDrill(row.text) && !coachEmpathy(row.text) && !/无球|没场地|在家|没球拍/.test(row.text)
         ? issue
         : row.text
     if (question.trim() || followUp) return tell('先处理当前提问，再从训练记录继续。')
     ask(text)
     // In an existing conversation let the normal composer apply its pending
     // corrections. Only an empty, built-in chat can auto-submit a local note.
-    if (!current.length && connection.loaded && !connection.fault && !remote && !quiet(text) && !readLocal([], text)) send(text)
+    if (!current.length && connection.loaded && !connection.fault && !remote && !quiet(text) &&
+        !experienceReply(court, day(), [], text, [], language.habits) &&
+        !readLocal([], text) && !decidePractice(court, day(), [], text)) send(text)
   }
   const now = new Date()
-  const openCard = useCallback((id?: string, backhandDemo?: boolean) => {
-    selectCard(id ? { id, backhandDemo } : undefined)
+  const openCard = useCallback((entry?: CardEntry) => {
+    selectCard(entry)
     setTech(true)
   }, [])
   function library(id?: string) {
-    openCard(id)
+    openCard(id ? { id } : undefined)
     go('教练')
   }
   // Keep previous replies stable while typing. Inside the coach tab a
@@ -358,8 +403,8 @@ function Notebook({
       focus,
       pausedFocus,
       alternate: practice?.state.alternate,
-      library: (id: string, backhandDemo?: boolean) => {
-        openCard(id, backhandDemo)
+      library: (entry: CardEntry) => {
+        openCard(entry)
         top()
       },
       study: (topic: Exercise['topic']) => reviewDrill({ topic, alternate: false }),
@@ -495,8 +540,7 @@ function Notebook({
             tabs={tabs}
             chat={() => { setTech(false); selectCard(undefined); top() }}
             notice={notice}
-            initial={card?.id}
-            backhandDemo={card?.backhandDemo}
+            initial={card}
             top={top}
             leftHanded={learning.left}
             hasDraft={!!question.trim() || !!followUp}
@@ -539,6 +583,7 @@ function Notebook({
             account={<Account notebook={notebook} owner={owner} switchTo={switchTo} editing={!!draft} />}
             preferences={
               <TrainingProfile
+                language={language}
                 profile={profile}
                 turns={savedTurns}
                 model={model}
@@ -620,6 +665,9 @@ function Notebook({
         }
         model={memory.enabled && (!remote || memory.shared) ? model : undefined}
         recall={memory.enabled ? recall : undefined}
+        court={court}
+        habits={language.habits}
+        checkIn={checkIn}
         readLocal={readLocal}
         writeNote={(text) => {
           if (draft) {
@@ -663,7 +711,7 @@ function Notebook({
                   // A new technique question isn't an answer to the previous clarification.
                   const next = groups(value)
                   const sameShot = !next.length || next.some((s) => groups(followUp?.text ?? '').includes(s))
-                  if (followUp && (quiet(value) || (!beforeDrill(value) && sameShot)))
+                  if (followUp && (quiet(value) || (!beforeDrill(value) && sameShot && !languageControl(value))))
                     send(followUp.text, value, dismissed)
                   else send(value, undefined, dismissed)
                 },

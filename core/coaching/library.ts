@@ -1,7 +1,9 @@
 import wiki from '../../content/wiki/wiki.json' with { type: 'json' }
-import { appliesTo, differentSituation, practiceTags, isSide } from '../feedback/context.mjs'
-import { bothSides, chatPause, declinesPractice, practiceFeedback, quiet, rejectsLatePrep, safety } from '../feedback/intent.mjs'
-import { dropSignals, netShot, starterCard, volleyIssue, volleySignals } from './questions.ts'
+import { appliesTo, coversSet, differentSituation, practiceTags, isSide, serveReturn } from '../feedback/context.mjs'
+import { bothSides, chatPause, decline, declinesPractice, lessonLimit, ownRequest, playerBoundary, practiceFeedback, quiet, rejectsLatePrep, safety } from '../feedback/intent.mjs'
+import { dropSignals, netShot, observationReply, starterCard, tactics, tacticSignals, volleyIssue, volleySignals } from './questions.ts'
+import { courtWords } from '../feedback/speech.mjs'
+import { nextSet } from './nextSet.ts'
 import { topics, lessons, mirrorCue } from './homeLessons.ts'
 import type { Message } from './api.ts'
 export { practiceFeedback }
@@ -24,9 +26,9 @@ export const direction = (text: string) => text.replace(/\n场上口令[：:].*$
 
 // A public exercise needs both steps and a check. Keep home lessons' existing feedback identities.
 export function courtTrial(id: string) {
-  if (!/^(vo|dr)-/.test(id) || lessonFor(id)) return
+  if (!/^(vo|dr|tc)-/.test(id) || lessonFor(id)) return
   const card = publicCards.find((item) => item.id === id)
-  if (!card?.anim) return
+  if (!card || (!card.anim && !clips[card.id]?.sequence?.length)) return
   const [steps, check] = card.sections.体感小练习.split('怎么知道做对了：')
   if (!steps.trim() || !check?.trim()) return
   const tag = card.tags.length === 1 ? card.tags[0] : undefined
@@ -37,7 +39,7 @@ const subjects: Record<string, RegExp> = {
   bh: /双反|单反|反手|反拍|backhand/i,
   fh: /正手|正拍|forehand/i,
   sv: /发球|一发|二发|双误|抛球|serve/i,
-  rt: /接发|接一发|接二发|return/i,
+  rt: new RegExp(`${serveReturn.source}|return`, 'i'),
   fw: /步法|脚步|垫步|碎步|回位|启动|交叉步|移动|回到哪里|最后两步/,
   vo: /截击|截球|截完|截一拍|网前|volley/i,
   sl: /切削|削球|slice/i,
@@ -46,14 +48,15 @@ const subjects: Record<string, RegExp> = {
   oh: /高压|扣杀|smash/i,
   ft: /热身|体能|耐力|训练量|负荷/,
   mt: /心态|紧张|关键分|连续失误|连丢|怕输|心理/,
-  tc: /战术|双打|进攻|防守|变线|中性球|短球/,
+  tc: /双打|进攻|防守|短球/,
 }
 
 // A comparison of two different drills is not a backhand version of the same drill.
 export const clips: Record<string, {
   video: boolean
   flatId?: string
-  alternate?: { id: string; phases: string[]; cue: string; video: boolean }
+  alternate?: { id: string; phases: string[]; seconds: number[]; cue: string; video: boolean }
+  sequence?: { asset: string; label: string; cue: string }[]
 }> = wiki.media
 export function pairedFilm(id: string) {
   const other = clips[id]?.alternate
@@ -75,7 +78,7 @@ export function questionForCard(category: string, name: string, side = '') {
 // "为什么这样练" asks about the exercise, not the cause of the player's mistake.
 export function readExercise(id: string, question: string, backhand: boolean, left: boolean) {
   const card = publicCards.find((item) => item.id === id)
-  if (!card || !/^(dr|vo)-/.test(id)) return
+  if (!card || !/^(dr|vo|tc|sv)-/.test(id)) return
   const q = question.trim().replace(/^那[，,]?\s*/, '').replace(/[？?。]+$/, '')
   const topic = lessonFor(id)
   const lesson = topic && lessons[topic]
@@ -85,8 +88,8 @@ export function readExercise(id: string, question: string, backhand: boolean, le
     answer = lesson ? `${lesson.drill} · ${lesson.count}\n${lesson.instruction}` : trial?.how
   else if (/^(?:这组|练完)?(?:怎么看效果|怎么知道(?:做|练|打)对了|观察什么|看什么变化)$/.test(q))
     answer = lesson ? lesson.instruction : trial?.check
-  else if (/^(?:慢放|示范|视频)(?:里|时)?(?:要|应该|重点)?看(?:哪(?:里|一帧)?|什么)$/.test(q))
-    answer = (backhand && pairedFilm(id)?.cue) || card.closeup?.caption
+  else if (/^(?:慢放|示范|视频|图解|战术图)(?:里|时)?(?:要|应该|重点)?看(?:哪(?:里|一帧)?|什么)$/.test(q))
+    answer = (backhand && pairedFilm(id)?.cue) || card.closeup?.caption || clips[id]?.sequence?.map(s => s.cue).join('')
   else if (/^(?:我|自己|我自己)?(?:怎么拍|从哪(?:里|个角度)拍)(?:视频|自己)?$/.test(q))
     answer = card.sections.视频里看哪
   else if (/^为什么(?:要)?这样(?:练|做)$/.test(q)) answer = card.sections.为什么
@@ -95,6 +98,10 @@ export function readExercise(id: string, question: string, backhand: boolean, le
 
 // A new observation is not another vote on the previous drill. It has no card or feedback target.
 export function anotherLook(id: string) {
+  if (id.startsWith('tc-') || id === 'dr-05') {
+    const opening = clips[id]?.sequence?.[0]
+    if (opening) return `回想刚才那一分，先停在出手前。图里的起点是：${opening.cue}你当时看到的有什么不同？`
+  }
   if (id === 'vo-06' || id.startsWith('dr-'))
     return '先不追求短。请搭档轻喂 3 球，每次说出碰球时是在身前还是身旁。哪一次最容易控制第一跳？'
   if (id === 'vo-07')
@@ -108,10 +115,10 @@ export function anotherLook(id: string) {
 const signals: Record<string, RegExp> = {
   'bh-05': /引拍.{0,5}(大|长|绕|高)|大引拍|绕圈|缩短引拍/,
   'fh-04': /引拍.{0,5}(大|长|绕)|大引拍|缩短引拍/,
-  'bh-02': /赶|慢半拍|晚|深球|来不及/,
+  'bh-02': /赶|慢半拍|晚|深球|来不及|双反的?准备/,
   'fh-05': /赶|慢半拍|晚|来不及/,
-  'bh-03': /击球点|挤|贴身/,
-  'fh-03': /击球点|挤|贴身|打短/,
+  'bh-03': /击球点|挤|贴身|站得?太近/,
+  'fh-03': /击球点|挤|贴身|站得?太近|打短/,
   'sv-01': /抛球|抛不准/,
   'sv-15': /下网|挂网|不过网/,
   'sv-18': /上旋|往上刷|刷不|不转|没旋转/,
@@ -122,11 +129,11 @@ const signals: Record<string, RegExp> = {
   'fw-05': /回位|还原/,
   ...volleySignals,
   ...dropSignals,
-  'dr-05': /位置|站位|时机|什么时候|站前|靠前|该不该|适合/,
+  'dr-05': /位置|站位|时机|什么时候|站前|站在?网前|靠前|该不该|适合/,
   'mt-01': /连丢|连续失误/,
   'mt-02': /关键分|紧张|怕输/,
   'mt-04': /上一分|上[一个]?[拍球].{0,4}失误|走不出来/,
-  'tc-05': /双打.{0,8}中[间路]|抢中路/,
+  ...tacticSignals,
   'ft-01': /热身/,
 }
 
@@ -134,8 +141,8 @@ export function groups(text: string) {
   const linked = starterCard(text)
   if (linked) return [linked.split('-')[0]]
   if (netShot(text)) return ['vo']
-  const keys = Object.keys(subjects).filter((k) => subjects[k].test(text))
-  const specialty = keys.includes('lb') || keys.includes('dr') || keys.includes('vo')
+  const keys = Object.keys(subjects).filter((k) => subjects[k].test(text) || (k === 'tc' && tactics.test(text)))
+  const specialty = keys.includes('rt') || keys.includes('lb') || keys.includes('dr') || keys.includes('vo') || tactics.test(text)
   return keys.filter((k) => {
     if (specialty && (k === 'bh' || k === 'fh')) return false
     if (k === 'fw' && /截[击球完]/.test(text) && /脚步|回位|还原|恢复|第二[拍球]/.test(text)) return false
@@ -145,6 +152,13 @@ export function groups(text: string) {
   })
 }
 
+// A short “那我呢？” must not inherit a friend's stroke, grip or playing conditions.
+function practiceThread(history: Message[]) {
+  const recent = history.slice(-6)
+  const boundary = recent.findLastIndex(m => m.role === 'user' && (playerBoundary(m.text) || decline.test(m.text)))
+  return boundary < 0 ? recent : recent.slice(boundary + 1)
+}
+
 // Skip earlier side switches when looking for the anchor: "那反手呢？→ 那正手呢？".
 export const changeSide = /^(?:那|换成|如果是)?([正反]手)(?:呢|的话呢|怎么[打练])[？?。]*$/
 export function shotQuestion(history: Message[], question: string) {
@@ -152,7 +166,7 @@ export function shotQuestion(history: Message[], question: string) {
   if (!change && (groups(question).length || question.length > 24 ||
       !/怎么[打练做]|怎样[打练做]|[击触碰]球|手腕|拍面|握拍|落点|慢放|上一拍|上步|扶拍|后摆|引拍|打框|太深|太高|下网|过网|身旁/.test(question))) return question
   let side = change
-  for (const m of history.slice(-6).reverse()) {
+  for (const m of practiceThread(history).reverse()) {
     if (m.role !== 'user') continue
     const previousSide = changeSide.exec(m.text.trim())?.[1]
     if (previousSide) {
@@ -187,7 +201,7 @@ const trainingPlan = (text: string) => !groups(text).length &&
 
 // Expand only for ranking and rebuilding public cues. The original conversation stays unchanged.
 export function planQuestion(history: Message[], question: string, goal?: string, lookup = false) {
-  const previous = history.slice(-6).findLast((m) => m.role === 'user' && groups(m.text).length)
+  const previous = practiceThread(history).findLast((m) => m.role === 'user' && groups(m.text).length)
   const generic = !lookup && trainingPlan(question)
   const continueShot = /接着|继续|下一步|刚才|(?:怎么|怎样|如何)练/.test(question) && !/目标/.test(question)
   const target = continueShot && previous ? previous.text : goal
@@ -204,7 +218,7 @@ export function expandPlans(history: Message[], resolve: (before: Message[], tex
 // The invitation service receives raw questions and, only with consent, a bounded goal.
 // The app has already resolved those questions against the player's local evidence.
 export function cardContext(history: Message[], question: string, backhand?: string, goal?: string) {
-  const recent = history.slice(-6)
+  const recent = practiceThread(history)
   const resolve = (before: Message[], text: string) => planQuestion(before, text, goal).search
   const thread = goal ? expandPlans(recent, resolve) : recent
   const shot = goal ? resolve(thread, question) : shotQuestion(thread, question)
@@ -212,7 +226,8 @@ export function cardContext(history: Message[], question: string, backhand?: str
   const topic = turns.find((s) => groups(s).length)
   const input = topic ? turns.slice(0, turns.indexOf(topic) + 1).join(' ') : question
   const technique = turns.find((s) => /[单双]手?反/.test(s)) ?? backhand ?? ''
-  return { topic, input, single: /单手?反/.test(technique), double: /双手?反/.test(technique) }
+  const labels = courtWords(input)
+  return { topic, input: [input, ...labels].join(' '), single: /单手?反/.test(technique), double: /双手?反/.test(technique) }
 }
 
 // Rank the public catalog on device. A short choice inherits the previous user
@@ -230,13 +245,13 @@ export function shortlist(
   return rankCards(cards, history, question, preferences).cards
 }
 
-export type Dismissal = { card: string; tags: string[] }
+export type Dismissal = { card: string; tags: string[]; ineffective?: boolean }
 
 // Re-use the explicit conditions of the question, not the wording of the reply or the side of its film.
 function offerQuestion(history: Message[], question: string) {
   const shot = shotQuestion(history, question)
   if (groups(shot).length) return shot
-  const prior = history.slice(-6).findLast((m) => m.role === 'user' && groups(m.text).length)
+  const prior = practiceThread(history).findLast((m) => m.role === 'user' && groups(m.text).length)
   return prior ? `${prior.text} · ${question}` : question
 }
 
@@ -247,7 +262,8 @@ export function feedbackTags(question: string, feedback: string) {
 
 export function dismissedCards(dismissals: Dismissal[], question: string) {
   const tags = practiceTags(question)
-  return new Set(dismissals.filter((d) => appliesTo(d.tags, tags)).map((d) => d.card))
+  return new Set(dismissals.filter((d) => appliesTo(d.tags, tags) &&
+    (!d.ineffective || coversSet(d.tags, tags))).map((d) => d.card))
 }
 
 type ConversationRow = Message & { exerciseQuestion?: string; offerContext?: string }
@@ -290,8 +306,12 @@ export function rankCards(cards: Card[], history: Message[], question: string, p
 function candidates(
   cards: Card[], history: Message[], question: string, excluded: Set<string>, preferences?: Preferences,
 ) {
-  if (quiet(question) || chatPause(history, question) || practiceFeedback(question, !!history.at(-1)?.cardId) || /天气|订场|球场价格|换个话题|谢谢|先不练/.test(question))
+  if (quiet(question) || chatPause(history, question) || decline.test(question) || lessonLimit(question) || nextSet(history, question) ||
+      observationReply(history, question) || practiceFeedback(question, !!history.at(-1)?.cardId) ||
+      /天气|订场|球场价格|换个话题|谢谢|先不练/.test(question))
     return []
+  question = ownRequest(question)
+  const onTime = rejectsLatePrep(question)
   const { topic, input, single, double } = cardContext(history, question, preferences?.backhand)
   if (!topic) return []
   const active = groups(topic)
@@ -312,6 +332,7 @@ function candidates(
     .flatMap((card) => {
       const group = card.id.split('-')[0]
       if (!active.includes(group) || excluded.has(card.id) || preferences?.blocked.has(card.id)) return []
+      if (onTime && (card.id === 'fh-05' || card.id === 'bh-02')) return []
       // A half-volley has a bounce; offering a standard volley alongside it teaches the wrong timing.
       if (group === 'vo' && (net ? card.id !== net : /^vo-0[678]$/.test(card.id))) return []
       if (
@@ -326,7 +347,10 @@ function candidates(
       )
         return []
       const { id, name, cue } = card
+      // The serve-and-volley cards teach the approach, not the second serve.
+      if ((id === 'sv-22' || id === 'sv-23') && !/发上|上网|网前|截击|截球|随球跟进/.test(input)) return []
       if (group === 'sv' && first !== second && name.includes(first ? '二发' : '一发')) return []
+      if (id === 'tc-05' && input.includes('单打') && !input.includes('双打')) return []
       const symptom = card.sections.表现
       let score = input.includes(name) ? 60 : 0
       if (id === net) score += 50

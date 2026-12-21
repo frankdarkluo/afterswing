@@ -19,7 +19,11 @@ if app.scheme != "http" or app.hostname not in ("127.0.0.1", "localhost"):
 key = secrets.token_hex(24)
 goal, frequency = "双反遇深球提前准备", "每周 2–3 次"
 question = "遇到深球，双反怎么提前准备？"
+side = "来球往我右侧飞，这是正手还是反手？"
 serve = "二发一紧张就双误"
+toss = "发球抛球不稳"
+overhead = "高压非持拍手不参与定位，怎么练？"
+cue_question = "上场我只记一句，记啥？"
 calls, errors = [], []
 
 
@@ -36,7 +40,11 @@ def service(route):
     assert "PRIVATE-" not in request.post_data, "A note, coach requirement, original question or reflection leaked"
     data = json.loads(request.post_data_json["contents"][0]["parts"][0]["text"])
     calls.append((target.path, data))
+    if data["question"] == overhead:
+        return route.fulfill(json={})  # No usable answer: exercise the public-card fallback.
     reply = {"text": f"模拟答复 {len(calls)}"}
+    if data["question"] == "二发总是出界，怎么办？":
+        reply = {"text": "二发出界时，球通常落在哪里？", "options": ["过了发球线", "偏出侧线", "还不确定"]}
     if data["question"] == serve:
         reply["cardId"] = "sv-20"  # Deliberately repeated even after the card has been retired.
     packet = {"candidates": [{"content": {"parts": [{"text": json.dumps(reply)}]}}]}
@@ -86,6 +94,41 @@ with sync_playwright() as pw:
         expect(page.get_by_label("问教练或补充…", exact=True)).to_have_value("")
         assert len(calls) == count, "A private lookup reached the model"
 
+    def cue(answer):
+        count = len(calls)
+        fill("问教练或补充…", cue_question)
+        click("发送")
+        expect(page.get_by_text(answer, exact=True)).to_be_visible()
+        expect(page.get_by_label("问教练或补充…", exact=True)).to_have_value("")
+        assert len(calls) == count, "A cue for the visible drill reached the model"
+
+    def spoken_visit():
+        count = len(calls)
+        marker = page.get_by_text("本地回应", exact=True)
+        effect = "跟平时比，今天打起来有什么不同？"
+        serve_effect = "今天二发的成功率跟平时比，有变化吗？"
+        for text, answer in [
+            ("PRIVATE-约定。等我真用过了咱再聊效果。", "练完回到这里说一声"),
+            ("刚下场，那招今天用上好几回。", effect),
+            ("有帮助", "不错，这次找到了对你有用的办法。"),
+            ("今天练完二发我来冒个泡。到时先别问效果，咱直接收工。", "回来打个招呼就行"),
+            ("那筐二发发完了。", "辛苦了，今天就到这儿。"),
+            ("练完二发再问我一句效果。", "我只问一句"),
+            ("那筐二发发完了。", serve_effect),
+            ("十个进了八个。", "嗯，听到了。今天先到这儿。"),
+            ("别在我练完二发后问我一句效果。", "好，不再追问了。"),
+        ]:
+            n = marker.count()
+            fill("问教练或补充…", text)
+            click("发送")
+            expect(marker).to_have_count(n + 1)
+            expect(page.get_by_text(answer).last).to_be_visible()
+            expect(button("练后感受")).to_have_count(0)
+            expect(button("记入训练档案")).to_have_count(0)
+            assert len(calls) == count, "A spoken check-in reached the model"
+        expect(page.get_by_text(effect, exact=True)).to_have_count(1)
+        expect(page.get_by_text(serve_effect, exact=True)).to_have_count(1)
+
     def read_timeline(enabled):
         for text, answer in [
             ("我这两个月反手到底怎么了？", "PRIVATE-note"),
@@ -133,7 +176,7 @@ with sync_playwright() as pw:
         _, data = calls[-1]
         assert data["question"] == text and data["recent"] == []
         ids = [card["id"] for card in data.get("cards", [])]
-        card, label = ("sv-20", "双误") if text == serve else ("bh-02", "转肩")
+        card, label = {serve: ("sv-20", "双误"), toss: ("sv-01", "抛球"), question: ("bh-02", "转肩")}[text]
         assert (card not in ids) == (allowed and corrected)
         if not allowed:
             assert "memory" not in data and goal not in json.dumps(data, ensure_ascii=False)
@@ -146,23 +189,38 @@ with sync_playwright() as pw:
         if text == serve and corrected:
             expect(button("纠正这条建议")).to_have_count(0)
 
+    def guarded(text):
+        observation = page.get_by_text("换个观察点：按自己的节奏打 3 球。", exact=False)
+        n, count = observation.count(), len(calls)
+        fill("问教练或补充…", text)
+        click("发送")
+        expect(observation).to_have_count(n + 1)
+        expect(button("纠正这条建议")).to_have_count(0)
+        expect(button("重新发送")).to_have_count(0)
+        assert len(calls) == count, "A private or in-session veto reached the model"
+
     # Private strings originate in real UI controls, before a coach requirement can override the drill.
     page.goto(url)
     click("随手记")
     fill("今天打得怎么样？", "今天双反练了半小时，PRIVATE-note")
     click("保存", "完成", "教练")
     fill("问教练或补充…", question + "PRIVATE-question")
-    click("发送", "练后感受", "还不确定", "修改感受")
+    click("发送")
+    cue("落地前先转肩。")
+    click("练后感受", "还不确定", "修改感受")
     fill("补一句感受（选填）", "PRIVATE-reflection")
     click("保存感受")
     expect(button("保存感受")).to_have_count(0)
     click("为什么这样练", "和我的情况不符")
     expect(button("撤销纠正")).to_be_visible()
+    expect(page.get_by_text("落地前先转肩。", exact=True)).to_have_count(0)
+    cue("你说刚才的判断不对，我就不再拿它当作练习的依据。")
+    expect(button("撤销纠正")).to_be_visible()
     assert not calls
 
     click("我的", "训练档案", "编辑资料")
     fill("当前目标", goal)
-    click("左手", "双反", frequency, "有")
+    click("右手", "双反", frequency, "有")
     fill("教练当前要求（可选）", "PRIVATE-coach")
     click("保存资料")
     expect(page.get_by_text(goal, exact=True)).to_be_visible()
@@ -170,6 +228,40 @@ with sync_playwright() as pw:
     click("返回", "教练 API 设置")
     fill("粘贴 API 密钥", key)
     first_path = connect(via_profile=True)
+    # The last user turn is visible even without notebook permission. Its recall is chat-only.
+    count = len(calls)
+    fill("问教练或补充…", "第一盘一发都打长了，二发失误两回，都挂网了。")
+    click("发送")
+    expect(page.get_by_text(f"模拟答复 {count + 1}", exact=True)).to_be_visible()
+    fill("问教练或补充…", "PRIVATE-核对。刚才说第一盘二发是长了还是下网？")
+    click("发送")
+    expect(page.get_by_text("你刚才说的是二发下网了。", exact=True)).to_be_visible()
+    expect(button("练后感受")).to_have_count(0)
+    assert len(calls) == count + 1
+    fill("问教练或补充…", "截击后怎么回位？")
+    click("发送")
+    expect(page.get_by_text(f"模拟答复 {count + 2}", exact=True)).to_be_visible()
+    assert not calls[-1][1]["recent"]
+    expect(page.get_by_text("你刚才说的是二发下网了。", exact=True)).to_be_visible()
+    click("新对话")
+    fill("问教练或补充…", "我刚说首盘二发是长了还是下网？")
+    click("发送")
+    expect(page.get_by_text("还不能确定那次二发的落点")).to_be_visible()
+    assert len(calls) == count + 2
+    # A local aside breaks the pair: "second" can no longer mean the old second option.
+    fill("问教练或补充…", "二发总是出界，怎么办？")
+    click("发送")
+    expect(button("偏出侧线")).to_be_visible()
+    read("我的目标是什么？", "开启对话记忆")
+    fill("问教练或补充…", "第二种。")
+    click("发送")
+    expect(page.get_by_text(f"模拟答复 {count + 4}", exact=True)).to_be_visible()
+    assert not calls[-1][1]["recent"]
+    expect(page.get_by_text("先别追边线")).to_have_count(0)
+    click("新对话")
+    spoken_visit()
+    # A saved hand is not usable until local memory is enabled.
+    read(side, "右手持拍是正手位，左手持拍是反手位")
     read("你还记得我现在的目标吗？", "开启对话记忆")
     read("我这周练了多久？", "还不能查看你的训练记录")
     read("我的教练让我练什么？", "还不能参考你的档案")
@@ -198,6 +290,17 @@ with sync_playwright() as pw:
     expect(master).to_have_attribute("aria-checked", "true")
     click("返回", "教练")
     # The model is selected but has no consent. Private turns must also stay out of the next request's recent[].
+    read(side, "你用右手持拍，右边来球通常在正手位")
+    click("我的", "训练档案", "编辑资料", "左手", "保存资料")
+    expect(consent).to_have_attribute("aria-checked", "false")
+    click("返回", "教练")
+    read(side, "你用左手持拍，右边来球通常在反手位")
+    fill("问教练或补充…", overhead)
+    click("发送")
+    expect(button("重新发送")).to_be_visible()
+    cue("右手找球，左手再打。")
+    expect(button("看技术卡 · 非持拍手不参与定位")).to_be_visible()
+    expect(button("重新发送")).to_be_visible()
     read("你还记得我现在的目标吗？", goal)
     read("我平时一周打几次？", frequency)
     expect(page.get_by_text(frequency)).not_to_contain_text("左手")
@@ -212,7 +315,8 @@ with sync_playwright() as pw:
     read("我之前哪些练法有用？", "同一练法有两天")
     read("我否定过什么？", "你纠正或停用过")
     read_timeline(True)
-    ask(False)
+    guarded(question)
+    ask(False, toss)  # The unrelated request still has its public candidates and no private history.
     # A journal instruction is a local draft, even with a live connection.
     note = "今天练了 45 分钟，只记录，别分析。PRIVATE-draft"
     count = len(calls)
@@ -225,8 +329,10 @@ with sync_playwright() as pw:
     # Merely reviewing or declining consent is not a new conversation.
     expect(page.get_by_text(f"模拟答复 {len(calls)}", exact=True)).to_be_visible()
     click("新对话")
-    ask(False)
+    guarded(question)
     authorize(True)
+    spoken_visit()
+    read(side, "你用左手持拍，右边来球通常在反手位")
     read("我的目标是什么？", goal)
     read("本周一共练了几分钟？", "本周共记了 30 分钟")
     read("我本周的反馈是什么？", "当时你觉得「还不确定」")
@@ -236,9 +342,12 @@ with sync_playwright() as pw:
     for save in (False, True):
         click("新对话")
         ask(True, serve, corrected=False)
+        cue("挥满，劲给旋转。")
+        expect(button("看技术卡 · 二发不敢挥")).to_be_visible()
         count = len(calls)
         click("纠正这条建议", "发送")
         expect(page.get_by_text("本地回应", exact=True)).to_be_visible()
+        cue("你说刚才的判断不对，我就不再拿它当作练习的依据。")
         expect(button("记入训练档案")).to_be_visible()
         if save:
             click("记入训练档案")
@@ -252,7 +361,7 @@ with sync_playwright() as pw:
             for path in (("首页",), ("首页", "日历"), ("我的",)):
                 click(*path, "教练")
                 expect(button("记入训练档案")).to_be_visible()
-            for prompt in ["发球抛球不稳", "正手击球点太挤", "半截击怎么练", "正手下网", serve]:
+            for prompt in [toss, "正手击球点太挤", "半截击怎么练", "正手下网"]:
                 count = len(calls)
                 fill("问教练或补充…", prompt)
                 click("发送")
@@ -261,9 +370,8 @@ with sync_playwright() as pw:
                 assert len(payload["recent"]) <= 6
                 assert all(set(m) == {"role", "text"} for m in payload["recent"])
                 assert not any("和我的情况不符" in m["text"] for m in payload["recent"])
-            assert "sv-20" not in [row["id"] for row in payload.get("cards", [])]
+            guarded(serve)  # Still held beyond six messages, without promoting the dismissal to memory.
             assert not any("双误" in s for s in payload["memory"].get("corrected", []))
-            expect(button("纠正这条建议")).to_have_count(0)
             snap("session-only")
     click("新对话")
     ask(True, serve)
@@ -312,7 +420,8 @@ with sync_playwright() as pw:
     expect(page.get_by_text("试着问问", exact=True)).to_be_visible()
     expect(button("训练记忆设置")).to_contain_text("记忆未共享")
     expect(page.get_by_text(f"模拟答复 {len(calls)}", exact=True)).to_have_count(0)
-    ask(False, serve)
+    guarded(serve)
+    ask(False, toss)
     authorize(True)
     ask(True, serve)
     click("我的", "训练档案")
@@ -322,7 +431,8 @@ with sync_playwright() as pw:
     expect(master).to_have_attribute("aria-checked", "true")
     expect(consent).to_have_attribute("aria-checked", "false")
     click("返回", "教练")
-    ask(False)
+    guarded(question)
+    ask(False, toss)
 
     for change_model in (False, True):
         authorize(True)
@@ -333,7 +443,8 @@ with sync_playwright() as pw:
             fill("服务商提供的模型 ID", "gemini-demo-flash")
         path = connect()
         assert (path != first_path) == change_model
-        ask(False)
+        guarded(question)
+        ask(False, toss)
 
     # Revoking the master switch also ends an in-flight local memory context.
     click("切换模型")
@@ -372,6 +483,9 @@ with sync_playwright() as pw:
     click("试一组")
     expect(page.get_by_text("先截深一球")).to_be_visible()
     expect(page.get_by_text("第一跳比深截击更靠近网")).to_be_visible()
+    cue("轻轻接，少往前送。")
+    expect(button("收起练法")).to_be_visible()
+    expect(button(card)).to_be_visible()
     snap("02-net-drill")
     click("练后感受", "没帮助")
     expect(page.get_by_label("问教练或补充…", exact=True)).to_have_value("刚才这个练习，没帮助。")
@@ -459,11 +573,14 @@ with sync_playwright() as pw:
     click("问教练")
     read("慢放看哪里？", "拍头仍高过手腕")
     snap("05-continued")
-    click("试一组", "练后感受", "没帮助", "发送", "记入训练档案")
+    click("试一组")
+    cue("拍面稳住，别临时翻。")
+    click("练后感受", "没帮助", "发送", "记入训练档案")
     expect(page.get_by_text("已记入训练档案", exact=True)).to_be_visible()
     click("新对话", "提问历史")
     expect(page.get_by_text(" · " + draft)).to_have_count(1)
     expect(page.get_by_text("慢放看哪里")).to_have_count(0)
+    expect(page.get_by_text(cue_question)).to_have_count(0)
     click("收起提问历史")
 
     # A follow-up retains the original drill's context; a personal lookup breaks that association.
@@ -481,6 +598,7 @@ with sync_playwright() as pw:
     read("之前哪些截击建议被我纠正过？", "还没有相符的纠正记录")
     for rating, reply in [
         ("有帮助", "相近的球速"), ("还不确定", "不用急着下结论"),
+        ("暂时不适用", "这组先放下"),
         ("我还没试过", "等有机会试过"), ("没帮助", "这个练法先放下"),
     ]:
         click("新对话")
@@ -490,6 +608,10 @@ with sync_playwright() as pw:
         composer.fill(rating)
         click("发送")
         expect(page.get_by_text(reply)).to_be_visible()
+        cue({
+            "暂时不适用": "这次条件不合适，不等于以后都不适合。",
+            "没帮助": "这次没帮上忙，再照做一遍未必有用。先看看卡在哪一步，别的场合还可以分开看。",
+        }.get(rating, "先放低，弹起就接。"))
         expect(button("记入训练档案")).to_be_visible()
     composer.fill("换个练法")
     click("发送")
@@ -516,6 +638,7 @@ with sync_playwright() as pw:
     composer.fill("快球正手截击手腕不稳，怎么练？")
     click("发送")
     expect(button("看技术卡 · " + title)).to_have_count(2)
+    cue("拍面稳住，别临时翻。")
     click("新对话")
     composer.fill("正手快球下网，手腕麻木。")
     click("发送")
@@ -525,8 +648,9 @@ with sync_playwright() as pw:
     loss = "我今天打得超级烂，又输给对手了，反手总是跟不上对方节奏"
     fill("今天打得怎么样？", loss)
     click("保存", "要不要让教练看看？")
-    expect(page.get_by_text(loss, exact=True)).to_be_visible()
     expect(page.get_by_text("想先聊聊刚才的感受")).to_be_visible()
+    expect(composer).to_have_value("")
+    expect(page.get_by_text(loss, exact=True)).to_be_visible()
     expect(button("练后感受")).to_have_count(0)
     composer.fill("先聊聊吧")
     click("发送")
@@ -558,7 +682,8 @@ with sync_playwright() as pw:
     page.clock.set_fixed_time("2026-12-19T12:00:00Z")
     page.goto(url)
     click("日历")
-    for day, words in [("04", "PRIVATE-first 反手接快球接上了。"), ("17", "PRIVATE-later 第二盘反手开始跟不上了。")]:
+    for day, words in [("04", "PRIVATE-first 反手接快球，拍子还没带到后面。"),
+                       ("17", "PRIVATE-later 第二盘反手跟不上了。两盘来球差不多，最先乱的是脚步，不是转肩。")]:
         click(f"2026-12-{day}，0条记录", "补记这天")
         fill("今天打得怎么样？", words)
         click("保存")
@@ -578,7 +703,67 @@ with sync_playwright() as pw:
         if not enabled:
             expect(page.get_by_text("PRIVATE-first")).to_have_count(0)
         assert len(calls) == count
+    # Refer back to exactly these two notes. Asking why doesn't create a new feedback target.
+    fill("问教练或补充…", "那今天怎么练？")
+    click("发送")
+    expect(page.get_by_text("还在找位置。")).to_be_visible()
+    expect(button("看技术卡 · 到球附近没有小步调整")).to_be_visible()
+    snap("diary-practice")
+    fill("问教练或补充…", "为什么今天建议我这样练，而不是继续上个月的练法？")
+    click("发送")
+    expect(page.get_by_text("上个月那组练完怎么样")).to_be_visible()
+    expect(button("练后感受")).to_have_count(1)
+    click("练后感受", "没帮助", "发送")
+    fill("问教练或补充…", "为什么？")
+    click("发送")
+    expect(page.get_by_text("别的场合还可以分开看")).to_be_visible()
+    expect(button("记入训练档案")).to_have_count(1)
+    assert len(calls) == count
+    click("记入训练档案")
+    expect(page.get_by_text("已记入训练档案")).to_be_visible()
+    click("新对话")
+    read("上次反手练习有没有帮助？", "落地时看站位")
+    fill("问教练或补充…", "结合我这两个月的反手日记，今天怎么练？")
+    click("发送")
+    expect(page.get_by_text("请球友往反手喂两球，一慢一快")).to_be_visible()
+    expect(page.get_by_text("还在找位置。")).to_have_count(0)
+    assert len(calls) == count
     ask(False)  # Neither the comparison question nor the private reply is in recent[].
+    context.close()
+
+    # Spoken agreements end with the current chat, even with the built-in coach.
+    context, page = fresh_notebook()
+    page.goto(url)
+    click("教练")
+    spoken_visit()
+    click("新对话")
+    expect(button("提问历史")).to_have_count(0)
+    context.close()
+
+    # A pin is permission for one related question, not permission to log a practice.
+    context, page = fresh_notebook()
+    page.clock.set_fixed_time("2026-12-19T12:00:00Z")
+    page.goto(url)
+    click("教练", "训练记忆设置")
+    page.get_by_role("switch", name="对话中参考记忆", exact=True).click()
+    click("去问教练", "首页", "选择首页内容", "练习目录", "双反总慢半拍？", "记作下次重点")
+    page.clock.set_fixed_time("2026-12-20T12:00:00Z")
+    page.reload()
+    click("教练")
+    fill("问教练或补充…", "今天反手还是有点赶")
+    click("发送")
+    expect(page.get_by_text("后来有机会试试吗？")).to_have_count(1)
+    fill("问教练或补充…", "还没试")
+    click("发送")
+    expect(page.get_by_text("没关系，等有机会试过再聊感受。")).to_be_visible()
+    expect(button("记入训练档案")).to_have_count(0)
+    page.reload()
+    click("教练")
+    expect(button("提问历史")).to_have_count(0)
+    fill("问教练或补充…", "今天反手还是有点赶")
+    click("发送")
+    expect(button("练后感受")).to_be_visible()
+    expect(page.get_by_text("后来有机会试试吗？")).to_have_count(0)
     context.close()
     assert not errors, errors
     browser.close()

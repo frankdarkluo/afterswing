@@ -47,13 +47,23 @@ def load_model(args):
     from transformers import AutoModelForCausalLM, AutoTokenizer, TextStreamer
 
     torch.set_num_threads(args.threads)
+    if args.cuda and not torch.cuda.is_available():
+        raise SystemExit("未找到可用的 CUDA 设备。去掉 --cuda 可用 CPU 启动。")
+    dtype = torch.float32
+    if args.cuda:
+        dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     tokenizer = AutoTokenizer.from_pretrained(args.model_dir, local_files_only=True)
     model = AutoModelForCausalLM.from_pretrained(
-        args.model_dir, local_files_only=True, use_safetensors=True, dtype=torch.float32
+        args.model_dir, local_files_only=True, use_safetensors=True, dtype=dtype
     ).eval()
+    if args.cuda:
+        model.to("cuda")
     if args.pack_fp16:
         # Avoid dynamically quantizing the activations: INT8 distorted advice in follow-ups.
         torch.ao.quantization.quantize_dynamic(model, {torch.nn.Linear}, dtype=torch.float16, inplace=True)
+    print(f"Inference: {model.device} · {'FP16 packed' if args.pack_fp16 else dtype}", flush=True)
+    eos = model.generation_config.eos_token_id
+    end_tokens = eos if isinstance(eos, list) else [eos]
 
     @torch.inference_mode()
     def generate(messages, emit):
@@ -75,11 +85,13 @@ def load_model(args):
                 raise ValueError("Input too long")
             messages = [messages[0], *messages[3:-1], messages[-1]]
         emit(prefix)
-        model.generate(
-            **inputs,
+        output = model.generate(
+            **inputs.to(model.device),
             streamer=Stream(tokenizer, skip_prompt=True, skip_special_tokens=True),
             max_new_tokens=192, do_sample=False, temperature=None, top_k=None, top_p=None,
         )
+        if output[0, -1].item() not in end_tokens:
+            raise ValueError("Generation stopped without an end token")
 
     return generate
 
@@ -333,7 +345,9 @@ def main():
     parser.add_argument("--origin", help="Exact local browser origin (manual mode default: http://127.0.0.1:8081)")
     parser.add_argument("--port", type=int)
     parser.add_argument("--threads", type=int, default=8)
-    parser.add_argument("--pack-fp16", action="store_true", help="Pack CPU weights for x86 FBGEMM")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--pack-fp16", action="store_true", help="Pack CPU weights for x86 FBGEMM")
+    mode.add_argument("--cuda", action="store_true", help="Use one local CUDA device instead of CPU")
     args = parser.parse_args()
     if args.app and (args.key_file or args.origin is not None):
         parser.error("--app uses its own temporary credential and same-origin web page.")

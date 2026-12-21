@@ -101,7 +101,7 @@ export function PersonalCenter(props: Props) {
               title="训练档案"
               icon={<BookUser {...icon} />}
               detail="习惯、记忆与纠错"
-              value={memory.enabled ? (memory.shared ? '已授权模型' : '仅限本地') : '未开启'}
+              value={memory.enabled ? (memory.shared ? '已授权模型' : '记忆仅本地') : '记忆未开启'}
               onPress={() => navigate('profile')}
             />
             <Row title="连接" icon={<Link {...icon} />} detail="教练模型与训练记录" divider onPress={() => navigate('connections')} />

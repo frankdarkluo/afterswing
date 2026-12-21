@@ -11,16 +11,17 @@ const control: CSSProperties = {
   border: 0, background: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer',
 }
 
-export function TechniqueFilm({ source, poster, left, wide }: {
+export function TechniqueFilm({ source, poster, left, wide, focus }: {
   source: string
   poster: string
   left: boolean
   wide: boolean
+  focus?: { start: number; speed: number }
 }) {
   const c = useColors()
   const video = useRef<Film>(null)
   const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useState(0.5)
+  const [speed, setSpeed] = useState(focus?.speed ?? 0.5)
   const [duration, setDuration] = useState(0)
   const [time, setTime] = useState(0)
   const [failed, setFailed] = useState(false)
@@ -48,6 +49,7 @@ export function TechniqueFilm({ source, poster, left, wide }: {
       setTime(0)
       film.load()
     } else if (!film.paused) return film.pause()
+    else if (focus && film.ended) film.currentTime = focus.start
     film.playbackRate = speed
     film.play().catch((error) => {
       if (error.name !== 'AbortError') setFailed(true)
@@ -71,13 +73,14 @@ export function TechniqueFilm({ source, poster, left, wide }: {
         src={source}
         poster={poster}
         playsInline
-        preload="metadata"
+        preload={focus ? 'auto' : 'metadata'}
         style={{
           width: '100%', maxWidth: wide ? 480 : 270, aspectRatio: wide ? '16 / 9' : '1',
           alignSelf: 'center', transform: left ? 'scaleX(-1)' : undefined, cursor: 'pointer',
         }}
         onLoadedMetadata={({ currentTarget: film }) => {
           film.playbackRate = speed
+          if (focus?.start) film.currentTime = focus.start
           setDuration(film.duration)
           setCanExpand(document.fullscreenEnabled || !!video.current?.webkitEnterFullscreen)
         }}

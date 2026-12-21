@@ -1,6 +1,6 @@
 import { methods, strokes, summarize, weeklyRates, type Block, type Training } from './training.ts'
 import { dateScope, periodWindow, type Period } from './dates.ts'
-import { quiet, safety } from '../feedback/intent.mjs'
+import { decline, playerBoundary, quiet, safety } from '../feedback/intent.mjs'
 import type { Message } from '../coaching/api.ts'
 import { groups } from '../coaching/library.ts'
 import { netShot } from '../coaching/questions.ts'
@@ -42,7 +42,7 @@ function shotFilter(topic: string, shot: string | undefined, prior?: Query) {
 }
 
 function logQuestion(text: string) {
-  if (safety(text) || quiet(text)) return
+  if (safety(text) || quiet(text) || decline.test(text) || playerBoundary(text)) return
   const q = text.replace(/\s/g, '')
   if (/目标|习惯|频率|每[周月天]|平时|一般|反馈|纠正|否定|帮助|有效|没用|练法|教练要求/.test(q)) return
   if (/明天|下周|下次|下回|下个?月|建议|计划|应该|合适|比较好|打算|要练|怎么|如何|怎样|要不要/.test(q)) return

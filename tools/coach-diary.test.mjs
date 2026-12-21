@@ -1,7 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { diaryPair, diaryReply, diaryTopics } from '../core/memory/diary.ts'
+import { groups } from '../core/coaching/library.ts'
+import { advise } from '../core/coaching/notebook.mjs'
+import { starters } from '../core/coaching/starters.ts'
+import { decline, diaryPair, diaryReply, diaryTopics, previousDiaryQuery } from '../core/memory/diary.ts'
+import { personalModel } from '../core/memory/personal.ts'
+import { decidePractice } from '../core/memory/practiceDecision.ts'
 import { seasonContext } from '../core/memory/season.ts'
+import { shotEvidence } from '../core/memory/shotEvidence.ts'
 import sample from './fixtures/coach-season.json' with { type: 'json' }
 
 const { today, notes } = sample
@@ -18,6 +24,27 @@ test('local diary lookup uses contrasting dated self-reports, not a coach quote,
   for (const question of [q, pair]) {
     assert.match(diaryReply(undefined, today, question), /开启对话记忆/)
     assert.doesNotMatch(diaryReply([], today, question), /第一盘|12-17/)
+  }
+})
+
+test('attribution checks the latest relevant note before deciding who tried a change or whether it was tried', () => {
+  const own = { id: 'own', date: today, kind: '比赛', text: '我反手缩短引拍后更稳了。', blocks: [] }
+  for (const [question, text, explanation] of [
+    ['上次笔记里的反手缩短引拍更稳了，是我自己试的吗？', '搭档跟我说他反手缩短引拍后更稳了。', /转述.*不能算成你/],
+    ['上次比赛反手更稳，是因为缩短引拍吗？', '我反手本来想缩短引拍，比赛中没试，感觉更稳了。', /没照做.*不能把结果归到/],
+  ]) {
+    const prior = { ...own, id: 'prior', date: '2026-12-18', text }
+    assert.match(diaryReply([prior], today, question), explanation)
+    assert.match(diaryReply([prior], today, question.replace('缩短引拍', '提前转肩')), /不能确定/)
+    assert.match(diaryReply(undefined, today, question), /不能查看/)
+    assert.match(diaryReply([prior], today, '别查我的笔记。' + question), /不查笔记/)
+    for (const rows of [[own, prior], [prior, own]]) {
+      const answer = diaryReply(rows, today, question)
+      assert.match(answer, /12-19.*我反手缩短引拍后更稳了/)
+      assert.match(answer, question.includes('自己') ? /是你自己试的/ : /不能确定是这招/)
+      assert.doesNotMatch(answer, /12-18|搭档|没照做/)
+    }
+    assert.match(diaryReply([own, { ...prior, date: today }], today, question), /不能确定|说不准/)
   }
 })
 
@@ -43,6 +70,62 @@ test('calendar handoff follows an edit but never a replacement note on the same 
   assert.match(read(replaced), /重新选/)
   assert.doesNotMatch(read(replaced), /改过的反手观察/)
   assert.match(diaryReply(replaced, today, pair), /改过的反手观察/)
+})
+
+test('short private follow-ups keep both calendar identities until the player changes the window', () => {
+  const ids = ['n06', 'n09']
+  const turn = (text, calendarIds) => [
+    { role: 'user', text }, { role: 'assistant', text: '不读取回复', privateRead: true, calendarIds },
+  ]
+  const picked = turn(pair, ids)
+  const follow = [...picked, ...turn('那反手呢？')]
+  const replaced = entries.map(r => r.id === 'n09' ? { ...r, id: 'another', text: '同日另一篇反手观察。' } : r)
+  for (const history of [picked, follow]) {
+    assert.deepEqual(previousDiaryQuery(history).calendarIds, ids)
+    assert.match(diaryReply(entries, today, '那反手呢？', history), /12-04.*12-17/s)
+    assert.match(diaryReply(undefined, today, '那反手呢？', history), /开启对话记忆/)
+    const reply = diaryReply(replaced, today, '那反手呢？', history)
+    assert.match(reply, /重新选/)
+    assert.doesNotMatch(reply, /同日另一篇|n06|n09/)
+  }
+  assert.match(diaryReply(replaced, today, '那本月呢？', follow), /同日另一篇/)
+  assert.equal(previousDiaryQuery([...follow, ...turn('那本月呢？')]).calendarIds, undefined)
+  assert.equal(previousDiaryQuery([...follow, ...turn('别查笔记。')]), undefined)
+  assert.equal(previousDiaryQuery([...follow, { role: 'user', text: '反手' }, { role: 'assistant', text: '公开回答' }]), undefined)
+})
+
+test('declining memory stops this request before retrieval without claiming to change permissions', () => {
+  const unreadable = new Proxy({}, { get() { assert.fail('declined request read training data') } })
+  const history = [{ role: 'user', text: pair }, { role: 'assistant', privateRead: true, text: '先前的笔记' }]
+  for (const input of [
+    '我不授权你再查我的记录', '我不允许你使用我此前的日记', '我不想让你再读笔记了', '我不让模型看训练档案',
+    '别再使用我的训练笔记', '这回不使用日记', '训练记录先不要再参考了', '不要把我的笔记发给模型',
+    '别查我的随手记', '别翻我的日历', '别搜训练日志', '我的球记先不用看', '不要把练球手记传给模型',
+    '不要让云端模型读取我的训练档案', '请不要将训练日记给大模型', '我不希望你查我的笔记',
+    '不要给模型传我的训练记录', '不能把我的记录发给模型', '不可以向模型分享我的档案', '不准传我的训练日记',
+    '不要联系之前的日记', '请关闭「允许当前模型参考」',
+    '先关闭对话记忆', '我想关掉记忆', '我撤回对话记忆的授权', '我撤销授权', '请你忘掉之前的记录',
+    '请忽略上次的训练档案', '我不授权了', '记忆授权我已经撤回了', '把对话记忆开关关掉',
+  ]) {
+    const text = input + '。第二盘反手慢半拍，还要继续练吗？'
+    assert.ok(decline.test(text), input)
+    assert.equal(decidePractice(unreadable, today, history, text), undefined, input)
+    for (const sessions of [undefined, unreadable]) {
+      assert.equal(diaryReply(sessions, today, text, history),
+        '这次不查笔记。若要永久停用，请到「我的 → 训练档案」关闭「对话中参考记忆」。', input)
+    }
+  }
+  for (const text of [
+    '我授权你查看我的反手笔记。', '要不要参考我的反手笔记？', '需不需要翻我的反手日记？',
+    '能不能看看我的反手笔记？', '可不可以翻一下我的反手日记？',
+    '不用关掉记忆，回顾我的反手笔记。', '我没有撤回授权，查看我的反手笔记。',
+    '我不希望你关闭记忆，查我的反手笔记。', '我不打算撤销授权，回顾反手笔记。',
+    '不是不让你看笔记，查一下我的反手日记。', '我撤回刚才说的脚步问题，翻翻我的反手笔记。',
+  ]) {
+    assert.equal(decline.test(text), false, text)
+    assert.match(diaryReply(entries, today, text), /12-04.*12-17/s, text)
+    assert.match(diaryReply(undefined, today, text), /开启对话记忆/, text)
+  }
 })
 
 test('use bounded local days, not future entries or a silently broadened date range', () => {
@@ -82,6 +165,20 @@ test('a diary reference is not a tactical question, permission or a permanent ch
     assert.equal(diaryReply(entries, today, text), diaryReply(undefined, today, text))
     assert.match(diaryReply(entries, today, text), /不查笔记/)
   }
+})
+
+test('spoken returns are neither our own serve nor a groundstroke, without losing a separate shot', () => {
+  for (const text of ['反手接他二发不敢挥', '接对方的一发球来不及', '正手接快发总下网']) {
+    assert.deepEqual(diaryTopics(text), ['接发'])
+    assert.deepEqual(groups(text), ['rt'])
+    assert.equal(shotEvidence(text, 'note'), undefined)
+    assert.equal(advise(text, []).lesson, undefined)
+    assert.equal(starters(personalModel([{ type: 'profile', id: 'profile', goal: text }]))[0].topic, 'return')
+  }
+  assert.deepEqual(groups('backhand RETURN of serve'), ['rt'])
+  assert.deepEqual(diaryTopics('接他二发和接对方的一发都不稳'), ['接发'])
+  assert.deepEqual(diaryTopics('我练了二发和反手接他二发'), ['发球', '接发'])
+  assert.deepEqual(diaryTopics('接慢发后又练反手'), ['反手', '接发'])
 })
 
 test('respect the requested speaker, timing, last session and the difference between serve and return', () => {
@@ -153,12 +250,18 @@ test('keep a reported phase as a report, and clarify only if the phase is missin
   assert.match(ask('教练说要看脚步。第二盘反手还是跟不上。'), /没找到/)
 })
 
-test('calendar themes and exact comparisons use the same six topics and exclude whole video-marker lines', () => {
-  const examples = { 反手: '双反', 正手: '正拍', 发球: '二发', 截击: '截球', 放小球: '放短', 接发: '接发球站在发球线附近' }
+test('calendar themes and exact comparisons use the same topics and exclude whole video-marker lines', () => {
+  const examples = { 反手: '双反', 正手: '正拍', 发球: '二发', 截击: '截球', 放小球: '放短', 接发: '接发球站在发球线附近', 战术: '相持时过早变直线' }
   const marker = `  视频 · 1.2 秒　${Object.keys(examples).join('。')}`
   assert.deepEqual(diaryTopics(marker), [])
   assert.deepEqual(diaryTopics('接一发、接二发球和接发球。'), ['接发'])
   assert.deepEqual(diaryTopics('反手，发球，反手，正手。'), ['反手', '正手', '发球'])
+  assert.deepEqual(diaryTopics('反手截击放短，第一跳落在发球区。'), ['截击'])
+  assert.deepEqual(diaryTopics('反手截击放短。底线正手放小球总是太深。'), ['截击', '放小球'])
+  assert.deepEqual(diaryTopics('对手站网前时，我还在硬放小球。'), ['放小球'])
+  const mixed = [{ ...entries[0], date: today, text: '反手截击放短太深。反手放小球时拍面不稳。' }]
+  assert.doesNotMatch(diaryReply(mixed, today, '翻翻我的放小球日记'), /截击|太深/)
+  assert.doesNotMatch(diaryReply(mixed, today, '翻翻我的截击日记'), /放小球|拍面/)
   for (const [topic, text] of Object.entries(examples)) {
     assert.deepEqual(diaryTopics(`${marker}\n${text}`), [topic])
     const compare = `对照 2026-01-02 和 2026-02-03 的${topic}笔记？`

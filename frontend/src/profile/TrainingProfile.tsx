@@ -8,9 +8,10 @@ import MessageCircle from 'lucide-react-native/icons/message-circle'
 import { playFrequencies, throughDay, type PersonalModel, type Profile, type StrategyMemory, type Turn } from '@afterswing/core'
 import { applyFeedback } from '@afterswing/core/coaching/notebook.mjs'
 import { Group, Row } from '../ui/Sections'
-import { StrategyCard } from './Strategy'
+import { LanguagePreferences, type Language } from './Language'
+import { practiceLabel, StrategyCard } from './Strategy'
 import type { CoachConnection } from '../coach/Settings'
-import { selectRecall, sharedGoal, type Recall } from '@afterswing/core/memory/recall.ts'
+import { selectRecall, shareableHint, sharedGoal, type Recall } from '@afterswing/core/memory/recall.ts'
 import { Button, Choices, Field, Label, font, styles, useColors } from '../ui'
 import { practiceTap } from '../ui/practiceTap'
 import { previewOnly } from '../ui/design'
@@ -20,6 +21,7 @@ type Props = {
   model: PersonalModel
   turns: Turn[]
   recall: Recall
+  language: Language
   connection: CoachConnection
   open: (strategy: StrategyMemory) => void
   save: (value: Profile | Turn) => Promise<boolean>
@@ -116,12 +118,12 @@ function Permission({
 }
 
 const labels = { helpful: '有帮助', ineffective: '没帮助', corrected: '已纠正或停用' }
-function MemoryAccess({ connection, recall, chat }: Pick<Props, 'connection' | 'recall' | 'chat'>) {
+function MemoryAccess({ connection, recall, language, chat }: Pick<Props, 'connection' | 'recall' | 'language' | 'chat'>) {
   const c = useColors()
   const { config, memory } = connection
   const [sheet, show] = useState<'allow' | 'view'>()
   const { facts } = recall
-  const hints = recall.hints.filter((h) => h.kind !== 'helpful' || recentOn(h.at))
+  const hints = recall.hints.filter((h) => shareableHint(h) && (h.kind !== 'helpful' || recentOn(h.at)))
   const habits = [facts.hand, facts.backhand, facts.frequency].filter(Boolean).join(' · ')
   const target = config?.enabled ? connection.source : null
   return (
@@ -180,6 +182,7 @@ function MemoryAccess({ connection, recall, chat }: Pick<Props, 'connection' | '
         </>
       )}
       {memory.error && <View accessibilityRole="alert"><Label size={14}>{memory.error}</Label></View>}
+      {memory.enabled && <LanguagePreferences {...language} />}
       <Row title="去问教练" value={target ?? '本地教练'} divider
         icon={<MessageCircle color={c.accent} size={19} />} onPress={chat} />
     </Group>
@@ -195,7 +198,8 @@ function PracticeHistory({ model, turns, open, save, recall }: Pick<Props, 'mode
   const ratings = displayed.filter((t) => t.lesson && t.result).sort((a, b) =>
     (b.respondedOn ?? '').localeCompare(a.respondedOn ?? '') || Number(b.result === '没帮助') - Number(a.result === '没帮助'))
   const revisions = model.history.map((r) => ({
-    id: r.id, at: r.at, cue: r.cue, reason: r.id === r.sourceRecordId && r.status === 'rejected' ? '已纠正建议' : r.reason,
+    id: r.id, at: r.at, cue: practiceLabel(r.lessonId, r.cue, r.context),
+    reason: r.id === r.sourceRecordId && r.status === 'rejected' ? '已纠正建议' : r.reason,
     record: r.sourceRecordId, revision: true,
   }))
   const corrections = displayed.filter((t) => t.lesson && t.rejected).map((t) => ({
@@ -219,7 +223,7 @@ function PracticeHistory({ model, turns, open, save, recall }: Pick<Props, 'mode
       {expanded === 'ratings' && ratings.map((t) => (
         <View key={t.id} style={[styles.line, { borderColor: c.line }]}>
           <Label muted size={13}>{t.respondedOn || '未记日期'} · {t.result}</Label>
-          <Label size={15}>{t.lesson!.cue}</Label>
+          <Label size={15}>{practiceLabel(t.lesson!.id, t.lesson!.cue, t.text)}</Label>
           {!!t.reflection && <Label muted size={14}>{t.reflection}</Label>}
         </View>
       ))}

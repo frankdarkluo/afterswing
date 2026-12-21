@@ -16,8 +16,8 @@ function pair(stem, extension = 'png', optional = false) {
   for (const file of files) publicFiles.add(file)
 }
 
-add('frontend/journal', 'index.html', 'style.css', 'app.mjs', 'db.mjs', 'sw.js')
-add('core', 'coaching/notebook.mjs', 'feedback/intent.mjs', 'feedback/context.mjs')
+add('frontend/journal', 'index.html', 'style.css', 'app.mjs', 'db.mjs', 'wheels.mjs', 'sw.js')
+add('core', 'coaching/notebook.mjs', 'feedback/intent.mjs', 'feedback/context.mjs', 'feedback/speech.mjs', 'training/time.mjs')
 add('frontend/assets/home', 'court.png', ...topics.map((id) => `${id}.png`))
 pair('frontend/assets/icons/app-icon', 'svg')
 pair('frontend/assets/icons/app-mark', 'svg')

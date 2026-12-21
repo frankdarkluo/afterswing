@@ -2,14 +2,17 @@ import { useRef, useState } from 'react'
 import { linked } from '../calendar/review'
 import { exercise } from '../today/drills'
 import { Dictation } from '../ui/Dictation'
-import { Platform, ScrollView, View, type TextInput, type TextInputProps } from 'react-native'
+import { Keyboard, Platform, Pressable, ScrollView, Text, View, type TextInput, type TextInputProps } from 'react-native'
+import ChevronRight from 'lucide-react-native/icons/chevron-right'
 import Sliders from 'lucide-react-native/icons/sliders-horizontal'
 import { copyBlock, kinds, methods, strokes, session, tagChoices, type Block, type Training } from '@afterswing/core'
 import { localDay } from '@afterswing/core/feedback/context.mjs'
+import { dateText, durationText } from '@afterswing/core/training/time.mjs'
 import { ChooseVideo, Clip } from './VideoInput'
 import { noteFields, noteTopics } from './note'
-import { Button, Choices, Field, Label, styles, useColors, useVisibleField } from '../ui'
+import { Button, Choices, Field, font, Label, styles, useColors, useVisibleField } from '../ui'
 import { Group, PageHeader, Row } from '../ui/Sections'
+import { DatePicker, DurationPicker } from '../ui/TimePicker'
 
 const inline = { borderWidth: 0, padding: 0, minWidth: 0 }
 
@@ -20,6 +23,23 @@ function DetailField({ label, placeholder = '选填', ...props }: TextInputProps
       <Label size={15}>{label}</Label>
       <Field label={label} placeholder={placeholder} style={{ ...inline, flex: 1, textAlign: 'right' }} {...props} />
     </View>
+  )
+}
+
+function TimeField({ id, label, value, open }: { id: string; label: string; value: string; open: () => void }) {
+  const c = useColors()
+  return (
+    <Pressable nativeID={id} accessibilityRole="button" accessibilityLabel={label}
+      accessibilityValue={{ text: value || '选填' }}
+      {...(Platform.OS === 'web' && { 'aria-haspopup': 'dialog', 'aria-describedby': id + '-value' })}
+      onPress={() => { Keyboard.dismiss(); open() }}
+      style={({ pressed }) => [styles.row, { minHeight: 48, flexWrap: 'nowrap', borderTopWidth: 1,
+        borderColor: c.line, opacity: pressed ? 0.6 : 1 }]}>
+      <Label size={15}>{label}</Label>
+      <Text nativeID={id + '-value'} style={{ flex: 1, textAlign: 'right', fontFamily: font(),
+        fontSize: 16, color: value ? c.accent : c.muted }}>{value || '选填'}</Text>
+      <ChevronRight size={16} color={c.muted} />
+    </Pressable>
   )
 }
 
@@ -157,6 +177,7 @@ export function Editor({
   const [error, fail] = useState('')
   const [more, toggle] = useState(initial.blocks.length > 0)
   const [match, showMatch] = useState(false)
+  const [picker, pickTime] = useState<'date' | 'minutes'>()
   const manual = useRef(
     new Set<string>(initial.rawText !== undefined ? ['kind', 'minutes', 'score', 'rival'] : []),
   )
@@ -193,9 +214,9 @@ export function Editor({
       code === 'custom'
         ? message
         : label === 'date'
-          ? '日期请用 YYYY-MM-DD'
+          ? '请选择有效的训练日期'
           : label === 'minutes'
-            ? '时长请填 1–1440 分钟'
+            ? '训练时长请选 1 分钟到 24 小时'
             : label === 'feel'
               ? '感受请填 1–5'
               : '请填写每组球数（1–9999）与有效的进球数',
@@ -203,11 +224,12 @@ export function Editor({
   }
   const pick = linked(row)
   const last = row.blocks.at(-1)
-  const showDate = editing || row.date !== localDay()
+  const today = localDay()
+  const showDate = editing || row.date !== today
   const summary = [
     showDate ? row.date : null,
     row.kind,
-    row.minutes ? row.minutes + ' 分钟' : null,
+    durationText(row.minutes),
     ...noteTopics(row.text).filter((t) => !row.kind.includes(t)),
   ]
     .filter(Boolean)
@@ -315,16 +337,8 @@ export function Editor({
             )}
             {more && (
               <>
-                <DetailField nativeID="training-date" label="日期" placeholder="YYYY-MM-DD" value={row.date} onChangeText={(date) => edit({ date })} />
-                <DetailField
-                  nativeID="training-minutes"
-                  label="时长（分钟）"
-                  keyboardType="number-pad"
-                  value={row.minutes?.toString() ?? ''}
-                  onChangeText={(s) => {
-                    if (/^\d*$/.test(s)) edit({ minutes: s ? Number(s) : undefined })
-                  }}
-                />
+                <TimeField id="training-date" label="日期" value={dateText(row.date)} open={() => pickTime('date')} />
+                <TimeField id="training-minutes" label="时长" value={durationText(row.minutes)} open={() => pickTime('minutes')} />
                 <DetailField label="场地" value={row.place ?? ''} onChangeText={(place) => edit({ place })} />
                 <DetailField label="陪练或教练" value={row.partner ?? ''} onChangeText={(partner) => edit({ partner })} />
               </>
@@ -364,6 +378,15 @@ export function Editor({
         )}
         {children}
       </ScrollView>
+      {visible && picker === 'date' && (
+        <DatePicker value={row.date} min={row.date < '1900-01-01' ? row.date.slice(0, 4) + '-01-01' : '1900-01-01'}
+          max={today} cancel={() => pickTime(undefined)}
+          select={date => { edit({ date }); pickTime(undefined) }} />
+      )}
+      {visible && picker === 'minutes' && (
+        <DurationPicker value={row.minutes} cancel={() => pickTime(undefined)}
+          select={minutes => { edit({ minutes }); pickTime(undefined) }} />
+      )}
     </View>
   )
 }

@@ -29,8 +29,9 @@ const brief = (date: string) => date.slice(5).replace('-', '.')
 function Timeline({ days, selected }: { days: string[]; selected: string[] }) {
   const c = useColors()
   const [width, measure] = useState(0)
-  const step = (width - 18) / Math.max(1, days.length - 1)
-  const x = (i: number) => days.length === 1 ? width / 2 : 9 + i * step
+  if (days.length < 2) return null
+  const step = (width - 18) / (days.length - 1)
+  const x = (i: number) => 9 + i * step
   const anchors = days.flatMap((date, i) => selected.includes(date) ? [i] : [])
   const close = anchors.length === 2 && x(anchors[1]) - x(anchors[0]) < 66
   const stride = Math.max(1, Math.ceil(10 / Math.max(step, 1)))
@@ -64,8 +65,7 @@ function Original({ row, name, last, year, open }: {
   row: Training; name: string; last: boolean; year: boolean; open: Props['open']
 }) {
   const c = useColors()
-  const { words, highlight } = topicPreview(row, name)
-  const index = words.indexOf(highlight)
+  const { words, highlight, index } = topicPreview(row, name)
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`看原文 ${row.date}`} onPress={() => open(row)}
       style={({ pressed }) => ({ minHeight: 54, paddingBottom: 19, paddingLeft: 24, opacity: pressed ? .6 : 1 })}>
@@ -107,14 +107,18 @@ export function TopicReview({ history, choice, change, open, ask }: Props) {
   const canSwitch = history.all !== history.recent && history.recent[0]?.days > 1
   return (
     <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}
-        contentContainerStyle={{ minWidth: '100%', justifyContent: 'space-between', gap: 20, borderBottomWidth: 1, borderColor: c.line }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -4 }}
+        contentContainerStyle={{ minWidth: '100%', justifyContent: 'space-between', gap: wide ? 8 : 0, borderBottomWidth: 1, borderColor: c.line }}>
         {list.map(t => (
           <Pressable accessibilityRole="button" accessibilityLabel={t.name} aria-selected={name === t.name}
             accessibilityValue={{ text: `${t.rows.length} 篇` }} key={t.name}
+            onFocus={({ currentTarget: tab }) => {
+              if (typeof HTMLElement !== 'undefined' && tab instanceof HTMLElement && tab.matches(':focus-visible'))
+                tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+            }}
             onPress={() => { change({ name: t.name, all }); pick(false) }}
-            style={({ pressed }) => [styles.row, { flexWrap: 'nowrap', gap: 5, minHeight: 46, minWidth: 44, opacity: pressed ? .65 : 1,
-              borderBottomWidth: 2, borderColor: name === t.name ? c.accent : 'transparent' }]}>
+            style={({ pressed }) => [styles.row, { flexWrap: 'nowrap', gap: 5, paddingHorizontal: 4, minHeight: 46, minWidth: 44, opacity: pressed ? .65 : 1,
+              outlineOffset: -2, outlineColor: c.accent, borderBottomWidth: 2, borderColor: name === t.name ? c.accent : 'transparent' }]}>
             <Text style={[action, { fontSize: 16, color: name === t.name ? c.accent : c.muted }]}>{t.name}</Text>
             <Label muted size={12}>{t.rows.length}</Label>
           </Pressable>

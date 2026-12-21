@@ -39,15 +39,18 @@ export function topicPreview(row: Training, name: string) {
       const balls = b.hits === undefined ? b.balls : `${b.hits} / ${b.balls}`
       return `${b.method ? b.method + ' ' : ''}${balls} 球`
     }).join('、') || (pick && categoryName(lessons[pick.topic].card.split('-')[0]) === name && exercise(pick).drill)
-    return { words: words ? `${name} · ${words}` : name, highlight: name }
+    return { words: words ? `${name} · ${words}` : name, highlight: name, index: 0 }
   }
   const body = diaryProse(row.text).trim()
   const tag = mentions.find(t => t === name)
-  const line = (tag ? diaryExcerpt(body, tag) : body.split(/[。；！？\n]/).find(s => noteSubjects(s).names.has(name))) || body
-  // Highlight the player's own conditions, not a claim about improvement.
-  const highlight = line.match(/(?:第[一二三四五]盘|首盘)(?:之?[前后])?|[快慢深浅高低]球|喂球|对拉/)?.[0] ?? name
-  const words = body.length > 56 || body.includes('\n') ? line.trim() : body
-  return { words, highlight }
+  const line = (tag ? diaryExcerpt(body, tag) : body.split(/[。；！？\n]/).find(s => noteSubjects(s).names.has(name)))?.trim() || body
+  const words = body.length > 56 || body.includes('\n') ? line : body
+  // Consume 挑高球 as a shot, not a 高球 condition. Keep the match in its own passage.
+  const terms = /挑高球|(?:第[一二三四五]盘|首盘)(?:之?[前后])?|[快慢深浅高低]球|喂球|对拉/g
+  const condition = [...line.matchAll(terms)].find(([word]) => word !== '挑高球')
+  const start = words.indexOf(line)
+  const offset = condition?.index ?? line.indexOf(name)
+  return { words, highlight: condition?.[0] ?? name, index: start < 0 || offset < 0 ? -1 : start + offset }
 }
 
 // Compare days, not mentions. Structured drills can be browsed without pretending

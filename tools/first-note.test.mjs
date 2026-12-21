@@ -9,6 +9,12 @@ test('a short serving entry ends after saving', () => {
   assert.equal(concern(text), undefined)
   assert.equal(concern(text + '二发还是老出界。'), '二发还是老出界')
 })
+test('a receiver’s note does not turn into a serving session', () => {
+  const text = '反手接对方的二发练了十分钟。'
+  assert.equal(noteFields(text).kind, '自练')
+  assert.deepEqual(noteTopics(text), ['接发'])
+  assert.deepEqual(noteTopics(text + '后来练了自己的发球。'), ['接发', '发球'])
+})
 test('keep the actual difficulty apart from other strokes', () => {
   const text = '今天和老王对拉了一个半小时，正手打快球还是容易晚，反手今天挺稳定。'
   assert.equal(noteFields(text).minutes, 90)

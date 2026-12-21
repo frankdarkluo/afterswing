@@ -1,5 +1,6 @@
 import { session, type Turn } from '@afterswing/core'
 import { lessons, topics, type Topic } from '@afterswing/core/coaching/homeLessons.ts'
+import { localDay } from '@afterswing/core/feedback/context.mjs'
 import type { Exercise } from './drills.ts'
 
 // A local preference per notebook. Opening a lesson never creates a training observation.
@@ -15,6 +16,8 @@ export type HomeState = {
   alternate?: boolean
   sourceTurn?: string
   visit?: Visit
+  // The local day of an unanswered agreement. Missing also means legacy or already asked.
+  revisitOn?: string
   remaining?: Topic[]
 }
 export const batchSize = 3
@@ -30,15 +33,27 @@ function readVisit(value: unknown): Visit | undefined {
   return day || result ? visit : undefined
 }
 
-export function toggleHomeFocus(state: HomeState, topic: Topic, alternate = false, sourceTurn?: string): HomeState {
+export function toggleHomeFocus(state: HomeState, topic: Topic, alternate = false, sourceTurn?: string, today = localDay()): HomeState {
   const clear = state.focus === topic && !!state.alternate === alternate
   return { ...state, focus: clear ? undefined : topic, alternate: !clear && alternate,
-    sourceTurn: clear || alternate ? undefined : sourceTurn, visit: undefined }
+    sourceTurn: clear || alternate ? undefined : sourceTurn, visit: undefined, revisitOn: clear ? undefined : today }
 }
 
-export function changeVisit(state: HomeState, pick: Exercise, visit: Visit): HomeState {
+export function changeVisit(state: HomeState, pick: Exercise, visit: Visit, today = localDay()): HomeState {
   if (state.focus !== pick.topic || !!state.alternate !== pick.alternate) return state
-  return { ...state, visit: readVisit(visit) }
+  const next = readVisit(visit)
+  // A change of date can postpone a pending check-in, never revive a consumed one.
+  const revisitOn = state.revisitOn && next?.day && !next.result
+    ? next.day === state.visit?.day ? state.revisitOn : today
+    : undefined
+  return { ...state, visit: next, revisitOn }
+}
+
+export function consumeRevisit(state: HomeState, expected: HomeState): HomeState {
+  if (!expected.revisitOn || state.revisitOn !== expected.revisitOn || state.focus !== expected.focus ||
+    !!state.alternate !== !!expected.alternate || state.sourceTurn !== expected.sourceTurn ||
+    state.visit?.day !== expected.visit?.day) return state
+  return { ...state, revisitOn: undefined }
 }
 
 // Skip a paused topic only in automatic suggestions. Keep the full library and the saved focus editable.
@@ -99,9 +114,11 @@ export function openHome(raw: string | null, random = Math.random): HomeState {
   const state: HomeState = { section: pinned ?? other[Math.floor(random() * other.length)], pinned, focus }
   if (focus && saved.alternate === true) state.alternate = true
   if (focus && !state.alternate && session.shape.id.safeParse(saved.sourceTurn).success) state.sourceTurn = saved.sourceTurn
-  if (focus && saved.visit && (saved.alternate === undefined || typeof saved.alternate === 'boolean')) {
+  if (focus && (saved.alternate === undefined || typeof saved.alternate === 'boolean')) {
     const visit = readVisit(saved.visit)
     if (visit) state.visit = visit
+    if ((!saved.visit || (visit?.day && !saved.visit.result)) && saved.sourceTurn === state.sourceTurn &&
+      session.shape.date.safeParse(saved.revisitOn).success) state.revisitOn = saved.revisitOn
   }
   const rows = saved.remaining
   if (

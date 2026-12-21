@@ -28,14 +28,24 @@ const outcomes = {
   没做: { icon: Clock, reply: '没关系，等有机会再试。' },
 }
 
-function reason(lesson: NonNullable<Turn['lesson']>) {
+export function reason(lesson: NonNullable<Turn['lesson']>) {
   if (lesson.id === 'height')
     return '球如果总是贴着网带飞，就很难留出余地。下一组看看：球过网高一点，落点会不会更深？'
   if (lesson.id === 'bhReady')
-    return '接深球时，转肩稍晚一点，挥拍就容易赶。你不一定是这样，可以请球友看看球落地时你的胸口朝哪边。'
+    return '准备得稍晚一点，挥拍就容易赶。先看球落地时肩膀转过去没有，转好了就不用再催自己。'
   if (lesson.id === 'serve')
     return '怕双误时，有时会不自觉地把挥拍收住。先不管球落在哪儿，试试能不能轻松地挥完。'
   return lesson.guess
+}
+
+export function PracticeNote({ text, children }: { text: string; children?: ReactNode }) {
+  const c = useColors()
+  return (
+    <View accessibilityLiveRegion="polite" style={{ borderLeftWidth: 2, borderColor: c.accent, paddingLeft: 12, marginVertical: 6 }}>
+      <Label muted balance>{text}</Label>
+      {children}
+    </View>
+  )
 }
 
 function ResultChoices({ value, choose }: { value?: Result; choose: (v: Result) => void }) {
@@ -70,7 +80,7 @@ function ResultChoices({ value, choose }: { value?: Result; choose: (v: Result) 
   })
 }
 
-function Action({
+export function Action({
   title, onPress, icon, primary, label, expanded, selected,
 }: {
   title: string
@@ -102,7 +112,7 @@ function Action({
       ]}
     >
       {icon}
-      <Text style={{ fontFamily: font(), fontSize: 15, lineHeight: 22, fontWeight: '500', color: primary ? c.on : c.accent }}>
+      <Text style={{ fontFamily: font(), fontSize: 16, lineHeight: 24, fontWeight: '500', color: primary ? c.on : c.accent }}>
         {title}
       </Text>
       {primary && <ArrowRight size={17} color={c.on} />}
@@ -122,7 +132,7 @@ function PracticeSheet({ title, close, practice, children }: {
       <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(10,25,17,.32)', justifyContent: 'flex-end' }}>
         <Pressable style={{ position: 'absolute', inset: 0 }} onPress={close} accessible={false} />
         <View style={{
-          backgroundColor: c.paper, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+          backgroundColor: c.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24,
           maxHeight: '95%', maxWidth: 490, width: '100%', alignSelf: 'center',
         }}>
           <View style={[styles.row, { paddingTop: 10, paddingHorizontal: 20 }]}>
@@ -184,10 +194,10 @@ export function FeedbackButton({ title, turn, choose }: {
           {turn ? (
             <Field label="补一句感受（选填）" value={note} onChangeText={edit} maxLength={500} />
           ) : (
-            <Label size={14} muted>选一句改改，点发送后才会加入本次对话。</Label>
+            <Label size={14} muted>先选一句，发送前可以改。</Label>
           )}
           {failed && <Label>没有保存成功，请保留文字后重试。</Label>}
-          <Group>
+          <Group plain>
             <ResultChoices value={result} choose={submit} />
           </Group>
           {result && note !== (turn.reflection ?? '') && (
@@ -207,7 +217,6 @@ export function PracticeFooter({ turn, reference, day, save, reveal }: {
   reveal: () => void
 }) {
   const [why, explain] = useState(false)
-  const c = useColors()
   const { lesson, rejected, result, reflection } = turn
   useEffect(() => {
     if (!why) return
@@ -239,10 +248,9 @@ export function PracticeFooter({ turn, reference, day, save, reveal }: {
       </View>
       {!!reflection && <Label muted size={14}>{reflection}</Label>}
       {why && (
-        <View style={{ borderLeftWidth: 2, borderColor: c.line, paddingLeft: 12, marginVertical: 6 }}>
-          <Label muted>{reason(lesson)}</Label>
+        <PracticeNote text={reason(lesson)}>
           <Action title="和我的情况不符" onPress={correct} />
-        </View>
+        </PracticeNote>
       )}
     </View>
   )
@@ -346,9 +354,7 @@ export function PracticeReply({
               <PictureFrames kind={picture} left={left} />
             </View>
           ) : (
-            <View style={{ borderLeftWidth: 2, borderColor: c.accent, paddingLeft: 12, marginVertical: 6 }}>
-              <Label muted>{lesson.check}</Label>
-            </View>
+            <PracticeNote text={lesson.check} />
           )}
         </>
       ) : <Label muted>先放下这个练习。</Label>}

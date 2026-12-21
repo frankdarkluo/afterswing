@@ -202,6 +202,23 @@ test('reject unstructured replies, arbitrary error bodies and echoed keys', asyn
   }
 })
 
+test('do not show a memory field or a nested payload as coaching, including in a stream', async t => {
+  const seen = []
+  let text
+  t.mock.method(globalThis, 'fetch', async () => {
+    const packet = (content) => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`
+    const json = JSON.stringify({ text })
+    return new Response([...json].map(packet).join('') + 'data: [DONE]\n\n', { headers: { 'Content-Type': 'text/event-stream' } })
+  })
+  for (text of ['ineffective', 'helpful。', 'corrected: 先转肩', 'options: 1.改 2.不改', 'goal 已更新为发球',
+    'frequency 更新为每周两次', '{"text":"下网了"}', '```json\n{}\n```']) {
+    await assert.rejects(askModel(machine, [], '上次那招还用吗？', undefined, [], part => seen.push(part)), /有效的教练回复/)
+    assert.deepEqual(seen, [])
+  }
+  for (const text of ['先看对手触球。', 'Helpful tip: watch the bounce.', 'Backhand first.', 'Options for practice'])
+    assert.equal(parseAnswer(JSON.stringify({ text })).text, text)
+})
+
 test('browser vault encrypts per owner with non-exportable keys and supports removal', async () => {
   const alice = browserVault('a'),
     bob = browserVault('b')

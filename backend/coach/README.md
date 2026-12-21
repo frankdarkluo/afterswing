@@ -9,8 +9,8 @@
 运行和发码只需按仓库相对路径保留以下文件：
 
 - `backend/coach/`：`server.mjs`、`access.mjs`、`admin.mjs`。
-- [core/coaching/](../../core/coaching/)：`api.ts`、`beta.ts`、`library.ts`、`homeLessons.ts`、`questions.ts`。
-- [core/feedback/](../../core/feedback/)：`context.mjs`、`intent.mjs`。
+- [core/coaching/](../../core/coaching/)：`api.ts`、`beta.ts`、`library.ts`、`homeLessons.ts`、`questions.ts`、`prompt.ts`、`nextSet.ts`、`grounding.ts`。
+- [core/feedback/](../../core/feedback/)：`context.mjs`、`intent.mjs`、`speech.mjs`、`subjects.ts`、`wording.ts`、`results.ts`、`trials.ts`。
 - 公开技术卡索引 [content/wiki/wiki.json](../../content/wiki/wiki.json)。
 
 无需复制 `frontend/`、笔记、第三方依赖或旧版数据库。[独立加载测试](../../tools/coach-boundary.test.mjs)在空目录验证最小依赖和正反手候选还原。`fixture.mjs` 仅供本机验收，不是生产入口。

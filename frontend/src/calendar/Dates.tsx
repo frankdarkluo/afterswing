@@ -22,21 +22,21 @@ type Props = Pick<CalendarProps, 'today' | 'open' | 'add' | 'resume'> & {
 function Totals({ rows }: { rows: Training[] }) {
   const c = useColors()
   const { count, minutes, balls } = summarize(rows)
-  const large = { color: c.ink, fontFamily: font(true), fontSize: 30, lineHeight: 40 }
+  const large = { color: c.ink, fontFamily: font(true), fontSize: 20, lineHeight: 28 }
   const number = (n: number, unit: string) => (
-    <Text style={{ color: c.muted, fontFamily: font(), fontSize: 13 }}><Text style={large}>{n}</Text> {unit}</Text>
+    <Text style={{ color: c.muted, fontFamily: font(), fontSize: 14 }}><Text style={large}>{n}</Text> {unit}</Text>
   )
   return (
-    <View accessibilityLiveRegion="polite" style={[styles.row, { marginVertical: 5, gap: 5, minHeight: 44 }]}>
+    <View accessibilityLiveRegion="polite" style={[styles.row, { gap: 12, minHeight: 38 }]}>
       {number(count, '次')}
       {minutes >= 60 && number(Math.floor(minutes / 60), '小时')}
       {!!(minutes % 60) && number(minutes % 60, '分')}
-      {!minutes && !!count && <Label muted size={13}>未记时长</Label>}
+      {!minutes && !!count && <Label muted size={14}>未记时长</Label>}
       {!!balls && number(balls, '球')}
       {!!minutes && !balls && <View style={[styles.row, { marginLeft: 'auto', flexWrap: 'nowrap', gap: 4 }]}>
         {[7, 10, 14].map((size, i) => <View key={size} style={{ width: size, height: size, borderRadius: 8,
           backgroundColor: i === 2 ? c.accent : c.fill }} />)}
-        <Label muted size={12}>时长</Label>
+        <Label muted size={14}>时长</Label>
       </View>}
     </View>
   )
@@ -89,14 +89,15 @@ export function Dates({ data, today, selected, select, kind, weekly, planned, op
           <Label pageTitle size={26}>{+month.slice(5)} 月</Label>
           <Label muted size={15}>{month.slice(0, 4)}</Label>
         </View>
-        {weekly && goToday}
+        {goToday}
         {arrow(-1)}{arrow(1)}
       </View>
       {!weekly && (data.length ? <Totals rows={filtered.filter(r => r.date <= today)} /> : (
         <View style={{ paddingVertical: 12 }}><Label muted size={14}>点一个日期，就能补记那天的训练。</Label></View>
       ))}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
-        {[...weekdays].map(w => <View key={w} style={{ width: '14.28%', alignItems: 'center', paddingVertical: 5 }}>
+        {[...weekdays].map(w => <View key={w} style={{ width: '14.28%', alignItems: 'center', paddingVertical: 5,
+          borderBottomWidth: 1, borderColor: c.line, marginBottom: 4 }}>
           <Label muted size={14}>{w}</Label>
         </View>)}
         {days.map((date, i) => {
@@ -107,7 +108,7 @@ export function Dates({ data, today, selected, select, kind, weekly, planned, op
           const long = played && minutes >= 75
           const picked = selected === date
           const plannedDay = date === planned
-          const size = played ? Math.min(38, 24 + Math.round(minutes / 6)) : 30
+          const size = played ? Math.min(34, 24 + Math.round(minutes / 6)) : 30
           return (
             <Pressable key={date} accessibilityRole="button" aria-selected={picked}
               accessibilityLabel={`${date}，${rows.length}条记录`}
@@ -132,7 +133,7 @@ export function Dates({ data, today, selected, select, kind, weekly, planned, op
       </View>
       {!weekly && (
         <>
-          <View style={[styles.row, { borderBottomWidth: 1, borderColor: c.line, marginTop: 8, gap: 6 }]}>
+          <View style={[styles.row, { borderBottomWidth: 1, borderColor: c.line, marginTop: 8, gap: 0, justifyContent: 'space-around' }]}>
             {kinds.length > 1 && [undefined, ...kinds].map(k => (
               <Pressable key={k ?? '全部'} accessibilityRole="button" aria-selected={filter === k}
                 onPress={() => select(inMonth.find(s => !k || s.kind === k)!.date, k)}
@@ -141,8 +142,6 @@ export function Dates({ data, today, selected, select, kind, weekly, planned, op
                 <Text style={[action, { color: filter === k ? c.accent : c.muted }]}>{k ?? '全部'}</Text>
               </Pressable>
             ))}
-            <View style={{ flex: 1 }} />
-            {goToday}
           </View>
           <View accessibilityLiveRegion="polite" style={{ paddingVertical: 10 }}>
             {active.map(row => (

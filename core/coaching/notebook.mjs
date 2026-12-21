@@ -1,5 +1,5 @@
-import { differentSituation, localDay, practiceContext, practiceTags, recentOn } from '../feedback/context.mjs'
-import { acceptsCorrection, beforeDrill, feedbackFor, notebookStop, pauseTip, quiet, rejectsLatePrep, safety } from '../feedback/intent.mjs'
+import { differentSituation, localDay, practiceContext, practiceTags, recentOn, serveReturn } from '../feedback/context.mjs'
+import { acceptsCorrection, beforeDrill, chasingDrop, coachEmpathy, decline, declinedReply, feedbackFor, lessonLimit, limitedPractice, notebookStop, pauseTip, quiet, rejectsLatePrep, safety, speakerReply, withoutLesson } from '../feedback/intent.mjs'
 export { feedbackFor, quiet }
 
 // No model or network on the capture path. Keep the original text byte-for-byte.
@@ -96,7 +96,7 @@ export const lessons = Object.fromEntries(
     { id, topic, card, cue, guess, how, check },
   ]),
 )
-export const topicOf = (text) =>
+export const topicOf = (text) => serveReturn.test(text) ? '接发' :
   text
     .match(/正手|反手|双反|双手反拍|发球|一发|二发|抛球/)?.[0]
     .replace(/双反|双手反拍/, '反手')
@@ -104,7 +104,7 @@ export const topicOf = (text) =>
 
 // The optional model can only route the current question. Never render generated claims.
 export async function route(text, key, request = fetch, previousReply) {
-  if (!key || quiet(text) || beforeDrill(text, previousReply) || topicOf(text) || feedbackFor(text)) return {}
+  if (!key || quiet(text) || decline.test(text) || lessonLimit(text) || beforeDrill(text, previousReply) || topicOf(text) || feedbackFor(text)) return {}
   try {
     const response = await request('https://api.deepseek.com/chat/completions', {
       method: 'POST',
@@ -167,7 +167,7 @@ function candidates(topic, text, pace) {
   return ['height', 'space', 'early']
 }
 
-const catalogShot = /挑高|放小球|放短|接[一二]?发|截击|切削|单反|单手反|高压|步法|回位|垫步|交叉步|最后两步|战术/
+const catalogShot = /挑高|放小球|放短|截击|切削|单反|单手反|高压|步法|回位|垫步|交叉步|最后两步|战术/
 const fastBall = /快球|快速对拉/
 const slowBall = /慢球|慢速/
 
@@ -224,6 +224,14 @@ export function advise(text, history, profile = {}, label, memory) {
   const pause = beforeDrill(text, memory ? memory.previousReply : previous?.reply)
   if (pause?.safety || safety(profile.condition))
     return { ...base, reply: notebookStop }
+  if (decline.test(text)) return { ...base, reply: declinedReply }
+  const limit = lessonLimit(text)
+  const chase = !pause && (!limit || limit === 'other') && chasingDrop(text)
+  if (chase) return { ...base, topic: undefined, reply: chase }
+  if (!pause && (limit === 'other' || limit === 'speaker')) {
+    const prior = !memory || memory.feedbackTarget === previous?.id ? previous?.text : undefined
+    return { ...base, topic: undefined, reply: limit === 'speaker' ? speakerReply(text, prior) : withoutLesson(limit) }
+  }
   if (!pause && memory?.readback) return { ...base, reply: memory.readback }
   const active = memory?.model.facts ?? profile
   const instruction = !memory?.otherInstruction && active.hasCoach && active.coachNote?.trim()
@@ -237,19 +245,22 @@ export function advise(text, history, profile = {}, label, memory) {
     base.feedback = correction
   }
   if (pause) return { ...base, reply: pause.text }
+  if (limit && limit !== 'solo') return { ...base, reply: withoutLesson(limit) }
   if (correction?.paused) return { ...base, reply: pauseTip }
   if (correction?.rejected && instruction) return { ...base, reply: '已记下你的纠正。先放下这个猜想，和教练核对后再试。' }
+  // A clarification joins the original question and the player's answer. Respond to the new part only.
+  const opening = coachEmpathy(text.split(' · ').at(-1))
   if (instruction && (!topicOf(text) || !topicOf(instruction) || topicOf(text) === topicOf(instruction))) {
     return {
       ...base,
-      reply: '按教练这次的要求练习：“' + instruction + '”。练完记一句，哪一球做到了，哪一球还做不到？',
+      reply: opening + '按教练这次的要求练习：“' + instruction + '”。练完记一句，哪一球做到了，哪一球还做不到？',
     }
   }
   const previousLimited = previous?.limited && (memory?.feedbackTarget === undefined || memory.feedbackTarget === previous.id)
-  const noCourt = /没(有)?(球场|场地|球拍)|在家|室内|无场|无球|空手|没球/
+  const noCourt = (value) => limitedPractice(value) || /室内|无场/.test(value)
   if (
-    noCourt.test(text) ||
-    (!/有场地|在球场|上场/.test(text) && (noCourt.test(profile.condition) || previousLimited))
+    limit === 'solo' || noCourt(text) ||
+    (!/有场地|在球场|上场/.test(text) && (noCourt(profile.condition) || previousLimited))
   )
     base.limited = true
   if (/进步|有改善|变化如何/.test(text)) {
@@ -266,12 +277,12 @@ export function advise(text, history, profile = {}, label, memory) {
   // A catalog pointer is not a new diagnosis or trial in the player's personal model.
   const useHabit = topic === '反手' && !/[单双]手?反/.test(search)
   const single = useHabit && active.backhand === '单反'
-  if (memory?.catalog || single || catalogShot.test(search) || (!topic && !base.limited)) {
+  if (memory?.catalog || single || topic === '接发' || catalogShot.test(search) || (!topic && !base.limited)) {
     const card = !base.limited && !correction && memory?.lookup?.(single ? `单反 ${search}` : search)
     if (card) {
       const known = memory?.choice?.preferred === card.id
       return {
-        ...base, reply: (known ? '这招之前帮到过你。再试试：' : '') + (card.instruction || card.cue),
+        ...base, reply: opening + (known ? '这招之前帮到过你。再试试：' : '') + (card.instruction || card.cue),
         reference: {
           id: card.id, practice: !!card.practice,
           ...(card.offerContext && { offerContext: card.offerContext }), ...(card.backhandDemo && { backhandDemo: true }),
@@ -279,12 +290,12 @@ export function advise(text, history, profile = {}, label, memory) {
       }
     }
     if (memory?.catalog && base.limited)
-      return { ...base, reply: '没有场地就先不做喂球练习。可以看一次慢放，在触球时暂停，留意球和手的位置。' }
+      return { ...base, reply: opening + '先不做喂球练习。可以看一次慢放，在触球时暂停，留意球和手的位置。' }
     if (memory?.catalog && memory.choice.blocked.size)
-      return { ...base, reply: '上次那组先放下。' + (memory.alternative || '能说说球碰拍时在哪里，第一跳又落在哪里吗？') }
+      return { ...base, reply: opening + '上次那组先放下。' + (memory.alternative || '能说说球碰拍时在哪里，第一跳又落在哪里吗？') }
     return {
       ...base,
-      reply: memory
+      reply: opening ? opening + '你最想先练哪一拍？' : memory
         ? '你想先练哪一拍？可以说说刚才球是怎么飞的。'
         : '目前能一起试的是正手、双手反拍和发球。可以说说哪一拍最困扰你，或去技术库查找。',
     }
@@ -292,11 +303,11 @@ export function advise(text, history, profile = {}, label, memory) {
   if (!topic)
     return {
       ...base,
-      reply:
+      reply: opening +
         '不用场地或陪练。找一小块防滑空地，空手向一侧迈一步，站稳再回到原位，左右各 3 次。每次能停稳两秒就好，不舒服就停下。',
     }
   if (topic === '正手' && /没(有)?力|打不远|不够深/.test(text) && !/下网/.test(text))
-    return { ...base, reply: '你更想让球落得深一点，还是想用更小的力气打到原来的位置？先别急着使劲。' }
+    return { ...base, reply: opening + '你更想让球落得深一点，还是想用更小的力气打到原来的位置？先别急着使劲。' }
   const related = turns.filter((e) => e.topic === topic && e.lesson)
   base.previous = prior?.id
   const limited = base.limited
@@ -365,8 +376,8 @@ export function advise(text, history, profile = {}, label, memory) {
   if (memory && topic === '正手' && /太挤|离身体太近/.test(text)) ids.unshift('space')
   const lesson = lessons[ids.find((id) => !blocked.has(id))]
   if (!lesson)
-    return { ...base, evidence, reply: '先不重复旧练习。可以回看一球，记下触球时看到了什么，再决定下一步。' }
-  const reply =
+    return { ...base, evidence, reply: opening + '先不重复旧练习。可以回看一球，记下触球时看到了什么，再决定下一步。' }
+  const reason =
     proven && lesson.id === proven.lessonId
       ? '在相似情况下，你有 ' + proven.refs.length + ' 天反馈“' + lesson.cue + '”有帮助。今天可以先沿用。'
       : supported && lesson.id === supported.lessonId
@@ -381,14 +392,13 @@ export function advise(text, history, profile = {}, label, memory) {
                 ? '这句口令你觉得有帮助。用相同条件再试一次，看看是否稳定。'
                 : last && last.lesson.id === lesson.id
                   ? '上次提到这个练习。试过的话，可以记下感受。'
-                  : /下网/.test(text)
-                    ? '球下网只告诉我们结果。先试一个小变化，看看球路会不会变。'
-                    : lesson.id === 'bhReady'
-                      ? '试试这个感觉'
-                      : '先做一个小实验，只看一件事。'
+                  : ''
+  const reply = opening + reason || (/下网/.test(text)
+    ? '球下网只告诉我们结果。先试一个小变化，看看球路会不会变。'
+    : lesson.id === 'bhReady' ? '试试这个感觉' : '先做一个小实验，只看一件事。')
   const question =
     topic === '正手' && /下网/.test(text) && !limited && !pace && !correction && !/还不确定/.test(text)
-      ? '慢球也下网，还是主要在快速对拉时下网？'
+      ? opening + '慢球也下网，还是主要在快速对拉时下网？'
       : null
   return { ...base, lesson, evidence: question ? undefined : evidence, reply, question }
 }

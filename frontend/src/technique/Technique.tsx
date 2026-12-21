@@ -2,8 +2,11 @@ import { useState } from 'react'
 import { Alert, Linking, Platform, Pressable, Text, View, useColorScheme } from 'react-native'
 import { strokes } from '@afterswing/core'
 import MessageCircle from 'lucide-react-native/icons/message-circle'
-import { backhandDemoFor, clips, direction, groups, pairedFilm, publicCards as cards, questionForCard, shortlist } from '@afterswing/core/coaching/library.ts'
+import { clips, direction, groups, pairedFilm, publicCards as cards, questionForCard, shortlist } from '@afterswing/core/coaching/library.ts'
+import { practiceTags } from '@afterswing/core/feedback/context.mjs'
+import { savedCheck } from '@afterswing/core/coaching/rallyCheck.ts'
 import { designRoot, mediaRoot } from '../ui/design'
+import { cardEntry, tacticBoard, takeFor, viewerQuery, type CardEntry } from './demo'
 import { Replay } from './Replay'
 import { TechniqueFilm } from './TechniqueFilm'
 import { mirrorCue } from '@afterswing/core/coaching/homeLessons.ts'
@@ -17,7 +20,6 @@ import { TechniqueGlyph } from './TechniqueGlyph'
 import { practiceTap } from '../ui/practiceTap'
 import { Button, Field, Label, useColors, font, styles } from '../ui'
 
-const views: Record<string, string> = { 正面: 'front', 背后: 'back', 前斜: 'front3q', 侧面: 'side', 俯视: 'top' }
 function Categories({ open }: { open: (key: string) => void }) {
   const c = useColors()
   const keys = Object.keys(strokes)
@@ -47,6 +49,28 @@ function Categories({ open }: { open: (key: string) => void }) {
       <Group plain title="全部技术">{grid(keys.slice(0, 9), 3)}</Group>
       <Group plain title="综合训练">{grid(keys.slice(9), 2)}</Group>
     </>
+  )
+}
+
+function TacticBoard({ steps, theme }: { steps: NonNullable<ReturnType<typeof tacticBoard>>; theme: string }) {
+  const [i, show] = useState(0)
+  const step = steps[i]
+  return (
+    <View style={{ gap: 6, paddingBottom: 12 }}>
+      <img
+        src={`${mediaRoot}figure/${step.asset}-${theme}.svg`}
+        alt={step.label}
+        style={{ width: '100%', maxWidth: 420, aspectRatio: '3 / 2', alignSelf: 'center' }}
+      />
+      <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
+        <Button title="上一张" disabled={!i} onPress={() => show(i - 1)} />
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          <Label size={15}>{i + 1}/{steps.length} · {step.label}</Label>
+        </View>
+        <Button title="下一张" disabled={i === steps.length - 1} onPress={() => show(i + 1)} />
+      </View>
+      <View accessibilityLiveRegion="polite"><Label size={15}>{step.cue}</Label></View>
+    </View>
   )
 }
 
@@ -93,7 +117,6 @@ export function Technique({
   chat,
   notice,
   initial,
-  backhandDemo,
   top,
   leftHanded,
   discuss,
@@ -102,18 +125,18 @@ export function Technique({
   tabs: React.ReactNode
   chat: () => void
   notice: React.ReactNode
-  initial?: string
-  backhandDemo?: boolean
+  initial?: CardEntry
   top: () => void
   leftHanded?: boolean
   discuss: (suggestion: string) => void
   hasDraft: boolean
 }) {
-  const [card, setCard] = useState(cards.find((item) => item.id === initial))
-  const [group, setGroup] = useState(initial?.split('-')[0])
+  const [entry, setEntry] = useState(initial)
+  const card = entry && cards.find(item => item.id === entry.id)
+  const [group, setGroup] = useState(initial?.id.split('-')[0])
   const [details, showDetails] = useState(false)
-  const [media, showMedia] = useState(false)
-  const [comparing, compare] = useState(!!(backhandDemo && initial && pairedFilm(initial)))
+  const [media, showMedia] = useState(initial?.check?.view === 'film' || initial?.check?.view === 'board')
+  const [comparing, compare] = useState(!!(initial?.backhandDemo && pairedFilm(initial.id)))
   const [references, showReferences] = useState(false)
   const [left, setLeft] = useState(!!leftHanded)
   // Same left/right and clock conventions as V3 mirror.js. Keep source titles verbatim.
@@ -137,73 +160,76 @@ export function Technique({
   const icon = { size: 19, color: c.accent, strokeWidth: 1.8 }
   if (card) {
     const clip = clips[card.id]
-    const other = comparing ? clip.alternate : undefined
-    const anim = other?.id ?? card.anim?.id
-    const film = other?.id ?? clip.flatId ?? anim
-    const source = film && clip.video ? techniqueFilm(film, theme) : undefined
-    const shot = card.closeup
-    const phases = other?.phases ?? shot?.phases
+    const check = entry?.check && savedCheck(entry.check.id)
+    const take = takeFor(card, comparing)
+    const { film, side, demo, caption } = take
+    const source = film && !entry?.missingSide && entry?.check?.view !== 'text' ? techniqueFilm(film, theme) : undefined
+    const webFilm = Platform.OS === 'web' && typeof source === 'string'
+    const alternate = clip.alternate && takeFor(card, !comparing).film
+    const board = tacticBoard(card.id, Platform.OS === 'web')
     const category = strokes[card.id.split('-')[0]].name
-    const side = pairedFilm(card.id) ? (other ? '反手' : '正手') : ''
-    const question = questionForCard(category, card.name, side)
-    const demo = anim === 'vo.drop_volley' ? '反手' : anim === 'vo.half_volley' || anim === 'vo.first_recovery' || clip.flatId === 'dr-04' ? '正手' : side
-    const caption = other?.cue ?? shot?.caption
-    const query = new URLSearchParams({ stroke: anim ?? '', from: card.id })
-    if (left) query.set('mirror', '1')
-    if (clip.flatId) query.set('flat', clip.flatId)
-    if (shot && phases) {
-      query.set('phase', phases[0])
-      query.set('until', phases[phases.length - 1])
-      query.set('view', views[shot.view])
-      query.set('speed', String(shot.speed))
-      query.set('parts', shot.parts.join(','))
-    }
+    const question = questionForCard(category, card.name, entry?.missingSide ?? side)
+    const focus = check && card.closeup ? { start: take.start ?? 0, speed: card.closeup.speed } : undefined
+    const review = 'question' in card.review && <Label muted size={14}>存疑 · {card.review.question}</Label>
     return (
       <>
         <PageHeader>
           <SubpageTitle
             title="技术卡"
-            label={initial === card.id ? '返回' + category : '返回技术列表'}
+            label={initial?.id === card.id ? '返回' + category : '返回技术列表'}
             back={() => {
-              setCard(undefined)
+              setEntry(undefined)
               top()
             }}
           />
-          {initial === card.id && !hasDraft && toChat}
+          {initial?.id === card.id && (!hasDraft || check) && toChat}
         </PageHeader>
         {notice}
-        <Lead>
+        <Lead style={check ? { backgroundColor: 'transparent', padding: 2, paddingVertical: 12 } : undefined}>
           <View style={styles.row}>
             <TechniqueGlyph category={card.id.slice(0, 2)} size={34} />
-            <View style={{ flex: 1 }}><Label size={15} muted>{cue(card.name)}</Label></View>
+            <View style={{ flex: 1 }}><Label size={15} muted>{check ? '参考 · ' : ''}{cue(card.name)}</Label></View>
           </View>
-          <LeadTitle>{cue(card.cue)}</LeadTitle>
-          {'question' in card.review && <Label muted size={14}>存疑 · {card.review.question}</Label>}
+          <LeadTitle>{cue(check?.cue ?? card.cue)}</LeadTitle>
+          {check && <Label>{cue(check.how + check.check)}</Label>}
+          {entry?.missingSide && <Label muted size={14}>还没有{entry.missingSide}示范，先看文字要领。</Label>}
+          {!check && review}
         </Lead>
-        <View style={{ marginVertical: 18, marginHorizontal: 5 }}>
+        {!check && <View style={{ marginVertical: 18, marginHorizontal: 5 }}>
           <Label>{cue(direction(card.sections.怎么改))}</Label>
-        </View>
+        </View>}
         <Group>
+          {board && <>
+            <Row
+              title={media ? '收起图解' : '看战术图解'}
+              icon={<BookOpen {...icon} />}
+              value={`${board.length} 张`}
+              expanded={media}
+              onPress={() => showMedia(!media)}
+            />
+            {media && <TacticBoard steps={board} theme={theme} />}
+          </>}
           {source !== undefined && (
             <Row
               title={media ? '收起示范' : '看动作示范'}
               icon={<CirclePlay {...icon} />}
-              value={Platform.OS === 'web' ? '2D / 3D' : '2D'}
+              value={webFilm ? '2D / 3D' : '2D'}
               expanded={media}
               onPress={() => showMedia(!media)}
             />
           )}
           {media && source !== undefined && (
             <View style={{ gap: 8 }}>
-              {typeof source === 'number' ? (
-                <Replay key={source} source={source} left={left} />
+              {!webFilm ? (
+                <Replay key={source} source={source} left={left} focus={focus} />
               ) : (
                 <TechniqueFilm
                   key={source}
                   source={source}
-                  poster={`${mediaRoot}flat/${film}-${other?.phases[0] ?? card.anim?.phase}-${theme}.png`}
+                  poster={`${mediaRoot}flat/${film}-${take.poster}-${theme}.png`}
                   left={left}
-                  wide={!!clip.flatId}
+                  wide={take.wide}
+                  focus={focus}
                 />
               )}
               {caption && (
@@ -212,11 +238,11 @@ export function Technique({
                 </Label>
               )}
               <View style={[styles.row, { gap: 3, justifyContent: 'space-between' }]}>
-                {typeof source !== 'number' && (
+                {webFilm && (
                   <a
-                    href={`${designRoot}viewer3d/?${query}`}
+                    href={`${designRoot}viewer3d/?${viewerQuery(card, take, left)}`}
                     target="_blank"
-                    rel="noopener"
+                    rel="noopener noreferrer"
                     aria-label="打开 3D 动作"
                     style={{
                       display: 'flex',
@@ -232,10 +258,10 @@ export function Technique({
                     看 3D
                   </a>
                 )}
-                {clip.alternate?.video && (
+                {alternate && techniqueFilm(alternate, theme) !== undefined && (
                   <Button
-                    title={side ? `看${other ? '正手' : '反手'}${category}` : other ? '返回原示范' : '看对照动作'}
-                    active={!!other}
+                    title={side ? `看${comparing ? '正手' : '反手'}${category}` : comparing ? '返回原示范' : '看对照动作'}
+                    active={comparing}
                     onPress={() => compare(!comparing)}
                   />
                 )}
@@ -251,11 +277,12 @@ export function Technique({
             title={details ? '收起练习说明' : '展开练习说明'}
             icon={<BookOpen {...icon} />}
             expanded={details}
-            divider={source !== undefined}
+            divider={source !== undefined || !!board}
             onPress={() => showDetails(!details)}
           />
-          {details && (['表现', '体感小练习', '视频里看哪', '常见误区'] as const).map((key) =>
-            card.sections[key] && (
+          {details && check && review}
+          {details && (['怎么改', '表现', '体感小练习', '视频里看哪', '常见误区'] as const).map((key) =>
+            (key !== '怎么改' || check) && card.sections[key] && (
               <View key={key} style={{ gap: 5, paddingVertical: 10 }}>
                 <Label size={18}>{key}</Label>
                 <Label>{cue(card.sections[key])}</Label>
@@ -272,7 +299,8 @@ export function Technique({
           {references && card.refs.map((ref) => <Reference key={ref.links.at(-1)} {...ref} />)}
         </Group>
         <View style={{ marginTop: 14 }}>
-          <Button title={hasDraft ? '回到提问草稿' : '就这条问教练'} onPress={() => discuss(question)} />
+          <Button title={hasDraft ? '回到提问草稿' : check ? '回到对话' : '就这条问教练'}
+            onPress={check ? chat : () => discuss(question)} />
         </View>
       </>
     )
@@ -292,7 +320,7 @@ export function Technique({
         .includes(query),
   )
   // Preserve the full text index; use the coach's public retrieval only to resolve conversational queries.
-  const ranked = query && groups(query).some((key) => key === 'vo' || key === 'dr')
+  const ranked = query && groups(query).some(key => ['vo', 'dr', 'sv', 'tc'].includes(key))
     ? shortlist(cards, [], query).filter((item) => !group || item.id.startsWith(group + '-'))
     : []
   const matches = !direct.length || (ranked.length && /[正反][手拍]|半截|截放|放短/.test(query))
@@ -333,9 +361,10 @@ export function Technique({
               onPress={() => {
                 showDetails(false)
                 showMedia(false)
-                compare(!!backhandDemoFor(item.id, query))
+                const pick = cardEntry(item, practiceTags(query))
+                compare(!!pick.backhandDemo)
                 showReferences(false)
-                setCard(item)
+                setEntry(pick)
                 top()
               }}
             />

@@ -1,11 +1,14 @@
-const version = 'as-journal-7'
+const version = 'as-journal-16'
 const assets = [
   './',
   './index.html',
   './app.mjs',
+  './wheels.mjs',
+  '../../core/training/time.mjs',
   '../../core/coaching/notebook.mjs',
   '../../core/feedback/intent.mjs',
   '../../core/feedback/context.mjs',
+  '../../core/feedback/speech.mjs',
   './db.mjs',
   './style.css',
   '../../content/wiki/wiki.json',
@@ -28,7 +31,7 @@ const assets = [
 ]
 self.oninstall = (event) => event.waitUntil(caches.open(version).then((cache) => cache.addAll(assets)))
 self.onactivate = (event) => event.waitUntil(Promise.all([
-  self.clients.claim(), ...[1, 2, 3, 4, 5, 6].map((n) => caches.delete('as-journal-' + n)),
+  self.clients.claim(), ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => caches.delete('as-journal-' + n)),
 ]))
 self.onfetch = (event) => {
   const url = new URL(event.request.url)

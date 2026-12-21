@@ -169,7 +169,7 @@ test("return approach and recovery after the first volley show different split s
 
 test("the public export contains only runtime files, not app sources or review proofs", () => {
   const shared = [...publicFiles].filter(f => f.startsWith("core/"));
-  assert.deepEqual(shared.sort(), ["core/coaching/notebook.mjs", "core/feedback/context.mjs", "core/feedback/intent.mjs"]);
+  assert.deepEqual(shared.sort(), ["core/coaching/notebook.mjs", "core/feedback/context.mjs", "core/feedback/intent.mjs", "core/feedback/speech.mjs", "core/training/time.mjs"]);
   for (const file of publicFiles) {
     assert.match(file, /^(?:core\/|frontend\/(?:assets|journal)\/|content\/|docs\/design\/v3\/)/);
     assert.doesNotMatch(file, /(?:^|\/)(?:\.|png\/|explore\/)|\.(?:tsx?|sql|py)$/);

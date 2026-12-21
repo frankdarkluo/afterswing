@@ -179,10 +179,18 @@ def exercise(context, origin, fixture, codes):
     see("本地回应")
     assert len(calls) == count
     composer.fill("换个练法")
+    click("发送")
+    expect(page.get_by_text("换个观察点：按自己的节奏打 3 球。", exact=False)).to_be_visible()
+    expect(button("重新发送")).to_have_count(0)
+    expect(page.get_by_text(answer, exact=True)).to_have_count(1)
+    assert len(calls) == count
+    composer.fill("发球抛球不稳")
     follow = submit("发送", "coach", 200).request.post_data_json
-    assert follow["question"] == "换个练法" and "bh-02" not in follow["cardIds"] and "memory" not in follow
+    assert follow["question"] == "发球抛球不稳" and follow["cardIds"][0] == "sv-01"
+    assert "bh-02" not in follow["cardIds"] and "memory" not in follow
     wire = json.dumps(follow, ensure_ascii=False)
-    assert not any(s in wire for s in (answer, "和我的情况不符", "先放下刚才的建议", goal))
+    assert not any(s in wire for s in (answer, "和我的情况不符", "先放下刚才的建议", "换个练法", "换个观察点", goal))
+    assert len(calls) == count + 1
     expect(button("新对话")).to_be_enabled()
     expect(cloud).to_have_count(3)
 

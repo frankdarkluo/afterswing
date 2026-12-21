@@ -84,8 +84,25 @@ test('a topic preview finds the relevant passage in a long entry and only highli
   const preview = topicPreview(a, '反手')
   assert.equal(preview.words, '双反接快球不稳。第二盘脚步先乱，不是转肩')
   assert.equal(preview.highlight, '快球')
+  assert.equal(preview.index, preview.words.indexOf('快球'))
   assert.equal(topicPreview(a, '步法').words, '第二盘脚步先乱，不是转肩')
   assert.equal(topicPreview(row(a.date, season.notes[8].text), '反手').highlight, '第一盘之后')
+})
+test('a lob is not an incoming high ball; highlight the condition in the selected passage', () => {
+  const mixed = '放小球没过网，挑高球又飞出去了。'
+  for (const [text, topic, expected] of [
+    [mixed, '放小球', '放小球'],
+    [mixed, '挑高球', '挑高球'],
+    ['反手接高球没打稳。', '反手', '高球'],
+    ['挑高球失误。后来反手接高球没打稳。', '反手', '高球'],
+    ['反手先挑高球，后来又接了个高球。', '反手', '高球'],
+    ['正手接快球不稳。反手接快球也有点晚。', '反手', '快球'],
+  ]) {
+    const preview = topicPreview(row('2026-12-08', text), topic)
+    assert.equal(preview.words, text)
+    assert.equal(preview.highlight, expected, text)
+    assert.equal(preview.index, text.lastIndexOf(expected), text)
+  }
 })
 test('both marker drills and both lob drills keep their saved exercise links and separate histories', () => {
   for (const topic of ['around', 'lob']) {

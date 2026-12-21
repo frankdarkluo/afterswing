@@ -22,7 +22,8 @@ class Handler(SimpleHTTPRequestHandler):
 
 dist = Path('frontend/dist')
 # The local journal must still boot offline. Do not ship the rest of core or the server with it.
-modules = {Path('core/coaching/notebook.mjs'), Path('core/feedback/intent.mjs'), Path('core/feedback/context.mjs')}
+modules = {Path('core/coaching/notebook.mjs'), Path('core/feedback/intent.mjs'),
+           Path('core/feedback/context.mjs'), Path('core/feedback/speech.mjs'), Path('core/training/time.mjs')}
 if {p.relative_to(dist) for p in (dist / 'core').rglob('*') if p.is_file()} != modules:
     raise RuntimeError('Unexpected or missing shared journal module')
 if any((dist / path).exists() for path in ('legacy', 'backend', 'tools', 'deploy', 'supabase',
@@ -61,6 +62,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(dist))
         subprocess.run([sys.executable, 'tools/review-smoke.py', url], check=True)
         subprocess.run([sys.executable, 'tools/coach-settings-smoke.py', url], check=True)
         subprocess.run([sys.executable, 'tools/coach-memory-smoke.py', url], check=True)
+        subprocess.run([sys.executable, 'tools/coach-practice-smoke.py', url], check=True)
         subprocess.run([sys.executable, 'tools/coach-design-smoke.py', url], check=True)
         if sys.platform.startswith("linux"):
             for flags in ([], ['--headless'], ['--terminal']):

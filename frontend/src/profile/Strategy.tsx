@@ -1,4 +1,5 @@
-import { recentOn } from '@afterswing/core/feedback/context.mjs'
+import { practiceTags, recentOn } from '@afterswing/core/feedback/context.mjs'
+import { savedCheck } from '@afterswing/core/coaching/rallyCheck.ts'
 import { useState } from 'react'
 import { Platform, Pressable, View, useColorScheme } from 'react-native'
 import {
@@ -10,6 +11,12 @@ import {
 import { mediaRoot } from '../ui/design'
 import { Button, Label, styles, useColors } from '../ui'
 import { Group, Lead, LeadTitle, PageHeader, SubpageTitle } from '../ui/Sections'
+
+// A forehand and a backhand check can share a cue. Show the scope before the player undoes one.
+export function practiceLabel(id: string, cue: string, context: string) {
+  const check = savedCheck(id)
+  return check ? [...new Set([check.topic, ...practiceTags(context), cue])].join(' · ') : cue
+}
 
 function Afterimage({ topic }: { topic: string }) {
   const theme = useColorScheme() === 'dark' ? 'dark' : 'light'
@@ -44,10 +51,11 @@ export function StrategyCard({ strategy, open }: { strategy: StrategyMemory; ope
   const c = useColors()
   const current = recentOn(strategy.updatedAt)
   const label = current ? '对你有帮助' : '以前有效 · 最近还没复试'
+  const cue = practiceLabel(strategy.lessonId, strategy.cue, strategy.context)
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label + ' · ' + strategy.cue}
+      accessibilityLabel={label + ' · ' + cue}
       accessibilityHint={`你在 ${strategy.refs.length} 天反馈有帮助，点开查看依据`}
       onPress={open}
       style={({ pressed }) => ({
@@ -61,7 +69,7 @@ export function StrategyCard({ strategy, open }: { strategy: StrategyMemory; ope
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      <Afterimage topic={strategy.topic} />
+      {!savedCheck(strategy.lessonId) && <Afterimage topic={strategy.topic} />}
       <View style={{ flex: 1, gap: 5 }}>
         <View style={styles.row}>
           <View
@@ -76,7 +84,7 @@ export function StrategyCard({ strategy, open }: { strategy: StrategyMemory; ope
             {label}
           </Label>
         </View>
-        <Label size={21}>{strategy.cue}</Label>
+        <Label size={21}>{cue}</Label>
       </View>
       <Label size={22}>›</Label>
     </Pressable>
@@ -131,7 +139,7 @@ export function StrategyDetail({
       <Lead>
         <LeadTitle>{strategy.cue}</LeadTitle>
         <Label muted size={14}>
-          {strategy.topic} · {strategy.context}
+          {strategy.topic === strategy.context ? strategy.topic : `${strategy.topic} · ${strategy.context}`}
         </Label>
         {!via && (
           <Label muted size={14}>

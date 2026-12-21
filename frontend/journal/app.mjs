@@ -1,5 +1,7 @@
 import { capture, advise, route, quiet, lessons, compare, applyFeedback } from '../../core/coaching/notebook.mjs'
+import { decline, declinedReply, noRetention, noRetentionReply, restrictedLine, safety } from '../../core/feedback/intent.mjs'
 import { transact, patch } from './db.mjs'
+import { pickTime, showTimes } from './wheels.mjs'
 
 const $ = (s) => document.querySelector(s)
 const main = $('main')
@@ -103,6 +105,8 @@ function calendar(date) {
 }
 function editor(e) {
   const record = e || capture(draft)
+  const today = day()
+  const date = e?.date || today
   return (
     title(e ? '记录详情' : '记一笔', link('video', '视频回看', '')) +
     `
@@ -113,9 +117,11 @@ function editor(e) {
         : `<textarea required name="text" rows="6" aria-label="记录原文" placeholder="今天打了多久？哪一拍特别有感觉？">${esc(draft)}</textarea>
     <div class="bar"><small>原文保留在本机</small><button type="button" id="voice">语音输入</button></div>`
     }
-    <div class="bar fields"><select name="kind" aria-label="类型">${['训练', '比赛', '随笔', '视频观察'].map((t) => `<option ${record.kind === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
-    <input name="date" aria-label="日期" type="date" max="${day()}" value="${e?.date || day()}" required></div>
-    <label class="bar fields">时长（选填）<input name="minutes" type="number" placeholder="分钟" min="1" max="1440" value="${record.minutes || ''}"></label>
+    <label class="bar fields">训练类型<select name="kind" aria-label="类型">${['训练', '比赛', '随笔', '视频观察'].map((t) => `<option ${record.kind === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <button type="button" class="bar time-field" data-time="date" aria-haspopup="dialog">日期<span></span></button>
+    <input name="date" type="date" hidden max="${esc(date > today ? date : today)}" value="${esc(date)}" required>
+    <button type="button" class="bar time-field" data-time="minutes" aria-haspopup="dialog">时长<span></span></button>
+    <input name="minutes" type="number" hidden min="1" max="1440" value="${esc(record.minutes || '')}">
     <details ${record.score || record.rival ? 'open' : ''}><summary>比分与对手（选填）</summary>
     <label>比分<input name="score" value="${esc(record.score)}"></label>
     <label>对手<input name="rival" value="${esc(record.rival)}"></label></details>
@@ -334,18 +340,23 @@ async function render(msg = '') {
         `<a href="#${key}" aria-label="${name}" ${active === key ? 'aria-current="page"' : ''}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>${key === 'new' ? '' : name}</a>`,
     )
     .join('')
+  if ($('#note')) showTimes($('#note'))
   if (page === 'new') {
     const form = $('#note')
-    for (const name of ['kind', 'minutes', 'score', 'rival'])
+    for (const name of ['kind', 'score', 'rival'])
       form.elements[name].oninput = () => (form.elements[name].dataset.manual = 'yes')
     form.elements.text.oninput = (event) => {
       draft = event.target.value
       const record = capture(draft)
       for (const name of ['kind', 'minutes', 'score', 'rival'])
         if (!form.elements[name].dataset.manual) form.elements[name].value = record[name] ?? ''
+      showTimes(form)
     }
   }
-  if (page === 'coach') $('#ask textarea').oninput = (e) => (chat = e.target.value)
+  if (page === 'coach') $('#ask textarea').oninput = (e) => {
+    chat = e.target.value
+    tell('')
+  }
   if (page === 'calendar')
     $('input').oninput = (e) => {
       const q = e.target.value.trim()
@@ -420,6 +431,12 @@ async function save(form) {
       }
     }
     if (form.id === 'ask') {
+      const omit = noRetention(data.text)
+      if (omit || (!quiet(data.text) && decline.test(data.text))) {
+        chat = form.elements.text.value = form.elements.key.value = ''
+        tell(safety(data.text)?.text ?? restrictedLine(data.text) ?? (omit ? noRetentionReply : declinedReply))
+        return window.scrollTo(0, 0)
+      }
       if (quiet(data.text)) row = { ...row, ...capture(data.text) }
       else {
         tell('正在整理…')
@@ -441,6 +458,7 @@ async function save(form) {
 }
 async function action(button) {
   const { result, id, reject, remove } = button.dataset
+  if (button.dataset.time) return pickTime(button.form.elements[button.dataset.time], day())
   if (button.id === 'voice') return dictate()
   if (button.id === 'export') {
     const file = new Blob([JSON.stringify({ version: 1, events: await transact() }, null, 2)], {
