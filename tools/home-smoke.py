@@ -31,6 +31,15 @@ with sync_playwright() as engine:
         expect(marks).to_have_count(2)  # Wordmark and Home tab.
         marks.evaluate_all('els => Promise.all(els.map(el => el.decode()))')
 
+    def check_indicator(moving=False):
+        page.wait_for_function('''moving => {
+          const tab = document.querySelector('[aria-current=page]')?.getBoundingClientRect()
+          const mark = document.querySelector('[data-testid=tab-indicator]')?.getBoundingClientRect()
+          if (!tab || !mark) return false
+          const gap = Math.abs(tab.x + tab.width / 2 - mark.x - mark.width / 2)
+          return moving ? gap > 1 && gap < tab.width - 1 : gap <= 1
+        }''', arg=moving)
+
     page.goto(url)
     font('下次想练什么？', 'AS Reading')
     font('随手记', 'AS Reading')
@@ -164,8 +173,15 @@ with sync_playwright() as engine:
     expect(page.get_by_role('button', name='换一换')).to_be_visible()
     expect(text('动作拆解')).to_have_count(0)
     section('下次想练什么？')
-    # A planned day and an impression survive reload independently, without logging a session.
+    # Freeze a swap partway through. Opening the menu must not leave the next group dimmed.
     page.clock.set_fixed_time('2026-12-28T04:00:00Z')
+    click('换一换')
+    practice = page.get_by_test_id('home-practice')
+    expect(practice).not_to_have_css('opacity', '1')
+    click('选择首页内容')
+    click('关闭选择')
+    expect(practice).to_have_css('opacity', '1')
+    # A planned day and an impression survive reload independently, without logging a session.
     click('日历')
     click('练习回访')
     click('选一天')
@@ -204,10 +220,18 @@ with sync_playwright() as engine:
     expect(text('练习回访')).to_have_count(0)
     font('训练月历', 'AS Serve')
     font('12', 'AS Reading')
+    check_indicator()
     click('教练')
     font('问教练', 'AS Serve')
     font('技术', 'AS Serve')
+    # RN Web uses Date.now for tweens. Changing the preference must finish this one
+    # and skip the next, even without another tick of the clock.
+    page.clock.set_fixed_time('2026-12-28T04:00:00.075Z')
+    check_indicator(moving=True)
+    page.emulate_media(reduced_motion='reduce')
+    check_indicator()
     click('我的')
+    check_indicator()
     font('我的', 'AS Serve')
     expect(text('随挥笔记')).to_have_count(0)
     expect(text('仅存本机')).to_have_count(0)
@@ -222,12 +246,19 @@ with sync_playwright() as engine:
         expect(page.get_by_role('img', name=label, exact=True)).to_be_visible()
     expect(text('最近记录')).to_have_count(0)
     click('随手记')
-    page.get_by_label('今天打得怎么样？', exact=True).fill('今天去打了球。')
+    words = '今天去打了球。' + '前半程比较紧，后半程开始放松了。' * 3
+    page.get_by_label('今天打得怎么样？', exact=True).fill(words)
     click('保存')
     click('完成')
     font('最近记录', 'AS Reading')
     page.emulate_media(color_scheme='dark')
     page.set_viewport_size({'width': 320, 'height': 680})
+    check_indicator()
+    preview = text(words)
+    assert preview.evaluate('el => el.scrollWidth > el.clientWidth && el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1')
+    preview.click()
+    expect(page.get_by_label('今天打得怎么样？', exact=True)).to_have_value(words)
+    click('取消编辑')
     section('动作拆解')
     click('看完整动作')
     page.wait_for_function("document.querySelector('video')?.currentTime > 0")

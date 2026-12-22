@@ -72,7 +72,7 @@ with sync_playwright() as engine:
     click('随手记')
     field('今天打得怎么样？').fill('访客笔记')
     click('保存')
-    expect(page.get_by_text('已记录',exact=True)).to_be_visible()
+    expect(page.get_by_text('已保存在本机',exact=True)).to_be_visible()
     memory(True, turn_on=True)
     request()
     field('邮箱验证码').fill('123456')

@@ -44,6 +44,18 @@ P0-3B 已实现[导入规则](../../core/training/external.ts)和[访客存储�
 > [!WARNING]
 > **尚未接入真实设备。** 目前适配器将只有日期的 `Training.date` 作为匹配时间，不能据此确认实际开球时刻。接入前要获得可靠时间或让本人确认；逐平台核实权限，按需申请最小读取范围，提供撤销来源授权和清除导入数据的操作。还要在复制访客记录前明确提示运动数据范围。来源枚举不代表已获授权；运动指标本身不构成技术诊断。
 
+## Supabase 部署
+
+在项目齿轮 **Project Settings → Integrations → GitHub** 中，`Working directory` 填 `backend/database`，即 `supabase/` 的父目录，不是仓库根目录 `.`。移动[迁移目录](../../backend/database/supabase/migrations/)时同步更新此设置。当前生产分支为 `main`，开启了 `Deploy to production`，推送前应核对待执行的迁移。
+
+如果 `Supabase Preview` 报 `Remote migration versions not found in local migrations directory`，先核对该提交的目录，再只读查询目标库：
+
+```sql
+SELECT version, name FROM supabase_migrations.schema_migrations ORDER BY version;
+```
+
+按文件名前缀逐一核对版本，不按显示顺序配对。历史版本 `20261214` 和 `202612140001` 长度不同；新增迁移统一用 14 位时间戳。若版本一致仍报错，保留该次检查的提交号和部署日志，排查版本排序，不要改名、重跑已应用的 SQL 或直接改写迁移历史。
+
 ## 如何验收
 
 ### 不连接真实项目

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  Animated,
   Image,
   Modal,
   Platform,
@@ -18,6 +19,7 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { strokes } from '@afterswing/core'
 import { practiceTap } from '../ui/practiceTap'
+import { useSheetAnimation, useTween } from '../ui/Motion'
 import { TechniqueGlyph } from '../technique/TechniqueGlyph'
 import { mirrorCue, lessons as content } from '@afterswing/core/coaching/homeLessons.ts'
 import CircleCheck from 'lucide-react-native/icons/circle-check'
@@ -140,15 +142,18 @@ export function HomePractice({
   const [sample, preview] = useState<Topic>()
   const { first, questions, skip } = rotation
   const [deck, deal] = useState<Exercise[]>([])
+  const [arrival, replay] = useTween(1)
   const current = deck[0] ?? first
   const topic = section === 'drill' ? current.topic : (sample ?? first.topic)
   function changeExercise() {
     practiceTap()
+    replay(0)
     const next = { ...current, alternate: !current.alternate }
     deal([next, ...deck.slice(1).map((p) => (p.topic === current.topic ? current : p))])
   }
   function swap() {
     practiceTap()
+    replay(0)
     if (section === 'focus') set(changeQuestions(state))
     else if (section === 'drill') {
       deal((deck.length > 1 ? deck : drillRound(current).filter((p) => p.topic !== skip)).slice(1))
@@ -167,6 +172,7 @@ export function HomePractice({
   const c = useColors()
   function choose(next: Section) {
     practiceTap()
+    replay(0)
     preview(undefined)
     deal([])
     set({ ...state, section: next })
@@ -195,7 +201,11 @@ export function HomePractice({
             accessibilityLabel={menu ? '关闭选择' : '选择首页内容'}
             aria-expanded={menu}
             style={s.more}
-            onPress={() => showMenu(!menu)}
+            onPress={() => {
+              // The menu unmounts the exercise, possibly midway through a swap.
+              arrival.setValue(1)
+              showMenu(!menu)
+            }}
           >
             {menu ? <X color={c.ink} size={20} /> : <Ellipsis color={c.ink} size={22} />}
           </Pressable>
@@ -255,7 +265,10 @@ export function HomePractice({
             )}
           </>
         ) : (
-          <>
+          <Animated.View testID="home-practice" style={{
+            opacity: arrival.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }),
+            transform: [{ translateY: arrival.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }],
+          }}>
             {section === 'focus' ? (
               <Questions items={questions} focus={focus} select={study} />
             ) : section === 'drill' ? (
@@ -276,7 +289,7 @@ export function HomePractice({
                 <Label muted size={13}>{content[topic].goal}</Label>
               </View>
             )}
-          </>
+          </Animated.View>
         )}
       </Group>
       {(all || lesson) && (
@@ -352,6 +365,7 @@ export function StudySheet({
   close,
   back,
 }: SheetProps) {
+  const animation = useSheetAnimation('fade')
   const [other, change] = useState(alternate)
   useEffect(() => change(alternate), [topic, alternate])
   const drill = topic && exercise({ topic, alternate: other })
@@ -359,7 +373,7 @@ export function StudySheet({
   const item = topic && content[topic]
   const category = item?.card.split('-')[0]
   return (
-    <Modal transparent animationType="fade" onRequestClose={back ?? close}>
+    <Modal transparent animationType={animation} onRequestClose={back ?? close}>
       <View style={{ flex: 1, backgroundColor: 'rgba(9,24,17,0.38)', justifyContent: 'flex-end' }}>
         <Pressable
           accessibilityElementsHidden

@@ -9,6 +9,7 @@ import X from 'lucide-react-native/icons/x'
 import ChevronDown from 'lucide-react-native/icons/chevron-down'
 import { Button, Field, Label, styles, useColors } from '../ui'
 import { Line } from '../ui/Ledger'
+import { useSheetAnimation } from '../ui/Motion'
 import { coachDesign, previewOnly } from '../ui/design'
 import { CoachMark } from './CoachMark'
 import { coachInput, type Recall } from '@afterswing/core/memory/recall.ts'
@@ -265,6 +266,7 @@ export function CoachSettings({ connection, onChat, onProfile }: {
 }) {
   const { config, mode, show, fault, read, update, launched, canInvite, needsInvite } = connection
   const c = useColors()
+  const animation = useSheetAnimation('slide')
   const savedBeta = config?.provider === 'beta'
   const [invite, setInvite] = useState('')
   const [provider, select] = useState<ManualProvider>(config && config.provider !== 'beta' ? config.provider : 'gemini')
@@ -490,7 +492,7 @@ export function CoachSettings({ connection, onChat, onProfile }: {
     )
   }
   return (
-    <Modal transparent animationType="slide" visible onRequestClose={cancel}>
+    <Modal transparent animationType={animation} visible onRequestClose={cancel}>
       <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(10,25,17,.36)', justifyContent: 'flex-end' }}>
         <Pressable
           onPress={cancel}

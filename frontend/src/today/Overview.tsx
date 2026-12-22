@@ -1,10 +1,11 @@
-import { Image, Pressable, Text, useColorScheme, useWindowDimensions, View } from 'react-native'
+import { Image, Pressable, Text, useColorScheme, View } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import NotebookPen from 'lucide-react-native/icons/notebook-pen'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
-import { strokes, type Training } from '@afterswing/core'
+import type { Training } from '@afterswing/core'
 import { lessons, type Topic } from '@afterswing/core/coaching/homeLessons.ts'
-import { font, Label, styles, useColors } from '../ui'
+import { note, short } from '../calendar/review'
+import { font, Label, styles, useColors, usePageSize } from '../ui'
 import { Group } from '../ui/Sections'
 import { practiceTap } from '../ui/practiceTap'
 import type { Picture } from '../technique/teaching'
@@ -15,13 +16,13 @@ export function TodayLead({ cue, goal, focus, picture, left, resume, record, stu
   record: () => void; study: (topic: Topic) => void
 }) {
   const c = useColors()
-  const { width } = useWindowDimensions()
+  const { width, phone, compact } = usePageSize()
   const next = focus && lessons[focus].goal
-  const size = width < 350 ? 124 : Math.min(186, width * .395)
+  const size = compact ? 116 : Math.min(phone ? 150 : 186, width * .38)
   const title = next || cue || goal || '今天打得怎么样？'
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 178, paddingLeft: 2,
-      borderBottomWidth: 1, paddingBottom: 19, paddingTop: 6, borderColor: c.line }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 2,
+      borderBottomWidth: 1, paddingBottom: compact ? 10 : 16, paddingTop: compact ? 0 : 6, borderColor: c.line }}>
       <View style={{ flex: 1, alignItems: 'flex-start', gap: 15, zIndex: 1 }}>
         <View style={{ gap: 5 }}>
           {focus ? (
@@ -34,7 +35,7 @@ export function TodayLead({ cue, goal, focus, picture, left, resume, record, stu
             <Label size={14} muted>{cue ? '下次试试' : '我的目标'}</Label>
           ) : null}
           <Text numberOfLines={2} style={{ color: c.ink, fontFamily: font(true), lineHeight: 35, fontSize: width < 350 ? 23 : 27 }}>{title}</Text>
-          {!focus && !cue && !goal && <Label size={14} muted>记下印象最深的一拍。</Label>}
+          {!phone && !focus && !cue && !goal && <Label size={14} muted>记下印象最深的一拍。</Label>}
         </View>
         <Pressable accessibilityRole="button" onPress={record}
           style={({pressed}) => [styles.row, { minHeight: 46, flexWrap: 'nowrap', borderRadius: 23, paddingHorizontal: 19,
@@ -61,17 +62,18 @@ export function TodayLead({ cue, goal, focus, picture, left, resume, record, stu
 
 export function Records({ rows, open }: { rows: Training[]; open: (s: Training) => void }) {
   const c = useColors()
+  const { phone } = usePageSize()
   return (
     <Group plain title="最近记录">
       {rows.map((s, i) => (
         <Pressable key={s.id} accessibilityRole="button" accessibilityHint="查看和编辑这次训练"
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9,
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: phone ? 6 : 9,
             borderTopWidth: i ? 1 : 0, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}
           onPress={() => open(s)}>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Label muted size={13}>{+s.date.slice(5,7)} 月 {+s.date.slice(8)} 日  ·  {s.kind}{s.minutes ? `  ·  ${s.minutes} 分钟` : ''}</Label>
-            <Text numberOfLines={2} style={{ color:c.ink, fontFamily:font(), fontSize:15, lineHeight:24 }}>
-              {s.text || s.score || s.blocks.map((b) => strokes[b.category].name).join(' · ')}
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Label muted size={13}>{short(s.date)}  ·  {s.kind}{s.minutes ? `  ·  ${s.minutes} 分钟` : ''}</Label>
+            <Text numberOfLines={phone ? 1 : 2} style={{ color:c.ink, fontFamily:font(), fontSize:15, lineHeight:24 }}>
+              {note(s).trimStart()}
             </Text>
           </View>
           <ChevronRight size={18} color={c.muted} />

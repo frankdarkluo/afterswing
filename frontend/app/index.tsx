@@ -44,6 +44,7 @@ import { Editor } from '../src/training/Editor'
 import { Saved } from '../src/training/Saved'
 
 import { Brand, Tabs, CalendarLink, type Page } from '../src/ui/Ledger'
+import { MotionProvider } from '../src/ui/Motion'
 import { PageHeader } from '../src/ui/Sections'
 import { coachDesign, previewOnly } from '../src/ui/design'
 import { FocusButton, HomePractice, StudySheet, useHomePractice } from '../src/today/HomePractice'
@@ -64,6 +65,8 @@ function blank(): Training {
   return { id: randomUUID(), date: day(), text: '', kind: '自练', blocks: [] }
 }
 
+const savedText = previewOnly ? '体验记录，刷新后清空' : '已保存在本机'
+
 export default function Home() {
   const [owner, select] = useState<string>()
   const [linkError, failed] = useState(false)
@@ -83,7 +86,11 @@ export default function Home() {
     if (loaded) return watchLinks(select, () => failed(true))
   }, [loaded])
   if (!owner) return null
-  return <Notebook key={owner} owner={owner} switchTo={select} linkError={linkError} />
+  return (
+    <MotionProvider>
+      <Notebook key={owner} owner={owner} switchTo={select} linkError={linkError} />
+    </MotionProvider>
+  )
 }
 function Notebook({
   owner,
@@ -322,10 +329,11 @@ function Notebook({
       if (data && 'blocks' in data) {
         showSaved(data)
         if (page === '教练') ask('')
+        if (dest === '首页') return true // The receipt already shows where the entry was saved.
       }
       // The composer already explains that local questions are saved. Confirm edits separately.
       if ((!coachDesign || dest !== '教练') && (!submittedQuestion || previewOnly))
-        tell(notice ?? (data ? (previewOnly ? '体验记录，刷新后清空' : '已保存在本机') : '已删除'))
+        tell(notice ?? (data ? savedText : '已删除'))
       return true
     } catch (error) {
       tell(
@@ -458,7 +466,8 @@ function Notebook({
       ))}
     </View>
   )
-  const temporary = previewOnly && page !== '我的' && !(calendarSample && page === '日历') && !(coachDesign && page === '教练')
+  const temporary = previewOnly && page !== '我的' && !(saved && page === '首页') &&
+    !(calendarSample && page === '日历') && !(coachDesign && page === '教练')
   const notice = (message || temporary) ? (
     <View accessibilityLiveRegion="polite" style={{ marginHorizontal: 4, marginBottom: 12 }}>
       <Label muted size={message && chatting ? 16 : 14}>{message || '临时体验 · 刷新后清空'}</Label>
@@ -482,7 +491,7 @@ function Notebook({
         {(page === '首页' || (page === '我的' && detail)) && notice}
         {page === '首页' && saved && (
           <>
-            <Saved row={saved} edit={() => open(saved)} consult={() => consult(saved)} />
+            <Saved row={saved} status={savedText} edit={() => open(saved)} consult={() => consult(saved)} />
             <View style={{ marginTop: 18, alignSelf: 'center', minWidth: 112 }}>
               <Button primary title="完成" onPress={() => go('首页')} />
             </View>

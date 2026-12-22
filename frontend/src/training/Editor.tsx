@@ -4,13 +4,12 @@ import { exercise } from '../today/drills'
 import { Dictation } from '../ui/Dictation'
 import { Keyboard, Platform, Pressable, ScrollView, Text, View, type TextInput, type TextInputProps } from 'react-native'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
-import Sliders from 'lucide-react-native/icons/sliders-horizontal'
 import { copyBlock, kinds, methods, strokes, session, tagChoices, type Block, type Training } from '@afterswing/core'
 import { localDay } from '@afterswing/core/feedback/context.mjs'
 import { dateText, durationText } from '@afterswing/core/training/time.mjs'
 import { ChooseVideo, Clip } from './VideoInput'
 import { noteFields, noteTopics } from './note'
-import { Button, Choices, Field, font, Label, styles, useColors, useVisibleField } from '../ui'
+import { Button, Choices, Field, font, Label, styles, useColors, usePageSize, useVisibleField } from '../ui'
 import { Group, PageHeader, Row } from '../ui/Sections'
 import { ChoicePicker, DatePicker, DurationPicker } from '../ui/TimePicker'
 
@@ -170,6 +169,7 @@ export function Editor({
   onSave: (entry: Training) => void
 }) {
   const c = useColors()
+  const { phone } = usePageSize()
   const [row, set] = useState(initial)
   const scroll = useRef<ScrollView>(null)
   useVisibleField(scroll, visible)
@@ -228,21 +228,22 @@ export function Editor({
   const last = row.blocks.at(-1)
   const today = localDay()
   const showDate = editing || row.date !== today
-  const summary = [
-    showDate ? row.date : null,
-    row.kind,
-    durationText(row.minutes),
-    ...noteTopics(row.text).filter((t) => !row.kind.includes(t)),
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const showSummary = !more && (showDate || row.text.trim() || row.minutes || row.kind !== '自练')
+  const summary = showSummary
+    ? [
+        showDate && row.date,
+        row.kind,
+        durationText(row.minutes),
+        ...(phone ? [] : noteTopics(row.text).filter((t) => !row.kind.includes(t))),
+      ].filter(Boolean).join(' · ')
+    : undefined
   return (
     <View style={{ display: visible ? 'flex' : 'none', flex: 1 }}>
       <View style={[styles.wrap, { paddingBottom: 0 }]}>
         <PageHeader>
           <Label pageTitle size={30}>{editing ? '编辑记录' : '随手记'}</Label>
           <View style={styles.row}>
-            <Button title="取消编辑" onPress={cancel} />
+            <Button title={phone ? '取消' : '取消编辑'} label="取消编辑" onPress={cancel} />
             <View style={{ minWidth: 72 }}><Button primary title="保存" onPress={save} /></View>
           </View>
         </PageHeader>
@@ -263,7 +264,7 @@ export function Editor({
             nativeID="training-text"
             multiline
             label="今天打得怎么样？"
-            placeholder={showDate ? '这次打得怎么样？' : '今天打得怎么样？'}
+            placeholder={showDate ? '这次打得怎么样？' : phone ? '记下印象最深的一拍…' : '今天打得怎么样？'}
             style={{
               ...inline, paddingHorizontal: 4, marginVertical: 10, height: 100, minHeight: 100, lineHeight: 25,
               ...(Platform.OS === 'web' && { outlineStyle: 'solid', outlineWidth: 0 }),
@@ -311,14 +312,14 @@ export function Editor({
         <View style={{ marginHorizontal: 4, marginTop: 6 }}>
           <Row
             title={more ? '收起' : '更多信息'}
-            icon={<Sliders size={19} strokeWidth={1.8} color={c.accent} />}
-            detail={!more && (showDate || row.text.trim()) ? summary : undefined}
+            value={phone ? summary : undefined}
+            detail={phone ? undefined : summary}
             expanded={more}
             onPress={() => toggle(!more)}
           />
         </View>
         {(more || row.kind === '比赛') && (
-          <Group contentStyle={{ marginTop: 14 }}>
+          <Group contentStyle={{ marginTop: more ? 0 : 14 }}>
             {more ? (
               <>
                 <PickerField first id="training-kind" label="训练类型" value={row.kind} open={() => setPicker('kind')} />

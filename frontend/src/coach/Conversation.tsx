@@ -1,7 +1,7 @@
 import { type ReactNode, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, type TextInput, View, useColorScheme, useWindowDimensions } from 'react-native'
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, type TextInput, View, useColorScheme } from 'react-native'
 import ArrowUp from 'lucide-react-native/icons/arrow-up'
-import { Button, Field, Label, styles, useColors } from '../ui'
+import { Button, Field, Label, styles, useColors, usePageSize } from '../ui'
 import { Group, Row } from '../ui/Sections'
 import { Dictation } from '../ui/Dictation'
 import { pinVeto, readMethod, type CheckIn } from './checkIn'
@@ -434,12 +434,14 @@ export function Conversation({
   bottom: () => void
 }) {
   const c = useColors()
-  const narrow = useWindowDimensions().width < 340
+  const { width, phone } = usePageSize()
+  const narrow = width < 340
   // A pinned public exercise is an explicit shortcut, independent of profile recall.
   const today = localDay()
   const suggestions = useMemo(() => starters(model ?? emptyModel, learning.focus, today)
     .filter(s => s.topic !== learning.pausedFocus), [model, learning.focus, learning.pausedFocus, today])
   const [notice, notify] = useState('')
+  const [writing, setWriting] = useState(false)
   const composer = useRef<TextInput>(null)
   const draftFeedback = useCallback(
     (value: string) => {
@@ -586,7 +588,7 @@ export function Conversation({
   }
   useEffect(() => () => job.current?.abort(), [])
   useEffect(() => {
-    if (!visible) { positioned.current = undefined; return }
+    if (!visible) { positioned.current = undefined; setWriting(false); return }
     if (local && !local.followUp && !last?.privateRead && !last?.acknowledged && !last?.onDevice) return
     if (!pending && !history.length && !failure) return
     const id = requestAnimationFrame(bottom)
@@ -801,7 +803,7 @@ export function Conversation({
             flexWrap: 'nowrap',
             backgroundColor: c.panel,
             borderWidth: 1,
-            borderColor: c.line,
+            borderColor: writing ? c.accent : c.line,
             borderRadius: 25,
             padding: 2,
           },
@@ -815,6 +817,8 @@ export function Conversation({
           blurOnSubmit
           numberOfLines={pending || text.length < 13 ? 1 : text.length < 26 ? 2 : 3}
           onChangeText={compose}
+          onFocus={() => setWriting(true)}
+          onBlur={() => setWriting(false)}
           editable={!pending}
           maxLength={2400}
           style={{
@@ -822,7 +826,7 @@ export function Conversation({
             minWidth: 85,
             minHeight: 44,
             maxHeight: 116,
-            ...(Platform.OS === 'web' && { fieldSizing: 'content' }),
+            ...(Platform.OS === 'web' && { fieldSizing: 'content', outlineStyle: 'solid', outlineWidth: 0 }),
             lineHeight: 24,
             paddingVertical: 10,
             borderWidth: 0,
@@ -913,6 +917,7 @@ export function Conversation({
             {connection.launched && !connection.config && (
               <Label size={14} muted>本机模型未连接，当前使用内置练习。请从启动器重新打开。</Label>
             )}
+            {!text && !expanded && phone && <View style={{ flexGrow: 2 }} />}
             {!text && suggestions.length > 0 && (
               <Group title="试着问问" plain>
                 {suggestions.map(({ topic, question }, i) => (

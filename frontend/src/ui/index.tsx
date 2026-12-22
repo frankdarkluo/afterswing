@@ -6,10 +6,18 @@ import {
   TextInput,
   View,
   useColorScheme,
+  useWindowDimensions,
   StyleSheet,
   type ScrollView,
   type TextInputProps,
 } from 'react-native'
+
+export function usePageSize() {
+  const { width, height } = useWindowDimensions()
+  const phone = width <= 480
+  return { width, height, phone, compact: phone && height < 720 }
+}
+
 export function useColors() {
   return useColorScheme() === 'dark'
     ? {
@@ -79,6 +87,7 @@ export function Label({
 }
 export function Button({
   title,
+  label,
   onPress,
   active = false,
   primary = false,
@@ -86,6 +95,7 @@ export function Button({
   disabled = false,
 }: {
   title: string
+  label?: string
   onPress: () => void
   active?: boolean
   primary?: boolean
@@ -96,6 +106,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => ({

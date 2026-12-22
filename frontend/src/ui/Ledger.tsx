@@ -1,9 +1,11 @@
+import { useMemo, useState } from 'react'
 import { assetRoot } from './design'
-import { Platform, Pressable, Text, useColorScheme, useWindowDimensions, View } from 'react-native'
+import { Animated, Platform, Pressable, Text, useColorScheme, useWindowDimensions, View } from 'react-native'
 import Svg, { Circle, Path, Rect, SvgXml } from 'react-native-svg'
 import ChevronDown from 'lucide-react-native/icons/chevron-down'
 import ChevronUp from 'lucide-react-native/icons/chevron-up'
 import { font, Label, styles, useColors } from './index'
+import { useTween } from './Motion'
 import { appMarks, wordmarks } from '../today/homeAssets'
 
 function AppMark({ size }: { size: number }) {
@@ -107,18 +109,25 @@ export type Page = (typeof pages)[number] | '随手记' | '日历'
 export function Tabs({ page, go }: { page: Page; go: (p: Page) => void }) {
   const c = useColors()
   const tab = page === '随手记' || page === '日历' ? '首页' : page
+  const [index] = useTween(pages.indexOf(tab))
+  const [step, setStep] = useState(0)
+  const translateX = useMemo(() => Animated.multiply(index, step), [index, step])
   return (
     <View style={{ borderTopWidth: 1, borderColor: c.line, backgroundColor: c.paper }}>
-      <View style={{ flexDirection: 'row', maxWidth: 480, width: '100%', alignSelf: 'center', paddingBottom: 4 }}>
+      <View onLayout={e => setStep(e.nativeEvent.layout.width / pages.length)}
+        style={{ flexDirection: 'row', maxWidth: 480, width: '100%', alignSelf: 'center', paddingBottom: 4 }}>
+        {step > 0 && (
+          <Animated.View pointerEvents="none" testID="tab-indicator" style={{
+            position: 'absolute', left: (step - 57) / 2, top: (58 - 37) / 2, width: 57, height: 37,
+            borderRadius: 20, backgroundColor: c.soft, transform: [{ translateX }],
+          }} />
+        )}
         {pages.map((p) => (
           <Pressable key={p} accessibilityRole="button" accessibilityLabel={p}
             {...(Platform.OS === 'web' && p === tab && { 'aria-current': 'page' })}
             accessibilityState={{ selected: p === tab }} onPress={() => go(p)}
             style={({ pressed }) => ({ flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-            <View style={{ borderRadius: 20, width: 57, height: 37, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: p === tab ? c.soft : 'transparent' }}>
-              <Icon name={p} active={p === tab} />
-            </View>
+            <Icon name={p} active={p === tab} />
           </Pressable>
         ))}
       </View>

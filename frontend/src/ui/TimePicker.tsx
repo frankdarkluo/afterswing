@@ -3,6 +3,7 @@ import { Modal, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, Vie
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { dateParts, dateSelection, durationParts, durationSelection } from '@afterswing/core/training/time.mjs'
 import { Button, font, Label, useColors } from './index'
+import { useSheetAnimation } from './Motion'
 
 const step = 44
 const web = Platform.OS === 'web'
@@ -104,6 +105,7 @@ type SheetProps = {
 
 function Sheet({ title, units, columns, set, cancel, done, shortcut }: SheetProps) {
   const c = useColors()
+  const animation = useSheetAnimation('fade')
   const { height } = useWindowDimensions()
   const padding = height < 390 ? step : 2 * step
   const [wheels] = useState(() => columns.map(() => createRef<ScrollView>()))
@@ -118,7 +120,7 @@ function Sheet({ title, units, columns, set, cancel, done, shortcut }: SheetProp
     }))
   }
   return (
-    <Modal transparent accessibilityLabel={title} animationType="fade" onRequestClose={cancel}>
+    <Modal transparent accessibilityLabel={title} animationType={animation} onRequestClose={cancel}>
       <View style={s.backdrop}>
         <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => true} onResponderRelease={cancel} />
         <SafeAreaView edges={['bottom']} style={[s.sheet, { backgroundColor: c.paper }]}>

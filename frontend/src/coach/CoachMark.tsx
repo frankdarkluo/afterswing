@@ -1,21 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
-import { AccessibilityInfo, Animated, Easing, View } from 'react-native'
+import { useContext, useEffect, useRef } from 'react'
+import { Animated, Easing, View } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { Label, useColors } from '../ui'
+import { ReducedMotion } from '../ui/Motion'
 
 // Keep the ball still. Only the three-quarter outer arc from the brand mark rotates.
 export function CoachMark({ active = false, size = 30 }: { active?: boolean; size?: number }) {
   const color = useColors()
   const angle = useRef(new Animated.Value(0)).current
-  const [reduce, setReduce] = useState(true)
-  useEffect(() => {
-    if (!active) return
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then(setReduce)
-      .catch(() => {})
-    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce)
-    return () => listener.remove()
-  }, [active])
+  const reduce = useContext(ReducedMotion)
   useEffect(() => {
     if (!active || reduce) return
     const animation = Animated.loop(

@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react'
-import { Pressable, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native'
+import { Animated, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import ChevronDown from 'lucide-react-native/icons/chevron-down'
 import ChevronLeft from 'lucide-react-native/icons/chevron-left'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
-import { font, Label, useColors } from './index'
+import { font, Label, styles, useColors, usePageSize } from './index'
+import { useTween } from './Motion'
 import { practiceTap } from './practiceTap'
 
 export function PageHeader({ children }: { children: ReactNode }) {
+  const { phone } = usePageSize()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', flexWrap: 'wrap',
-      gap: 10, minHeight: 62, marginBottom: 12 }}>
+      gap: 10, minHeight: phone ? 52 : 62, marginBottom: 12 }}>
       {children}
     </View>
   )
@@ -57,9 +59,11 @@ export function LeadTitle({ children, numberOfLines }: { children: ReactNode; nu
 
 export function SectionTitle({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   const c = useColors()
+  const { compact } = usePageSize()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 2,
-      marginTop: actions ? 14 : 19, marginBottom: actions ? 0 : 9 }}>
+      marginTop: compact ? 12 : 19, marginBottom: compact ? 4 : 9,
+      ...(actions && { marginTop: compact ? 6 : 14, marginBottom: 0 }) }}>
       <Text accessibilityRole="header" style={{ flex: 1, fontFamily: font(), color: c.ink, fontSize: 15,
         fontWeight: '700', lineHeight: 22, letterSpacing: 0.56 }}>
         {children}
@@ -73,7 +77,7 @@ export function Group({ title, children, contentStyle, plain }: {
   title?: string; children: ReactNode; plain?: boolean; contentStyle?: StyleProp<ViewStyle>
 }) {
   const c = useColors()
-  const { width } = useWindowDimensions()
+  const { width } = usePageSize()
   return (
     <>
       {title && <SectionTitle>{title}</SectionTitle>}
@@ -84,6 +88,16 @@ export function Group({ title, children, contentStyle, plain }: {
         {children}
       </View>
     </>
+  )
+}
+
+function Disclosure({ expanded }: { expanded: boolean }) {
+  const c = useColors()
+  const [turn] = useTween(expanded ? 1 : 0)
+  return (
+    <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }}>
+      <ChevronDown size={18} color={expanded ? c.accent : c.muted} />
+    </Animated.View>
   )
 }
 
@@ -103,16 +117,19 @@ export function Row({
   onPress?: () => void
 }) {
   const c = useColors()
-  const { width, height } = useWindowDimensions()
+  const { width, height, phone, compact } = usePageSize()
   const small = width <= 375
+  const prompt = !!illustration && phone
   const size = small ? 33 : 37
   const minHeight = detail ? (!onPress ? 62 : height >= 840 ? 81 : 75) : expanded !== undefined ? 54 : 57
+  const valueLabel = value && <Label size={13} muted>{value}</Label>
   const body = (
     <View
       style={{
         flexDirection: 'row', alignItems: 'center', gap: small ? 8 : 12,
         minHeight, paddingVertical: detail && !onPress ? 8 : 10,
-        borderTopWidth: divider ? 1 : 0, borderTopColor: c.line,
+        ...(prompt && { minHeight: compact ? 48 : 52, paddingVertical: compact ? 6 : 8 }),
+        borderTopWidth: divider && !prompt ? 1 : 0, borderTopColor: c.line,
       }}
     >
       {icon && (
@@ -124,16 +141,17 @@ export function Row({
         </View>
       )}
       {illustration}
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text style={{ fontFamily: font(), color: c.ink, fontWeight: '700', fontSize: illustration && width < 350 ? 14 : small ? 15 : 16, lineHeight: 23 }}>
+      <View style={[{ flex: 1, minWidth: 0, gap: 3 },
+        !!value && !detail && { ...styles.row, justifyContent: 'space-between', rowGap: 3 }]}>
+        <Text style={{ fontFamily: font(), color: c.ink, fontWeight: prompt ? '500' : '700', fontSize: illustration && width < 350 ? 14 : small ? 15 : 16, lineHeight: 23 }}>
           {title}
         </Text>
-        {detail && <Label size={13} muted>{detail}</Label>}
+        {detail ? <Label size={13} muted>{detail}</Label> : valueLabel}
       </View>
-      {value && <Label size={13} muted>{value}</Label>}
+      {detail && valueLabel}
       {accessory ?? (onPress && (expanded === undefined
         ? <ChevronRight size={18} strokeWidth={1.8} color={c.muted} />
-        : <ChevronDown size={18} color={expanded ? c.accent : c.muted} style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }} />))}
+        : <Disclosure expanded={expanded} />))}
     </View>
   )
   if (!onPress) return body

@@ -268,7 +268,7 @@ with sync_playwright() as engine:
     see("慢球也下网，还是主要在快速对拉时下网？")
     field.fill("这次只记录，别分析。")
     button("发送").click()
-    see("已记录")
+    see("体验记录，刷新后清空")
     see("正手老下网怎么办？ · 这次只记录，别分析。")
     assert not page.evaluate("Object.keys(localStorage).some(k => k.startsWith('afterswing'))")
     assert not page.evaluate("indexedDB.databases().then(list => list.length)")
