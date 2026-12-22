@@ -237,6 +237,7 @@ __marimo__/
 /backend/data/
 /backend/database/supabase/.temp/
 /backend/database/supabase/.branches/
+/Supabase private query*.csv
 /deploy/*.env
 
 # Local reference books and review renders, not public app assets.

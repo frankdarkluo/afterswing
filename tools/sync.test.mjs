@@ -156,7 +156,7 @@ test('migrated PostgreSQL with authenticated roles: isolation, replay, two devic
    $$ select current_setting('request.jwt.claim.sub',true)::uuid $$;
    grant usage on schema auth to authenticated;`)
   await pg.exec(
-    readFileSync(new URL('../backend/database/supabase/migrations/202612140001_notebook.sql', import.meta.url), 'utf8'),
+    readFileSync(new URL('../backend/database/supabase/migrations/20261214000100_notebook.sql', import.meta.url), 'utf8'),
   )
   const login = async (id) => pg.exec(`reset role; set role authenticated; set request.jwt.claim.sub='${id}'`)
   const cloud = {

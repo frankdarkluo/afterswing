@@ -26,7 +26,7 @@ tags: [afterswing/同步, afterswing/训练]
 
 - **升级旧库**：[IndexedDB](../../frontend/src/training/data/indexed.ts) 在版本变更事务中把 v1 记录移到 v2 访客分区；[SQLite](../../frontend/src/training/data/sqlite.ts) 同时迁移旧记录和未发出的删除。浏览器升级受阻时先关闭旧标签页，不要清站点数据。回滚应用时须保留能读新版库的适配器。
 - **先落盘**：[副本与待发变更](../../frontend/src/training/data/replica.ts) 共用一行。连续编辑合并未发快照，已尝试的旧变更保留编号。迟到的回执可更新基础版本，不能清除新编辑。[应用](../../frontend/src/training/data/useNotebook.ts) 在加载、写入、回到前台和每隔 15 秒尝试同步；失败的条目最长退避 5 分钟。访客不发请求。
-- **按账号收发**：[云端适配器](../../frontend/src/training/data/cloud.ts) 在请求前校验当前账号与登录会话。[现行迁移](../../backend/database/supabase/migrations/202612140001_notebook.sql) 用行级安全策略（RLS）限制本人读取 `notebook_entries`。客户端只能通过 `apply_notebook_change` 写入；服务端核对身份、记录类型和基础版本，按用户和变更编号返回幂等回执。`notebook_receipts` 不保存笔记正文。
+- **按账号收发**：[云端适配器](../../frontend/src/training/data/cloud.ts) 在请求前校验当前账号与登录会话。[现行迁移](../../backend/database/supabase/migrations/20261214000100_notebook.sql) 用行级安全策略（RLS）限制本人读取 `notebook_entries`。客户端只能通过 `apply_notebook_change` 写入；服务端核对身份、记录类型和基础版本，按用户和变更编号返回幂等回执。`notebook_receipts` 不保存笔记正文。
 - **断点恢复**：按 `revision` 每次最多拉 100 条，逐条验证并合并，整页写完才推进游标。推送回执不推进拉取游标；中途失败可从原游标重放。
 - **冲突与删除**：不同设备并发修改时，在「账号与同步」对照两个版本后确认取舍。删除保留编号和版本，正文置空。云端已删除时，本机未发文字只供冲突复核，先另存需要的内容，再接受删除。旧设备不能复活原记录。
 
@@ -54,7 +54,18 @@ P0-3B 已实现[导入规则](../../core/training/external.ts)和[访客存储�
 SELECT version, name FROM supabase_migrations.schema_migrations ORDER BY version;
 ```
 
-按文件名前缀逐一核对版本，不按显示顺序配对。历史版本 `20261214` 和 `202612140001` 长度不同；新增迁移统一用 14 位时间戳。若版本一致仍报错，保留该次检查的提交号和部署日志，排查版本排序，不要改名、重跑已应用的 SQL 或直接改写迁移历史。
+已执行的迁移不要原地修改。新增文件用唯一的 `YYYYMMDDhhmmss_name.sql`。推送前运行 `node --test tools/migrations.test.mjs`，不要等与生产部署并行的 CI 来拦截错误。
+
+### 旧库一次性切换
+
+`077a76c` 的 `notebook` 只允许三类记录；`49f28ba` 在相同版本号下加了 `external-training`。**改号不改变表结构。** [增量迁移](../../backend/database/supabase/migrations/20261222070000_external_training.sql)只把已知三类约束扩至四类；已有四类就跳过，目标约束异常或无法立即取得表锁则停止。新库按顺序部署全部文件，不运行维护脚本。
+
+1. **预检。** 仅处理 [check.sql](../../backend/database/maintenance/check.sql) 返回 `old / 4 / 3 / 2 / 3 / true` 的两行旧库。[verify.sql](../../backend/database/maintenance/verify.sql) 仅接受 `49f28ba` 且六项全真，或 `077a76c` 且仅 `constraints_ok` 为假并已批准配套增量迁移。其他情况停止。
+2. **冻结。** 经确认暂停 `Deploy to production`，冻结推送与其他迁移，等在途任务结束。记录原提交和设置，复查预检。完整导出只读 [backup.sql](../../backend/database/maintenance/backup.sql) 的结果到仓库外私密位置，核对两行未截断；不要分享或提交。`backup_stamp` 不是备份。
+3. **改号。** 仅在 SQL Editor 的 [renumber.sql](../../backend/database/maintenance/renumber.sql) 副本中把方向设为 `forward`，填入原备份校验值，完整执行 `DO` 块。复查历史为 `new`，除版本外备份内容与结构均不变。`notebook`：`202612140001` → `20261214000100`；`local_sync`：`20261214` → `20261214000200`。
+4. **部署。** 保持冻结，经授权推送配套文件，确认前两条编号与远端一致，唯一待执行项是 `20261222070000_external_training.sql`。经批准恢复原设置并核验实际部署，别把保存设置当作部署成功。最终 `check.sql` 为 `current` 且其余项不变，`verify.sql` 六项全真且为 `49f28ba`。如失败，先复查版本与约束，不盲重试。
+
+**回滚边界：** 只在冻结、仍为 `new`、结构与原备份时相同且无后续迁移时，用原校验值和 `rollback` 方向恢复 `old`，核对完整备份并配对恢复旧仓库版本。已应用第三条时不要回改编号或收窄约束，避免影响已写入的外部记录。
 
 ## 如何验收
 
@@ -63,7 +74,7 @@ SELECT version, name FROM supabase_migrations.schema_migrations ORDER BY version
 在仓库根目录按[开发环境说明](../development.md)准备依赖。先运行：
 
 ```sh
-node --test core/training/external.test.ts core/memory/personal.test.ts tools/sync.test.mjs
+node --test core/training/external.test.ts core/memory/personal.test.ts tools/sync.test.mjs tools/migrations.test.mjs
 ```
 
 核对重复导入、同一时刻刷新、候选歧义、手动解绑后刷新，以及拉取后重启、解绑和删除只撤回该条证据。同步测试使用模拟 IndexedDB、Node SQLite、PGlite 和模拟身份，覆盖旧库升级、断网、错误回执、并发编辑、权限隔离、冲突与删除。
@@ -88,7 +99,7 @@ python3 -B tools/auth-smoke.py
 ### 真实项目与真机（待验）
 
 > [!NOTE]
-> **旧协议的结果不能代替现行验收。** 历史测试项目曾以两个专用账号的密码登录，验证跨客户端拉取、账号隔离、版本冲突、重复提交和删除保护。`npm run test:supabase` 运行[旧版脚本](../../tools/supabase-p03a-integration.py)，读取根目录私有 `.env.local`，通过[旧协议](../../backend/database/supabase/migrations/20261214_local_sync.sql)的 `push_changes`、`pull_changes` 读写 `records`。它不验证当前 App 的 `notebook_entries` 协议。默认邮件链接曾返回 `otp_expired`，邮件投递与自定义 SMTP 仍须独立验证。
+> **旧协议的结果不能代替现行验收。** 历史测试项目曾以两个专用账号的密码登录，验证跨客户端拉取、账号隔离、版本冲突、重复提交和删除保护。`npm run test:supabase` 运行[旧版脚本](../../tools/supabase-p03a-integration.py)，读取根目录私有 `.env.local`，通过[旧协议](../../backend/database/supabase/migrations/20261214000200_local_sync.sql)的 `push_changes`、`pull_changes` 读写 `records`。它不验证当前 App 的 `notebook_entries` 协议。默认邮件链接曾返回 `otp_expired`，邮件投递与自定义 SMTP 仍须独立验证。
 
 1. 只用获准的隔离测试项目和合成数据。数据库工作目录为 `backend/database/`。先核对已应用的迁移和权限，不要在生产库重跑 SQL，也不要仅为旧脚本安装旧表。客户端只用公开权限的密钥，严禁 `service_role`。
 2. 在被忽略的 `frontend/.env.local` 配置 `EXPO_PUBLIC_SUPABASE_URL`、`EXPO_PUBLIC_SUPABASE_ANON_KEY`，单独导出，不打包进 Pages。邮件回调允许测试网页的来源加路径，以及原生 `afterswing://auth`。分别验证邮箱验证码和发起登录的同一浏览器或 App 内的 PKCE 链接。
