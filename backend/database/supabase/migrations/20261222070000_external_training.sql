@@ -3,7 +3,8 @@ do $$
 declare
   rule text;
 begin
-  lock table public.notebook_entries in access exclusive mode nowait;
+  set local lock_timeout = '3s';
+  lock table public.notebook_entries in access exclusive mode;
   select pg_get_constraintdef(oid) into strict rule from pg_catalog.pg_constraint
     where conrelid = 'public.notebook_entries'::regclass
       and conname = 'notebook_entries_entity_type_check' and contype = 'c' and convalidated;

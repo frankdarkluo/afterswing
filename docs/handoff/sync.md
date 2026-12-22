@@ -58,7 +58,7 @@ SELECT version, name FROM supabase_migrations.schema_migrations ORDER BY version
 
 ### 旧库一次性切换
 
-`077a76c` 的 `notebook` 只允许三类记录；`49f28ba` 在相同版本号下加了 `external-training`。**改号不改变表结构。** [增量迁移](../../backend/database/supabase/migrations/20261222070000_external_training.sql)只把已知三类约束扩至四类；已有四类就跳过，目标约束异常或无法立即取得表锁则停止。新库按顺序部署全部文件，不运行维护脚本。
+`077a76c` 的 `notebook` 只允许三类记录；`49f28ba` 在相同版本号下加了 `external-training`。**改号不改变表结构。** [增量迁移](../../backend/database/supabase/migrations/20261222070000_external_training.sql)只把已知三类约束扩至四类；已有四类就跳过。获取表锁最多等待 3 秒，超时或目标约束异常则停止。新库按顺序部署全部文件，不运行维护脚本。
 
 1. **预检。** 仅处理 [check.sql](../../backend/database/maintenance/check.sql) 返回 `old / 4 / 3 / 2 / 3 / true` 的两行旧库。[verify.sql](../../backend/database/maintenance/verify.sql) 仅接受 `49f28ba` 且六项全真，或 `077a76c` 且仅 `constraints_ok` 为假并已批准配套增量迁移。其他情况停止。
 2. **冻结。** 经确认暂停 `Deploy to production`，冻结推送与其他迁移，等在途任务结束。记录原提交和设置，复查预检。完整导出只读 [backup.sql](../../backend/database/maintenance/backup.sql) 的结果到仓库外私密位置，核对两行未截断；不要分享或提交。`backup_stamp` 不是备份。

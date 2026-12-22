@@ -46,6 +46,7 @@ test('manual migration cutover changes only version IDs and rejects unsafe histo
       ('202612140001', 'notebook', array['one','two'], '{"keep":true}'),
       ('20261214', 'local_sync', null, null);`)
   for (const file of [notebook, sync, external]) await pg.exec(sql(file))
+  assert.equal((await row('show lock_timeout')).lock_timeout, '0')
   await pg.exec(`select public.apply_notebook_change(auth.uid(), gen_random_uuid(), 'demo',
       'training', 0, 1, '{"id":"demo","blocks":[]}');
     insert into public.records(id,user_id,data) values ('legacy',auth.uid(),'{"test":true}');`)
@@ -71,6 +72,8 @@ test('manual migration cutover changes only version IDs and rejects unsafe histo
   assert.deepEqual(await row(verify), { ...matches, constraints_ok: false, constraint_baseline: 'other' })
   await pg.exec('alter table public.records drop constraint extra')
   await pg.exec(sql(external))
+  assert.equal((await row('show lock_timeout')).lock_timeout, '3s')
+  assert.doesNotMatch(sql(external), /\bnowait\b/i)
   assert.deepEqual(await row(verify), matches)
   assert.deepEqual(await contents(), before)
   await pg.exec(`select public.apply_notebook_change(auth.uid(), gen_random_uuid(), 'watch',
