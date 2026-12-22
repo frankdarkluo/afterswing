@@ -39,7 +39,7 @@ def access_code(path):
     return code
 
 
-def load_model(args):
+def load_model(args, *, proposals=False):
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
     os.environ["OMP_NUM_THREADS"] = os.environ["MKL_NUM_THREADS"] = str(args.threads)
@@ -66,14 +66,14 @@ def load_model(args):
     end_tokens = eos if isinstance(eos, list) else [eos]
 
     @torch.inference_mode()
-    def generate(messages, emit):
+    def generate(messages, emit=None):
         class Stream(TextStreamer):
             def on_finalized_text(self, text, stream_end=False):
                 if text:
                     emit(text)
 
-        # Prefill the opening field, never a canned answer or card. Discard old pairs first.
-        prefix = '{"text":"'
+        # Only the chat server prefills an answer field. Offline proposals must stand on their own.
+        prefix = "" if proposals else '{"text":"'
         while True:
             text = tokenizer.apply_chat_template(
                 messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
@@ -81,15 +81,25 @@ def load_model(args):
             inputs = tokenizer(text + prefix, return_tensors="pt", return_token_type_ids=False)
             if inputs.input_ids.shape[1] <= 4096:
                 break
+            if proposals:
+                return "", False
             if len(messages) <= 2:
                 raise ValueError("Input too long")
             messages = [messages[0], *messages[3:-1], messages[-1]]
-        emit(prefix)
+        if proposals:
+            options = dict(max_new_tokens=128, repetition_penalty=1.0)
+        else:
+            emit(prefix)
+            options = dict(max_new_tokens=192, streamer=Stream(tokenizer, skip_prompt=True, skip_special_tokens=True))
         output = model.generate(
             **inputs.to(model.device),
-            streamer=Stream(tokenizer, skip_prompt=True, skip_special_tokens=True),
-            max_new_tokens=192, do_sample=False, temperature=None, top_k=None, top_p=None,
+            **options, do_sample=False, temperature=None, top_k=None, top_p=None,
         )
+        if proposals:
+            tokens = output[0, inputs.input_ids.shape[1]:].tolist()
+            ended = bool(tokens) and tokens[-1] in end_tokens
+            raw = tokenizer.decode(tokens[:-1] if ended else tokens, clean_up_tokenization_spaces=False)
+            return raw, ended
         if output[0, -1].item() not in end_tokens:
             raise ValueError("Generation stopped without an end token")
 

@@ -1,52 +1,28 @@
+import { netShot } from '../coaching/questions.ts'
 import { countDifference, countOf, reportedCount } from '../feedback/results.ts'
 import { decline, noRetention, quiet, safety } from '../feedback/intent.mjs'
 import { quoted } from '../feedback/speech.mjs'
 import { coachSaid, joinedSpeech, otherPlayer, reported } from '../feedback/subjects.ts'
 import {
-  attemptText, goalIn, interpretTrial, methodLabel, methodsIn, methodTag, passages, plannedAction, rejectAdjustment, separateTrials,
-  statedFeeling, trialQuestion, trialSubject, trialTags, trialTopics, whichMethod, type Finding, type Trial,
+  attemptText, goalIn, interpretTrial, methodsIn, methodTag, passages, plannedAction, rejectAdjustment, separateTrials,
+  statedFeeling, trialQuestion, trialTags, trialTopics, whichMethod, type Finding, type Trial,
 } from '../feedback/trials.ts'
 import { dateOf } from '../training/dates.ts'
 import { offsetDay, type Training } from '../training/training.ts'
+import { agenda, correction, description, did, drillNames, family, guess, normalizeAction, notDone, retold, revokedDays, shortName, verifiedAttempts,
+  type Action, type Count, type Note } from './fragments.ts'
 import { calendarDate, requestedPair, requestedWindow, visibleNotes } from './diaryWindow.ts'
 
 // A search result is not a vote or an addition to the recommendation index.
 // In particular it can describe a trial with no result at all.
-type Note = ReturnType<typeof visibleNotes>[number]
-type Action = Pick<Trial, 'topic' | 'tags' | 'method'> & { phrase?: string }
-type Count = { metric: string; hits: number; total?: number }
 type Attempt = Action & {
-  date: string; feeling?: string; counts: Count[]; linked?: string; feeder?: string; uncertain?: boolean; routine?: boolean; contrast?: Finding
+  date: string; feeling?: string; counts: Count[]; linked?: string; feeder?: string; uncertain?: boolean; routine?: boolean; contrast?: Finding; corrected?: boolean
 }
-const agenda = /计划|打算|准备[改练试做]|明天|下[回周次]|改天|建议|听说|要是|如果|假[设如]|在想|想象|考虑|想(?:要|着)?[试练做用]|希望|要不要|能不能|会不会|[?？]/
-const notDone = /(?:没有?|未|不曾|不敢)(?:能|敢|来得及|机会|打算|再|真的?|去|正式|实际|亲自){0,3}(?:做|用[过上]|照|尝试|试|练|打球|上场|去成|打成|轮到我)|只[是想在]?.{0,4}(?:看|听|想)|不是我|没想起|没参加/
-const did = /[试做用练改打拉接截]了|[试练做用]过|[发练打做接]完|(?:第一次|头一?回|首次)[试练做用]|试着|照做|换成|改成|练习了|真[的正]?[试用]|练(?:接发|发球|[单双]反|[正反]手|[一二]发|截击|高压)|敢(?:上网|迎|往)|没再躲/
 const pointer = /照做|(?:按|照|沿用|用|试|练|还是|接着|继续|延续)(?:着|了)?[^，,。；;！!？?\n]{0,14}(?:上次|上回|之前|昨天|前天|那[个一种套]?(?:项|招|法子|办法|动作|练法|套|组|方法)|的(?:方法|办法|练法|动作|口令))/
-const correction = /记错|写错|弄错|搞错|抄错|抄串|说反|撤回|作废|不是我(?:的|练|试|打)/
-const guess = /好像|似乎|也许|可能|应该|不确定|大概|记不[清得]|不记得|忘了是否|没准/
-const retold = /上[个周月次回]|[昨前]天|昨晚|去年|之前那次|[一二三四五六七八九十\d]+月|星期|礼拜|周[一二三四五六日天](?!发)/
 const numberRequest = /数字|数据|有数|计数|统计|成绩|几[个次球轮颗分]|多少|几成|[发命落打]中|成功率|进球率|百分点/
 const routine = /照常|原[来先]|平[时常]|老[习样]|常规|像往常|没做调整/
-const shortName = /^[一-鿿A-Za-z]{2,12}$/
 const several = /[两二三几]个?(?:种|套|样|项|招|办法|动作|练法)|好几种|另一个项目/
 const otherGroup = /[，,。；;！!](?:不过|但是?|记得|而)?(?:[上前后下另]一?[组轮筐]|另一次|隔壁组)/
-
-function description(t: Action) {
-  const lane = t.tags.find(tag => /^(?:[左右一二]区|平分区|占先区)$/.test(tag)) ?? ''
-  const subject = lane + trialSubject(t)
-  const label = methodLabel(t)
-  if (t.method === '发球前拍球') return label.replace('发球', subject || '发球').replace('拍2下', '拍两下')
-  return subject + (label && subject ? '时' : '') + label
-}
-
-// Quoting the name of a drill after “我试了” isn't quoting a person's claim.
-function drillNames(text: string, phrase?: string) {
-  return text.replace(quoted, (quote, index) => {
-    const word = quote.slice(1, -1)
-    if (!/[”」』’"']$/.test(quote) || !shortName.test(word)) return quote
-    return word === phrase || /[试练用做](?:过|了|着)?(?:一下|一组)?$/.test(text.slice(0, index)) ? word : quote
-  })
-}
 
 // Only borrow an action, never a result, success count or a different player's feedback.
 // A coach's instruction may identify *what* “照做” referred to, not *whether* it was done.
@@ -82,9 +58,24 @@ function feeling(line: string, trial: Trial) {
 // measurements. Require the explicit first-person return before joining.
 const fed = /(^|[，,。；;！!\n])([阿小老][一-鿿]|搭档|球友|对手|教练)(?:给我)?发(?:来)?了?([零一二两三四五六七八九十百\d]+[个球][快慢]?[一二]发)[，,]我(?=接|挡|回)/g
 const namedFeeder = /(?:接|跟|和|与|让)([小老阿][一-鿿])(?=的?[快慢]?[一二]发|打|练|喂|发|对拉)/
+export const specificServer = (s: string) => namedFeeder.test(s) || !!s.match(fed)
 function* readTrials(row: Note, resolve: Lookup, phrase?: string, compareMetric?: string, feeder?: string): Generator<Attempt> {
   const { date, prose, kind } = row
-  if (correction.test(prose)) return
+  // Use the same fragment checks for ordinary, first and list lookups.
+  // Anaphora, named serves and an inline control require the context
+  // interpreter below. Never retry a failed direct read with that interpreter.
+  const connected = pointer.test(prose) || specificServer(prose) ||
+    /给我发|轮.{1,12}拍/.test(prose) || phrase && !prose.match(quoted) ||
+    /又[试用练]/.test(prose) && (methodsIn(prose).length > 1 || !trialTopics(prose).length) ||
+    routine.test(prose) && (compareMetric !== undefined || methodsIn(prose).length > 0)
+  if (!connected || correction.test(prose) || family.test(prose)) {
+    for (const e of verifiedAttempts([row], phrase)) {
+      if (feeder && !e.quote.includes(feeder) || phrase && phrase !== e.phrase) continue
+      yield { date, topic: e.topic, method: e.method, tags: e.tags, phrase, counts: e.counts, corrected: e.corrected,
+        feeder: namedFeeder.exec(e.quote)?.[1], feeling: e.feeling && `你写的是「${e.feeling}」`, routine: !e.method && routine.test(e.quote) }
+    }
+    return
+  }
   let normalized = drillNames(joinedSpeech(prose), phrase).replace(fed, '$1我接$2发来的$3，我')
   if (phrase && shortName.test(phrase) && phrase.length > 2)
     normalized = normalized.replace(new RegExp(`${phrase[0]}了(?:一[次回遍组])?${phrase.slice(1)}`, 'g'), phrase)
@@ -150,27 +141,6 @@ function* readTrials(row: Note, resolve: Lookup, phrase?: string, compareMetric?
   }
 }
 
-// An explicit later correction in the permitted window can invalidate a
-// result without erasing the attempt. Never import the replacement by guess.
-function revokedDays(rows: Note[], query: Action) {
-  const revoked = new Map<string, 'attempt' | 'number'>()
-  for (const row of rows) {
-    if (!correction.test(row.prose)) continue
-    const { date } = row
-    const prose = drillNames(row.prose, query.phrase)
-    if (/是不是|可能|如果|假如|[？?]|[“「『‘"']/.test(prose) || reported(prose)) continue
-    if (query.topic && trialTopics(prose).some(t => t !== query.topic) || separateTrials(query.tags, trialTags(prose)) ||
-        query.method && methodsIn(prose).some(m => m !== query.method)) continue
-    const target = calendarDate(prose, date)
-    const day = target && target.start === target.end ? target.start :
-      /昨天/.test(prose) ? offsetDay(date, -1) : /前天/.test(prose) ? offsetDay(date, -2) : ''
-    if (!day || day >= date) continue
-    if (/不是我(?:的|练|试|打|做)|我没(?:上场|去|练|试)|是(?:我的?)?(?:搭档|球友|队友|[他她])(?:的记录|[练试打做]的)/.test(prose)) revoked.set(day, 'attempt')
-    else if (/数字|数据|[计得]分|命中|成绩|球数|个数|统计/.test(prose) && !revoked.has(day)) revoked.set(day, 'number')
-  }
-  return revoked
-}
-
 // Quote only a complete, first-person movement. These words constrain what can
 // be repeated verbatim; they never define a method, comparison or coaching cue.
 const direction = /[内外]角|中[路间]|追身|[直斜边]线|[左右]边/g
@@ -187,7 +157,7 @@ function detailReply(rows: Note[], query: Action, q: string, today: string, last
     return tags.every(tag => context.includes(tag))
   }
   const scoped = rows.filter(r => {
-    if (revoked.get(r.date) === 'attempt' || !trialTopics(r.prose).includes(topic) || !fits(r)) return false
+    if (revoked.get(r.date)?.has('attempt') || !trialTopics(r.prose).includes(topic) || !fits(r)) return false
     const line = joinedSpeech(r.prose)
     if (last || several.test(line) || otherGroup.test(line)) return true
     // Ignore clear non-attempts, but keep mixed or uncertain visits as competing candidates.
@@ -219,9 +189,12 @@ function detailReply(rows: Note[], query: Action, q: string, today: string, last
 }
 
 function metricOf(q: string, topic: Trial['topic']) {
+  if (/下网/.test(q) && /率|比例|几[个球次]|多少/.test(q)) return '下网'
   const target = /([一二两三四五六七八九十\d]+)拍/.exec(q)
   if (target && /轮|打[够满]/.test(q)) return `打满${countOf(target[1])}拍`
-  if (/(?:目标|方|小)框|进框/.test(q)) return '进框'
+  if (/(?:目标|方|小|角|[红白蓝黄绿]色?)框|进框/.test(q)) return '进框'
+  const zone = /(?:[红白蓝黄绿]色?)?深区|标志区/.exec(q)
+  if (zone) return zone[0]
   if (/目标区/.test(q)) return '进区'
   if (topic === '发球' && /发球区/.test(q)) return '发进'
   if (/[打发命]中/.test(q) && !/区|回深|底线|进界/.test(q)) return '命中'
@@ -235,10 +208,10 @@ function metricOf(q: string, topic: Trial['topic']) {
 // both are returns. Literal matches stay local and cannot become coach cues.
 function namedPhrase(q: string) {
   const hit = /(?:尝?试|练|做|用)(?:过了?|了|的)?([一-鿿A-Za-z]{2,18}?)(?=是?(?:哪天|几[号月日]|什么时|啥时)|的?(?:时候|那次)|回深了?几|发进了?几|吗|没[有？?]|[，,。；;！？!?]|$)/.exec(q)
-  return hit?.[1].replace(/^(?:接[快慢]?[一二]发|接发球?|[正反]手|[单双]反|[一二]发|发球|截击)(?:时|的)?/, '') || undefined
+  return hit?.[1].replace(/^(?:接[快慢]?[一二]发|接发球?|[正反]手|[单双]反|[一二]发|发球(?!机)|截击)(?:时|的)?/, '') || undefined
 }
 
-function reading(t: Attempt, metric?: string) {
+function reading(t: { counts: Count[] }, metric?: string) {
   const [one, more] = t.counts.filter(c => !metric || c.metric === metric)
   return more ? undefined : one
 }
@@ -247,6 +220,67 @@ function sameScope(a: Attempt, b: Attempt) {
   if (a.topic !== b.topic || a.feeder !== b.feeder) return false
   const target = a.routine ? b.tags.filter(t => !methodTag.test(t)) : b.tags
   return a.tags.length === target.length && a.tags.every(t => target.includes(t))
+}
+
+const equipment = /(?:拿|用|借|换|那把|那支)(?:了|着|来|那支|这支|一?把)?([一-鿿]{1,4}拍)(?=在|练|试|打|接|发|那|[，,。]|$)/
+const constraints = /[内外]角|追身|[直斜]线|[顺逆]风|[快慢]档|移动喂球|定点|隔网|高压|侧身|抢攻|上网|交替|空挥|节拍器|滑步|切挡|[高低]截击|[左右]手(?:持拍|单手|正手)|只抛不打|[红黄白蓝绿]色?(?:框|深区|目标区)|[一二两三]点|[一-鿿]式站位|大角度|抢网/g
+
+// Only conditions and action words can identify an attempt. A wish, a
+// later impression or an unrelated reading cannot satisfy a search term.
+export function excerptMatcher(rows: Note[], question: string, compare = false) {
+  const q = question.replace(/\s/g, '').replace(/训练(?:[日笔球手]记|日志|记录)/g, '')
+  const [name, extraName] = q.matchAll(quoted)
+  const label = name?.[0].slice(1, -1)
+  const query = normalizeAction(q.replace(quoted, label && methodsIn(label).length ? label : '')
+    .replace(/(?:正手还是反手|反手还是正手)/, ''))
+  const topics = trialTopics(query)
+  const returns = topics.includes('接发') && /喂.{0,4}[正反]手/.test(query)
+  const [topic, other] = returns ? ['接发' as const] : topics
+  const [method, another] = methodsIn(query)
+  if (extraName || another || other ||
+      label && !shortName.test(label) || otherPlayer(q) || family.test(q)) return
+  const raw = !method && !name && !whichMethod.test(query) && namedPhrase(query)
+  const literal = raw && raw !== topic && shortName.test(raw) && !/什么|多少|几|哪|怎么|啥|的是|那组|那轮|那天|那把|命中率/.test(raw) &&
+    !/^(?:[一二]区|[内外]角|[直斜]线|[单双]反|[上侧]旋|发球机|[快慢]档|定点|[喂送]|发球|[一二]发|交替|[高低]?截击|挑高球?|放小球|[正反]手)+$/.test(raw)
+  const phrase = label && !methodsIn(label).length && !/^(?:成了|成功|命中|达标)$/.test(label) ? label : literal ? raw : undefined
+  const tags = trialTags(query)
+  if (!phrase && !method && !topic && !/对墙|发球机|[顺逆]风|抢[七十]|[单双]打|红土/.test(query)) return
+  const subtype = netShot(query)
+  const targets: string[] = query.replace('两点钟', '').match(constraints) ?? []
+  const racket = equipment.exec(query)?.[1]
+  if (racket && !/和|与|或/.test(racket)) targets.push(racket)
+  const contrast = compare && method && /改成|换成|改用/.test(query)
+  const usual = /照常|(?:照|按)平[时常]|按原[来先]|没做调整/
+  const proofs = new Map<Note, ReturnType<typeof verifiedAttempts>>()
+  for (const t of verifiedAttempts(rows, phrase)) {
+    const text = normalizeAction([...(t.fragments.action ?? []), ...(t.fragments.condition ?? [])].map(p => p.text).join('，'))
+    const shot = t.topic === '截击' && /脚下球|过渡区/.test(text) && /刚弹.{0,5}[挡截]/.test(text) ? 'vo-07' : netShot(text)
+    // A question about a change may need the player's explicit usual
+    // routine. A timing description is quoted as written, not learned as
+    // a synonym or proof that the change caused the difference.
+    const control = !!contrast && !t.method && usual.test(text)
+    const timed = contrast && method === '提前转肩' && /(?:球一过网|一听到击球声)就转肩/.test(text)
+    if (topic && topic !== t.topic && !(topic === '挑高球' && t.tags.includes('挑高球')) ||
+        method && method !== t.method && !control && !timed || phrase && !t.fragments.action?.some(p => p.text.includes(phrase)) ||
+        subtype && subtype !== shot || !tags.every(tag => t.tags.includes(tag) || control && methodTag.test(tag))) continue
+    if ((q.match(/第[一二]跳|[左右]框/g) ?? []).some(target => !t.quote.includes(target))) continue
+    if (targets.some(word => !text.includes(word) && !t.fragments.result?.some(p => p.text.includes(word)))) continue
+    const list = proofs.get(t.row) ?? []
+    list.push(t)
+    proofs.set(t.row, list)
+  }
+  return (row: Note) => {
+    const [attempt, extra] = proofs.get(row) ?? []
+    if (!attempt) return 'not-matched'
+    if (extra) return 'ambiguous'
+    let metric = metricOf(q, attempt.topic)
+    const single = reading(attempt)
+    if (single?.metric === '发进' && metric === '进区' && !q.includes('目标区') ||
+        single?.metric === '标志区' && /命中率/.test(q) ||
+        single?.metric === '进框' && metric === '进界' && /[多少]进了?几[球个]/.test(q) && !/进界|界内/.test(q)) metric = single.metric
+    const control = contrast ? !attempt.method && usual.test(attempt.quote) : undefined
+    return { attempt, metric, count: metric ? reading(attempt, metric) : undefined, control }
+  }
 }
 
 function acrossDays(rows: Attempt[], dates: string[], metric: string | undefined, today: string, q: string) {
@@ -298,6 +332,7 @@ export function attemptReply(sessions: readonly Training[] | undefined, today: s
   const intent = trialQuestion(q)
   if (!intent || decline.test(q) || noRetention(q) || quiet(q) || safety(q)) return
   if (!sessions) return '我现在不能查看你的训练笔记，还没法核实这件事。'
+  if (family.test(q)) return '我不能把别人的练习当成你的结果。'
   if (intent === 'unresolved' || /谁.{0,18}(?:更|比例|多|高|少|低)|(?:我[和跟与]|我们|我俩).{0,18}(?:各|分别|轮流)/.test(q))
     return '我还没法把这几项和具体的练习一一对上，不能确认结果。'
   const first = intent === 'first'
@@ -361,11 +396,12 @@ export function attemptReply(sessions: readonly Training[] | undefined, today: s
       day = row.date
       byDate.set(day, [])
     }
-    if (revoked.get(day) === 'attempt') continue
+    const withdrawn = revoked.get(day)
+    if (withdrawn?.has('attempt')) continue
     byDate.get(day)!.push(row)
-    if (method && intent !== 'compare' && !pointer.test(row.prose) && !methodsIn(row.prose).includes(method)) continue
     for (const t of readTrials(row, resolve, phrase, intent === 'compare' ? metric ?? '' : undefined, feeder)) {
-      if (revoked.has(day)) { t.counts = []; t.contrast = undefined }
+      if (withdrawn?.has('number')) { t.counts = []; t.contrast = undefined; t.corrected = true }
+      if (withdrawn?.has('feeling')) t.feeling = undefined
       if (t.linked && !methodsIn(row.prose).length) {
         const chain = links.get(row) ?? []
         chain.push({ method: t.method, topic: t.topic, tags: t.tags, phrase: t.phrase })
@@ -433,7 +469,7 @@ export function attemptReply(sessions: readonly Training[] | undefined, today: s
   const measuredAt = t.method || phrase ? '第一次有数字是' : '另外能核实的是'
   const second = numbered && later && matches.filter(m => m.date === numbered.date).length === 1
     ? `${measuredAt} ${dateOf(numbered.date, today)}，${later.metric} ${rate(later)}。` : ''
-  const unknown = revoked.has(t.date) ? '这天的数字后来有更正，原来的数先不算' :
+  const unknown = t.corrected ? '这天的数字后来有更正，原来的数先不算' :
     t.counts.length ? `没找到${metric ?? '这一项'}的明确数字` :
     numberRequest.test(q) || t.feeling ? '没记下具体数字' : '没记下结果'
   return `${lead}${gap}，${unknown}。${second}`

@@ -12,7 +12,7 @@ import { ChooseVideo, Clip } from './VideoInput'
 import { noteFields, noteTopics } from './note'
 import { Button, Choices, Field, font, Label, styles, useColors, useVisibleField } from '../ui'
 import { Group, PageHeader, Row } from '../ui/Sections'
-import { DatePicker, DurationPicker } from '../ui/TimePicker'
+import { ChoicePicker, DatePicker, DurationPicker } from '../ui/TimePicker'
 
 const inline = { borderWidth: 0, padding: 0, minWidth: 0 }
 
@@ -26,14 +26,16 @@ function DetailField({ label, placeholder = '选填', ...props }: TextInputProps
   )
 }
 
-function TimeField({ id, label, value, open }: { id: string; label: string; value: string; open: () => void }) {
+function PickerField({ id, label, value, open, first }: {
+  id: string; label: string; value: string; open: () => void; first?: boolean
+}) {
   const c = useColors()
   return (
     <Pressable nativeID={id} accessibilityRole="button" accessibilityLabel={label}
       accessibilityValue={{ text: value || '选填' }}
       {...(Platform.OS === 'web' && { 'aria-haspopup': 'dialog', 'aria-describedby': id + '-value' })}
       onPress={() => { Keyboard.dismiss(); open() }}
-      style={({ pressed }) => [styles.row, { minHeight: 48, flexWrap: 'nowrap', borderTopWidth: 1,
+      style={({ pressed }) => [styles.row, { minHeight: 48, flexWrap: 'nowrap', borderTopWidth: first ? 0 : 1,
         borderColor: c.line, opacity: pressed ? 0.6 : 1 }]}>
       <Label size={15}>{label}</Label>
       <Text nativeID={id + '-value'} style={{ flex: 1, textAlign: 'right', fontFamily: font(),
@@ -177,9 +179,9 @@ export function Editor({
   const [error, fail] = useState('')
   const [more, toggle] = useState(initial.blocks.length > 0)
   const [match, showMatch] = useState(false)
-  const [picker, pickTime] = useState<'date' | 'minutes'>()
+  const [picker, setPicker] = useState<'kind' | 'date' | 'minutes'>()
   const manual = useRef(
-    new Set<string>(initial.rawText !== undefined ? ['kind', 'minutes', 'score', 'rival'] : []),
+    new Set<string>(editing || initial.rawText !== undefined ? ['kind', 'minutes', 'score', 'rival'] : []),
   )
   function edit(patch: Partial<Training>) {
     Object.keys(patch).forEach((k) => manual.current.add(k))
@@ -318,10 +320,11 @@ export function Editor({
         {(more || row.kind === '比赛') && (
           <Group contentStyle={{ marginTop: 14 }}>
             {more ? (
-              <View style={{ paddingVertical: 10, gap: 6 }}>
-                <Label muted size={14}>训练类型</Label>
-                <Choices options={kinds} value={row.kind} onChange={(kind) => edit({ kind })} />
-              </View>
+              <>
+                <PickerField first id="training-kind" label="训练类型" value={row.kind} open={() => setPicker('kind')} />
+                <PickerField id="training-date" label="日期" value={dateText(row.date)} open={() => setPicker('date')} />
+                <PickerField id="training-minutes" label="时长" value={durationText(row.minutes)} open={() => setPicker('minutes')} />
+              </>
             ) : (
               <Row
                 title={match ? '收起比分和对手' : '补充比分和对手（选填）'}
@@ -337,8 +340,6 @@ export function Editor({
             )}
             {more && (
               <>
-                <TimeField id="training-date" label="日期" value={dateText(row.date)} open={() => pickTime('date')} />
-                <TimeField id="training-minutes" label="时长" value={durationText(row.minutes)} open={() => pickTime('minutes')} />
                 <DetailField label="场地" value={row.place ?? ''} onChangeText={(place) => edit({ place })} />
                 <DetailField label="陪练或教练" value={row.partner ?? ''} onChangeText={(partner) => edit({ partner })} />
               </>
@@ -378,14 +379,18 @@ export function Editor({
         )}
         {children}
       </ScrollView>
+      {visible && picker === 'kind' && (
+        <ChoicePicker title="训练类型" options={kinds} value={row.kind} cancel={() => setPicker(undefined)}
+          select={kind => { edit({ kind }); setPicker(undefined) }} />
+      )}
       {visible && picker === 'date' && (
         <DatePicker value={row.date} min={row.date < '1900-01-01' ? row.date.slice(0, 4) + '-01-01' : '1900-01-01'}
-          max={today} cancel={() => pickTime(undefined)}
-          select={date => { edit({ date }); pickTime(undefined) }} />
+          max={today} cancel={() => setPicker(undefined)}
+          select={date => { edit({ date }); setPicker(undefined) }} />
       )}
       {visible && picker === 'minutes' && (
-        <DurationPicker value={row.minutes} cancel={() => pickTime(undefined)}
-          select={minutes => { edit({ minutes }); pickTime(undefined) }} />
+        <DurationPicker value={row.minutes} cancel={() => setPicker(undefined)}
+          select={minutes => { edit({ minutes }); setPicker(undefined) }} />
       )}
     </View>
   )

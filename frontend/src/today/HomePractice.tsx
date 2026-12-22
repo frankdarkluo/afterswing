@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Image,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -60,6 +61,7 @@ export function useHomePractice(owner: string) {
   })
   const [temporary, setTemporary] = useState(false)
   const pending = useRef(Promise.resolve())
+  const mirrored = useRef<HomeState | undefined>(undefined)
   useEffect(() => {
     let live = true
     const read = previewOnly ? Promise.resolve(null) : storage.getItem(key)
@@ -79,8 +81,21 @@ export function useHomePractice(owner: string) {
       live = false
     }
   }, [key])
+  // A second coach tab should see the receipt without overwriting this tab's home preferences.
   useEffect(() => {
-    if (!state || previewOnly || temporary) return
+    if (!state || previewOnly || temporary || Platform.OS !== 'web') return
+    const sync = (e: StorageEvent) => {
+      if (e.key !== key && e.key !== null) return
+      const askedMethods = openHome(e.newValue).askedMethods
+      if (state.askedMethods?.join() === askedMethods?.join()) return
+      mirrored.current = { ...state, askedMethods }
+      set(mirrored.current)
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [state, key, temporary])
+  useEffect(() => {
+    if (!state || previewOnly || temporary || state === mirrored.current) return
     // Serialize fast taps on native, where SecureStore writes are asynchronous.
     pending.current = pending.current
       .then(() => storage.setItem(key, JSON.stringify(state)))

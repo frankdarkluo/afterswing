@@ -6,10 +6,12 @@ import { isSet, recentOn } from '../feedback/context.mjs'
 import { asksForHelp, chatPause, decline, declinesPractice, lessonLimit, limitedPractice, noRetention, quiet, safety, speechAct, writingTask } from '../feedback/intent.mjs'
 import { shotName, upset } from '../feedback/speech.mjs'
 import { otherPlayer, reported } from '../feedback/subjects.ts'
-import { goalIn, methodIn, methodLabel, rejectAdjustment, separateTrials, trainingEvents, trialSubject, trialTags, trialTopics, type Finding, type Method, type Observation } from '../feedback/trials.ts'
+import { goalIn, methodIn, methodLabel, rejectAdjustment, separateTrials, trainingEvents, trialSubject, trialTags, trialTopics, type Finding, type Observation } from '../feedback/trials.ts'
 import { chatMeaning, definitionIn, languageControl, senseOf, type LanguageControl, type LanguageHabit } from '../feedback/wording.ts'
 import { requestedWindow } from './diaryWindow.ts'
 import { echoExpression, expressionFor } from './language.ts'
+import { methodPaused, vetoCards } from './methodHistory.ts'
+export { vetoCards } from './methodHistory.ts'
 import type { CourtMemory } from './practiceDecision.ts'
 import type { Experience } from './practiceEvidence.ts'
 import { selectRecall } from './recall.ts'
@@ -90,24 +92,6 @@ function wording(habits: readonly LanguageHabit[], history: Turn[], text: string
     return { text: `这次${shotName(text)}${text.includes('又') ? '又' : ''}「${word}」了。还记得那球是怎么过来的吗？`, habit }
 }
 
-// Only a matching veto can *stop* a suggestion. Diary mentions never add votes to a card.
-const references: Partial<Record<Method, string[]>> = {
-  缩短引拍: ['rt-01', 'bh-05', 'fh-04', 'vo-01', 'vo-watch-01'],
-  放松握拍: ['fh-10'], 固定抛球: ['sv-01'], 抛球靠前: ['sv-01'],
-  提前转肩: ['bh-02', 'fh-05'], 提早引拍: ['bh-02', 'fh-05'],
-  调整小碎步: ['bh-watch-adjust', 'fh-watch-adjust', 'fw-04'], 分腿垫步: ['fw-01', 'rt-02'],
-  瞄中间: ['sv-20', 'sv-21', 'sv-watch-20', 'sv-watch-21'], 降低发球速度: ['sv-21', 'sv-watch-21b'],
-  多往上刷: ['sv-18', 'sv-watch-18b'], 身前触球: ['vo-02', 'vo-watch-02', 'fh-03', 'rt-03'],
-  提高过网高度: ['fh-18'], 提前喊球: ['tc-05', 'tc-watch-05'],
-}
-
-export function vetoCards(t: Adjustment): Dismissal[] {
-  if (!t.method) return []
-  const scopes = groups(trialSubject(t))
-  return (references[t.method] ?? []).filter(id => !t.topic || scopes.includes(id.split('-')[0]))
-    .map(card => ({ card, tags: t.tags, ineffective: true }))
-}
-
 function methodBlocked(t: Adjustment, memory: CourtMemory | undefined, dismissed: Dismissal[], today: string, history: Turn[]) {
   if (!t.method) return false
   const q = `${trialSubject(t)} · ${t.tags.join(' · ')}`
@@ -118,11 +102,11 @@ function methodBlocked(t: Adjustment, memory: CourtMemory | undefined, dismissed
   }
   const refused = (n?: Adjustment) => n && n.method === t.method && (!n.topic || !t.topic || n.topic === t.topic) &&
     !separateTrials(t.tags, n.tags) && n.tags.every(tag => !isSet(tag) || t.tags.includes(tag))
-  if (history.some(m => refused(m.insight?.veto)) ||
-    memory?.notes.experiences.some(n => n.veto && n.date <= today && refused(n))) return true
+  if (history.some(m => refused(m.insight?.veto)) || methodPaused(t, memory?.methods, history) ||
+      (!memory?.methods && memory?.notes.experiences.some(n => n.veto && n.date <= today && refused(n)))) return true
   const blocked = dismissedCards([...dismissed, ...memory?.holds ?? []], q)
   if (memory) for (const id of selectRecall(memory.recall, [], q).blocked) blocked.add(id)
-  return references[t.method]?.some(id => (!scopes.length || scopes.includes(id.split('-')[0])) && blocked.has(id)) ?? false
+  return vetoCards(t).some(({ card }) => blocked.has(card))
 }
 
 function situation(t: Adjustment) {
@@ -240,7 +224,7 @@ function fromHistory(memory: CourtMemory, today: string, history: Turn[], q: str
     if (range?.last && seen.length && n.date !== seen[0].date) break
     if (n.date > today || (!range && !recentOn(n.date, today)) || (shot && n.topic !== shot) ||
         !n.method || (method && n.method !== method) || (range?.last && !tags.every(tag => n.tags.includes(tag)))) continue
-    seen.push(n)
+    if (!n.veto || !memory.methods || blocked(n)) seen.push(n)
   }
   // A recalled positive example is a lookup, never a reason to ignore a later loss in a plan.
   const example = !plan && /有一?次|那次/.test(q) && /多进|更稳|进得多|明显好|有帮助/.test(q)

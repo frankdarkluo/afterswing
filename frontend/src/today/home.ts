@@ -1,6 +1,6 @@
 import { session, type Turn } from '@afterswing/core'
 import { lessons, topics, type Topic } from '@afterswing/core/coaching/homeLessons.ts'
-import { localDay } from '@afterswing/core/feedback/context.mjs'
+import { localDay, recentOn } from '@afterswing/core/feedback/context.mjs'
 import type { Exercise } from './drills.ts'
 
 // A local preference per notebook. Opening a lesson never creates a training observation.
@@ -18,9 +18,22 @@ export type HomeState = {
   visit?: Visit
   // The local day of an unanswered agreement. Missing also means legacy or already asked.
   revisitOn?: string
+  // Opaque keys only. Asking about a diary entry is neither a new visit nor a vote.
+  askedMethods?: string[]
   remaining?: Topic[]
 }
 export const batchSize = 3
+export const maxMethodKeys = 64
+const methodKey = (key: unknown): key is string => typeof key === 'string' && /^[a-f0-9]{16}$/.test(key)
+
+export function trackMethods(state: HomeState, attempts: readonly { key: string; date: string }[], today: string, key?: string): HomeState {
+  const live = new Set(attempts.filter(a => recentOn(a.date, today)).map(a => a.key))
+  const prior = state.askedMethods ?? []
+  const asked = prior.filter(k => live.has(k))
+  if (methodKey(key) && live.has(key) && !asked.includes(key) && asked.length < maxMethodKeys) asked.push(key)
+  if (asked.length === prior.length && asked.every((k, i) => k === prior[i])) return state
+  return { ...state, askedMethods: asked.length ? asked : undefined }
+}
 
 // Keep only the next date and last impression, never a history or a training record.
 function readVisit(value: unknown): Visit | undefined {
@@ -112,6 +125,10 @@ export function openHome(raw: string | null, random = Math.random): HomeState {
   const focus = topics.includes(saved.focus) ? saved.focus : undefined
   const other = sections.filter((s) => s !== saved.section)
   const state: HomeState = { section: pinned ?? other[Math.floor(random() * other.length)], pinned, focus }
+  if (Array.isArray(saved.askedMethods)) {
+    const keys = new Set<string>(saved.askedMethods.filter(methodKey))
+    if (keys.size) state.askedMethods = [...keys].slice(0, maxMethodKeys)
+  }
   if (focus && saved.alternate === true) state.alternate = true
   if (focus && !state.alternate && session.shape.id.safeParse(saved.sourceTurn).success) state.sourceTurn = saved.sourceTurn
   if (focus && (saved.alternate === undefined || typeof saved.alternate === 'boolean')) {

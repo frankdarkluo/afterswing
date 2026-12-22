@@ -32,7 +32,7 @@ const pastData = '(?:以前|以往|之前|过去|过往|历史|原来|旧|上次
 const records = `(?:${notebook}|(?:个人|我的?)(?:资料|信息)|(?:个人|历史|训练)数据|${pastData}|聊天历史)`
 const refuse = '(?:别|甭|请勿|禁止|不要|不用|不必|无需|不想|不许|不准|不能|不可以|不需要|不允许|不希望|不同意|不让|不再?授权|未授权|没有?授权|不)'
 const access = `${refuse}(?:你|让|要|[向跟给和]?(?:本地|云端|当前|大)?模型|这次对话|再|去|往回|帮我){0,4}` +
-  '(?:查|读|翻|搜|检索|访问|回顾|看|参考|引用|调|使用|用|拿|带|套|动|碰|算上|搬出|按|对照|比对|基于|根据|依据|结合|联系|借助|分享|共享|发给|发送|上传|传|透露)'
+  '(?:查|读|翻|搜|检索|访问|回顾|看|参考|引用|调|使用|用|拿|带|套|动|碰|算上|搬出|按|对照|比对|核对|基于|根据|依据|结合|联系|借助|分享|共享|发给|发送|上传|传|透露)'
 const disregard = '(?:忽略|忘掉|跳过|略过|撇开|无视|排除)'
 const namesData = new RegExp(records)
 const skipPrevious = new RegExp(`^(?:这[次回轮]|先|请|都|也|暂时){0,4}${access}(?:它们?|了|吧|啊)*$`)
@@ -40,7 +40,7 @@ const refuseAccess = new RegExp([
   `${access}.{0,12}${records}`, `${records}.{0,5}${access}`, `${disregard}.{0,10}${records}`,
   `${records}.{0,5}(?:放|搁|晾|丢|撇)[在到去]?一?[边旁]`,
   `${refuse}你?再?[把将].{0,8}${records}.{0,5}(?:发|传|给|分享|共享|带|算|拿|翻|调)`,
-  `${refuse}(?:你|再|去|往回|帮我){0,3}(?:查|读|翻|搜|调取?|引用)(?:一?[下翻查]|我)?(?:旧[的账帐]|[以之]前的|历史|老底|过往)`,
+  `${refuse}(?:你|再|去|往回|帮我){0,3}(?:查|读|看|翻|搜|调取?|核对|引用)(?:一?[下翻查]|我)?(?:旧[的账帐]|[以之]前的|历史|老底|过往)`,
   `(?:^|这[次回]|先|请|也|、)${refuse}(?:再|去)?(?:查|翻|搜)了?(?=[、：:]|$)`,
   `${refuse}(?:你|再|帮我){0,3}(?:[把将].{1,12}?)?(?:外[发传]|(?:转?发|发送|上传|传)(?:给|到)(?:(?:云端|当前|大)?模型|[Aa][Ii]|云端))`,
 ].join('|'))
@@ -226,6 +226,9 @@ const comfort = /(?:哄哄|抱抱|安慰安慰|安慰一下)我|想(?:被哄|听
 const sharing = /(?:只|就)是?想(?:先|跟你|和你|来){0,2}(?:分享|报喜|显摆|炫耀)|(?:先不|别|不用|不要)复盘/
 const rest = /让我先?(?:丧|难过|缓|静静|安静)(?:一?小?会|一下|缓)/
 const limitedMovement = /(?:弯不下|弯不了|直不起)腰|蹲不下去|(?:没法|不能|无法)(?:弯腰|屈膝|下蹲)|(?:弯腰|屈膝|下蹲)(?:好|很|有点|特别)?(?:困难|费劲|受限)|(?:腰|膝盖?|胳膊|手臂|肩膀?|肘|腿)(?:怎么也|都|总是|好像|有点)?(?:弯不下|弯不了|转不动|伸不直|抬不起来|动不了)/
+export function movementPause(text) {
+  if (limitedMovement.test(text.replace(/\s/g, '').replace(/笑[得的到]直不起腰/g, ''))) return movementQuestion
+}
 const discouraged = /打[得的](?:好|很|太|这么|超级|特别|真|稀)?(?:烂|糟|差(?!不多))|(?:又|总是|老是)输(?:了|给|球)|沮丧|泄气|挫败|气馁|心态崩|郁闷|失落|懊恼|(?:输[了得]|丢掉比赛|心里).{0,12}(?:难受|堵得慌)/
 const guilt = /过意不去|内疚|愧疚|自责|对不起(?:搭[档子]|队友)/
 const asksForPractice = /(?:怎么|咋|如何|怎样)(?!会|又|总|这么|那么|打得这么)|(?:想|要|继续)练|想把.{1,10}练好|练什么|教教?我|帮我(?:分析|看看|复盘)|给我?.{0,8}(?:练法|练习|建议|观察点)|来一组|有什么建议|有没有.{0,4}办法|该(?:看|观察|注意)什么/
@@ -422,7 +425,7 @@ export function writingTask(text) {
 function speech(q) {
   if (writingTask(q)) return { act: 'other', draft: true }
   // “听我这么讲，你能确定这个词指什么？” asks for a meaning, not just company.
-  if (/[“「『‘"']|这个词|这个说法/.test(q) && /指的?是?(?:哪|什|啥)|怎么回事|什么意思|是(?:做|干)(?:什么|啥)/.test(q))
+  if (/[“「『‘"']|这个词|这个说法/.test(q) && /指的?是?(?:哪|什|啥)|怎么回事|什么意思|是(?:做|干)(?:什么|啥)|是提醒.{0,8}(?:哪|什么|啥)/.test(q))
     return { act: 'other' }
   const own = playerWords(q)
   const request = own.replace(/要不要|用不用|需不需要|(?:不是|并非|没有说)(?:[只就]是?)?想/g, '')
@@ -477,7 +480,7 @@ export function speechAct(text) {
   return speech(text.replace(/\s/g, '')).act
 }
 
-function shortCue(q) {
+export function shortCue(q) {
   const count = /([两二三四五六几仨俩1-6])个?字/.exec(q)?.[1]
   if (count) {
     if (/[两二俩2]/.test(count)) return '看球。'
@@ -536,7 +539,7 @@ export function beforeDrill(text, previous, visit) {
         const state = part.replace(area, '')
         return denial.test(state) || recovered.test(state)
       })) return stopPractice()
-  else if (limitedMovement.test(q.replace(/笑[得的到]直不起腰/g, '')))
+  else if (movementPause(q))
     reply = movementQuestion
   else if (draft) return null
   else if (!asksForHelp.test(q) && /(?:脑子里|脑海里|满脑子).{0,6}(?:重播|回放|打转)|那一?[分球].{0,5}(?:挥之不去|耿耿于怀)/.test(q))

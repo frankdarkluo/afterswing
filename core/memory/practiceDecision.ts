@@ -12,6 +12,7 @@ import {
 } from './diary.ts'
 import { personalReply, selectRecall, type Recall } from './recall.ts'
 import { matchesMotion, personalQuestion, recallScope } from './personalQuestions.ts'
+import type { MethodHistory } from './methodHistory.ts'
 import { shotEvidence } from './shotEvidence.ts'
 import {
   answerServeOrder, decideSkill, diaryObjection, differentExercise, feedbackLine, progressFor, progressStillPresent, resumeSkill, skillReply, skillWhy,
@@ -31,6 +32,7 @@ const situation = (q: string) => q.replace(/训练(?:日记|笔记|记录)/g, ''
 export type CourtMemory = {
   notes: RallyIndex
   recall: Recall
+  methods?: MethodHistory
   holds?: Dismissal[]
   instruction?: string
   condition?: string

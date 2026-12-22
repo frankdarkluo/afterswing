@@ -8,6 +8,7 @@ import { methodIn, trainingEvents, trialTags, trialTopics } from '../feedback/tr
 import type { Training } from '../training/training.ts'
 import { asksToContinue, asksToPractise, diaryWindow } from './diaryWindow.ts'
 import { attemptReply } from './attempts.ts'
+import { fragmentReply } from './proposals.ts'
 import { termRecall } from './termRecall.ts'
 
 export { decline, asksToContinue, asksToPractise, diaryWindow }
@@ -183,7 +184,7 @@ export function diaryReply(sessions: readonly Training[] | undefined, today: str
   // Calendar selections stay pinned to their two IDs, even if another entry
   // would match the text. Ordinary private reads recompute from live notes.
   if (!expectedIds && !history.at(-1)?.calendarIds) {
-    const read = termRecall(sessions, today, q) ?? attemptReply(sessions, today, q)
+    const read = termRecall(sessions, today, q) ?? fragmentReply(sessions, today, q) ?? attemptReply(sessions, today, q)
     if (read) return read
   } else if (privateLookup(q)) return '刚才只选了两篇笔记，不能据此确认整个训练过程。'
   if (playerBoundary(q)) return

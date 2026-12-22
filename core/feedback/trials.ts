@@ -62,6 +62,20 @@ const comparison = /比(?:原来|以[前往]|之前|平时|上[次回])|变[多�
 export const whichMethod = /哪一?招|(?:哪[些个种套项几]|什么).{0,3}(?:法|招|动作|练习)|那[个一]?(?:招|办法|练法)|照做|照着|试的是|[试用练做]过(?:了|些)?(?:什么|啥|哪[些几])|[试用练做]过的(?:练法|动作|办法|招)?.{0,4}哪[些几]/
 const appraisal = /有用|帮助|有效|效果的|管用|好使|能证明|能确定|能说明/
 const performance = /[打发命]中|落点|进[了区界]|接回|挡回|回深|打深|过网|失误|双误|成功率|进球率|百分点|手感|感受|成绩|计数/
+
+// A past event, including a named drill outside the vocabulary, is a
+// private lookup. Recognising the question does not establish the event.
+function fragmentQuestion(q: string) {
+  if (/应该|合适吗|适合|入门|推荐|建议|坚持还是换|明天|下次|能教|该怎么|为什么要|什么意思|是我自己试的|是因为/.test(q)) return
+  // A past result can be posed without a date or a known drill name.
+  // Recognize an event + a request to recover a detail, not advice about the next ball.
+  const event = /那[组轮趟筐套一把支局堂颗分]|那会|那[天次回场]|当时|上[次回场]|两[次天回场组轮趟]|后一次|前后两|[打练试做]到?过|试下来|[一二三四五六七八九十\d]月|[昨前]天/
+  const recall = /哪一?天|回看|核对|比原来|归功于|的功劳|最长分别|我真打|我练.{0,12}自己觉得|我.{0,8}[用试做打瞄]的是?|我.{0,18}(?:命中|发进|进区|接回|回深|下网|进球)率/
+  const named = /[“「『‘"']/.test(q) && /我|[练试]|手感|感觉|几[颗拍个球]|多少/.test(q)
+  const detail = /[多高少低差]了?.{0,6}几|多少|几[个拍磅球颗成次回分]|哪一?[天回次边只儿]|跟谁|什么|咋样|怎么.{0,16}的|[练试打做]到?过.{0,26}[吗没]|有没有.{0,15}[练试打做]过|改了啥|比例|率|差别|变化|赢没赢|有啥|还是/
+  if ((event.test(q) || recall.test(q) || named) && detail.test(q) &&
+      /[练试拍球]|[一二]发|[单双]反|[正反]手|截击|高压|抢[七十]|[单双]打|底线|发完|角框|红土|[“「『]/.test(q)) return 'fragments'
+}
 // Detect a private result even if the unit, exercise or comparison is unknown.
 // A routing match alone must never relax the evidence or date filters.
 function unresolvedResult(q: string, past: boolean) {
@@ -82,7 +96,7 @@ function unresolvedResult(q: string, past: boolean) {
 export function trialQuestion(text: string) {
   const q = text.replace(/\s/g, '')
   if (!/[？?吗几哪谁啥]|什么|何时|多少|结果如何|怎么样|来着|帮我[查找]|能否|是否|有没有|查查|翻翻|告诉我/.test(q) ||
-      /(?:怎么|如何|怎样|咋)(?:练(?![过的])|改|办|调整)|入门|(?:准备|想)第[一1]次|对照\d|继续练|换个练法|练后反馈|练什么|要不要|给.{0,3}建议|还用|该不该|下[一1]?[组回次].{0,10}(?:还|要|该|继续)/.test(q) || writingTask(q)) return
+      /(?:怎么|如何|怎样|咋)(?:练(?![过的])|改(?!的)|办|调整(?!的))|入门|(?:准备|想)第[一1]次|对照\d|继续练|换个练法|练后反馈|练什么|要不要|给.{0,3}建议|还用|该不该|下[一1]?[组回次].{0,10}(?:还|要|该|继续)/.test(q) || writingTask(q)) return
   // Decide whether this is a personal fact *before* trying to recognise a
   // particular drill. Failure to parse a name or a date cannot authorize a guess.
   const named = /[“「『‘"']/.test(q)
@@ -102,16 +116,16 @@ export function trialQuestion(text: string) {
     return /百分点|[多高少低差]了?.{0,5}几[个球次]|哪[天次].{0,4}更|相比|对比/.test(q) ? 'compare' : 'attempt'
   if (appraisal.test(q)) {
     if ((recorded || tried) && methodIn(q)) return 'compare'
-    return unresolvedResult(q, past)
+    return unresolvedResult(q, past) ?? fragmentQuestion(q)
   }
   if (recorded && comparison.test(q)) return 'compare'
   if (tried && (past || whichMethod.test(q) || /到底|真的?|实际|有没有|是否|了吗|过[吗么没]|[吗么][?？]?$/.test(q))) return 'attempt'
-  if (!past) return unresolvedResult(q, past)
+  if (!past) return unresolvedResult(q, past) ?? fragmentQuestion(q)
   if (whichMethod.test(q) && /是[什啥]|指的|哪|试|用|做|感觉|练过/.test(q)) return 'attempt'
   if (methodIn(q) && /[试用做练]了|真练|怎么样|结果|效果|感受|什么时间/.test(q)) return 'attempt'
   if (/几[个球轮颗]|几成|几分|多少|什么(?:感[觉受]|效果)|感觉[如怎]|啥感觉|有没有过网|过网了吗|谁抢|谁的成绩/.test(q) &&
       (recorded || /那[天次回]|当时|上[次回]/.test(q) || methodIn(q))) return 'attempt'
-  return unresolvedResult(q, past)
+  return unresolvedResult(q, past) ?? fragmentQuestion(q)
 }
 
 const objectives: [string, RegExp][] = [

@@ -4,6 +4,7 @@ import ArrowUp from 'lucide-react-native/icons/arrow-up'
 import { Button, Field, Label, styles, useColors } from '../ui'
 import { Group, Row } from '../ui/Sections'
 import { Dictation } from '../ui/Dictation'
+import { pinVeto, readMethod, type CheckIn } from './checkIn'
 import type { CoachConnection } from './Settings'
 import { CoachMark, Working } from './CoachMark'
 import { Action, FeedbackButton, PracticeNote, reason } from './PracticeReply'
@@ -28,7 +29,7 @@ import {
 } from '@afterswing/core/coaching/library.ts'
 import { localDay, practiceTags } from '@afterswing/core/feedback/context.mjs'
 import { chatPause, declinesPractice, feedbackReason, noRetention, noRetentionReply, practiceObjection, recalledServe, speechAct, turnCheckIn } from '@afterswing/core/feedback/intent.mjs'
-import { declinesRevisit, revisitReply } from '@afterswing/core/coaching/revisit.ts'
+import { declinesRevisit, methodCheckIn, revisitReply } from '@afterswing/core/coaching/revisit.ts'
 import { savedCheck } from '@afterswing/core/coaching/rallyCheck.ts'
 import { decline } from '@afterswing/core/memory/diary.ts'
 import { feedbackFor, quiet } from '@afterswing/core/coaching/notebook.mjs'
@@ -39,17 +40,18 @@ import {
 } from '@afterswing/core/memory/practiceDecision.ts'
 import { localAdvice } from '@afterswing/core/coaching/localAdvice.ts'
 import { privateLookup, restrictedReply } from '@afterswing/core/coaching/grounding.ts'
-import { experienceReply, languageTurn, stillVisible, vetoCards, type Insight } from '@afterswing/core/memory/experience.ts'
+import { experienceReply, languageTurn, stillVisible, type Insight } from '@afterswing/core/memory/experience.ts'
+import { methodHolds, vetoCards, type MethodMessage } from '@afterswing/core/memory/methodHistory.ts'
 import type { LanguageHabit } from '@afterswing/core/memory/language.ts'
 import { CoachInputError, feedbackTip, problem, safety, type Answer, type Message } from '@afterswing/core/coaching/api.ts'
 
-type Bubble = Message & Partial<Answer> & {
+type Bubble = MethodMessage & Partial<Answer> & {
   insight?: Insight
   privateRead?: true; calendarIds?: string[]; exerciseQuestion?: string; offerContext?: string
-  onDevice?: true; checkIn?: Dismissal; decision?: PracticeDecision; checkId?: string; reference?: string
+  onDevice?: true; decision?: PracticeDecision; checkId?: string; reference?: string
 }
 type Aside = {
-  after: number; question: string; calendarIds?: string[]; receipt?: Bubble
+  after: number; question: string; calendarIds?: string[]; receipt?: Bubble; method?: boolean
   decision?: PracticeDecision; veto?: Dismissal & { turnId?: string }
 }
 type LocalChat = {
@@ -62,6 +64,18 @@ type LocalChat = {
   showAt: (y: number) => void
 }
 type Remember = (offer: Bubble, question: string, feedback: string) => Promise<void>
+
+// A private veto can change the on-device decision, never the provider's history or shortlist.
+function chatHolds(court: CourtMemory | undefined, history: Bubble[], q: string, asides: Aside[], turns?: Turn[]) {
+  const dismissed = declinedOffers(history, q)
+  if (!decline.test(q)) dismissed.push(...methodHolds(court?.methods, [...history, { role: 'user', text: q }]))
+  for (const { veto, receipt } of asides) {
+    if (receipt?.insight?.veto) dismissed.push(...vetoCards(receipt.insight.veto))
+    if (veto && (!veto.turnId || turns?.some(t => t.id === veto.turnId && t.lesson?.card === veto.card && t.rejected !== false)))
+      dismissed.push({ card: veto.card, tags: veto.tags, ineffective: veto.ineffective })
+  }
+  return dismissed
+}
 
 // Reconstruct the exchange from the same persisted turns used for feedback.
 // A new chat only changes which turns are shown, never the stored evidence.
@@ -406,7 +420,7 @@ export function Conversation({
   recall?: Recall
   court?: CourtMemory
   habits: readonly LanguageHabit[]
-  checkIn: (text: string, dismissed: Dismissal[]) => { ask?: string; offer?: Dismissal } | undefined
+  checkIn: (text: string, dismissed: Dismissal[], recent: MethodMessage[]) => CheckIn | undefined
   readLocal: (previous: Message[], question: string, calendarIds?: string[]) => string | undefined
   writeNote: (text: string) => boolean
   openProfile: () => void
@@ -461,19 +475,29 @@ export function Conversation({
       const pos = entry.after + 2 * i
       const { decision } = entry
       const reply = decision && practiceReply(decision, court, entry.question)
-      const receipt: Bubble | undefined = entry.receipt?.insight && !stillVisible(entry.receipt.insight, court, habits)
+      const key = entry.receipt?.checkIn?.key
+      const stale = key && methodCheckIn({
+        history: court?.methods, question: entry.question, today, recent: messages.slice(0, pos),
+      })?.key !== key
+      const receipt: Bubble | undefined = stale || (entry.receipt?.insight && !stillVisible(entry.receipt.insight, court, habits))
         ? { role: 'assistant', text: changedNotes, acknowledged: true } : entry.receipt
+      const lookup = () => {
+        const recent = messages.slice(0, pos)
+        if (!entry.method) return readLocal(recent, entry.question, entry.calendarIds)
+        const dismissed = chatHolds(court, recent, entry.question, asides.slice(0, i), localTurns)
+        return readMethod({ court, today, question: entry.question, recent, dismissed })
+      }
       messages.splice(pos, 0, { role: 'user', text: entry.question }, receipt ?? (decision ? {
         role: 'assistant', onDevice: true, decision, text: reply?.text ?? changedNotes,
         checkId: reply?.check?.id, reference: reply?.check?.reference, hasPractice: !!reply?.check,
         backhandDemo: reply?.check?.reference && backhandDemoFor(reply.check.reference, decision.tags.join(' ')) ? true : undefined,
       } : {
         role: 'assistant', privateRead: true, calendarIds: entry.calendarIds,
-        text: readLocal(messages.slice(0, pos), entry.question, entry.calendarIds) ?? '记录已更改，请重新提问。',
+        text: lookup() ?? '记录已更改，请重新提问。',
       }))
     }
     return messages
-  }, [thread, asides, readLocal, court, habits])
+  }, [thread, asides, readLocal, court, habits, today, localTurns])
   const [partial, display] = useState('')
   const [pending, setPending] = useState('')
   const [failure, setFailure] = useState<{ message: string; retry: boolean; question: string }>()
@@ -547,7 +571,8 @@ export function Conversation({
       // Read the visible lesson, not its reference card's potentially different cue.
       const id = lesson?.card ?? offer?.cardId
       const source = current?.text ?? offer?.exerciseQuestion ?? history.at(ratedOffer ? -4 : -2)?.text ?? ''
-      if (id && court && (selectRecall(court.recall, [], source).blocked.has(id) || dismissedCards(court.holds ?? [], source).has(id)))
+      if (id && court && (selectRecall(court.recall, [], source).blocked.has(id) ||
+          dismissedCards([...court.holds ?? [], ...methodHolds(court.methods, history)], source).has(id)))
         return { question, reason: '这组已经放下了，先不重复之前的口令。' }
       const cue = lesson?.cue ?? cards.find(c => c.id === id)?.cue
       if (cue) return { question, reason: (learning.left ? mirrorCue(cue) : cue) + '。' }
@@ -606,23 +631,21 @@ export function Conversation({
       if (value === text) edit('')
       return
     }
-    const dismissed = declinedOffers(history, q)
+    const dismissed = chatHolds(court, history, q, asides, localTurns)
+    const method = !picked && !study && !change && !tip && (!pause || (last?.checkIn?.key && speechAct(q) === 'progress'))
+      ? readMethod({ court, today, question: q, recent: history, dismissed }) : undefined
     const objection = practiceObjection(q)
+    const refusedPin = method ? undefined : pinVeto(last?.checkIn, q)
     // A correction can contain both a veto and a new observation. Apply the veto before ranking.
     const checkVeto = change && offer?.checkId && offer.decision ? { card: offer.checkId, tags: offer.decision.tags } :
-      last?.checkIn && declinesPractice(q) ? last.checkIn :
+      !method && last?.checkIn?.offer && (refusedPin || objection) ? last.checkIn.offer :
       last?.checkId && last.decision && !pause && (objection || rulesOut(last.decision, q))
         ? { card: 'family' in last.decision && last.reference && objection !== '没帮助'
             ? last.reference : last.checkId,
           tags: feedbackTags(last.decision.tags.join(' · '), q), ineffective: objection === '没帮助' } : undefined
     if (checkVeto) dismissed.push(checkVeto)
-    for (const { veto, receipt } of asides) {
-      if (receipt?.insight?.veto) dismissed.push(...vetoCards(receipt.insight.veto))
-      if (veto && (!veto.turnId || local?.turns.some(t => t.id === veto.turnId && t.lesson?.card === veto.card && t.rejected !== false)))
-        dismissed.push({ card: veto.card, tags: veto.tags, ineffective: veto.ineffective })
-    }
     // A pending exercise clarification can defer training advice, never a private vocabulary change.
-    const insight: Insight | undefined = !change && !study && !tip && !picked && !followUp && !(lesson && latest?.limited)
+    const insight: Insight | undefined = method ? undefined : !change && !study && !tip && !picked && !followUp && !(lesson && latest?.limited)
       ? experienceReply(court, today, history, q, dismissed, habits)
       : !picked && !pause && !decline.test(q) && !privateLookup(q) ? languageTurn(habits, history, q).control : undefined
     if (started !== undefined && clock?.measure) {
@@ -632,19 +655,21 @@ export function Conversation({
       local.send(q, dismissed)
       return
     }
-    const decision = insight ? undefined : change && offer?.decision && offer.checkId && court
+    const decision = method || insight ? undefined : change && offer?.decision && offer.checkId && court
       ? changePractice(offer.decision, court, dismissed, localDay())
       : !pause && !picked && !study && !tip
         ? decidePractice(court, localDay(), history, q, dismissed, !!lesson && !!latest?.limited) : undefined
     // Spoken visits live in this chat only. A reopened notebook turn can't authorize a check-in.
-    const aside = insight || (pause ? !local || last?.onDevice || last?.checkIn || recalledServe(q) || turnCheckIn(last?.acknowledged ? history : [], q)
+    const aside = method || insight || (pause ? !local || last?.onDevice || last?.checkIn || recalledServe(q) || turnCheckIn(last?.acknowledged ? history : [], q)
       : !decision && readLocal(history, q, picked))
     // A calendar draft marked “仅本机查阅” must never fall through to a saved turn or provider.
     if (picked && !aside) return notify('暂时无法对照，请回日历重新选两篇。')
-    if (!decision && court?.holds) dismissed.push(...court.holds)
-    const visit = !picked && !followUp && ((!pause && !aside && !decision) || (pause && speechAct(q) === 'progress'))
-      ? checkIn(q, dismissed) : undefined
-    const answer = last?.checkIn || (visit && declinesRevisit(q)) ? revisitReply(q) : undefined
+    const visit = !picked && !followUp && !study && !tip &&
+      ((!pause && !decision && (!aside || declinesRevisit(q))) || (pause && speechAct(q) === 'progress'))
+      ? checkIn(q, dismissed, history) : undefined
+    if (!decision && court?.holds && !decline.test(q)) dismissed.push(...court.holds)
+    const answer = refusedPin ? '好，这组先放下。' :
+      last?.checkIn || (visit && declinesRevisit(q)) ? revisitReply(q, !!last?.checkIn?.key) : undefined
     const localFeedback = !decision && !aside && !tip && !pause && last?.onDevice &&
       (checkVeto || declinesPractice(q) || (local && feedbackFor(q, latest)))
     const note = answer ?? alternative ?? (detached ? '指的是哪一组练习？我先不把它算作练习结果。'
@@ -662,10 +687,10 @@ export function Conversation({
     if (decision || aside || study || visit?.ask || guarded || note) {
       const receipt: Bubble | undefined = insight ? { role: 'assistant', text: insight.text, insight,
         onDevice: insight.reason ? true : undefined, acknowledged: insight.reason ? undefined : true }
-        : pause ? { role: 'assistant', ...pause }
+        : pause && !method ? { role: 'assistant', ...pause }
         : typeof aside === 'string' ? undefined
         : guarded ? { role: 'assistant', onDevice: true, ...guarded }
-        : visit?.ask ? { role: 'assistant', text: visit.ask, acknowledged: true, checkIn: visit.offer }
+        : visit?.ask ? { role: 'assistant', text: visit.ask, acknowledged: true, checkIn: { key: visit.key, offer: visit.offer } }
         : study ? {
         role: 'assistant', privateRead: true, onDevice: last.onDevice || last.fallback, text: study, cardId: last.cardId,
         hasPractice: last.hasPractice, backhandDemo: last.backhandDemo,
@@ -679,7 +704,8 @@ export function Conversation({
         ? { turnId: prior.id, card: prior.lesson.card, tags: feedbackTags(prior.text, q) } : undefined)
       // Don't turn the next question into an answer to a now-hidden clarification.
       if (followUp) local?.reset()
-      setAsides([...asides, { after: thread.length - (followUp ? 2 : 0), question: q, calendarIds: picked, receipt, decision, veto }])
+      setAsides([...asides, { after: thread.length - (followUp ? 2 : 0), question: q, calendarIds: picked,
+        method: !!method, receipt, decision, veto }])
       setFailure(undefined)
       expand(false)
       notify('')

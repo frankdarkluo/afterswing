@@ -2,7 +2,7 @@ import { labelReturns, serveReturn, setTerm } from './context.mjs'
 
 // Mask quotes and another player's clauses for matching only. Preserve source offsets;
 // “接他的一发” is the speaker's return, not the other player's report.
-const person = /搭[档子]|队友|球友|朋友|同学|孩子|儿子|女儿|对[方面手]|教练|老师|别人|人家|[哥姐弟妹他她]|(?:陪我[练打]球|[跟和]我对拉)的|(?:[小老阿](?!球|是|打|练|在)[一-鿿])(?=的|说|[跟对和]我说|试|练|打|接|发|正手|反手)/
+const person = /搭[档子]|队友|球友|朋友|同学|孩子|儿子|女儿|对[方面手]|教练|老师|别人|人家|[哥姐弟妹他她]|(?:陪我[练打]球|[跟和]我对拉)的|(?:[小老阿](?!球|场|是|打|练|在)[一-鿿])(?=的|说|[跟对和]我说|试|练|打|接|发|正手|反手)/
 const other = new RegExp(`^(?:今天|今[晚早]|[昨前]天|最近|刚才|后来|这次|但是?|不过|听|看[到见]?|我的?|那[个位]|替|帮|是|还有|换成|轮到|说的是|在|(?:比赛|练习|对拉|喂球|[单双]打)时?|抢[七十]|${setTerm.source}){0,5}(?:${person.source})`)
 const reported = new RegExp(`(?:${person.source})(?:刚才|也|还|[跟对和]我|都){0,3}(?:说|建议|问|讲|告诉我|觉得|认为|报喜)|[说讲]的是?[他她]自己|[说讲][他她]自己`)
 const blank = s => ' '.repeat(s.length)

@@ -264,7 +264,9 @@ test('unmapped personal results stay private even without a known drill, unit or
     '我最近真正上场试的是哪几样？', '我前两个月跑的那套，按当时的规矩到底算几张？',
     '11月3号我有几个落在线上？', '前几次我都亲自试了啥？', '我上次练完感觉咋样？',
     '上周我跟同学一起做了多少次转身？', '我试脚步那天，练的是上网还是后退？',
-    '我第一次练截击，那次用的是软球还是硬球？', '我上回抢七那一分怎么赢的？']
+    '我第一次练截击，那次用的是软球还是硬球？', '我上回抢七那一分怎么赢的？',
+    '室内练反手哪天的进界率高？', '打高压换成后撤，比原来多进了几颗？', '那堂课我的双反怎么调整的？',
+    '回看录像，我发球最快是多少？', '“画个圈”那组我挡回几颗？', '我练截击用的什么握法？']
   const memory = new Proxy({}, { get() { assert.fail('a personal fact is not a recommendation') } })
   const config = { provider: 'local', base: localBase, key: 'local-test-only', model: localModel, enabled: true }
   const fetch = t.mock.method(globalThis, 'fetch', async () =>
@@ -286,7 +288,8 @@ test('unmapped personal results stay private even without a known drill, unit or
   }
   for (const q of ['上周双打我和小陈总撞车，谁应该接中间球？', '上个月练了几次还是打不好，能给我一个练法吗？',
     '这周练几组比较好？', '上次双打我和搭档没配合好，帮我给她写一句话。', '第一次打比赛很紧张，怎么办？',
-    '我这周发球练了几次？', '帮我回顾哪些练法有帮助', '上次练习有没有帮助？'])
+    '我这周发球练了几次？', '帮我回顾哪些练法有帮助', '上次练习有没有帮助？',
+    '那堂课双反不稳，今天怎么调整？', '高压后撤怎么练？', '我想试「画个圈」，应该先练几颗？'])
     assert.equal(privateLookup(q), false, q)
 })
 

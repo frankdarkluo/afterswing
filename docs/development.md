@@ -33,6 +33,54 @@ git rev-list --left-right --count HEAD...origin/main
 | 邀请制服务 | 按[服务说明](../backend/coach/README.md)单独构建回环测试包，验证换码、配额、断线和取消。不得把测试包当作公开版。 |
 | 旧单用户版 | [旧版验收](legacy-mvp.md)。根目录的测试不覆盖该系统。 |
 
+## 离线检验语义候选
+
+这是[单模型实验](handoff/personal-model.md#模型提名与程序核验)，不是 App 的连接选项。只用仓库里的合成题。常规回归 `node --test tools/coach-harness*.test.mjs tools/coach-propose.test.mjs` 不加载权重。实测需本机已有的 Qwen 权重目录 `MODEL_DIR` 和装有 PyTorch、Transformers、safetensors 的 Python 环境，不需要连接密钥或 HTTP 服务。
+
+```sh
+umask 077
+RUN=$(mktemp -d)
+node tools/coach-harness.mjs --compare > "$RUN/tasks.json"
+python3 -IBu backend/local/propose.py "$MODEL_DIR" --threads 12 --pack-fp16 \
+  < "$RUN/tasks.json" > "$RUN/results.jsonl"
+node tools/coach-harness.mjs --compare --score "$RUN/results.jsonl" > "$RUN/score.json"
+```
+
+- `--compare` 用[24 句交流](../tools/fixtures/coach-harness/dialogue.json)和[32 道回顾题](../tools/fixtures/coach-harness/recall.json)，交替先跑基础提示或技能提示，回顾另做一次倒序重编号。把两处 `--compare` 都换成 `--transfer`，用[另一组 16 题](../tools/fixtures/coach-harness/transfer.json)比较「类别加编号」和「只选编号」。每种模型、每组实验用不同的空目录。
+- [出题与回放](../tools/coach-harness.mjs)保留问题和日期，不把题号、判据、参考答案或本机回复送入模型。相同请求只跑一次。换适配器时逐项原样转交 `messages`，每项返回一行 `{id, raw, ended, ms}`：请求摘要、原始回答、是否正常结束、推理毫秒数。不能修补输出。保留任务和结果文件，改动技能后不可混用旧结果。
+- [CPU 入口](../backend/local/propose.py)一次接收 1–256 个不同任务，每项仅 system、user 两条消息。每条最多 16 KiB，全批最多 8 MiB。输入超过 4,096 token 或生成满 128 token 仍无结束符均不采用，不删前文、不重试。离线计时不含加载；`over45s` 按唯一任务统计，回放不模拟在线超时。
+- `valid` 只说明协议通过；`correct` 是口语意图提名正确；`nominated`、`supported` 分别看提名和核验后保留的来源集合是否完全正确。无依据题须明确空选才算，提错后被拦下不算选对。另看 `withEvidence`（确有本人记录）和 `wrongSource`（保留过错来源）。最后仍需对照 `expect`、`avoid` 盲评实际回复 `text`，不能用来源命中替代答对。
+
+### 不加载权重，分层复核
+
+对同一份 `--score` 输出，用[片段工具](../tools/coach-fragments.mjs)按预先固定的题号组统计。第二条命令独立检验核验器：宿主照常检查日期、可见范围和菜单，只用合成题的正确来源模拟编号，不把判据或字段交给它。两条命令都不调用模型。
+
+```sh
+node tools/coach-fragments.mjs --groups "$GROUPS_FILE" "$PRIMARY_SCORE" "$TRANSFER_SCORE"
+node tools/coach-fragments.mjs --gold "$HELD_OUT_CASES"
+```
+
+`GROUPS_FILE` 含 `novel_action`、`cross_day`、`complex_subject` 三个题号数组，允许重叠。新题的 `gold` 用原始记录序号 `note`（从 1 开始）和六项最小原文锚点；没有依据的项填 `null`。`restrict` 列禁止串，`compare` 标注 `same`、`changed`、`unavailable` 或 `na`。见[小样与边界](../tools/coach-fragments.test.mjs)。字段按「原记录 × 字段」计，另查每个片段的 UTF-16 起止位置。45 秒内返回、协议有效、来源正确、答复通过分别统计。
+
+先封存题目和源码，再揭题。已有结果和复原补丁只留本机；改分流、提示或核验后重放只能算回归，不能替换[冻结成绩](handoff/personal-model.md#2026-12-22-的片段核验与基座对照)。
+
+要单独试一轮，可把下面的例子交给 `node --input-type=module`。这里用固定的 `[1]` 模拟提名，打印出的感受与缺口不来自模型。
+
+```js
+import { createRehearsal } from './backend/local/harness.mjs'
+const state = { sessions: [
+  { id: 'demo', date: '2026-12-17', kind: '自练', blocks: [], text: '我在小场试了刹车灯，感觉脚下更舒服。' },
+] }
+const coach = createRehearsal({
+  read: () => state,
+  complete: async ({ id }) => ({ id, raw: '[1]', ended: true }),
+})
+const turn = { source: 'synthetic', mode: 'locate', today: '2026-12-21', question: '「刹车灯」有记命中率吗？' }
+console.log((await coach.ask(turn)).text)
+```
+
+只需替换 `complete({id, messages}, signal)` 就能换一个已批准的推理适配器。`coach.prompt(turn)` 只组装任务；`coach.ask(turn, {signal})` 至多调用一次，默认等待 45 秒。`read()` 未获准时返回 `undefined`，否则返回本账号同一份不可变快照；换人、改删、撤权、换日都要换快照。一个会话复用同一宿主。摘要用于匹配任务，不验证内容真假，`source: 'synthetic'` 也不能把真实数据变成合成数据。
+
 ## 更新公开体验页
 
 在独立工作目录中运行，确保 `python` 可导入 Playwright，`chromium` 在 PATH 中。

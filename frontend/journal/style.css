@@ -106,8 +106,7 @@ small,
 }
 a,
 button,
-summary,
-select {
+summary {
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -235,8 +234,7 @@ nav a:nth-child(3) {
   margin-top: -1.65rem;
 }
 textarea,
-input,
-select {
+input {
   font: inherit;
   background: var(--panel);
   color: inherit;
@@ -254,9 +252,6 @@ label {
 }
 #note input[hidden] {
   display: none;
-}
-.fields select {
-  width: 40%;
 }
 .time-field {
   width: 100%;
@@ -364,7 +359,7 @@ html:has(.wheel-sheet[open]) {
   white-space: nowrap;
   color: var(--muted);
 }
-.wheels span::after {
+.wheels span[data-unit]::after {
   content: attr(data-unit);
   margin-left: 4px;
   font-size: 14px;

@@ -81,14 +81,19 @@ export function requestedPair(q: string, today: string) {
 
 // Reconstruct from current, visible revisions on a private read. Never index
 // pre-edit text, model answers or video annotations as practice evidence.
-export function visibleNotes(sessions: readonly Training[], range: Window) {
+export function visibleEntries(sessions: readonly Training[], range: Window) {
   const rows = []
   for (const row of new Map(sessions.map(r => [r.id, r])).values()) {
     if ('deleted' in row || 'type' in row || !validDay(row.date) || row.date < range.start || row.date > range.end) continue
     const prose = [row.text, ...(row.blocks ?? []).map(b => b.note ?? '')]
       .map(text => diaryProse(text).trim()).filter(Boolean).join('\n')
     if (!prose || quiet(prose) || noRetention(prose) || decline.test(prose) || safety(prose)) continue
-    rows.push({ date: row.date, kind: row.kind, prose })
+    rows.push({ id: row.id, date: row.date, kind: row.kind, prose })
   }
   return rows.sort((a, b) => a.date.localeCompare(b.date))
+}
+
+// A stable row identity is useful for a local check-in, not part of a read packet.
+export function visibleNotes(sessions: readonly Training[], range: Window) {
+  return visibleEntries(sessions, range).map(({ date, kind, prose }) => ({ date, kind, prose }))
 }

@@ -194,14 +194,15 @@ export const countPercent = (hits: number, total: number) => `${hits * 1000 % to
 
 // Report b relative to a. Rounding the individual percentages before
 // subtracting would turn 1/3 → 2/3 into a 33.4 point gain.
-export function countDifference(a: Ratio, b: Ratio, ask: string) {
+export function countDifference(a: Ratio, b: Ratio, ask: string, rateOnly = false) {
   const difference = b.hits - a.hits
   const count = difference ? `${difference > 0 ? '多' : '少'}了 ${Math.abs(difference)} 个` : '个数一样'
   if (!a.total || !b.total) return count
   const change = b.hits * a.total - a.hits * b.total
   const direction = change > 0 ? '高' : '低'
   if (/百分|比例|占比|率|[高低]了?多少/.test(ask)) {
-    const raw = a.total !== b.total || /[多少差]了?几[个球下次颗发](?!百分点)/.test(ask) ? `${count}，比例` : ''
+    if (rateOnly && !change) return `都是 ${countPercent(a.hits, a.total)}%，相差 0 个百分点`
+    const raw = !rateOnly && (a.total !== b.total || /[多少差]了?几[个球下次颗发](?!百分点)/.test(ask)) ? `${count}，比例` : ''
     const gap = change ? `${direction}了 ${countPercent(Math.abs(change), a.total * b.total)}` : '相差 0'
     return `${raw}从 ${countPercent(a.hits, a.total)}% 到 ${countPercent(b.hits, b.total)}%，${gap} 个百分点`
   }

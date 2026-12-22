@@ -25,11 +25,28 @@ with sync_playwright() as engine:
     page.click('nav a[href="#new"]')
     dialog = page.get_by_role("dialog")
     done = dialog.get_by_role("button", name="完成")
+    kind = page.get_by_role("button", name="训练类型", exact=True)
     duration = page.locator('[data-time="minutes"]')
     minutes = page.locator('[name="minutes"]')
 
     def wheel(unit):
         return dialog.get_by_role("spinbutton", name=unit, exact=True)
+
+    expect(page.locator('[data-time="kind"] + [data-time="date"]')).to_be_visible()
+    kind.click()
+    types = wheel("训练类型")
+    expect(types).to_have_attribute("aria-valuetext", "训练")
+    types.press("End")
+    expect(types).to_have_attribute("aria-valuetext", "视频观察")
+    dialog.get_by_role("button", name="取消").click()
+    expect(kind.locator("span")).to_have_text("训练")
+    page.fill("#note textarea", "今天打了比赛。")
+    expect(kind).to_contain_text("比赛")
+    kind.click()
+    expect(types).to_have_attribute("aria-valuetext", "比赛")
+    types.evaluate("el => el.scrollTop = 2 * 44")
+    expect(types).to_have_attribute("aria-valuetext", "随笔")
+    done.click()
 
     # A scroll followed by cancellation must not lock out duration recognition.
     duration.click()
@@ -42,6 +59,7 @@ with sync_playwright() as engine:
     expect(minutes).to_have_value("")
     original = "今天打了一个半小时，正手比上周稳定，但二发还是不敢发力。"
     page.fill("#note textarea", original)
+    expect(kind).to_contain_text("随笔")
     expect(minutes).to_have_value("90")
     expect(duration).to_contain_text("1 小时 30 分钟")
     duration.click()
@@ -75,6 +93,10 @@ with sync_playwright() as engine:
     page.click('nav a[href="#calendar"]')
     page.fill('[type="search"]', "二发")
     page.click("#results a")
+    kind.click()
+    expect(types).to_have_attribute("aria-valuetext", "随笔")
+    types.get_by_text("训练", exact=True).click()
+    done.click()
     expect(page.locator('[data-time="date"]')).to_contain_text("2024 年 2 月 29 日")
     duration.click()
     dialog.get_by_role("button", name="清除时长").click()
@@ -86,7 +108,7 @@ with sync_playwright() as engine:
     expect(minutes).to_have_value("85")
     page.click("#note .primary")
     expect(page.locator("main")).to_contain_text("85 分钟")
-    print("Offline date and duration wheels, save, reload, search and correction passed")
+    print("Offline training type, date and duration wheels, save, reload, search and correction passed")
     # Stay in the offline journal after the old /journal/ bookmark redirects.
     page.goto(urljoin(page.url, "#card/fw-04"))
     page.get_by_text("参考资料", exact=True).click()
@@ -189,6 +211,7 @@ with sync_playwright() as engine:
     events = json.loads(export.value.path().read_text())["events"]
     assert len(events) == 7
     assert events[0]["text"] == original and events[0]["minutes"] == 85
+    assert events[0]["kind"] == "训练"
     assert events[0]["date"] == "2024-02-29"
     assert events[-1]["goal"] == "减少正手下网"
     assert all("key" not in event for event in events)

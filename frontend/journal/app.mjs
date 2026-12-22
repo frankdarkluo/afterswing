@@ -1,7 +1,7 @@
 import { capture, advise, route, quiet, lessons, compare, applyFeedback } from '../../core/coaching/notebook.mjs'
 import { decline, declinedReply, noRetention, noRetentionReply, restrictedLine, safety } from '../../core/feedback/intent.mjs'
 import { transact, patch } from './db.mjs'
-import { pickTime, showTimes } from './wheels.mjs'
+import { pickField, showFields } from './wheels.mjs'
 
 const $ = (s) => document.querySelector(s)
 const main = $('main')
@@ -117,7 +117,8 @@ function editor(e) {
         : `<textarea required name="text" rows="6" aria-label="记录原文" placeholder="今天打了多久？哪一拍特别有感觉？">${esc(draft)}</textarea>
     <div class="bar"><small>原文保留在本机</small><button type="button" id="voice">语音输入</button></div>`
     }
-    <label class="bar fields">训练类型<select name="kind" aria-label="类型">${['训练', '比赛', '随笔', '视频观察'].map((t) => `<option ${record.kind === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <select name="kind" hidden>${['训练', '比赛', '随笔', '视频观察'].map((t) => `<option ${record.kind === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <button type="button" class="bar time-field" data-time="kind" aria-haspopup="dialog" aria-label="训练类型" aria-describedby="kind-value">训练类型<span id="kind-value"></span></button>
     <button type="button" class="bar time-field" data-time="date" aria-haspopup="dialog">日期<span></span></button>
     <input name="date" type="date" hidden max="${esc(date > today ? date : today)}" value="${esc(date)}" required>
     <button type="button" class="bar time-field" data-time="minutes" aria-haspopup="dialog">时长<span></span></button>
@@ -340,17 +341,17 @@ async function render(msg = '') {
         `<a href="#${key}" aria-label="${name}" ${active === key ? 'aria-current="page"' : ''}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>${key === 'new' ? '' : name}</a>`,
     )
     .join('')
-  if ($('#note')) showTimes($('#note'))
+  if ($('#note')) showFields($('#note'))
   if (page === 'new') {
     const form = $('#note')
-    for (const name of ['kind', 'score', 'rival'])
+    for (const name of ['score', 'rival'])
       form.elements[name].oninput = () => (form.elements[name].dataset.manual = 'yes')
     form.elements.text.oninput = (event) => {
       draft = event.target.value
       const record = capture(draft)
       for (const name of ['kind', 'minutes', 'score', 'rival'])
         if (!form.elements[name].dataset.manual) form.elements[name].value = record[name] ?? ''
-      showTimes(form)
+      showFields(form)
     }
   }
   if (page === 'coach') $('#ask textarea').oninput = (e) => {
@@ -458,7 +459,7 @@ async function save(form) {
 }
 async function action(button) {
   const { result, id, reject, remove } = button.dataset
-  if (button.dataset.time) return pickTime(button.form.elements[button.dataset.time], day())
+  if (button.dataset.time) return pickField(button.form.elements[button.dataset.time], day())
   if (button.id === 'voice') return dictate()
   if (button.id === 'export') {
     const file = new Blob([JSON.stringify({ version: 1, events: await transact() }, null, 2)], {

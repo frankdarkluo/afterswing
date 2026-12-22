@@ -6,16 +6,17 @@ import { Button, font, Label, useColors } from './index'
 
 const step = 44
 const web = Platform.OS === 'web'
-type Column = { min: number; max: number; value: number }
+type Column = { min: number; max: number; value: number; labels?: readonly string[] }
 type WheelProps = Column & {
   wheel: React.RefObject<ScrollView | null>
   unit: string; index: number; padding: number; change: (index: number, n: number) => void
 }
 
-const Wheel = memo(function Wheel({ wheel, unit, value, min, max, index, padding, change }: WheelProps) {
+const Wheel = memo(function Wheel({ wheel, unit, value, min, max, index, padding, change, labels }: WheelProps) {
   const c = useColors()
   const position = useRef(-1)
   const selected = value - min
+  const text = labels?.[selected] ?? `${value} ${unit}`
   // Android rounds a snap interval to physical pixels before multiplying by the row.
   const snap = useMemo(() => Platform.OS === 'android'
     ? { snapToOffsets: Array.from({ length: max - min + 1 }, (_, row) => row * step) }
@@ -50,8 +51,8 @@ const Wheel = memo(function Wheel({ wheel, unit, value, min, max, index, padding
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={unit}
-      accessibilityValue={{ min, max, now: value, text: `${value} ${unit}` }}
-      aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} aria-valuetext={`${value} ${unit}`}
+      accessibilityValue={{ min, max, now: value, text }}
+      aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} aria-valuetext={text}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={e => choose(value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
       showsVerticalScrollIndicator={false}
@@ -82,8 +83,8 @@ const Wheel = memo(function Wheel({ wheel, unit, value, min, max, index, padding
               color: active ? c.accent : c.muted, fontWeight: active ? '700' : '400',
               opacity: web || active ? 1 : Math.abs(n - value) === 1 ? 0.7 : 0.32,
             }]}>
-            {unit === '分钟' ? String(n).padStart(2, '0') : n}
-            <Text style={{ fontSize: 14, color: active ? c.accent : 'transparent' }}> {unit}</Text>
+            {labels ? labels[row] : unit === '分钟' ? String(n).padStart(2, '0') : n}
+            {!labels && <Text style={{ fontSize: 14, color: active ? c.accent : 'transparent' }}> {unit}</Text>}
           </Text>
         )
       })}
@@ -136,6 +137,16 @@ function Sheet({ title, units, columns, set, cancel, done, shortcut }: SheetProp
         </SafeAreaView>
       </View>
     </Modal>
+  )
+}
+
+export function ChoicePicker<T extends string>({ title, options, value, cancel, select }: {
+  title: string; options: readonly T[]; value: T; cancel: () => void; select: (choice: T) => void
+}) {
+  const [parts, set] = useState(() => [options.indexOf(value) + 1])
+  return (
+    <Sheet title={title} units={[title]} columns={[{ min: 1, max: options.length, value: parts[0], labels: options }]}
+      set={set} cancel={cancel} done={([n]) => select(options[n - 1] ?? value)} />
   )
 }
 

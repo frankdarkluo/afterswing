@@ -765,6 +765,42 @@ with sync_playwright() as pw:
     expect(button("练后感受")).to_be_visible()
     expect(page.get_by_text("后来有机会试试吗？")).to_have_count(0)
     context.close()
+
+    # One real attempt without an outcome; a different suggestion is not a second attempt.
+    context, page = fresh_notebook()
+    page.clock.set_fixed_time("2026-12-01T12:00:00Z")
+    page.goto(url)
+    for text in ("我在练习时接快一发，试了缩短引拍。", "教练建议我在练习时接快一发先分腿垫步。PRIVATE-idea"):
+        click("随手记")
+        fill("今天打得怎么样？", text)
+        click("保存", "完成")
+    page.clock.set_fixed_time("2026-12-22T12:00:00Z")
+    click("我的", "教练 API 设置")
+    fill("粘贴 API 密钥", key)
+    click("测试并保存", "设置训练记忆")
+    for name in ("对话中参考记忆", "允许当前模型参考"):
+        page.get_by_role("switch", name=name, exact=True).click()
+    click("确认允许", "去问教练")
+    count = len(calls)
+    issue = "今天我在练习时接快一发又有点赶了"
+    fill("问教练或补充…", issue)
+    click("发送")
+    expect(page.get_by_text("缩短引拍」，当时感觉怎么样？")).to_be_visible()
+    read("有帮助，但是我以后不想再练这招了", "帮上忙了")
+    guarded("练习时接快一发怎么练？")
+    read("接快一发还有什么可以试？", "分腿垫步」，我还没找到你亲自试过的记录")
+    expect(button("记入训练档案")).to_have_count(0)
+    assert len(calls) == count
+    for i, text in enumerate((question, issue), 1):
+        if i == 2:
+            page.reload()
+            click("教练")
+        fill("问教练或补充…", text)
+        click("发送")
+        expect(page.get_by_text(f"模拟答复 {count + i}", exact=True)).to_be_visible()
+        assert calls[-1][1]["question"] == text and not calls[-1][1]["recent"]
+    expect(page.get_by_text("当时感觉怎么样？")).to_have_count(0)
+    context.close()
     assert not errors, errors
     browser.close()
     print("Coach memory: consent, private lookups, net drill, technique handoff, follow-up, feedback, reload, correction and revocation passed (mock Gemini)")
