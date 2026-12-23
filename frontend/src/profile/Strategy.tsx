@@ -179,7 +179,7 @@ export function StrategyDetail({
             ))}
           </Group>
           <View style={{ marginVertical: 16, paddingHorizontal: 4 }}>
-            <Label muted size={14}>确认后会撤下这条判断，保留训练记录和原来的反馈。</Label>
+            <Label muted size={14}>只撤下这条判断，保留记录和反馈。</Label>
           </View>
           <Button
             primary
@@ -210,9 +210,7 @@ export function StrategyDetail({
                       backgroundColor: i === 0 ? c.ball : c.accent,
                     }}
                   />
-                  <Label muted size={14}>
-                    {win.at} · 教练反馈
-                  </Label>
+                  <Label muted size={14}>{win.at}</Label>
                   <Label>{win.reflection?.trim() ? '“' + win.reflection.trim() + '”' : '有帮助'}</Label>
                 </View>
               ))}

@@ -41,7 +41,8 @@ async function select(owner: string | undefined) {
   return owner
 }
 function callback() {
-  return web ? location.origin + location.pathname : 'afterswing://auth'
+  // A bookmark ending in index.html must use the same allowlisted URL as the home-screen app.
+  return web ? new URL('./', location.href).href : 'afterswing://auth'
 }
 export async function requestEmail(email: string) {
   const invite = web && new URLSearchParams(location.search).get('invite') === '1'
@@ -62,14 +63,20 @@ export async function verify(email: string, token: string) {
 export async function exchange(link: string | null) {
   if (!client || !link) return
   const u = new URL(link)
-  if (web ? u.origin + u.pathname !== callback() : u.protocol !== 'afterswing:' || u.hostname !== 'auth')
+  if (web ? u.origin !== location.origin || u.pathname !== location.pathname : u.protocol !== 'afterswing:' || u.hostname !== 'auth')
     return
   const code = u.searchParams.get('code')
-  if (!code) return
+  // An expired email can return an error in the fragment without an exchange code.
+  const fragment = new URLSearchParams(u.hash.slice(1))
+  const rejected = (params: URLSearchParams) => params.has('error') || params.has('error_code')
+  const failed = rejected(u.searchParams) || rejected(fragment)
+  if (!code && !failed) return
   if (web) {
-    u.searchParams.delete('code')
+    for (const key of ['code', 'error', 'error_code', 'error_description']) u.searchParams.delete(key)
+    if (rejected(fragment)) u.hash = ''
     history.replaceState(history.state, '', u.href)
   }
+  if (!code || failed) throw Error('Invalid sign-in link')
   const { data, error } = await client.auth.exchangeCodeForSession(code)
   if (error) throw error
   return select(data.session?.user.id)
@@ -103,8 +110,19 @@ async function authorize(owner: string) {
 }
 export async function logout() {
   await storage.removeItem(selection)
-  // Clear local session even if the refresh token is expired.
-  if (client) await client.auth.signOut({ scope: 'local' }).catch(() => {})
+  const auth = client?.auth
+  if (!auth) return
+  // The SDK clears this device first. Don't keep the account visible while remote revocation is pending.
+  await new Promise<void>((resolve) => {
+    const { data: { subscription } } = auth.onAuthStateChange(event => {
+      if (event === 'SIGNED_OUT') finish()
+    })
+    function finish() {
+      subscription.unsubscribe()
+      resolve()
+    }
+    void auth.signOut({ scope: 'local' }).then(finish, finish)
+  })
 }
 
 function timeout() {

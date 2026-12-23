@@ -92,9 +92,7 @@ export function Dates({ data, today, selected, select, kind, weekly, planned, op
         {goToday}
         {arrow(-1)}{arrow(1)}
       </View>
-      {!weekly && (data.length ? <Totals rows={filtered.filter(r => r.date <= today)} /> : (
-        <View style={{ paddingVertical: 12 }}><Label muted size={14}>点一个日期，就能补记那天的训练。</Label></View>
-      ))}
+      {!weekly && data.length > 0 && <Totals rows={filtered.filter(r => r.date <= today)} />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
         {[...weekdays].map(w => <View key={w} style={{ width: '14.28%', alignItems: 'center', paddingVertical: 5,
           borderBottomWidth: 1, borderColor: c.line, marginBottom: 4 }}>

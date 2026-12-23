@@ -78,7 +78,7 @@ function AvatarEditor({ saved, close, save }: {
             <Label pageTitle size={22}>{removing ? '移除头像？' : draft ? '预览头像' : '我的头像'}</Label>
             <Label muted size={14}>
               {removing ? '将恢复默认头像，不会删除原照片。'
-                : previewOnly ? '照片不会上传，刷新后清空。' : '头像只保存在这台设备，不会上传。'}
+                : previewOnly ? '照片不会上传，刷新后清空。' : '头像不会上传。'}
             </Label>
             <View style={{ alignItems: 'center', marginVertical: 6 }}>
               <Portrait photo={draft === undefined ? saved : draft} size={96} />

@@ -99,8 +99,7 @@ export function PracticeVisit({ plan, today, left, study, record }: Props) {
         </View>
       )}
       {(!suspended || result) && <View style={{ marginTop: 12, borderTopWidth: 1, borderColor: c.line }}>
-        <SectionTitle>上次试这组的感受</SectionTitle>
-        <Label muted size={15}>{result ? `「${drill.drill}」` : `试过「${drill.drill}」了吗？`}</Label>
+        <SectionTitle>{drill.drill} · 练后感受</SectionTitle>
         {panel === 'result' ? (
           <View ref={choices}>
             {visitResults.map((answer) => (
@@ -124,7 +123,7 @@ export function PracticeVisit({ plan, today, left, study, record }: Props) {
         )}
       </View>}
       <View style={[s.line, { marginTop: 18, flexWrap: 'wrap', justifyContent: 'space-between' }]}>
-        <Label muted size={13}>{plan.temporary ? '只在本次体验中保留' : '只存本机，换重点时清除'}</Label>
+        <Label muted size={13}>{plan.temporary ? '仅本次保留' : '换重点时清除'}</Label>
         <Button title="取消下次重点" onPress={plan.clear} />
       </View>
     </>

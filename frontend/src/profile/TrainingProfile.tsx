@@ -14,7 +14,6 @@ import type { CoachConnection } from '../coach/Settings'
 import { selectRecall, shareableHint, sharedGoal, type Recall } from '@afterswing/core/memory/recall.ts'
 import { Button, Choices, Field, Label, font, styles, useColors } from '../ui'
 import { practiceTap } from '../ui/practiceTap'
-import { previewOnly } from '../ui/design'
 
 type Props = {
   profile?: Profile
@@ -36,7 +35,7 @@ function ProfileEditor({ profile, save, connection, close }: Pick<Props, 'profil
   return (
     <View style={styles.stack}>
       <Label>当前目标</Label>
-      <Field label="当前目标" value={draft.goal} onChangeText={(goal) => edit({ ...draft, goal })} />
+      <Field label="当前目标" placeholder="" value={draft.goal} onChangeText={(goal) => edit({ ...draft, goal })} />
       {connection.memory.shared && <Label muted size={13}>已允许当前模型参考目标前 72 字和打球习惯。请勿填写私人信息。</Label>}
       <Label>持拍手</Label>
       <Choices options={['左手', '右手'] as const} value={hand}
@@ -47,7 +46,6 @@ function ProfileEditor({ profile, save, connection, close }: Pick<Props, 'profil
       <Label>打球频率</Label>
       <Choices options={playFrequencies} value={frequency}
         onChange={(v) => edit({ ...draft, frequency: frequency === v ? undefined : v })} />
-      <Label muted size={13}>再点一次可取消选择。</Label>
       <View style={[styles.row, { flexWrap: 'nowrap' }]}>
         <View style={{ flex: 1 }}>
           <Field label="NTRP" value={draft.ntrp ?? ''} onChangeText={(ntrp) => edit({ ...draft, ntrp })} />
@@ -121,7 +119,7 @@ export function NotebookMemory({ memory }: Pick<CoachConnection, 'memory'>) {
   return (
     <Permission
       title="对话中参考记忆" checked={memory.enabled} disabled={memory.busy}
-      detail={memory.enabled ? '内置教练和断线时的本地建议会参考档案。' : '开启后可在本机查球记，向模型共享摘要需单独授权。'}
+      detail={memory.enabled ? '本地建议会参考档案。' : '可查球记。向模型共享摘要需单独授权。'}
       change={() => void memory.change(memory.enabled ? 'off' : 'local')}
     />
   )
@@ -145,7 +143,7 @@ function MemoryAccess({ connection, recall, language, chat }: Pick<Props, 'conne
             title="允许当前模型参考" checked={memory.shared}
             disabled={!memory.enabled || memory.busy || (connection.needsInvite && !memory.shared)}
             detail={connection.needsInvite ? '内测连接已失效，暂不发送档案。'
-              : memory.enabled ? `${target} · ${config.model}` : '先开启对话记忆，再单独允许模型参考。'}
+              : memory.enabled ? `${target} · ${config.model}` : '请先开启对话记忆。'}
             change={() => memory.shared ? void memory.change('local') : show('allow')} divider
           />
           {memory.shared && <Row title="查看共享摘要" onPress={() => show('view')} divider />}
@@ -173,6 +171,7 @@ function MemoryAccess({ connection, recall, language, chat }: Pick<Props, 'conne
                     <Label muted size={14}>
                       摘要不含训练笔记原文、教练要求、感受原话、照片或视频。关闭后不再附带，已发送的内容无法收回。
                     </Label>
+                    <Label muted size={14}>授权仅限本机。切换或重新保存模型后需重新授权。</Label>
                   </ScrollView>
                   <View style={[styles.row, { justifyContent: 'flex-end' }]}>
                     <Button title={sheet === 'allow' ? '取消' : '关闭'} onPress={() => show(undefined)} />
@@ -215,15 +214,11 @@ function PracticeHistory({ model, turns, open, save, recall }: Pick<Props, 'mode
   const practicing = latest?.lesson && recentOn(latest.date) && !latest.rejected && !latest.revisions?.length &&
     !selectRecall(recall, [], latest.text).blocked.has(latest.lesson.card) &&
     (!latest.result || latest.result === '还不确定') ? latest : undefined
+  if (!practicing && !model.strategies.length && !ratings.length && !corrections.length) return null
   return (
     <Group title="练习与纠错">
       {practicing?.lesson && <Row title="最近在练" detail={practicing.lesson.cue} />}
       {model.strategies.map((s) => <StrategyCard key={s.refs.join()} strategy={s} open={() => open(s)} />)}
-      {!ratings.length && !corrections.length && (
-        <View style={{ paddingVertical: 14 }}>
-          <Label muted size={14}>同一练法有两天帮到你，就会出现在「对你有帮助」里。</Label>
-        </View>
-      )}
       {!!ratings.length && <Row title="练后感受" value={`${ratings.length} 条`} divider={!!practicing}
         expanded={expanded === 'ratings'} onPress={() => expand(expanded === 'ratings' ? undefined : 'ratings')} />}
       {expanded === 'ratings' && ratings.map((t) => (
@@ -271,8 +266,8 @@ export function TrainingProfile(props: Props) {
   return (
     <>
       <Group>
-        <Row title="打球习惯" detail={metadata || '基础资料待补充'} icon={<TennisBall {...icon} />} />
-        <Row title="当前目标" detail={profile?.goal || '还没有设置目标'} icon={<Target {...icon} />} divider />
+        <Row title="打球习惯" detail={metadata} value={metadata ? undefined : '未填写'} icon={<TennisBall {...icon} />} />
+        <Row title="当前目标" detail={profile?.goal} value={profile?.goal ? undefined : '未设置'} icon={<Target {...icon} />} divider />
         {profile?.hasCoach && !!profile.coachNote && <Row title="固定教练" detail={profile.coachNote} divider />}
         <View style={{ borderTopWidth: 1, borderColor: c.line }}>
           <Button title="编辑资料" onPress={() => setEditing(true)} />
@@ -280,9 +275,6 @@ export function TrainingProfile(props: Props) {
       </Group>
       <MemoryAccess {...props} />
       <PracticeHistory {...props} />
-      {!previewOnly && props.connection.config?.enabled && <View style={{ marginTop: 14 }}>
-        <Label muted size={13}>仅在本机生效。切换或重新保存模型后需重新授权。</Label>
-      </View>}
     </>
   )
 }

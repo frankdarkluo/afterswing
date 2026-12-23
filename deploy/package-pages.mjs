@@ -1,11 +1,12 @@
 // GitHub Pages serves main directly, without an npm build. Only publish the Web bundle.
-import { readFileSync, writeFileSync, copyFileSync } from 'node:fs'
+import { readFileSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { coachOrigin } from '../core/coaching/beta.ts'
+import { writeWebEntry } from './assemble-web.mjs'
 const root = join(import.meta.dirname, '..')
 const dist = join(root, 'frontend/dist')
 const html = readFileSync(join(dist, 'index.html'), 'utf8')
-const match = html.match(/\/_expo\/static\/js\/web\/index-([a-f0-9]+)\.js/)
+const match = html.match(/\.\/_expo\/static\/js\/web\/index-([a-f0-9]+)\.js/)
 if (!match || !html.includes('/frontend/assets/type/type.css')) throw Error('Run npm run export first')
 const bundle = readFileSync(join(dist, match[0]), 'utf8')
 const beta = process.env.EXPO_PUBLIC_COACH_BETA_URL
@@ -26,10 +27,9 @@ if (
 // Only the project root boots the app. dist/index.html remains the original Expo entry.
 const home = html
   .replace(/ +$/gm, '')
-  .replaceAll('/frontend/assets/', './frontend/assets/')
   .replace(match[0], './docs/design/v3/notebook.js?v=' + match[1])
   .replace('You need to enable JavaScript to run this app.', '请启用 JavaScript 以打开随挥笔记。')
   .replace('</head>', '<meta name="color-scheme" content="light dark">\n  <link rel="canonical" href="./">\n  </head>')
-writeFileSync(join(root, 'index.html'), home)
+writeWebEntry(root, home)
 for (const base of [root, dist])
   copyFileSync(join(dist, match[0]), join(base, 'docs/design/v3/notebook.js'))

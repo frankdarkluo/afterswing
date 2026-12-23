@@ -59,7 +59,7 @@ def check_entries(base):
         def save(note):
             page.get_by_label('今天打得怎么样？', exact=True).fill(note)
             click('保存')
-            expect(page.get_by_text('已保存在本机', exact=True)).to_be_visible()
+            expect(page.get_by_text('已保存', exact=True)).to_be_visible()
 
         def old_link(suffix, target):
             page.goto(site + 'docs/design/v3/prototype.html' + suffix, wait_until='commit')
@@ -113,6 +113,9 @@ for name in ('prototype.html', 'notebook.js'):
     path = Path('docs/design/v3') / name
     if path.read_bytes() != (dist / path).read_bytes():
         raise RuntimeError(f'{name} has not been packaged into dist')
+for name in ('manifest.webmanifest', 'sw.js'):
+    if Path(name).read_bytes() != (dist / name).read_bytes():
+        raise RuntimeError(f'Pages and Expo must serve the same {name}')
 # Both copies can agree while still pointing at yesterday's Expo build.
 web = re.search(r'/_expo/static/js/web/index-([a-f0-9]+)\.js', (dist / 'index.html').read_text())
 pages = dist / 'docs/design/v3'
@@ -137,7 +140,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(dist))
         base = f'http://127.0.0.1:{server.server_port}/afterswing/'
         check_entries(base)
         subprocess.run([sys.executable, 'tools/journal-smoke.py', base + 'journal/'], check=True)
-        for suite in ('expo', 'home', 'review', 'coach-settings', 'coach-memory', 'coach-practice', 'coach-design'):
+        for suite in ('pwa', 'pwa-install', 'expo', 'home', 'review', 'coach-settings', 'coach-memory', 'coach-practice', 'coach-design'):
             subprocess.run([sys.executable, f'tools/{suite}-smoke.py', base], check=True)
         if sys.platform.startswith("linux"):
             for flags in ([], ['--headless'], ['--terminal']):

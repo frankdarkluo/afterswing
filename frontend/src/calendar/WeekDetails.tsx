@@ -32,7 +32,6 @@ export function WeekDetails({ today, open, left, study, record, selected, data, 
               <Row
                 title={row.kind + (row.minutes ? ` · ${row.minutes} 分钟` : '')}
                 label={example ? undefined : '查看原记录'}
-                value={example ? undefined : '查看原记录'}
                 divider={index > 0}
                 icon={<NotebookPen size={19} strokeWidth={1.8} color={c.accent} />}
                 onPress={example ? undefined : () => open(row)}
@@ -53,10 +52,10 @@ export function WeekDetails({ today, open, left, study, record, selected, data, 
                   </View>
                   <View style={{ flex: 1, gap: 9 }}>
                     <Label size={21}>{exercise(pick).drill}</Label>
-                    <Label muted size={14}>{lessons[pick.topic].goal}</Label>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="再看练习"
+                      accessibilityHint={lessons[pick.topic].goal}
                       onPress={() => study(pick)}
                       style={({ pressed }) => ({
                         alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center',
@@ -128,16 +127,7 @@ export function WeekDetails({ today, open, left, study, record, selected, data, 
                     ))}
                   </View>
                 </>
-              ) : (
-                <>
-                  <Label>{note(row)}</Label>
-                  {pick && (
-                    <Label muted size={14}>
-                      下次再记同一个练习，就能回看两次的变化。
-                    </Label>
-                  )}
-                </>
-              )}
+              ) : <Label>{note(row)}</Label>}
               {pick && row.practice && (
                 <>
                   <Label>「{exercise(pick).drill}」对你有帮助吗？</Label>
@@ -193,7 +183,7 @@ export function WeekDetails({ today, open, left, study, record, selected, data, 
             )
           })}
           <View style={{ paddingVertical: 12, borderTopWidth: 1, borderColor: c.line }}>
-            <Label muted size={13}>同一周、同一练法，记满 20 球再算进球率。</Label>
+            <Label muted size={13}>同一练法每周满 20 球才算进球率。</Label>
           </View>
         </Group>
       )}

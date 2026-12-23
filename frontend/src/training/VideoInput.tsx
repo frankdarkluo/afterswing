@@ -153,7 +153,7 @@ export function Clip({
       )}
       {picker && (
         <View style={{ gap: 6 }}>
-          <Label muted>选一项对照，示范会对齐你暂停的时刻。</Label>
+          <Label muted>示范会对齐暂停处。</Label>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {(Object.keys(comparisons) as Shot[]).map((key) => (
               <View key={key} style={{ width: '33.33%' }}>
@@ -208,7 +208,7 @@ export function Clip({
       ) : (
         !picker && (
           <>
-            <Label size={14} muted>原片留在本机，只保存文字和时间点。</Label>
+            <Label size={14} muted>只存标注和时间点，不上传原片。</Label>
             {status === 'readyToPlay' && (
               <View style={styles.row}>
                 <View style={{ flex: 1 }}>

@@ -192,7 +192,7 @@ export function Technique({
           </View>
           <LeadTitle>{cue(check?.cue ?? card.cue)}</LeadTitle>
           {check && <Label>{cue(check.how + check.check)}</Label>}
-          {entry?.missingSide && <Label muted size={14}>还没有{entry.missingSide}示范，先看文字要领。</Label>}
+          {entry?.missingSide && <Label muted size={14}>暂无{entry.missingSide}示范。</Label>}
           {!check && review}
         </Lead>
         {!check && <View style={{ marginVertical: 18, marginHorizontal: 5 }}>
@@ -345,7 +345,7 @@ export function Technique({
       {notice}
       <Group contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Search {...icon} color={c.muted} />
-        <Field label="搜索动作或问题，比如下网" value={search} onChangeText={setSearch}
+        <Field label="搜索动作或问题" value={search} onChangeText={setSearch}
           style={{ flex: 1, minWidth: 0, borderWidth: 0, paddingHorizontal: 0 }} />
       </Group>
       {!group && !query ? (
@@ -369,7 +369,7 @@ export function Technique({
               }}
             />
           })}
-          {!matches.length && <View style={{ paddingVertical: 16 }}><Label muted>没找到相关动作，换个词试试。</Label></View>}
+          {!matches.length && <View style={{ paddingVertical: 16 }}><Label muted>没找到，换个词试试。</Label></View>}
         </Group>
       )}
     </>

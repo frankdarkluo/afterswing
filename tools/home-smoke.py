@@ -97,6 +97,7 @@ with sync_playwright() as engine:
         expect(text(goal)).to_have_count(1)
         section('上场试一试')
         expect(text(drill)).to_be_visible()
+        expect(text(goal)).to_have_count(1)
         expect(text('全部 24 题')).to_have_count(0)
         click('换一换')
         expect(text(drill)).to_have_count(0)
@@ -240,7 +241,7 @@ with sync_playwright() as engine:
     click('编辑资料')
     click('左手')
     click('保存资料')
-    expect(text('已保存在本机')).to_be_visible()
+    expect(text('已保存')).to_be_visible()
     click('首页')
     for label in ('AfterSwing', '随挥笔记'):
         expect(page.get_by_role('img', name=label, exact=True)).to_be_visible()
@@ -249,7 +250,10 @@ with sync_playwright() as engine:
     words = '今天去打了球。' + '前半程比较紧，后半程开始放松了。' * 3
     page.get_by_label('今天打得怎么样？', exact=True).fill(words)
     click('保存')
+    check = page.get_by_test_id('save-check')
+    expect(check.locator('path')).to_have_attribute('stroke-dashoffset', '0')
     click('完成')
+    expect(check).to_have_count(0)
     font('最近记录', 'AS Reading')
     page.emulate_media(color_scheme='dark')
     page.set_viewport_size({'width': 320, 'height': 680})

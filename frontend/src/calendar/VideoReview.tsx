@@ -110,7 +110,7 @@ export function VideoReview({ marks, open, left, visible, study }: Props) {
     return film ? [{ ...mark, ...film }] : []
   })
   const current = !all && (demos.find((mark) => mark.id === chosen) ?? demos[0])
-  if (!marks.length) return <Label muted>在随手记里添加视频，停在想记住的那一拍，标记时间点。</Label>
+  if (!marks.length) return <Label muted>在「随手记」添加视频，暂停后标记。</Label>
   return (
     <>
       {!!demos.length && (
@@ -129,10 +129,8 @@ export function VideoReview({ marks, open, left, visible, study }: Props) {
           })}
         </View>
       )}
-      {current ? (
+      {current && (
         <Demonstration key={current.id + current.shot} mark={current} left={current.left ?? left} {...{ open, study }} />
-      ) : (
-        <View style={{ marginTop: 14 }}><Label size={14} muted>只保存时间点和文字，原片留在本机。</Label></View>
       )}
       <SectionTitle>{current ? '按笔记回看' : '视频标记'}</SectionTitle>
       {(current ? demos : marks).map((mark) => {

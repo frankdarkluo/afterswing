@@ -128,7 +128,7 @@ export function TopicReview({ history, choice, change, open, ask }: Props) {
         <Pressable disabled={!canSwitch} accessibilityRole={canSwitch ? 'button' : undefined}
           accessibilityLabel={canSwitch ? (all ? '看近 60 天' : '看全部记录') : undefined}
           style={[styles.row, { minHeight: 44, flexWrap: 'nowrap', gap: 4 }]} onPress={() => { change({ all: !all, name }); pick(false) }}>
-          <Label muted size={13}>{all ? '全部记录' : '近 60 天'}　·　{rows.length} 篇{wide ? `提到${name}` : ''}</Label>
+          <Label muted size={13}>{all ? '全部记录' : '近 60 天'} · {rows.length} 篇</Label>
           {canSwitch && <ChevronRight color={c.muted} size={14} />}
         </Pressable>
         {rows.length > 2 && (
@@ -141,7 +141,7 @@ export function TopicReview({ history, choice, change, open, ask }: Props) {
       </View>
       {picking && rows.length > 2 ? (
         <View style={{ paddingBottom: 14 }}>
-          <Label muted size={13}>选两篇对照，点已选日期可取消。</Label>
+          <Label muted size={13}>选两天对照，再点可取消。</Label>
           <ScrollView nestedScrollEnabled style={{ maxHeight: 172 }} contentContainerStyle={[styles.row, { gap: 6, paddingVertical: 6 }]}>
             {rows.map((row, i) => {
               const active = ids.includes(row.id)
@@ -163,7 +163,7 @@ export function TopicReview({ history, choice, change, open, ask }: Props) {
         {pair.map((row, i) => <Original key={row.id} {...{ row, name, year, open }} last={i === pair.length - 1} />)}
       </View>
       {pair.length !== 2 || pair[0].date === pair[1].date ? (
-        <Label muted size={14}>{current.days === 1 ? `再有一天记到${name}，就能前后对照。` : '选两个不同的日期，放在一起看。'}</Label>
+        <Label muted size={14}>{current.days === 1 ? `再记一天${name}，就能对照。` : '请选择两个不同日期。'}</Label>
       ) : (
         <View style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 13, gap: 5 }}>
           <View style={styles.row}>
@@ -172,14 +172,14 @@ export function TopicReview({ history, choice, change, open, ask }: Props) {
               <Label size={18}>{sameKind ? '两次练习，放在一起看' : `${pair[0].kind}和${pair[1].kind}，分开看`}</Label>
             </View>
           </View>
-          <Label muted size={14}>{sameKind || !current.subject ? '留意当时的练法和感受。' : '先找来球相近的两拍，再比当时的感受。'}</Label>
+          {!sameKind && !!current.subject && <Label muted size={14}>选来球相近的两拍比较感受。</Label>}
           {question ? (
             <Pressable accessibilityRole="button" accessibilityHint="只填日期和主题，确认后再发送" onPress={() => ask(question, pair.map(r => r.id))}
               style={({ pressed }) => [styles.row, { minHeight: 46, flexWrap: 'nowrap', alignSelf: 'flex-start', opacity: pressed ? .6 : 1 }]}>
               <MessageCircle color={c.accent} size={17} /><Text style={action}>请教练对照</Text><ChevronRight color={c.accent} size={16} />
             </Pressable>
           ) : !!current.subject && (
-            <Label muted size={13}>请选两个不同日期，每天只有一篇提到{current.subject}的笔记，再请教练对照。</Label>
+            <Label muted size={13}>请教练对照，需选各有一篇{current.subject}笔记的两天。</Label>
           )}
         </View>
       )}

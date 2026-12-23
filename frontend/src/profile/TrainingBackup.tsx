@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
+import Info from 'lucide-react-native/icons/info'
 import type { Training } from '@afterswing/core'
 import { BackupLimit, readTrainingBackup, trainingBackup } from '../training/data/backup'
-import { Button, Label, styles } from '../ui'
-import { Group } from '../ui/Sections'
+import { Button, Label, styles, useColors } from '../ui'
+import { Group, SectionTitle } from '../ui/Sections'
 
 type Props = {
   sessions: Training[]
@@ -12,7 +13,9 @@ type Props = {
 }
 
 export function TrainingBackup({ sessions, guest, restore }: Props) {
+  const c = useColors()
   const input = useRef<HTMLInputElement>(null)
+  const [info, showInfo] = useState(false)
   const [pending, preview] = useState<Training[]>()
   const [busy, setBusy] = useState(false)
   const [notice, tell] = useState('')
@@ -25,7 +28,7 @@ export function TrainingBackup({ sessions, guest, restore }: Props) {
       document.body.append(link)
       try {
         link.click()
-        tell('请在浏览器的下载列表中确认文件已保存。')
+        tell('请检查下载列表。备份未加密，请妥善保管。')
       } finally {
         link.remove()
         setTimeout(() => URL.revokeObjectURL(link.href), 1000)
@@ -64,34 +67,44 @@ export function TrainingBackup({ sessions, guest, restore }: Props) {
   }
 
   return (
-    <Group title="训练笔记备份" contentStyle={{ gap: 8, paddingVertical: 12 }}>
-      <Label muted size={14}>
-        本机生成的明文 JSON 只含当前可见的训练笔记，包括原话、练习组、视频标记和场地等个人信息。请妥善保管。
-        不含原片、档案、聊天、账号信息或连接凭据。
-      </Label>
-      <Button title="导出训练笔记" onPress={download} primary disabled={!sessions.length || busy || !!pending} />
-      {guest ? (
-        <>
-          <input hidden ref={input} type="file" accept=".json,application/json" aria-label="选择训练笔记备份"
-            disabled={busy} onChange={event => {
-              const file = event.currentTarget.files?.[0]
-              event.currentTarget.value = ''
-              if (file) void inspect(file)
-            }} />
-          {pending ? (
-            <>
-              <Label>备份中有 {pending.length} 条训练笔记。仅补到本机未登录记录，已有或已删除的同编号笔记会跳过。</Label>
-              <View style={styles.row}>
-                <Button title="确认恢复" onPress={confirm} disabled={busy} active />
-                <Button title="取消" onPress={() => { preview(undefined); tell('') }} disabled={busy} />
-              </View>
-            </>
-          ) : <Button title="从备份恢复" onPress={() => input.current?.click()} disabled={busy} />}
-        </>
-      ) : <Label muted size={14}>仅可在退出账号后恢复到本机未登录记录。</Label>}
-      {(busy || !!notice) && (
-        <View accessibilityLiveRegion="polite"><Label size={14}>{busy ? '处理中…' : notice}</Label></View>
-      )}
-    </Group>
+    <>
+      <SectionTitle actions={
+        <Pressable accessibilityRole="button" accessibilityLabel="备份说明" aria-expanded={info}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+          onPress={() => showInfo(!info)}>
+          <Info size={18} color={c.accent} />
+        </Pressable>
+      }>训练笔记备份</SectionTitle>
+      <Group contentStyle={{ gap: 8, paddingVertical: 12 }}>
+        {info && (
+          <Label size={14}>
+            只备份当前训练笔记，含原话、练习组、场地和视频标记。文件未加密，不含原片、档案、聊天或账号凭据。
+          </Label>
+        )}
+        <Button title="导出训练笔记" onPress={download} primary disabled={!sessions.length || busy || !!pending} />
+        {guest ? (
+          <>
+            <input hidden ref={input} type="file" accept=".json,application/json" aria-label="选择训练笔记备份"
+              disabled={busy} onChange={event => {
+                const file = event.currentTarget.files?.[0]
+                event.currentTarget.value = ''
+                if (file) void inspect(file)
+              }} />
+            {pending ? (
+              <>
+                <Label>共 {pending.length} 条，只补充访客笔记。跳过已有或已删除的同编号记录。</Label>
+                <View style={styles.row}>
+                  <Button title="确认恢复" onPress={confirm} disabled={busy} active />
+                  <Button title="取消" onPress={() => { preview(undefined); tell('') }} disabled={busy} />
+                </View>
+              </>
+            ) : <Button title="从备份恢复" onPress={() => input.current?.click()} disabled={busy} />}
+          </>
+        ) : <Label muted size={14}>退出账号后可恢复到访客笔记。</Label>}
+        {(busy || !!notice) && (
+          <View accessibilityLiveRegion="polite"><Label size={14}>{busy ? '处理中…' : notice}</Label></View>
+        )}
+      </Group>
+    </>
   )
 }

@@ -83,7 +83,7 @@ export function packageBeta(web, { out, env }) {
   assembleWeb(out, files)
   // The standalone app has a #tech tab, not the archive's per-card pages.
   for (const [file, from, to] of [
-    ['index.html', '../prototype.html#tech', '/#tech'],
+    ['index.html', '../prototype.html#tech', '../../../../#tech'],
     ['main.js', 'cardURL.hash = query.get("from") || "tech";', 'cardURL.hash = "tech";'],
   ]) {
     const path = join(out, viewer, file)
@@ -103,8 +103,8 @@ if (import.meta.main) {
       './node_modules/.bin/expo', 'export', 'frontend', '--platform', 'web', '--clear', '--max-workers', '2', '--output-dir', web,
     ], { cwd: root, stdio: 'inherit', env: { ...options.env, HOME: temp, TMPDIR: temp } })
     packageBeta(web, options)
-    const note = options.env.EXPO_PUBLIC_COACH_BETA_URL ? '云端教练邀请码另发' : '内置教练，无需邀请码'
-    console.log(`仅生成网页，尚未部署：${options.out}\n部署并验收后分享：${options.site}/?invite=1（${note}）`)
+    const invite = options.env.EXPO_PUBLIC_COACH_BETA_URL
+    console.log(`仅生成网页，尚未部署：${options.out}\n部署到 ${options.site} 并验收后，从「我的 → 连接」复制体验链接（${invite ? '云端教练邀请码另发' : '内置教练，无需邀请码'}）。`)
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }

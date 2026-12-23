@@ -270,7 +270,7 @@ export function HomePractice({
             )}
           </>
         ) : follow ? (
-          <Row title={`今天怎么练${follow.topic}？`} detail="用上次的笔记问教练，发送前可以改。"
+          <Row title={`今天怎么练${follow.topic}？`} hint="填入教练对话，发送前可修改"
             icon={<MessageCircle color={c.accent} size={20} />} onPress={follow.open} />
         ) : (
           <Animated.View testID="home-practice" style={{
@@ -292,7 +292,7 @@ export function HomePractice({
             ) : (
               <Motion key={topic} topic={topic} left={left} />
             )}
-            {section !== 'focus' && (
+            {section !== 'focus' && topic !== focus && (
               <View style={{ paddingTop: 10, borderTopWidth: 1, borderColor: c.line }}>
                 <Label muted size={13}>{content[topic].goal}</Label>
               </View>
@@ -526,7 +526,7 @@ export function FocusButton({
     <View style={{ gap: 6, minWidth: 138, alignSelf: 'center' }}>
       {temporary && (
         <Label size={14} muted>
-          只在本次体验中保留
+          仅本次保留
         </Label>
       )}
       <Button

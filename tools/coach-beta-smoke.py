@@ -110,7 +110,7 @@ def exercise(context, origin, fixture, codes):
                 assert "invite=" not in page.url
                 page.get_by_label("今天打得怎么样？", exact=True).fill("PRIVATE-下场前练了五个高压。")
                 click("保存")
-                see("已保存在本机")
+                see("已保存")
                 page.goto(origin + "/?invite=1")
                 see("PRIVATE-下场前练了五个高压。")
                 expect(button("输入邀请码")).to_have_count(0)

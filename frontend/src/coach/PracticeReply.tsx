@@ -194,7 +194,7 @@ export function FeedbackButton({ title, turn, choose }: {
           {turn ? (
             <Field label="补一句感受（选填）" value={note} onChangeText={edit} maxLength={500} />
           ) : (
-            <Label size={14} muted>先选一句，发送前可以改。</Label>
+            <Label size={14} muted>发送前可修改。</Label>
           )}
           {failed && <Label>没有保存成功，请保留文字后重试。</Label>}
           <Group plain>
@@ -295,7 +295,7 @@ export function PracticeReply({
     explain(false)
     save({ rejected: !rejected, correctedOn: day() })
   }
-  const demo = picture && <CoachVisual chat hideDrill left={left} kind={picture} intro="" />
+  const demo = picture && <CoachVisual chat hideDrill left={left} kind={picture} />
   const resultForm = (
     <View>
       <Label size={21}>这组练下来，感觉怎么样？</Label>

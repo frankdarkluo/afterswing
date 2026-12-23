@@ -762,6 +762,10 @@ export function Conversation({
   const canRespond =
     !pending && !failure && !text
   const status = receipt && receipt.message === last ? receipt.status : undefined
+  const retention = last?.privateRead ? '仅本机查阅，不存入笔记'
+    : last?.onDevice || last?.checkIn ? '本机处理 · 不存对话'
+    : !local ? '本次对话 · 不存入笔记'
+    : last?.acknowledged ? '回复仅本次可见' : ''
   const reference = !recall ? '记忆未开启' : local ? '记忆已开启' : connection.memory.shared ? '记忆已授权' : '记忆未共享'
   const memoryLink = (
     <Pressable
@@ -894,15 +898,9 @@ export function Conversation({
             )}
           </View>
         )}
-        {!previewOnly && !empty && !(local && ratedOffer && recall) && (
+        {!previewOnly && !empty && !!retention && !(local && ratedOffer && recall) && (
           <View style={{ marginTop: -12 }}>
-            <Label muted size={local ? 14 : 16}>
-              {last?.privateRead ? '仅本机查阅，不存入笔记'
-                : last?.onDevice || last?.checkIn ? '本机处理 · 不存对话'
-                : !local ? '本次对话 · 不存入笔记'
-                : last?.acknowledged ? '这条回复仅在本次对话中可见'
-                : '提问保存在历史中'}
-            </Label>
+            <Label muted size={local ? 14 : 16}>{retention}</Label>
           </View>
         )}
         {expanded && older && [...older].reverse().map((t) => (
@@ -915,7 +913,7 @@ export function Conversation({
         {empty && (
           <>
             {connection.launched && !connection.config && (
-              <Label size={14} muted>本机模型未连接，当前使用内置练习。请从启动器重新打开。</Label>
+              <Label size={14} muted>本机模型未连接，已用内置练习。请从启动器重开。</Label>
             )}
             {!text && !expanded && phone && <View style={{ flexGrow: 2 }} />}
             {!text && suggestions.length > 0 && (

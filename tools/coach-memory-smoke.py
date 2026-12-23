@@ -161,7 +161,10 @@ with sync_playwright() as pw:
     def authorize(allow):
         click("我的", "训练档案")
         expect(consent).to_have_attribute("aria-checked", "false")
+        scope = page.get_by_text("切换或重新保存模型后需重新授权", exact=False)
+        expect(scope).to_have_count(0)
         consent.click()
+        expect(scope).to_be_visible()
         click("确认允许" if allow else "取消")
         expect(consent).to_have_attribute("aria-checked", "true" if allow else "false")
         click("返回", "教练")
@@ -540,11 +543,11 @@ with sync_playwright() as pw:
     click("我的", "训练档案")
     page.get_by_role("switch", name="对话中参考记忆", checked=False).click()
     click("返回", "教练", "技术")
-    fill("搜索动作或问题，比如下网", "击球点太靠后")
+    fill("搜索动作或问题", "击球点太靠后")
     expect(button("截击 · 击球点太靠后")).to_be_visible()
     expect(button("放小球 · 击球点太靠后")).to_be_visible()
     title = "手腕乱翻，拍面不稳"
-    fill("搜索动作或问题，比如下网", "反手截击手腕不稳")
+    fill("搜索动作或问题", "反手截击手腕不稳")
     click(title)
 
     def check_backhand():

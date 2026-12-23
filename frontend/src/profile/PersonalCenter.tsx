@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Platform, Text, View, useColorScheme } from 'react-native'
 import BookUser from 'lucide-react-native/icons/book-user'
 import Contrast from 'lucide-react-native/icons/contrast'
@@ -9,8 +9,9 @@ import { type Training } from '@afterswing/core'
 import { CoachMark } from '../coach/CoachMark'
 import type { CoachConnection } from '../coach/Settings'
 import { guest } from '../training/data/replica'
-import { previewOnly } from '../ui/design'
+import { assetRoot, previewOnly } from '../ui/design'
 import { PersonalAvatar } from './PersonalAvatar'
+import { AppVersion, InstallApp, OfflineStatus } from './InstallApp'
 import { TrainingBackup } from './TrainingBackup'
 import { Group, PageHeader, Row, SubpageTitle } from '../ui/Sections'
 import { Label, styles, useColors } from '../ui'
@@ -39,34 +40,61 @@ type Props = {
   notice: string
 }
 
+function GuideFilm() {
+  const [failed, setFailed] = useState(false)
+  const film = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    film.current?.scrollIntoView({ block: 'nearest' })
+  }, [])
+
+  if (failed) return <Label muted size={14}>动画暂时无法播放，请看下面的文字指南。</Label>
+  return (
+    <View style={{ alignItems: 'center', gap: 6 }}>
+      <video
+        ref={film}
+        aria-label="随挥笔记使用指南"
+        src={`${assetRoot}guide/first-note.mp4`}
+        poster={`${assetRoot}guide/first-note.png`}
+        controls muted playsInline preload="none"
+        style={{ width: '100%', maxWidth: 'clamp(224px, 38vh, 300px)', aspectRatio: '9 / 16', borderRadius: 14, scrollMarginBottom: 36 }}
+        onError={() => setFailed(true)}
+      />
+      <Label muted size={14}>{previewOnly ? '正式版演示。临时体验刷新后清空。' : '30 秒 · 无声动画'}</Label>
+    </View>
+  )
+}
+
 function Guide() {
   const [guide, read] = useState(false)
   return (
     <>
       <Line title="第一次用随挥笔记" expanded={guide} detail={guide ? '收起' : '使用指南'} onPress={() => read(!guide)} />
       {guide && (
-        <View style={styles.stack}>
+        <View style={[styles.stack, { paddingVertical: 14 }]}>
+          {Platform.OS === 'web' && <GuideFilm />}
+          <Label>
+            在首页点「随手记」，写一句或点话筒。选「更多信息」补充时长、比分和练习组。保存后在首页「最近记录」里找回。
+          </Label>
           <Label>点首页右上角的日期，回看之前的训练。</Label>
+          <Label>在「我的 → 训练档案」里可以填目标和习惯。「对话中参考记忆」默认关闭，想让教练在本机查球记时再开。向模型共享摘要需要单独允许。</Label>
+          {!previewOnly && <Label>隔天首页若出现「接着上次」，点问题就能带到教练对话里。可以改好再发送。</Label>}
           <Label>
-            在首页点「随手记」，写一句或点话筒。选「更多信息」补充时长、比分和练习组。
+            在「问教练」里选个练法，试过再记感受。同一练法有两天帮到你，就会出现在档案的「对你有帮助」里。想看示范，到「教练 → 技术」搜动作。
           </Label>
-          <Label>
-            遇到困惑，点「问教练」。一次试一个练习，练过再说有没有帮助。想看示范，到「教练 → 技术」搜动作。
-          </Label>
-          <Label>在「我的 → 训练档案」中填写目标和习惯，开启对话记忆。使用本机或在线模型需要单独允许。</Label>
           <Label>在「随手记」里添加视频，暂停标记一拍。只保存文字和时间点，原片留在相册。</Label>
+          {Platform.OS === 'web' && !previewOnly && <Label>换设备、换浏览器或清除网站数据前，先到「我的 → 存储」导出训练笔记。</Label>}
         </View>
       )}
     </>
   )
 }
 
-function ShareLink() {
+function ShareLink({ invite }: { invite: boolean }) {
   const c = useColors()
   const [notice, setNotice] = useState('')
   // Share the canonical Pages address, never callbacks or the current view.
   const home = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
-  const link = location.origin + (home ? new URL(home.href).pathname : location.pathname + '?invite=1')
+  const link = location.origin + (home ? new URL(home.href).pathname : new URL('./', location.href).pathname + (invite ? '?invite=1' : ''))
   async function copy() {
     try {
       await navigator.clipboard.writeText(link)
@@ -77,7 +105,7 @@ function ShareLink() {
   }
   return (
     <View accessibilityLiveRegion="polite">
-      <Row title="复制球友体验链接" detail="只分享入口，不含邀请码或个人记录。" divider onPress={copy} />
+      <Row title="复制球友体验链接" detail="不含邀请码或个人记录。" divider onPress={copy} />
       {!!notice && <Text selectable style={{ color: c.accent, fontSize: 14, marginBottom: 12 }}>{notice}</Text>}
     </View>
   )
@@ -88,7 +116,6 @@ export function PersonalCenter(props: Props) {
   const c = useColors()
   const theme = useColorScheme() === 'dark' ? '深色' : '浅色'
   const home = page === 'home'
-  const scope = previewOnly ? '体验 · 刷新清空' : owner === guest ? '仅存本机' : '账号笔记'
   const icon = { size: 21, color: c.accent, strokeWidth: 1.8 }
   const { config, fault, loaded, memory, canInvite } = connection
   const beta = config?.provider === 'beta'
@@ -124,19 +151,20 @@ export function PersonalCenter(props: Props) {
             <Row
               title="训练档案"
               icon={<BookUser {...icon} />}
-              detail="习惯、记忆与纠错"
-              value={memory.enabled ? (memory.shared ? '已授权模型' : '记忆仅本地') : '记忆未开启'}
+              hint="习惯、记忆与纠错"
+              value={memory.enabled ? (memory.shared ? '已授权模型' : '记忆未共享') : '记忆未开启'}
               onPress={() => navigate('profile')}
             />
-            <Row title="连接" icon={<Link {...icon} />} detail="教练模型与训练记录" divider onPress={() => navigate('connections')} />
+            {account}
+            <Row title="连接" icon={<Link {...icon} />} hint="教练模型与训练记录" divider onPress={() => navigate('connections')} />
           </Group>
           <Group title="偏好与数据">
-            <Row title="显示" icon={<Contrast {...icon} />} detail={`跟随系统 · ${theme}`} onPress={() => navigate('display')} />
-            <Row title="存储" icon={<Rows {...icon} />} detail="训练记录与本机数据" divider onPress={() => navigate('storage')} />
+            <Row title="显示" icon={<Contrast {...icon} />} value={theme} hint="跟随系统" onPress={() => navigate('display')} />
+            <Row title="存储" icon={<Rows {...icon} />} divider onPress={() => navigate('storage')} />
+            <InstallApp guestNotes={owner === guest && props.sessions.length > 0} />
           </Group>
           <Group title="更多">
             {!previewOnly && coach}
-            {account}
             <Row title="关于" divider={!previewOnly} icon={<CoachMark size={21} />} onPress={() => navigate('about')} />
           </Group>
         </>
@@ -149,7 +177,7 @@ export function PersonalCenter(props: Props) {
             {canInvite && loaded && !beta && (
               <Row title="输入邀请码" value="云端 Qwen" divider onPress={() => connection.show('invite')} />
             )}
-            {!previewOnly && !connection.launched && Platform.OS === 'web' && location.protocol === 'https:' && <ShareLink />}
+            {!previewOnly && !connection.launched && Platform.OS === 'web' && location.protocol === 'https:' && <ShareLink invite={canInvite} />}
             {records}
             <Row title="运动手表" value="暂不支持直连" divider />
             {account}
@@ -159,7 +187,7 @@ export function PersonalCenter(props: Props) {
       )}
       {page === 'display' && (
         <Group>
-          <Row title="外观" value={theme} detail="跟随系统。更改设备的外观设置后，这里也会切换。" />
+          <Row title="外观" value={theme} detail="跟随系统" />
         </Group>
       )}
       {page === 'storage' && (
@@ -167,17 +195,9 @@ export function PersonalCenter(props: Props) {
           <Group>
             <Row title="训练记录" value={`${props.sessions.length} 条`} />
             {records}
-            <Row title="头像" value={previewOnly ? '刷新后清空' : '仅存本机'} divider />
+            {previewOnly && <Row title="临时体验" value="刷新后清空" divider />}
+            <OfflineStatus />
           </Group>
-          <View style={{ marginTop: 14 }}>
-            <Label muted size={14}>
-              {previewOnly ? '体验记录会在刷新时清空。' : owner === guest
-                ? Platform.OS === 'web'
-                  ? '未登录的记录只保存在当前浏览器的这个网站中。清除网站数据或换设备前，请先备份训练笔记。'
-                  : '未登录的记录只保存在这台设备。清除应用数据可能会丢失这些记录。'
-                : '账号笔记先保存在本机。清除应用数据前，请在「账号与同步」检查是否还有待同步的修改。'}
-            </Label>
-          </View>
           {!previewOnly && Platform.OS === 'web' && (
             <TrainingBackup sessions={props.sessions} guest={owner === guest} restore={props.restoreTrainings} />
           )}
@@ -194,8 +214,8 @@ export function PersonalCenter(props: Props) {
           </View>
           <Group>
             <Guide />
-            <Row title="隐私" detail="头像不会上传。选择视频回看时，只保存你写下的标注和时间点，不保存原片。" />
-            <Row title="数据存储" value={scope} divider />
+            <Row title="隐私" detail="头像不上传。视频只保存标注和时间点，不保存原片。" />
+            <AppVersion />
           </Group>
         </>
       )}

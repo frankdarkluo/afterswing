@@ -252,6 +252,7 @@ class App(Coach):
         if not re.fullmatch(
             r"/(?:docs/design/v3/(?:notebook\.js|flat-player\.js|viewer3d/(?:vendor/)?[\w.-]+\.(?:html|js))"
             r"|frontend/assets/(?:type|icons|home)/[\w.-]+\.(?:css|woff2|svg|png)"
+            r"|frontend/assets/guide/first-note\.(?:mp4|png)"
             r"|content/motion/anim3d/[\w.-]+\.json|content/media/flat/[\w.-]+\.(?:mp4|png)"
             r"|content/media/figure/flat/(?:style\.json|phases/[\w.-]+\.svg))", name
         ):
@@ -392,7 +393,9 @@ def main():
         server.origin = args.origin
         if args.app:
             runtime = secrets.token_hex(16).encode()
-            server.page = (ROOT / PAGE[1:]).read_bytes().replace(
+            # Never advertise a desktop installation of a temporary, paired session.
+            page = re.sub(rb'<link rel="manifest"[^>]*>', b'', (ROOT / PAGE[1:]).read_bytes())
+            server.page = page.replace(
                 b"</head>", b'<meta name="afterswing-runtime" content="' + runtime + b'"></head>', 1
             )
             code = secrets.token_urlsafe(32)

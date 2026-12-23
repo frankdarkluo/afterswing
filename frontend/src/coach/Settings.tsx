@@ -550,7 +550,7 @@ export function CoachSettings({ connection, guestWithSync, onChat, onProfile, on
                 {config ? (
                   <>
                     <Label>{config.model} · {config.enabled ? '已连接' : '已暂停'}</Label>
-                    <Label muted size={14}>仅连接本机。训练档案需要单独授权，原有模型设置不变。</Label>
+                    <Label muted size={14}>仅连接本机，不改原设置。档案需单独授权。</Label>
                     <Button title={config.enabled ? '切换到内置练习' : '继续使用本机模型'}
                       disabled={busy} onPress={() => run('toggle')} />
                     <Button title="设置训练记忆" onPress={() => start(onProfile)} />
@@ -578,7 +578,7 @@ export function CoachSettings({ connection, guestWithSync, onChat, onProfile, on
                 <View style={styles.row}>
                   <Check size={18} color={c.accent} />
                   <View style={{ flex: 1 }}>
-                    {betaDetails || <Label>{modelName(config.model)} · 已保存在本机</Label>}
+                    {betaDetails || <Label>{modelName(config.model)} · 已保存</Label>}
                   </View>
                 </View>
                 {savedBeta && <Button primary title="记下今天的训练" disabled={busy} onPress={() => start(onNote)} />}
@@ -604,10 +604,10 @@ export function CoachSettings({ connection, guestWithSync, onChat, onProfile, on
                   内测服务会把问题、最近最多 6 条消息和匹配的公开技术卡发给 Qwen。
                 </Label>
                 <Label muted size={14}>
-                  7 天内兑换一次，当前设备和笔记身份可用 30 天。邀请码只开通对话，不备份笔记，也不授权模型读取档案。
+                  7 天内限兑一次，当前设备和笔记身份可用 30 天。只开通对话，不备份笔记、不授权读取档案。
                 </Label>
                 {guestWithSync && (
-                  <Label size={14}>尚未登录。现在兑换只在此浏览器的访客笔记中有效，登录后不能沿用。要同步笔记，请先登录。</Label>
+                  <Label size={14}>访客兑换仅限此浏览器，登录后不能沿用。要同步笔记，请先登录。</Label>
                 )}
                 {config && <Label size={14}>加入成功后会替换这台设备上的模型连接，训练档案需重新授权。</Label>}
               </>
@@ -650,12 +650,12 @@ export function CoachSettings({ connection, guestWithSync, onChat, onProfile, on
                 )}
                 <Label muted size={14}>
                   {!config?.enabled
-                    ? '本地教练使用内置练习，不需要连接模型。'
-                    : '模型参考本次对话和公开技术卡。档案默认不附带，可在「我的 → 训练档案」单独授权。'}
+                    ? '内置练习，无需连接模型。'
+                    : '模型参考本次对话和公开技术卡。共享档案需在「训练档案」单独授权。'}
                 </Label>
                 {invitation}
                 {!savedLocal && (
-                  <Line title="连接本机模型" detail="Qwen 等" onPress={() => switchTo('local')} />
+                  <Line title="连接本机模型" onPress={() => switchTo('local')} />
                 )}
                 <Button
                   title={savedLocal ? '更换模型或访问码' : config && !savedBeta ? '更换模型或密钥' : '连接自己的 API'}
@@ -759,7 +759,7 @@ export function CoachSettings({ connection, guestWithSync, onChat, onProfile, on
                     <Label muted size={13}>
                       {onDevice
                         ? Platform.OS !== 'web' || localPage
-                          ? '只连接当前设备上的服务，不能用手机连接另一台电脑。'
+                          ? '仅限本机，手机不能直连电脑。'
                           : location.protocol === 'file:'
                             ? '直接打开文件无法连接自带服务。请先在电脑上运行本地网页。'
                             : '自带服务只接受本机网页。请在运行模型的电脑上打开本地版。'
@@ -886,7 +886,7 @@ export function CoachSettings({ connection, guestWithSync, onChat, onProfile, on
                     <Lock size={14} color={c.muted} />
                     <View style={{ flex: 1 }}>
                       <Label muted size={13}>
-                        {onDevice ? '访问码仅存本机，不使用云端密钥' : '密钥仅存本机，测试可能计费'}
+                        {onDevice ? '不使用云端密钥' : '测试可能计费'}
                       </Label>
                     </View>
                     <ChevronDown

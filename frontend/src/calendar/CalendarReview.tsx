@@ -125,7 +125,7 @@ export function CalendarReview(props: CalendarProps) {
         {plan && link('visit', plan.suspended ? '原建议已暂停' : (plan.visit?.day ? short(plan.visit.day) + ' · ' : '') +
           (plan.visit?.result === '没帮助' ? '换个观察点' : exercise(plan.pick).drill))}
         {screen === 'month' && (sessions.length ? link('week', '') : (
-          <Row title="回顾示例" label="看两次训练的回顾示例" value="对比两次练习" divider
+          <Row title="回顾示例" label="看两次训练的回顾示例" divider
             onPress={() => { select(today); setDemo(sample(today)); navigate('sample') }} />
         ))}
       </View>}

@@ -1,8 +1,9 @@
 import { strokes, type Entry } from '@afterswing/core'
 import { useState } from 'react'
 import { Platform, View } from 'react-native'
-import { Button, Field, Label, styles } from '../ui'
-import { Line } from '../ui/Ledger'
+import Cloud from 'lucide-react-native/icons/cloud'
+import { Button, Field, Label, styles, useColors } from '../ui'
+import { Row } from '../ui/Sections'
 import { guest } from '../training/data/replica'
 import { configured, signInOnly, requestEmail, verify, logout } from '../training/data/cloud'
 import type { useNotebook } from '../training/data/useNotebook'
@@ -65,12 +66,15 @@ export function Account({
   switchTo,
   notebook,
   editing,
+  divider,
 }: {
   owner: string
   switchTo: (id: string) => void
   notebook: ReturnType<typeof useNotebook>
   editing: boolean
+  divider: boolean
 }) {
+  const c = useColors()
   const [open, expand] = useState(false)
   const [email, setEmail] = useState('')
   const [token, setToken] = useState('')
@@ -94,18 +98,21 @@ export function Account({
   }
   return (
     <View style={styles.stack}>
-      <Line
+      <Row
         title="账号与同步"
-        detail={!signed ? '可选' : notebook.conflicts.length ? '有冲突' : notebook.pending + ' 条待同步'}
+        icon={<Cloud size={21} color={c.accent} strokeWidth={1.8} />}
+        hint="跨设备查看账号笔记"
+        value={!signed ? '可选' : notebook.conflicts.length ? '有冲突' : notebook.pending ? notebook.pending + ' 条待同步' : '已登录'}
+        divider={divider}
+        expanded={open}
         onPress={() => expand(!open)}
       />
       {open && (
-        <>
+        <View style={[styles.stack, { paddingBottom: 12 }]}>
           {signed && (
             <>
-              <Label muted>账号笔记先保存在本机。退出后重新登录同一账号可以继续同步。</Label>
-              <Label muted>{notebook.status}</Label>
-              <Button title="检查更新" onPress={() => void notebook.sync()} />
+              {!!notebook.status && <Label muted>{notebook.status}</Label>}
+              <Button title="检查更新" onPress={() => void notebook.sync(true)} />
               {notebook.conflicts.map((row) => (
                 <View key={row.id} style={styles.stack}>
                   <Label size={18}>同一条记录有不同版本</Label>
@@ -130,9 +137,11 @@ export function Account({
                   })}
                 </View>
               ))}
-              <Label muted>
-                未登录时的记录单独保存。可把本机未登录的笔记、档案、内置教练记录和外部运动数据复制到当前账号。同编号记录跳过，不复制模型连接和记忆授权。
-              </Label>
+              {confirm === 'copy' && (
+                <Label>
+                  将访客笔记、档案、内置教练记录和外部运动数据同步到当前账号。跳过同编号记录，不复制模型连接和记忆授权。
+                </Label>
+              )}
               <Button
                 title={confirm === 'copy' ? '确认复制并同步到云端' : '复制本机未登录记录'}
                 onPress={() =>
@@ -162,33 +171,43 @@ export function Account({
           ) : (
             <>
               <Label muted>
-                {signInOnly ? '请使用受邀邮箱登录。' : ''}登录后新记录会同步到云端，未登录记录不会自动上传。
+                {signInOnly ? '请使用受邀邮箱登录。' : ''}登录后新记录同步到云端，访客记录需手动复制。
               </Label>
               <Field
                 label="邮箱"
                 value={email}
+                editable={!busy}
+                autoComplete="email"
+                autoCorrect={false}
                 autoCapitalize="none"
                 keyboardType="email-address"
                 onChangeText={(s) => {
                   setEmail(s)
+                  setToken('')
                   setSent(false)
                 }}
               />
               <Button
                 title={sent ? '重新发送邮件' : '发送登录邮件'}
+                disabled={busy || !email.trim()}
                 onPress={() =>
                   void run(async () => {
                     await requestEmail(email.trim())
+                    setToken('')
                     setSent(true)
                   })
                 }
               />
               {sent && (
                 <>
-                  <Label muted>请用{Platform.OS === 'web' ? '发起登录的同一浏览器' : '此设备'}打开邮件链接，或在这里输入邮件中的验证码。</Label>
-                  <Field label="邮箱验证码" value={token} onChangeText={setToken} keyboardType="number-pad" />
+                  <Label muted>
+                    收到验证码后，回到这个窗口填写。若用登录链接，请在{Platform.OS === 'web' ? '发起登录的同一浏览器' : '此设备'}打开。
+                  </Label>
+                  <Field label="邮箱验证码" value={token} onChangeText={setToken} editable={!busy}
+                    autoComplete="one-time-code" keyboardType="number-pad" />
                   <Button
                     title="验证并登录"
+                    disabled={busy || !token.trim()}
                     onPress={() => void run(async () => switchTo(await verify(email.trim(), token.trim())))}
                   />
                 </>
@@ -197,7 +216,7 @@ export function Account({
           )}
           {busy && <Label muted>处理中…</Label>}
           {!!notice && <Label>{notice}</Label>}
-        </>
+        </View>
       )}
     </View>
   )

@@ -100,10 +100,12 @@ coach.main()
                 assert ctx.request.get(origin + "/v1/models").status == 401
                 assert ctx.request.get(origin + "/package.json").status == 404
                 for path in ("frontend/assets/type/type.css", "frontend/assets/home/court.png",
+                             "frontend/assets/guide/first-note.png", "frontend/assets/guide/first-note.mp4",
                              "content/motion/anim3d/index.json", "content/media/flat/fh.flat-contact-light.png",
                              "content/media/figure/flat/style.json", "docs/design/v3/viewer3d/"):
                     assert ctx.request.get(origin + "/" + path).ok, path
-                for path in ("frontend/package.json", "backend/coach/server.mjs", "core/memory/recall.ts"):
+                for path in ("frontend/package.json", "backend/coach/server.mjs", "core/memory/recall.ts",
+                             "manifest.webmanifest", "sw.js"):
                     assert ctx.request.get(origin + "/" + path).status == 404, path
                 page.goto(entry, wait_until="commit")
                 if terminal:
@@ -119,6 +121,7 @@ coach.main()
                 assert requests and all(r.url == origin + "/v1/models" for r in requests)
                 assert all(r.headers.get("authorization", "").startswith("Bearer ") for r in requests)
                 assert page.locator('meta[name="afterswing-launch"]').count() == 0
+                assert page.locator('link[rel="manifest"]').count() == 0
                 assert page.get_by_label("粘贴本机服务的访问码").count() == 0
                 page.reload()
                 see("本机模型")

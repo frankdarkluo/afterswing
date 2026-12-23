@@ -2,6 +2,7 @@
   "expo": {
     "name": "随挥笔记",
     "slug": "afterswing",
+    "icon": "./assets/icons/app-1024.png",
     "scheme": "afterswing",
     "version": "0.1.0",
     "userInterfaceStyle": "automatic",

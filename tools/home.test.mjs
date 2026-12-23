@@ -9,6 +9,18 @@ import { shortlist } from '../core/coaching/library.ts'
 import { personalModel } from '../core/memory/personal.ts'
 import wiki from '../content/wiki/wiki.json' with { type: 'json' }
 
+test('the wordmark and home tab use the app’s tennis ball without a square tile', () => {
+  const icon = name => readFileSync(new URL(`../frontend/assets/icons/${name}.svg`, import.meta.url), 'utf8')
+  const app = icon('app-icon-light')
+  const ball = app.slice(app.indexOf('<clipPath id="ball"'))
+  assert.match(ball, /stroke="#FFFFFF"/)
+  for (const theme of ['light', 'dark']) {
+    const mark = icon('app-mark-' + theme)
+    assert.doesNotMatch(mark, /<rect\b/)
+    assert.ok(mark.endsWith(ball), theme)
+  }
+})
+
 test('first visit and invalid preferences start with next practice', () => {
   for (const raw of [null, '{', 'null', '{"section":"other"}']) {
     assert.deepEqual(openHome(raw), { section: 'focus' })

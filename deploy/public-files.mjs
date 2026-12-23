@@ -19,8 +19,10 @@ function pair(stem, extension = 'png', optional = false) {
 add('frontend/journal', 'index.html', 'style.css', 'app.mjs', 'db.mjs', 'wheels.mjs', 'sw.js')
 add('core', 'coaching/notebook.mjs', 'feedback/intent.mjs', 'feedback/context.mjs', 'feedback/speech.mjs', 'training/time.mjs')
 add('frontend/assets/home', 'court.png', ...topics.map((id) => `${id}.png`))
+add('frontend/assets/guide', 'first-note.mp4', 'first-note.png')
 pair('frontend/assets/icons/app-icon', 'svg')
 pair('frontend/assets/icons/app-mark', 'svg')
+add('frontend/assets/icons', 'app-192.png', 'app-512.png', 'app-maskable-512.png', 'apple-touch-icon.png')
 add('frontend/assets/type', 'type.css', 'm1-zh.svg', 'm1-en.svg', 'm1-digits.woff2', 'smiley-oblique.woff2',
   'noto-sc-reading.woff2', 'LICENSE-Noto.txt', 'LICENSE-Smiley.txt')
 const pages = 'docs/design/v3'

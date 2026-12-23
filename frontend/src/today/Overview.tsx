@@ -35,7 +35,6 @@ export function TodayLead({ cue, goal, focus, picture, left, resume, record, stu
             <Label size={14} muted>{cue ? '下次试试' : '我的目标'}</Label>
           ) : null}
           <Text numberOfLines={2} style={{ color: c.ink, fontFamily: font(true), lineHeight: 35, fontSize: width < 350 ? 23 : 27 }}>{title}</Text>
-          {!phone && !focus && !cue && !goal && <Label size={14} muted>记下印象最深的一拍。</Label>}
         </View>
         <Pressable accessibilityRole="button" onPress={record}
           style={({pressed}) => [styles.row, { minHeight: 46, flexWrap: 'nowrap', borderRadius: 23, paddingHorizontal: 19,

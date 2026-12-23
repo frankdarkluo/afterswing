@@ -161,17 +161,19 @@ async function receive(store: Store, owner: string, r: Remote, after: number) {
     throw Error('Invalid sync row')
   await store.update(owner, r.entity_id, (old) => merge(old, r))
 }
-export async function synchronize(store: Store, owner: string, cloud: Cloud, now = Date.now()) {
+export async function synchronize(store: Store, owner: string, cloud: Cloud, now = Date.now(), retryFailed = false) {
   if (owner === guest) return
+  // Explicit retries can skip backoff, but never take over a request still in flight.
+  const due = (p: Pending) => p.nextAttemptAt <= now || (retryFailed && p.lastError === 'unavailable')
   for (const { id, pending, conflict } of await store.rows(owner)) {
-    if (!pending || conflict || pending.nextAttemptAt > now) continue
+    if (!pending || conflict || !due(pending)) continue
     let sending: Row | undefined
     await store.update(owner, id, (old) => {
       if (
         !old?.pending ||
         old.conflict ||
         old.pending.changeId !== pending.changeId ||
-        old.pending.nextAttemptAt > now
+        !due(old.pending)
       )
         return old
       // Persist the attempt before starting network I/O, including across a process crash.
@@ -181,6 +183,7 @@ export async function synchronize(store: Store, owner: string, cloud: Cloud, now
         pending: {
           ...old.pending,
           attemptCount,
+          lastError: undefined,
           nextAttemptAt: now + Math.min(300000, 1000 * 2 ** Math.min(9, attemptCount)),
         },
       }
@@ -210,7 +213,7 @@ export async function synchronize(store: Store, owner: string, cloud: Cloud, now
       })
     } catch (e) {
       await store.update(owner, id, (old) =>
-        old?.pending?.changeId === pending.changeId
+        old?.pending?.changeId === pending.changeId && old.pending.attemptCount === sending?.pending?.attemptCount
           ? { ...old, pending: { ...old.pending, lastError: 'unavailable' } }
           : old,
       )

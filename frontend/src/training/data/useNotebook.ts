@@ -14,7 +14,7 @@ export function useNotebook(owner: string) {
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
   const running = useRef(false)
-  const queued = useRef(false)
+  const queued = useRef<'auto' | 'retry' | null>(null)
   const generation = useRef(0)
   const changes = useRef<BroadcastChannel | null>(null)
   const refresh = useCallback(async () => {
@@ -37,15 +37,15 @@ export function useNotebook(owner: string) {
       channel.close()
     }
   }, [owner, refresh])
-  const sync = useCallback(async () => {
+  const sync = useCallback(async (retryFailed = false) => {
     if (owner === guest) return
     if (running.current) {
-      queued.current = true
+      if (retryFailed || !queued.current) queued.current = retryFailed ? 'retry' : 'auto'
       return
     }
     running.current = true
     try {
-      await synchronize(await database, owner, cloud)
+      await synchronize(await database, owner, cloud, Date.now(), retryFailed)
       report('已检查云端更新')
     } catch {
       report('暂时无法同步。本机记录已保留，稍后会重试。若登录失效，请重新登录。')
@@ -53,22 +53,26 @@ export function useNotebook(owner: string) {
       running.current = false
       await refresh().catch(() => report('读取本机记录失败'))
       if (queued.current) {
-        queued.current = false
-        void sync()
+        const retry = queued.current === 'retry'
+        queued.current = null
+        void sync(retry)
       }
     }
   }, [owner, refresh])
   useEffect(() => {
     refresh()
-      .then(sync)
+      .then(() => sync())
       .catch(() => setFailed(true))
     if (owner === guest) return
+    const reconnect = () => void sync(true)
+    if (Platform.OS === 'web') window.addEventListener('online', reconnect)
     const timer = setInterval(() => void sync(), 15000)
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') void sync()
     })
     return () => {
       clearInterval(timer)
+      if (Platform.OS === 'web') window.removeEventListener('online', reconnect)
       sub.remove()
     }
   }, [refresh, sync, owner])
@@ -111,7 +115,7 @@ export function useNotebook(owner: string) {
     const row = rows.find(r => r.id === note.id)
     if (row?.conflict) return '同步有冲突 · 请到「我的」核对'
     if (JSON.stringify(row?.data) !== JSON.stringify(note)) return '记录已变化 · 请重新查看'
-    return row?.pending || !row?.revision ? '已保存在本机 · 待同步' : '已保存在本机 · 已同步'
+    return row?.pending || !row?.revision ? '已保存 · 待同步' : '已同步'
   }
   async function decide(row: Row, local: boolean) {
     await (

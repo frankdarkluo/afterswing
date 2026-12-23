@@ -142,7 +142,7 @@ export function CoachVisual({
   left,
   kind,
   hideDrill = false,
-  intro = '试试这个感觉',
+  intro,
 }: {
   left: boolean
   kind: Picture
@@ -157,16 +157,7 @@ export function CoachVisual({
   const picture = pictures[kind]
   return (
     <View style={{ gap: 10 }}>
-      {chat ? (
-        !!intro && <Label muted size={14}>{intro}</Label>
-      ) : (
-        <View style={s.row}>
-          <View style={{ backgroundColor: c.ball, width: 11, height: 11, borderRadius: 6 }} />
-          <View style={{ flex: 1 }}>
-            <Label muted>{intro}</Label>
-          </View>
-        </View>
-      )}
+      {!!intro && <Label muted size={14}>{intro}</Label>}
       <Label pageTitle size={chat ? 21 : 22}>{plain ? literal[kind] : picture.title}</Label>
       {playing ? <Replay source={video} left={left} slow /> : <PictureFrames left={left} kind={kind} />}
       <Label>{plain ? picture.plain : picture.image}</Label>

@@ -38,10 +38,10 @@ import { Account } from '../src/profile/Account'
 import { guest } from '../src/training/data/replica'
 import { configured, exchange, selectedOwner, watchLinks } from '../src/training/data/cloud'
 import { useNotebook, StaleEdit } from '../src/training/data/useNotebook'
-import { Button, Label, styles, useColors } from '../src/ui'
+import { Button, Label, styles, useColors, useVisibleField } from '../src/ui'
 import { concern, noteFields } from '../src/training/note'
 import { Editor } from '../src/training/Editor'
-import { Saved } from '../src/training/Saved'
+import { SaveCheck, Saved } from '../src/training/Saved'
 
 import { Brand, Tabs, CalendarLink, type Page } from '../src/ui/Ledger'
 import { MotionProvider } from '../src/ui/Motion'
@@ -66,7 +66,7 @@ function blank(): Training {
   return { id: randomUUID(), date: day(), text: '', kind: '自练', blocks: [] }
 }
 
-const savedText = previewOnly ? '体验记录，刷新后清空' : '已保存在本机'
+const savedText = previewOnly ? '体验记录，刷新后清空' : '已保存'
 
 export default function Home() {
   const [owner, select] = useState<string>()
@@ -181,6 +181,7 @@ function Notebook({
   const saving = useRef(false)
   const scroll = useRef<ScrollView>(null)
   const chatScroll = useRef<ScrollView>(null)
+  useVisibleField(scroll, ready && (page === '我的' || (page === '首页' && invitation && connection.loaded)))
   const sessions = useMemo(() => entries
     .filter((e): e is Training => 'blocks' in e)
     .reverse()
@@ -372,7 +373,7 @@ function Notebook({
       if (data && 'blocks' in data) {
         showSaved(data)
         if (page === '教练') ask('')
-        if (dest === '首页') return true // The receipt already shows where the entry was saved.
+        if (dest === '首页') return true // The training receipt handles its own feedback.
       }
       // The composer already explains that local questions are saved. Confirm edits separately.
       if ((!coachDesign || dest !== '教练') && (!submittedQuestion || previewOnly))
@@ -490,7 +491,7 @@ function Notebook({
       </SafeAreaView>
     )
   const chatting = page === '教练' && !tech
-  const account = <Account notebook={notebook} owner={owner} switchTo={switchTo} editing={!!draft} />
+  const account = <Account notebook={notebook} owner={owner} switchTo={switchTo} editing={!!draft} divider={page === '我的'} />
   const inviting = invitation && !(connection.config?.provider === 'beta' && !connection.needsInvite)
   const joining = inviting && !sessions.length
   const tabs = (
@@ -514,6 +515,8 @@ function Notebook({
   )
   const temporary = previewOnly && page !== '我的' && !(saved && page === '首页') &&
     !(calendarSample && page === '日历') && !(coachDesign && page === '教练')
+  const receipt = page === '首页' && saved ? (owner === guest ? savedText : notebook.receipt(saved)) : undefined
+  const success = receipt === '已保存' || receipt === '已同步' ? receipt : undefined
   const notice = (message || temporary) ? (
     <View accessibilityLiveRegion="polite" style={{ marginHorizontal: 4, marginBottom: 12 }}>
       <Label muted size={message && chatting ? 16 : 14}>{message || '临时体验 · 刷新后清空'}</Label>
@@ -537,7 +540,7 @@ function Notebook({
         {(page === '首页' || (page === '我的' && detail)) && notice}
         {page === '首页' && saved && (
           <>
-            <Saved row={saved} status={owner === guest ? savedText : notebook.receipt(saved)}
+            <Saved row={saved} status={success ? undefined : receipt}
               edit={() => open(saved)} consult={() => consult(saved)} />
             <View style={{ marginTop: 18, alignSelf: 'center', minWidth: 112 }}>
               <Button primary title="完成" onPress={() => go('首页')} />
@@ -889,6 +892,7 @@ function Notebook({
         />
       )}
       {!switching && <Tabs page={page} go={(p) => p === '我的' ? personal('home') : go(p)} />}
+      {success && <SaveCheck key={saved?.id} text={success} />}
     </SafeAreaView>
   )
 }

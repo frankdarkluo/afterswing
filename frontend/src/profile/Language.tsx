@@ -74,10 +74,10 @@ export function LanguagePreferences({ habits, error, busy, change }: Language) {
         onPress={() => { show(!open); edit(undefined) }} />
       {open && (
         <View style={{ paddingBottom: 12 }}>
-          <Label muted size={13}>从保存的记录里熟悉你的用词，只在本机使用，不加入模型摘要。点开可纠正或忘掉，不会改动原文。</Label>
+          <Label muted size={13}>用词来自球记，不加入模型摘要。纠正或忘掉不改原文。</Label>
           {habits.map(item => (
             <View key={item.word}>
-              <Row title={item.word} detail={item.meaning ?? '只沿用说法，不猜词义'} expanded={editing === item.word}
+              <Row title={item.word} detail={item.meaning ?? '仅沿用说法'} expanded={editing === item.word}
                 onPress={() => { edit(editing === item.word ? undefined : item.word); select(item.meaning) }} />
               {editing === item.word && (
                 <View style={styles.stack}>

@@ -77,15 +77,45 @@ test('standalone output retains teaching media, viewer navigation and licenses b
     writeFileSync(join(web, file), 'not for export')
   packageBeta(web, betaOptions([...args, '--coach', '--sync'], source))
   const text = file => readFileSync(join(out, file), 'utf8')
-  assert.match(text('index.html'), /\/frontend\/assets\/type\/type\.css/)
-  assert.match(text('docs/design/v3/viewer3d/index.html'), /href="\/#tech"/)
+  const html = text('index.html')
+  assert.ok(html.includes(`src="./${script}"`))
+  assert.match(html, /href="\.\/frontend\/assets\/type\/type\.css"/)
+  assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest" data-revision="[a-f0-9]{20}"/)
+  assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\.\/frontend\/assets\/icons\/apple-touch-icon\.png"/)
+  assert.match(text('docs/design/v3/viewer3d/index.html'), /href="(?:\.\.\/){4}#tech"/)
   assert.doesNotMatch(text('docs/design/v3/viewer3d/main.js'), /cardURL\.hash = query/)
-  for (const file of [script, 'LICENSE', 'content/LICENSE', 'frontend/assets/type/LICENSE-Noto.txt',
+  for (const file of [script, 'sw.js', 'manifest.webmanifest', 'LICENSE', 'content/LICENSE', 'frontend/assets/type/LICENSE-Noto.txt',
+    'frontend/assets/icons/app-192.png', 'frontend/assets/icons/app-512.png',
+    'frontend/assets/icons/apple-touch-icon.png', 'frontend/assets/icons/app-maskable-512.png',
+    'frontend/assets/guide/first-note.png', 'frontend/assets/guide/first-note.mp4',
     'frontend/assets/type/LICENSE-Smiley.txt', 'frontend/assets/home/court.png', 'docs/design/v3/flat-player.js',
     'docs/design/v3/viewer3d/vendor/LICENSE', 'content/motion/anim3d/LICENSE', 'content/motion/anim3d/bh.two_handed.json',
     'content/media/flat/bh.two_handed-light.mp4', 'content/media/figure/flat/phases/sv.kick-clock-dark.svg'])
     assert.ok(existsSync(join(out, file)), file)
   for (const file of ['.env', 'private.csv', 'metadata.json', 'ios.js', 'app.js.map', 'core', 'backend', 'journal',
-    'frontend/journal', 'frontend/src', 'docs/design/v3/prototype.html', 'docs/design/v3/notebook.js'])
+    'frontend/journal', 'frontend/src', 'frontend/assets/icons/app-1024.png', 'docs/design/v3/prototype.html', 'docs/design/v3/notebook.js'])
     assert.equal(existsSync(join(out, file)), false, file)
+})
+
+test('app icons are full-size opaque PNGs, and installation stays inside the notebook directory', () => {
+  const root = join(import.meta.dirname, '..')
+  const manifest = JSON.parse(readFileSync(join(root, 'manifest.webmanifest')))
+  assert.equal(manifest.display, 'standalone')
+  assert.equal(manifest.start_url, './')
+  assert.equal(manifest.scope, './')
+  assert.deepEqual(manifest.icons.map(i => [i.sizes, i.purpose]), [
+    ['192x192', 'any'], ['512x512', 'any'], ['512x512', 'maskable'],
+  ])
+  function check(file, size) {
+    const bytes = readFileSync(join(root, file))
+    assert.equal(bytes.toString('ascii', 1, 4), 'PNG')
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20), bytes[25]], [size, size, 2], file)
+  }
+  for (const icon of manifest.icons) {
+    assert.match(icon.src, /^\.\/frontend\/assets\/icons\/[\w-]+\.png$/)
+    check(icon.src, parseInt(icon.sizes))
+  }
+  check('frontend/assets/icons/apple-touch-icon.png', 180)
+  const { expo } = JSON.parse(readFileSync(join(root, 'frontend/app.json')))
+  check(join('frontend', expo.icon), 1024)
 })

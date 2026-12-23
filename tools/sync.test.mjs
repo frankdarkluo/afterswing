@@ -146,6 +146,29 @@ test('DNS, expired token, partial push, backoff, wrong ACK and edit in flight', 
   db.close()
 })
 
+test('reconnecting or checking manually retries a failed change, without re-sending an active attempt', async () => {
+  const db = await web()
+  await put(db, '1', '球场断网')
+  const failed = { push: async () => { throw Error('offline') }, pull: async () => [] }
+  await assert.rejects(synchronize(db, a, failed, 100), /offline/)
+  const change = (await db.rows(a))[0].pending.changeId
+  const idle = { ...failed, push: assert.fail }
+  await synchronize(db, a, idle, 101) // Background polling respects the saved delay.
+  let attempts = 0
+  await synchronize(db, a, {
+    ...failed,
+    async push(row) {
+      attempts++
+      assert.equal(row.pending.changeId, change)
+      await synchronize(db, a, idle, 103, true) // A second tab also came online.
+      return { ack: change, revision: 1 }
+    },
+  }, 102, true)
+  assert.equal(attempts, 1)
+  assert.equal((await db.rows(a))[0].pending, undefined)
+  db.close()
+})
+
 test('migrated PostgreSQL with authenticated roles: isolation, replay, two devices, conflicts, tombstones', async (t) => {
   const pg = await PGlite.create()
   t.after(() => pg.close())

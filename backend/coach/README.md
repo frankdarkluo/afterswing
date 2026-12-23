@@ -14,7 +14,7 @@
 
 ### 可选：独立站点构建与分享
 
-仅在单独托管时使用 `/?invite=1` 引导。若同时启用账号和云端教练，先登录，再在常用浏览器兑换。访客和账号是两个笔记本；登录后可在「我的 → 账号与同步」确认复制访客记录，不复制教练连接或记忆授权。账号保存回执显示「待同步」时，不要清理网站数据。
+仅试「PWA + 可选账号」时追加 `--sync` 即可，直接分享托管目录的入口，打开仍是访客笔记本。`?invite=1` 是可选的邀请引导。若同时启用账号和云端教练，先登录，再在常用窗口兑换。访客和账号是两个笔记本；登录后可在「我的 → 账号与同步」确认复制访客记录，不复制教练连接或记忆授权。账号保存回执显示「待同步」时，不要清理网站数据。
 
 在仓库根目录使用 Node 24，替换示例域名，输出用全新目录。下面只生成网页，不发布、不发码、不改数据库或 GitHub Pages：
 
@@ -24,9 +24,11 @@ node deploy/prepare-beta.mjs --site https://court.example.com --out .review/play
 
 - 默认带内置教练和本机笔记，不读取 `.env`。构建时可分别或同时追加以下选项，每次换新输出路径。
 - `--coach`：按下文准备独立服务。`COACH_ORIGIN` 就是 `--site`；在**同一个 HTTPS 站点**下将 `/v1/` 反代到服务，其他路径托管输出目录。服务端密钥、发码库和仓库均不能放进网页目录。
-- `--sync`：只从构建环境读取独立内测项目的 `AFTERSWING_SYNC_URL`（`https://项目编号.supabase.co`）与 `AFTERSWING_SYNC_PUBLISHABLE_KEY`（`sb_publishable_…`）。先验收[同步与账号隔离](../../docs/handoff/sync.md)，在服务端[关闭公开注册](https://supabase.com/docs/guides/auth/general-configuration)，预建受邀账号，配置[外部邮箱发信](https://supabase.com/docs/guides/auth/auth-smtp)并允许本站 `/` 与 `/?invite=1` 登录回调。前端不自动开户，不替代服务端限制。
+- `--sync`：只从构建环境读取独立内测项目的 `AFTERSWING_SYNC_URL`（`https://项目编号.supabase.co`）与 `AFTERSWING_SYNC_PUBLISHABLE_KEY`（`sb_publishable_…`）。先验收[同步与账号隔离](../../docs/handoff/sync.md)，在服务端[关闭公开注册](https://supabase.com/docs/guides/auth/general-configuration)，预建受邀账号，配置[外部邮箱发信](https://supabase.com/docs/guides/auth/auth-smtp)。建议在[登录邮件](https://supabase.com/docs/guides/auth/auth-email-passwordless)里提供 `{{ .Token }}` 验证码，让球友回到发起登录的桌面 App 输入。使用邮件链接时，精确允许实际入口回调，例如 `/afterswing/`，启用邀请引导时另加 `/afterswing/?invite=1`。前端不自动开户，不替代服务端限制。
 
-把输出目录内容托管在域名根路径，不是子目录。告知球友哪些数据会发给哪个服务、所在地域和如何退出。先由国内和海外各一位球友用常用手机浏览器分别验证：首屏与动作示范、写一句并重开找回、已打开页面断网保存、备份恢复；启用云功能时另测邮件登录、另一设备同步、兑码和真实回复。网页能打开不代表云端可用。通过后从「我的 → 连接」复制体验链接，单独私发每人的码。不要用 `?welcome=1` 记正式笔记。
+`--site` 仍只传 HTTPS 来源，不含路径。输出目录可挂在站点根或 `/afterswing/` 这样的子目录（保留末尾 `/`），按原路径提供 `sw.js`、清单、脚本和图标。勿把带账号配置的独立包写回 Pages。离线缓存只用于公开页面和指定静态资源，不缓存登录回调、同步请求、教练对话或视频。
+
+告知球友哪些数据会发给哪个服务、所在地域和如何退出。先由国内和海外各一位球友用常用手机浏览器分别验证：首屏与动作示范、添加到主屏幕、首次联网打开并确认「离线记球」已就绪、断网写一句并关闭重开、备份恢复；启用云功能时另测邮件登录、另一设备同步、兑码和真实回复。网页能打开不代表云端可用。通过后从「我的 → 连接」复制体验链接，仅在启用云端教练时私发每人的码。不要用 `?welcome=1` 记正式笔记。
 
 ### 运行边界
 
@@ -118,6 +120,8 @@ AFTERSWING_SYNC_PUBLISHABLE_KEY=sb_publishable_a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4 
 node deploy/prepare-beta.mjs --site https://court.example.com --out .review/mock-players --coach --sync
 python -B tools/auth-smoke.py --beta .review/mock-players
 ```
+
+只测可选账号时，用同一组模拟参数，去掉 `--coach` 并换一个新输出目录。运行 `python -B tools/auth-smoke.py --sync-only 新输出目录`，核对 `/afterswing/` 子路径下的登录、访客隔离和分享链接。
 
 **仅在批准模型费用后**，可用一张新码跑质量对照。在服务机设置好上面的 `COACH_DB`，确认下方地址为自己的 HTTPS 后端，再执行：
 

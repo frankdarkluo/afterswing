@@ -14,6 +14,8 @@
 
 ## 先记一笔，下次接着练
 
+[30 秒动画指南（MP4）](frontend/assets/guide/first-note.mp4) · 网页版点「我的 → 关于 → 第一次用随挥笔记」，可以看动画，也可以读文字步骤。
+
 随挥笔记主要面向 NTRP 2.5–4.0 的成年业余球友。下场时写一句「反手截击碰到快球，拍面就不稳」，下次上场前问教练怎么练。试过后告诉它有没有帮助；如果判断本来就不对，也可以直接纠正。有固定教练时，优先照着真人教练的要求练。
 
 - **随手记**：从首页写一句话，也可以点「添加视频」回看本机录像。只保存标注和时间点，不上传原片或自动诊断动作。普通体验页把笔记保存在当前浏览器，临时试用刷新即清空。清理浏览器数据前先确认有备份。
@@ -23,7 +25,16 @@
 
 [产品与路线](docs/product-guide.md) · [反馈与纠正的区别](docs/GLOSSARY.md) · [教练交互对照稿](https://www.frankgqluo.xyz/afterswing/docs/design/v3/coach-concept.html)
 
-**分享给球友**：直接发 [www.frankgqluo.xyz/afterswing/](https://www.frankgqluo.xyz/afterswing/)，或在「我的 → 连接」复制链接。打开就能记球、问内置教练，不需要登录或邀请码。请用常用浏览器打开并收藏，别用无痕模式。旧书签会自动跳转，同一浏览器里的原有笔记仍在。换浏览器、换设备或清理网站数据前，先到「我的 → 存储」导出训练笔记。
+**分享给球友**：直接发 [www.frankgqluo.xyz/afterswing/](https://www.frankgqluo.xyz/afterswing/)，或在「我的 → 连接」复制链接。用常用浏览器打开就能记球、问内置教练，不需要登录或邀请码。别用无痕模式或 `?welcome=1` 记正式笔记。旧书签会自动跳转，同一浏览器里的原有笔记仍在。
+
+### 手机记球
+
+1. **已有访客笔记？** 添加前先到「我的 → 存储」导出训练笔记。桌面 App 和浏览器可能不共用数据；若桌面里看不到原记录，可在访客状态到同一处点「从备份恢复」。换设备或清理网站数据前也请先备份。
+2. 在正式入口点「我的 → 添加到主屏幕」。有安装窗口就按提示操作；在 iPhone 上用 Safari 的「共享 → 添加到主屏幕」。从微信收到链接时，先用系统浏览器打开。
+3. 首次点桌面图标时保持联网，等「我的 → 存储 → 离线记球」显示「已就绪」。之后断网也能打开、写笔记和回看本机记录。视频、完整动作示范和云端服务仍需联网。
+4. 公开 Pages 版只在本机保存。在[另行启用同步的版本](backend/coach/README.md#可选独立站点构建与分享)，可在「我的 → 账号与同步」用受邀邮箱登录。登录不会自动上传访客记录；要迁入，需在原来的窗口确认复制。账号同步不代表同意向教练共享训练记忆。
+
+发布前按[手机安装与真实邮箱同步验收](docs/handoff/mobile-acceptance.md)检查独立窗口、断网重开、两端互改和账号隔离。模拟邮件和桌面浏览器测试不能替代真机。
 
 ## 在本机运行
 
@@ -48,7 +59,7 @@ npm start
 
 ## 更新公开体验页
 
-`npm run export` 导出 Web、Android 和 iOS。更新 GitHub Pages 时按[发布检查](docs/development.md#更新公开体验页)运行 `npm run pages:prepare`，核对同一次构建生成的 `index.html` 和 `docs/design/v3/notebook.js`。Pages 从 `main` 根目录发布到 `/afterswing/`，不替换个人主页。构建不会发布，推送 `main` 前还需确认独立的 Supabase 部署。
+`npm run export` 导出 Web、Android 和 iOS。更新 GitHub Pages 时按[发布检查](docs/development.md#更新公开体验页)运行 `npm run pages:prepare`，核对同一次构建生成的 `index.html` 和 `docs/design/v3/notebook.js`，以及配套的 `manifest.webmanifest`、`sw.js` 和 [App 图标](frontend/assets/icons/)。Pages 从 `main` 根目录发布到 `/afterswing/`，不替换个人主页。构建不会发布，推送 `main` 前还需确认独立的 Supabase 部署。
 
 ## 📄 许可
 
