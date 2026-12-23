@@ -18,7 +18,7 @@ import { TrainingProfile } from '../src/profile/TrainingProfile'
 import { useLanguage } from '../src/profile/Language'
 import { CoachSettings, ModelButton, useCoachConnection } from '../src/coach/Settings'
 import { CoachCard, Conversation } from '../src/coach/Conversation'
-import { nextCheckIn, readMethod } from '../src/coach/checkIn'
+import { nextCheckIn, readMethod, returnQuestion } from '../src/coach/checkIn'
 import { PracticeFooter, PracticeReply, type FeedbackEdit } from '../src/coach/PracticeReply'
 import { dismissedCards, groups, lessonFor, type Dismissal } from '@afterswing/core/coaching/library.ts'
 import { cardFeedback, coachRecall, notebookAdvice, personalReply, selectRecall } from '@afterswing/core/memory/recall.ts'
@@ -36,7 +36,7 @@ import { localDay as day, recentOn } from '@afterswing/core/feedback/context.mjs
 import { prompts } from '@afterswing/core/coaching/questions.ts'
 import { Account } from '../src/profile/Account'
 import { guest } from '../src/training/data/replica'
-import { selectedOwner, watchLinks } from '../src/training/data/cloud'
+import { configured, exchange, selectedOwner, watchLinks } from '../src/training/data/cloud'
 import { useNotebook, StaleEdit } from '../src/training/data/useNotebook'
 import { Button, Label, styles, useColors } from '../src/ui'
 import { concern, noteFields } from '../src/training/note'
@@ -53,6 +53,7 @@ import { CoachVisual } from '../src/technique/PracticeMedia'
 import { pictureFor } from '../src/technique/teaching'
 import { lessons } from '@afterswing/core/coaching/homeLessons.ts'
 import { TodayLead, Records } from '../src/today/Overview'
+import { Invitation } from '../src/today/Invitation'
 import { CalendarReview } from '../src/calendar/CalendarReview'
 import type { Exercise } from '../src/today/drills'
 import { Technique } from '../src/technique/Technique'
@@ -70,25 +71,44 @@ const savedText = previewOnly ? '体验记录，刷新后清空' : '已保存在
 export default function Home() {
   const [owner, select] = useState<string>()
   const [linkError, failed] = useState(false)
+  const [editing, edit] = useState<{ owner: string; row: Training }>()
+  const callback = useRef<Promise<string | undefined>>(undefined)
+  const switchTo = useCallback((id: string) => {
+    failed(false)
+    select(id)
+  }, [])
   useEffect(() => {
     let active = true
-    selectedOwner()
-      .catch(() => guest)
-      .then((id) => {
-        if (active) select(id)
-      })
+    async function open() {
+      // Finish a one-use email callback before offering a guest invitation.
+      let id
+      if (Platform.OS === 'web') {
+        callback.current ??= exchange(location.href)
+        try {
+          id = await callback.current
+        } catch {
+          if (active) failed(true)
+        }
+      }
+      id ??= await selectedOwner().catch(() => guest)
+      if (active) select(id)
+    }
+    void open()
     return () => {
       active = false
     }
   }, [])
   const loaded = owner !== undefined
   useEffect(() => {
-    if (loaded) return watchLinks(select, () => failed(true))
-  }, [loaded])
+    if (loaded) return watchLinks(switchTo, () => failed(true))
+  }, [loaded, switchTo])
   if (!owner) return null
+  // Another tab can log in mid-note. Never discard the editor or move it to another notebook.
+  const active = editing?.owner ?? owner
   return (
     <MotionProvider>
-      <Notebook key={owner} owner={owner} switchTo={select} linkError={linkError} />
+      <Notebook key={active} owner={active} switchTo={switchTo} linkError={linkError}
+        switching={owner !== active} draft={editing?.row} setDraft={row => edit(row && { owner: active, row })} />
     </MotionProvider>
   )
 }
@@ -96,10 +116,16 @@ function Notebook({
   owner,
   switchTo,
   linkError,
+  switching,
+  draft,
+  setDraft,
 }: {
   owner: string
   switchTo: (s: string) => void
   linkError: boolean
+  switching: boolean
+  draft?: Training
+  setDraft: (row?: Training) => void
 }) {
   const c = useColors()
   const notebook = useNotebook(owner)
@@ -113,17 +139,19 @@ function Notebook({
   const practice = useHomePractice(owner)
   const { ready, entries, write, failed } = notebook
   const startInLibrary = typeof location !== 'undefined' && location.hash === '#tech'
+  const [invitation, setInvitation] = useState(() => !previewOnly && !initialCoach && !initialSettings &&
+    !startInLibrary && !connection.launched && params?.get('invite') === '1')
   const [tech, setTech] = useState(startInLibrary)
   const [card, selectCard] = useState<CardEntry>()
   const calendarSample = previewOnly && new URLSearchParams(location.search).get('section') === 'calendar'
-  const [page, setPage] = useState<Page>(
+  const [tab, setPage] = useState<Page>(
     initialSettings ? '我的' : startInLibrary || initialCoach ? '教练' : calendarSample ? '日历' : '首页',
   )
+  const page = switching ? '随手记' : tab
   const [personalPage, setPersonalPage] = useState<PersonalPage>('home')
   const [review, reviewDrill] = useState<Exercise>()
   const original = useRef<Training | undefined>(undefined)
   const [editorReturn, returnTo] = useState<'首页' | '日历'>('首页')
-  const [draft, setDraft] = useState<Training>()
   const [clip, setClip] = useState<string>()
   useEffect(
     () => () => {
@@ -240,6 +268,13 @@ function Notebook({
     last?.result === '没做' || (pinned && lessons[pinned].card === activeLesson?.card)
       ? undefined
       : activeLesson?.cue
+  const [skipped, skip] = useState<string>()
+  const plan = practice?.state
+  const offer = useMemo(() => {
+    if (page !== '首页' || !plan || saved || draft || cue || question.trim() || followUp ||
+        sessions[0]?.id === skipped || notebook.conflicts.length || previewOnly) return
+    return returnQuestion({ court, today, dismissed: holds, sessions, plan })
+  }, [page, plan, saved, draft, cue, question, followUp, sessions, skipped, notebook.conflicts.length, court, today, holds])
   const [waiting, setWaiting] = useState(false)
   useEffect(() => {
     if (Platform.OS !== 'web' || ready) return
@@ -260,7 +295,15 @@ function Notebook({
   const bottom = useCallback(() => {
     chatScroll.current?.scrollToEnd({ animated: false })
   }, [])
+  function finishInvitation() {
+    if (!invitation) return
+    setInvitation(false)
+    const url = new URL(location.href)
+    url.searchParams.delete('invite')
+    window.history.replaceState(window.history.state, '', url.href)
+  }
   function go(p: Page, entry?: Training) {
+    finishInvitation()
     inspect(undefined)
     if (p !== '我的' || page !== '我的') setPersonalPage('home')
     showSaved(undefined)
@@ -425,7 +468,7 @@ function Notebook({
     }),
     [profile?.hand, focus, pausedFocus, practice?.state.alternate, openCard, top],
   )
-  if (!ready || (page === '教练' && !tech && !connection.loaded))
+  if (!ready || ((invitation || (page === '教练' && !tech)) && !connection.loaded))
     return (
       <SafeAreaView
         style={{ flex: 1, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center' }}
@@ -447,6 +490,9 @@ function Notebook({
       </SafeAreaView>
     )
   const chatting = page === '教练' && !tech
+  const account = <Account notebook={notebook} owner={owner} switchTo={switchTo} editing={!!draft} />
+  const inviting = invitation && !(connection.config?.provider === 'beta' && !connection.needsInvite)
+  const joining = inviting && !sessions.length
   const tabs = (
     <View style={[styles.row, { gap: 16, flexWrap: 'nowrap' }]}>
       {['问教练', '技术'].map((title, i) => (
@@ -491,7 +537,8 @@ function Notebook({
         {(page === '首页' || (page === '我的' && detail)) && notice}
         {page === '首页' && saved && (
           <>
-            <Saved row={saved} status={savedText} edit={() => open(saved)} consult={() => consult(saved)} />
+            <Saved row={saved} status={owner === guest ? savedText : notebook.receipt(saved)}
+              edit={() => open(saved)} consult={() => consult(saved)} />
             <View style={{ marginTop: 18, alignSelf: 'center', minWidth: 112 }}>
               <Button primary title="完成" onPress={() => go('首页')} />
             </View>
@@ -509,9 +556,26 @@ function Notebook({
               record={() => go('随手记')}
               study={(topic) => practice?.study(topic)}
             />
+            {joining && (
+              <Invitation connection={connection} guest={owner === guest} account={account} dismiss={finishInvitation} />
+            )}
             {!!sessions.length && <Records rows={sessions.slice(0, 2)} open={open} />}
-            {practice && rotation && (
-              <HomePractice {...practice} rotation={rotation} record={record} library={library} left={learning.left} />
+            {inviting && !!sessions.length && connection.canInvite && (
+              <Button title={connection.needsInvite ? '更换邀请码' : '输入邀请码'} onPress={() => connection.show('invite')} />
+            )}
+            {!joining && practice && rotation && (
+              <HomePractice {...practice} rotation={rotation} record={record} library={library} left={learning.left}
+                follow={offer && {
+                  topic: offer.topic,
+                  dismiss: () => skip(sessions[0].id),
+                  open: () => {
+                    skip(sessions[0].id)
+                    go('教练')
+                    editQuestion(offer.question)
+                    requestAnimationFrame(bottom)
+                  },
+                }}
+              />
             )}
           </>
         )}
@@ -592,10 +656,11 @@ function Notebook({
             navigate={personal}
             owner={owner}
             sessions={sessions}
+            restoreTrainings={notebook.restoreTrainings}
             externalCount={entries.filter((e) => 'type' in e && e.type === 'external-training').length}
             connection={connection}
             notice={message}
-            account={<Account notebook={notebook} owner={owner} switchTo={switchTo} editing={!!draft} />}
+            account={account}
             preferences={
               <TrainingProfile
                 language={language}
@@ -625,7 +690,16 @@ function Notebook({
           clip={clip}
           setClip={setClip}
           visible={page === '随手记'}
-          notice={page === '随手记' ? notice : null}
+          notice={page === '随手记' && (
+            <>
+              {switching && (
+                <View accessibilityRole="alert" style={{ marginBottom: 12 }}>
+                  <Label>登录状态已变。保存会写入原来的本机笔记，保存或取消后再切换。</Label>
+                </View>
+              )}
+              {notice}
+            </>
+          )}
           cancel={() => {
             setClip(undefined)
             setDraft(undefined)
@@ -802,17 +876,19 @@ function Notebook({
               }
         }
       />
-      {connection.mode && (
+      {!switching && connection.mode && (
         <CoachSettings
           connection={connection}
+          guestWithSync={configured && owner === guest}
           onProfile={() => personal('profile')}
+          onNote={() => go('随手记')}
           onChat={() => {
             setTech(false)
             go('教练')
           }}
         />
       )}
-      <Tabs page={page} go={(p) => p === '我的' ? personal('home') : go(p)} />
+      {!switching && <Tabs page={page} go={(p) => p === '我的' ? personal('home') : go(p)} />}
     </SafeAreaView>
   )
 }

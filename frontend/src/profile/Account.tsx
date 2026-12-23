@@ -1,10 +1,10 @@
 import { strokes, type Entry } from '@afterswing/core'
 import { useState } from 'react'
-import { View } from 'react-native'
+import { Platform, View } from 'react-native'
 import { Button, Field, Label, styles } from '../ui'
 import { Line } from '../ui/Ledger'
 import { guest } from '../training/data/replica'
-import { configured, requestEmail, verify, logout } from '../training/data/cloud'
+import { configured, signInOnly, requestEmail, verify, logout } from '../training/data/cloud'
 import type { useNotebook } from '../training/data/useNotebook'
 
 function describe(data: Entry | null) {
@@ -131,7 +131,7 @@ export function Account({
                 </View>
               ))}
               <Label muted>
-                未登录时的记录单独保存。可把这些笔记、档案和教练对话复制到当前账号，同编号记录跳过。
+                未登录时的记录单独保存。可把本机未登录的笔记、档案、内置教练记录和外部运动数据复制到当前账号。同编号记录跳过，不复制模型连接和记忆授权。
               </Label>
               <Button
                 title={confirm === 'copy' ? '确认复制并同步到云端' : '复制本机未登录记录'}
@@ -161,7 +161,9 @@ export function Account({
             />
           ) : (
             <>
-              <Label muted>登录后可在其他设备恢复笔记。未登录记录不会自动上传。</Label>
+              <Label muted>
+                {signInOnly ? '请使用受邀邮箱登录。' : ''}登录后新记录会同步到云端，未登录记录不会自动上传。
+              </Label>
               <Field
                 label="邮箱"
                 value={email}
@@ -183,7 +185,7 @@ export function Account({
               />
               {sent && (
                 <>
-                  <Label muted>在此设备打开邮件里的登录链接，或输入邮件中的验证码。</Label>
+                  <Label muted>请用{Platform.OS === 'web' ? '发起登录的同一浏览器' : '此设备'}打开邮件链接，或在这里输入邮件中的验证码。</Label>
                   <Field label="邮箱验证码" value={token} onChangeText={setToken} keyboardType="number-pad" />
                   <Button
                     title="验证并登录"

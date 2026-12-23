@@ -92,8 +92,8 @@ python3 -m http.server 3200 --bind 127.0.0.1 --directory frontend/dist
 ```
 
 1. `pages:prepare` 排除继承的私有配置，依次进行类型检查、Node 测试、三端导出、Pages 打包和 Chromium 子路径检查。只需本机导出可运行 `npm run export`，它不会更新仓库里的 Pages 文件。
-2. 在新浏览器环境打开 `http://127.0.0.1:3200/docs/design/v3/prototype.html`。普通入口测试保存与刷新，`?welcome=1` 测试临时体验。检查「首页 → 随手记 → 保存 → 右上角日期」和「教练 → 问教练 → 练后感受或纠正 → 再问」。用[日历流程](../tools/review-smoke.py)检查补记、跨日同主题对照、删除和视频标记；用[首页流程](../tools/home-smoke.py)检查重点、约定日期和纠正后的回访。另测深色、长文本和左右手。
-3. `docs/design/v3/prototype.html` 和 `docs/design/v3/notebook.js` 必须来自同一次构建。脚本会核对版本和字节。遇到合并冲突，先合源码再生成这两份文件，不手改压缩脚本。检查变更清单，排除本地密钥、真实笔记、原始录像、审阅件和 `frontend/dist/`。
+2. 在新浏览器环境打开 `http://127.0.0.1:3200/`，记一笔，再打开同站的 `/docs/design/v3/prototype.html` 核对跳转与记录。普通入口测试保存与刷新，`?welcome=1` 测试临时体验。检查「首页 → 随手记 → 保存 → 右上角日期」和「教练 → 问教练 → 练后感受或纠正 → 再问」。用[日历流程](../tools/review-smoke.py)检查补记、跨日同主题对照、删除和视频标记；用[首页流程](../tools/home-smoke.py)检查重点、约定日期和纠正后的回访。另测深色、长文本和左右手。
+3. 仓库根 `index.html` 和 `docs/design/v3/notebook.js` 必须来自同一次构建。`prototype.html` 只做旧书签跳转，不再生成；`frontend/dist/index.html` 仍是 Expo 自己的入口。[子路径检查](../deploy/pages-smoke.py)会核对版本、字节、`/afterswing/`、旧书签和分享地址。遇到合并冲突，先合源码再重新生成这两份文件，不手改压缩脚本。检查变更清单，排除本地密钥、真实笔记、原始录像、审阅件和 `frontend/dist/`。
 4. 获准推送后核对远端 SHA，在同一提交下分别检查 `AfterSwing / check`、Pages 部署和 [Supabase Preview](handoff/sync.md#supabase-部署)。后者由 GitHub App 报告，只看 Actions 会漏掉它。Pages 从 `main` 根目录发布，公开素材也要随源码提交；[导出清单](../deploy/public-files.mjs)只约束组装包和本机服务，不会为仓库文件提供访问控制。自行托管 `frontend/dist/` 的机器在拉取后需要重新构建。
 
 > [!WARNING]

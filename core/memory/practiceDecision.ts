@@ -452,6 +452,11 @@ export function changePractice(d: PracticeDecision, memory: CourtMemory, dismiss
   return next && issued(next, memory, d)
 }
 
+const observed = {
+  feet: '先乱的是脚步', adjust: '球落地时你还在找位置',
+  racket: '拍子还没带到后面', prep: '准备动作不太顺',
+}
+
 function describe(n: RallyNote, today: string) {
   const day = dateOf(n.date, today)
   const game = n.kind === '比赛' && n.tags.includes('比赛')
@@ -460,10 +465,7 @@ function describe(n: RallyNote, today: string) {
     (game ? `${day}那场比赛，` : `${day}你提到，`) + (when ?? '')
   const speed = n.same ? '来球速度差不多，' : !n.from && n.tags.includes('快球')
     ? (n.tags.includes('对拉') ? '快球对拉时' : '接快球时') : ''
-  if (n.fact === 'feet') return where + speed + '先乱的是脚步。'
-  if (n.fact === 'adjust') return where + '球落地时你还在找位置。'
-  if (n.fact === 'racket') return where + speed + '拍子还没带到后面。'
-  if (n.fact === 'prep') return where + speed + '准备动作慢了半拍。'
+  if (n.fact) return where + (n.fact === 'adjust' ? '' : speed) + observed[n.fact] + '。'
   if (n.lost && !n.struggle) return where + '原来的办法不太管用了。'
   return where + n.side + (n.faded ? '的状态又回到了从前。' : '又有点跟不上了。')
 }
@@ -490,8 +492,8 @@ export function practiceReply(d: PracticeDecision, memory: CourtMemory | undefin
       ? diaryObjection(d.objections[0], at) + '先换个试法。' : '')
     return { text: `${intro}${shift ? shift + '\n\n' : ''}${check.how}${check.check}`, check }
   }
-  if (intro && recent && watch === 'feet')
-    return { text: `${intro}你在 ${dateOf(recent.date, at)} 那场提到，脚步先乱了。\n\n今天先不急着改挥拍。${check.how}${check.check}`, check }
+  if (intro && !now && recent?.fact === 'feet' && watch === 'feet')
+    return { text: `${intro}你在 ${dateOf(recent.date, at)}那场提到，脚步先乱了。\n\n今天先不急着改挥拍。${check.how}${check.check}`, check }
   const context = d.from ? `${d.from}和${settingLabel(d.tags)}分开看。` : now || d.following || !recent ? '' :
     (past ? describe(past, at) + '但 ' : '') + describe(recent, at)
   const judgment = watch === 'adjust' ? '' : watch === 'pace' ?
@@ -553,7 +555,7 @@ export function practiceReason(d: PracticeDecision, memory: CourtMemory, questio
   else if (!now && recent) {
     if (loss) basis = loss
     else if (history && recent.fact && watch !== 'adjust')
-      basis = `${dateOf(recent.date, asOf)}你说，${settingLabel(recent.tags)}${watch === 'feet' ? '先乱的是脚步' : '引拍慢了半拍'}。`
+      basis = `${dateOf(recent.date, asOf)}你说，${settingLabel(recent.tags)}${observed[recent.fact]}。`
     else if (d.similar) basis = `你这次和 ${dateOf(recent.date, asOf)}那次都提到${recent.tags.find(isSet)}。`
     else if (recent.same && watch === 'feet') basis = '上回球速差不多，你却觉得脚步先乱了。'
   }

@@ -20,11 +20,15 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def translate_path(self, path):
+        if path.partition('?')[0] in ('/afterswing/', '/afterswing/index.html'):
+            return str(ROOT / 'index.html')
+        return super().translate_path(path.removeprefix('/afterswing'))
+
     def do_GET(self):
         if not self.path.startswith('/afterswing/'):
             self.send_error(404)
             return
-        self.path = self.path.removeprefix('/afterswing')
         # With a plain 200 response Chromium clamps every MP4 seek to zero.
         span = re.fullmatch(r'bytes=(\d+)-(\d*)', self.headers.get('Range', ''))
         if span and self.path.endswith('.mp4'):
@@ -61,6 +65,7 @@ def check_lesson(page, viewer, card, meta, alternate):
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), card['id']
     link = page.get_by_role('link', name='打开 3D 动作').get_attribute('href')
     query = dict(parse_qsl(urlsplit(link).query))
+    assert query['entry'] == 'notebook'
     assert query['from'] == card['id'] and query['stroke'] == stroke
     assert query['phase'] == phases[0] and query['until'] == phases[-1]
     assert query['view'] == VIEWS[shot['view']] and query['mirror'] == '1'
@@ -91,7 +96,7 @@ def check_mobile_assets(films):
 
 def check_switches(viewer, url):
     # Unlike still exports, the stroke picker reuses figures in the same WebGL scene.
-    base = urljoin(url, 'viewer3d/index.html')
+    base = urljoin(url, 'docs/design/v3/viewer3d/index.html')
     def palm_at_release():
         return viewer.evaluate('''() => {
           const {cur:{fig, rig, motion}, S} = viewer3d;
@@ -190,7 +195,7 @@ def check(browser, url):
         page.get_by_role('button', name=label, exact=True).click()
 
     page.goto(url)
-    click('问教练')
+    click('教练')
     click('技术')
     total = comparisons = 0
     for category, items in wiki['categories'].items():
@@ -228,7 +233,7 @@ if __name__ == '__main__':
         browser = engine.chromium.launch(executable_path=shutil.which('chromium'),
                                          args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         try:
-            check(browser, f'http://127.0.0.1:{server.server_port}/afterswing/docs/design/v3/prototype.html')
+            check(browser, f'http://127.0.0.1:{server.server_port}/afterswing/')
         finally:
             browser.close()
             server.shutdown()

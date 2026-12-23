@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { View, useColorScheme } from 'react-native'
+import { Platform, Text, View, useColorScheme } from 'react-native'
 import BookUser from 'lucide-react-native/icons/book-user'
 import Contrast from 'lucide-react-native/icons/contrast'
 import Link from 'lucide-react-native/icons/link'
@@ -11,6 +11,7 @@ import type { CoachConnection } from '../coach/Settings'
 import { guest } from '../training/data/replica'
 import { previewOnly } from '../ui/design'
 import { PersonalAvatar } from './PersonalAvatar'
+import { TrainingBackup } from './TrainingBackup'
 import { Group, PageHeader, Row, SubpageTitle } from '../ui/Sections'
 import { Label, styles, useColors } from '../ui'
 import { Line } from '../ui/Ledger'
@@ -30,6 +31,7 @@ type Props = {
   navigate: (page: PersonalPage) => void
   owner: string
   sessions: Training[]
+  restoreTrainings: (items: Training[]) => Promise<number>
   externalCount: number
   connection: CoachConnection
   preferences: ReactNode
@@ -56,6 +58,28 @@ function Guide() {
         </View>
       )}
     </>
+  )
+}
+
+function ShareLink() {
+  const c = useColors()
+  const [notice, setNotice] = useState('')
+  // Share the canonical Pages address, never callbacks or the current view.
+  const home = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+  const link = location.origin + (home ? new URL(home.href).pathname : location.pathname + '?invite=1')
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link)
+      setNotice('体验链接已复制。')
+    } catch {
+      setNotice(link)
+    }
+  }
+  return (
+    <View accessibilityLiveRegion="polite">
+      <Row title="复制球友体验链接" detail="只分享入口，不含邀请码或个人记录。" divider onPress={copy} />
+      {!!notice && <Text selectable style={{ color: c.accent, fontSize: 14, marginBottom: 12 }}>{notice}</Text>}
+    </View>
   )
 }
 
@@ -125,6 +149,7 @@ export function PersonalCenter(props: Props) {
             {canInvite && loaded && !beta && (
               <Row title="输入邀请码" value="云端 Qwen" divider onPress={() => connection.show('invite')} />
             )}
+            {!previewOnly && !connection.launched && Platform.OS === 'web' && location.protocol === 'https:' && <ShareLink />}
             {records}
             <Row title="运动手表" value="暂不支持直连" divider />
             {account}
@@ -147,10 +172,15 @@ export function PersonalCenter(props: Props) {
           <View style={{ marginTop: 14 }}>
             <Label muted size={14}>
               {previewOnly ? '体验记录会在刷新时清空。' : owner === guest
-                ? '未登录的记录只保存在这台设备。清除应用数据可能会丢失这些记录。'
+                ? Platform.OS === 'web'
+                  ? '未登录的记录只保存在当前浏览器的这个网站中。清除网站数据或换设备前，请先备份训练笔记。'
+                  : '未登录的记录只保存在这台设备。清除应用数据可能会丢失这些记录。'
                 : '账号笔记先保存在本机。清除应用数据前，请在「账号与同步」检查是否还有待同步的修改。'}
             </Label>
           </View>
+          {!previewOnly && Platform.OS === 'web' && (
+            <TrainingBackup sessions={props.sessions} guest={owner === guest} restore={props.restoreTrainings} />
+          )}
         </>
       )}
       {page === 'about' && (

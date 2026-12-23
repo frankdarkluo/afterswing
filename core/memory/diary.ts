@@ -21,9 +21,29 @@ const period = /最近|这阵子|[今昨前]天|[这本上]个?[周月]|星期|�
 type Query = { tags: DiaryTopic[]; when: string; coach: boolean; prep: boolean; subject?: string; calendarIds?: string[] }
 type DiaryMessage = Message & { privateRead?: true; calendarIds?: string[] }
 
-const firstChange = /最?先(?:乱|变|慢|出问题)的?是(?:脚步|脚下|步法|移动|转肩|引拍|节奏|拍面)|(?:脚步|脚下|步法|移动|转肩|引拍|节奏|拍面)最?先(?:乱|变|慢|出问题)/
+export const footwork = '(?:脚步|脚下|步子|步法|移动|脚(?=$|[，,。；;！!？?]|是|没问题|没乱|不乱))'
+export const backswing = '(?:转肩|引拍|拉拍)'
+export const racketReady = '拍子(?:倒是)?(?:早就|已经)带好了?'
+const motion = `(?:${footwork}|${backswing})`
+const aspect = `(?:${motion}|节奏|拍面)`
+const trouble = '最?先(?:乱|慢(?!慢|下来)|出问题|跟不上)'
+export const firstProblem = (part: string, first = trouble) => `${first}的?是${part}(?![和或、])|${part}${first}`
+const firstChange = new RegExp(firstProblem(aspect, `(?:${trouble}|最?先变)`))
+const unresolved = new RegExp(`(?:${aspect}|脚)(?:还是|[和或、])(?:${aspect}|脚)${trouble}`)
+const compared = new RegExp(`比(?:${aspect}|脚)(?=${trouble})`, 'g')
+const corrected = new RegExp(`(${trouble}的)不是${motion}[，,]?而?是`, 'g')
+const spoken = new RegExp(`(不是${motion}(?:的?问题|[先太]?[乱晚慢迟]了?)?)是(?=我?${motion})`, 'g')
+
+// In “A 比 B 先乱” B is the comparison, not the observation. Keep the original words for quotes.
+export function rallyClaim(text: string) {
+  if (unresolved.test(text)) return ''
+  return text.replace(compared, '').replace(/(^|[，,。；;我是])脚(?=最?先)/g, '$1脚步')
+    .replace(corrected, '$1是').replace(spoken, '$1，而是')
+}
+
 const phase = /(?:引拍|拉拍|转肩|挥拍|触球|击球|随挥|收拍|抛球)(?:的?(?:时|阶段|瞬间|那一刻)|前|后)/
-const detail = new RegExp(`^(?:${setChange.source}|来球|球速|最?先[乱变慢]|(?:脚步|脚下|步法|移动|转肩|引拍|节奏|拍面)最?先|(?:不是|而?是|只在|是在)(?:脚步|脚下|步法|移动|转肩|引拍|触球|击球|拍面)|没听清|没记清|不确定)`)
+const detail = new RegExp(`^(?:${setChange.source}|来球|球速|${trouble}|最?先变|${aspect}最?先|(?:不是|而?是|只在|是在)(?:${motion}|触球|击球|拍面)|没听清|没记清|(?:但是?|不过|这?只是)?(?:是?我)?[也还]?(?:不太?确定|拿不准|猜的))`)
+const settled = new RegExp(`^(?:我的?)?(?:${motion}(?:没问题|没乱|不乱|不晚)|${racketReady})`)
 const ownDetail = /^(?:球一?落地|球[都一]?[弹蹦]|我?(?:人|脚下)?还(?:在找|没站稳|没找好)|(?:后来|回看才|仔细看才)我?(?:才)?发现|(?:这周|现在|目前|后来)(?:已经|调整|好转|好多了))/
 
 // Keep contiguous details in the player's own words. Never cross a change of shot or speaker.
@@ -42,7 +62,7 @@ export function diaryExcerpt(text: string, tag: DiaryTopic, coach = false, prep 
       const next = part.trimStart()
       const continues = detail.test(next) || (reported(line)
         ? next.search(phase) === 0
-        : ownDetail.test(next) || /^我(?:发现)?/.test(next) && next.replace(/^我(?:发现)?/, '').search(firstChange) === 0)
+        : ownDetail.test(next) || settled.test(next) || rallyClaim(next.replace(/^(?:而?是)?(?:我(?:发现)?)?/, '')).search(firstChange) === 0)
       const related = !extended || (/[，,。；;！!]/.test(sep) && continues && mentions(line, tag))
       if (related && !otherShot && !newVoice && !/^\s*(?:换到|另一场|上次|下次|视频 · )/.test(part)) {
         line += sep + part
@@ -57,10 +77,10 @@ export function diaryExcerpt(text: string, tag: DiaryTopic, coach = false, prep 
 }
 
 export function stated(line: string, fact: RegExp) {
-  return !/没听清|没记清|不确定|不知道|说不清|是不是|是否|是.{1,8}还是|吗|[？?]/.test(line) &&
+  return !/没听清|没记清|不太?确定|拿不准|猜的|不知道|说不清|是不是|是否|是.{1,8}还是|吗|[？?]/.test(line) &&
     line.split(/[，,。；;！!]|而是/).some(s => {
       const start = s.search(fact)
-      return start !== -1 && !/不是|并非|不在|可能|好像|也许|如果/.test(s.slice(0, start))
+      return start !== -1 && !/不是|并非|不在|(?:没有?|未)说|可能|好像|也许|如果/.test(s.slice(0, start))
     })
 }
 
@@ -235,7 +255,7 @@ export function diaryReply(sessions: readonly Training[] | undefined, today: str
     `${n.date} · ${n.kind}「${n.line.length > 90 ? n.line.slice(0, 90) + '…' : n.line}」`).join('\n')
   const report = [recent, other].find(n => n && reported(n.line))
   if (report) return `${quotes}\n这是笔记里的转述。${stated(report.line, phase) ? '' : '还记得当时指的是哪一拍、哪个瞬间吗？'}`
-  if (other && acrossSets && stated(recent.line, firstChange)) return quotes
+  if (other && acrossSets && stated(rallyClaim(recent.line), firstChange)) return quotes
   const next = window?.last ? '这是最近一次提到它的记录。'
     : !other ? '还没有另一天的记录可供对照，先不下结论。'
     : acrossSets ? '两次的来球未必一样。打到那一盘，接相近的球时，你感觉哪里先变了？'

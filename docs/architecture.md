@@ -44,6 +44,7 @@ afterswing/
 ├── tools/                   # 素材生成、检查和开发工具
 │   └── legacy/              # 旧版独立系统归档
 ├── docs/                    # 产品、设计和工程文档
+├── index.html               # Pages 项目入口，由 deploy/package-pages.mjs 生成
 ├── README.md
 ├── LICENSE
 ├── package.json
@@ -58,7 +59,7 @@ afterswing/
 - **界面和服务分别复用核心。** `frontend` 与 `backend` 通过接口通信，互不导入源码。App 使用 `@afterswing/core`；[邀请服务](../backend/coach/README.md)只带所需的公开规则与卡片索引，不依赖 Expo、React 或用户的笔记库。
 - **核心定义规则，内容提供事实材料。** `core` 可以读取 `content` 的公开索引，不从界面、服务、构建工具或设计稿导入业务判断。模型协议可共用，凭据和设备读写由调用端负责。新增问题先查[候选与排除规则](../core/coaching/library.ts)，不要在服务和客户端各写一套。
 - **存储按运行位置分开。** [设备适配器](../frontend/src/training/data/)处理 SQLite、IndexedDB、账号切换及离线队列；[数据库迁移](../backend/database/supabase/migrations/)定义云端表、行权限和写入过程。教练服务的邀请库不是个人笔记库。独立 Web 版的记录也不与 Expo 自动合并。
-- **工具和发布流程消费上述模块。** `tools` 生成索引、素材并做回归，`deploy` 按[公开清单](../deploy/public-files.mjs)组装导出包。不要反向依赖 `tools/legacy`。`docs/design/v3/` 仍承担现有 Pages 入口和 3D 查看器的静态地址；改地址要同时验证构建、旧链接和子路径访问。
+- **工具和发布流程消费上述模块。** `tools` 生成索引、素材并做回归，`deploy` 按[公开清单](../deploy/public-files.mjs)组装导出包。不要反向依赖 `tools/legacy`。Pages 只从项目根 `/afterswing/` 加载 `docs/design/v3/notebook.js`。`prototype.html` 仅兼容旧书签，3D 查看器仍在 `docs/design/v3/` 下；改地址要同时验证构建、旧链接和子路径访问。
 
 `npm test` 会检查[前端、邀请服务和核心的源码依赖](../tools/architecture.test.mjs)，并在[没有 App 的临时目录](../tools/coach-boundary.test.mjs)加载邀请服务，核对它与客户端生成的公开候选是否一致。
 

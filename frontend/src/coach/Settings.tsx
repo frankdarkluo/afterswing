@@ -94,7 +94,8 @@ export function useCoachConnection(owner: string) {
         if (!launch && Platform.OS === 'web') {
           const url = new URL(location.href)
           const params = url.searchParams
-          if (canInvite && params.get('invite') === '1') {
+          // The plain invitation link starts on the notebook, not the replacement-code dialog.
+          if (canInvite && params.get('invite') === '1' && params.get('coach') === '1') {
             params.delete('invite')
             window.history.replaceState(window.history.state, '', url.href)
             show('invite')
@@ -261,8 +262,8 @@ export function ModelButton({ connection }: { connection: CoachConnection }) {
   )
 }
 
-export function CoachSettings({ connection, onChat, onProfile }: {
-  connection: CoachConnection; onChat: () => void; onProfile: () => void
+export function CoachSettings({ connection, guestWithSync, onChat, onProfile, onNote }: {
+  connection: CoachConnection; guestWithSync: boolean; onChat: () => void; onProfile: () => void; onNote: () => void
 }) {
   const { config, mode, show, fault, read, update, launched, canInvite, needsInvite } = connection
   const c = useColors()
@@ -580,7 +581,8 @@ export function CoachSettings({ connection, onChat, onProfile }: {
                     {betaDetails || <Label>{modelName(config.model)} · 已保存在本机</Label>}
                   </View>
                 </View>
-                <Button primary title="开始问教练" disabled={busy} onPress={() => start()} />
+                {savedBeta && <Button primary title="记下今天的训练" disabled={busy} onPress={() => start(onNote)} />}
+                <Button primary={!savedBeta} title="开始问教练" disabled={busy} onPress={() => start()} />
                 <Button title="设置训练记忆" disabled={busy} onPress={() => start(onProfile)} />
               </>
             )}
@@ -602,8 +604,11 @@ export function CoachSettings({ connection, onChat, onProfile }: {
                   内测服务会把问题、最近最多 6 条消息和匹配的公开技术卡发给 Qwen。
                 </Label>
                 <Label muted size={14}>
-                  邀请码仅用一次，加入后本机可用 30 天。训练档案默认不共享，可在「我的」单独授权。
+                  7 天内兑换一次，当前设备和笔记身份可用 30 天。邀请码只开通对话，不备份笔记，也不授权模型读取档案。
                 </Label>
+                {guestWithSync && (
+                  <Label size={14}>尚未登录。现在兑换只在此浏览器的访客笔记中有效，登录后不能沿用。要同步笔记，请先登录。</Label>
+                )}
                 {config && <Label size={14}>加入成功后会替换这台设备上的模型连接，训练档案需重新授权。</Label>}
               </>
             )}

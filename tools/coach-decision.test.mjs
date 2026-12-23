@@ -95,6 +95,73 @@ test('one edited match changes the check, not the player profile; no invented ex
   assert.equal(personalModel(changed, today).hypotheses.length, 0)
 })
 
+test('the same match keeps its observation across paraphrases and switches only when the first difficulty changes', () => {
+  const index = createRallyIndex()
+  for (const [watch, reference, descriptions] of [
+    ['feet', 'fw-04', ['最先乱的是脚步，不是转肩。', '最先乱的是脚，不是转肩。', '转肩没问题，是脚步先乱了。', '转肩没问题，是脚先乱。',
+      '脚步先乱，转肩没问题。', '脚步比转肩先乱。', '拍子倒是早就带好了，先跟不上的是脚。']],
+    ['prep', 'bh-02', ['最先乱的是转肩，不是脚。', '脚步没问题，是转肩先乱了。', '转肩比脚步先乱。']],
+  ]) for (const detail of descriptions) {
+    const text = '第二盘反手又跟不上了。两盘来球差不多，' + detail
+    const rows = original.with(8, { ...match, text })
+    const memory = withNotes(rows, [], index)
+    const decision = pick(memory)
+    assert.equal(decision?.watch, watch, detail)
+    assert.equal(decision.recent.id, match.id)
+    const answer = practiceReply(decision, memory, q)
+    assert.equal(answer.check.reference, reference)
+    assert.equal(answer.check.guess, '')
+    assert.doesNotMatch(answer.text + practiceReason(decision, memory, why), /慢了半拍|一定是/)
+    const recap = diaryReply(rows, today, review)
+    assert.ok(recap.includes(detail.slice(0, -1)), recap)
+    assert.doesNotMatch(recap, /哪里先变|有什么不同/)
+  }
+})
+
+test('a first symptom is not a diagnosis: exclude guesses and other players, use the player’s next observation', () => {
+  const memory = withNotes(changed)
+  for (const detail of ['最先乱的是脚还是转肩？', '我不确定是不是脚比转肩先乱。', '脚步比转肩先乱，但我也不确定。',
+    '转肩没问题，先乱的是脚，这只是我猜的。', '最先乱的是脚踝。', '搭档说最先乱的是脚。',
+    '转肩没问题。换到正手，脚步先乱。', '转肩没问题。上周另一场，脚步先乱。', '最先乱的是脚，我记错了。']) {
+    const text = '第二盘反手又跟不上了。两盘来球差不多，' + detail
+    const d = pick(withNotes(changed.with(8, { ...match, text })))
+    assert.ok(!d || ['pace', 'contrast'].includes(d.watch), detail)
+  }
+  const d = pick(memory)
+  const history = [{ role: 'user', text: q }, { role: 'assistant', text: '', decision: d, checkId: 'bh-watch-feet' }]
+  const answer = '球一落地，我还在找位置。'
+  const next = practiceReply(pick(memory, answer, history), memory, answer)
+  assert.equal(next.check.id, 'bh-watch-adjust')
+  assert.doesNotMatch(next.text, /是不是还在找位置/)
+  assert.equal(pick(memory, '不是脚，是转肩先乱了，怎么练？', history)?.watch, 'prep')
+  const prep = withNotes(changed.with(8, { ...match, text: '第二盘反手转肩先乱了。' }))
+  const ready = '今天比赛第二盘双反慢半拍，球落地时拍子已经带好了，怎么练？'
+  assert.notEqual(pick(prep, ready)?.watch, 'prep')
+  assert.equal(pick(memory, '脚踝疼，先乱的是脚。' + q), undefined)
+  assert.equal(pick(memory, q + '算了，我只想吐槽，先不用教我。'), undefined)
+})
+
+test('an upset player can correct the next drill without rewriting what the older diary said', () => {
+  const m = withNotes(changed.with(8, { ...match, text: '第二盘反手转肩比脚步先乱。' }))
+  const d = pick(m)
+  assert.equal(d.watch, 'prep')
+  const history = [{ role: 'user', text: q }, { role: 'assistant', text: '', decision: d, checkId: 'bh-watch-prep' }]
+  const query = '今天又输了，转肩没问题，是脚先乱，怎么练？'
+  const reply = practiceReply(pick(m, query, history), m, query)
+  assert.equal(reply.check.id, 'bh-watch-feet')
+  assert.match(reply.text, /^又输了一场.*试着接三个.*找位置/s)
+  assert.doesNotMatch(reply.text, /12 月|那场提到|你之前/)
+  assert.equal(pick(m, '今天又输了，第二盘双反老是跟不上，难受。只想说说，先别教我。', history), undefined)
+})
+
+test('a denied quote, an unresolved choice or a slow sequence is not an observed first difficulty', () => {
+  for (const detail of ['教练没说脚步比转肩先乱。', '我没说过最先乱的是脚。', '脚步还是转肩先乱。', '脚步先慢慢挪，再转肩。']) {
+    const text = '第二盘反手又跟不上了，' + detail
+    const d = pick(withNotes([{ ...match, text }]))
+    assert.ok(!d || ['pace', 'contrast'].includes(d.watch), detail)
+  }
+})
+
 test('today dates the drill, not the requested two-month window or exact calendar pair', () => {
   const memory = withNotes(changed)
   for (const query of ['结合我这两个月的反手日记，今天应该怎么练？', '结合我这两个月的反手日记，应该怎么练？',

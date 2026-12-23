@@ -6,20 +6,28 @@ import { appliesTo, differentSituation, isSet, isSide, matchesConditions, practi
 import { decline, noRetention, quiet, safety } from '../feedback/intent.mjs'
 import { clauseBreak, rejectAdjustment, rejectsMethod, stoppedWorking, trainingEvents, type Observation } from '../feedback/trials.ts'
 import { offsetDay, type Training } from '../training/training.ts'
-import { diaryExcerpt, diaryProse, diaryTopics, otherPlayer, reported, stated } from './diary.ts'
+import {
+  backswing, diaryExcerpt, diaryProse, diaryTopics, firstProblem, footwork, otherPlayer, racketReady, rallyClaim, reported, stated,
+} from './diary.ts'
 import { validDay } from './personal.ts'
 import { shotEvidence } from './shotEvidence.ts'
 import type { Progress, SkillNote } from './skillDecision.ts'
 
 export const late = /跟不上|赶不上|来不及|慢半拍|又.{0,4}赶|状态.{0,6}回到|不[太够]?顺|不行了|掉了|变差/
 export const sameSpeed = /(?:来球|球速|速度)(?:的?速度)?(?:都|也|基本|几乎)?(?:差不多|相近|一样|没(?:怎么|什么)?变)/
-const feet = /最?先(?:乱|慢|出问题)的?是(?:脚步|脚下|步子|步法|移动)|(?:脚步|脚下|步子|步法|移动)最?先(?:乱|慢|出问题)/
+const feet = new RegExp(firstProblem(footwork))
 const looking = /(?:落地|[弹蹦]起|球一[弹蹦])(?:时|的?时候)?.{0,5}还(?:在(?:找位|挪步|倒腾脚)|没(?:有)?(?:站稳|找好位置|到位))/
-const prep = /最?先(?:乱|慢|出问题)的?是(?:转肩|引拍|拉拍)|(?:转肩|引拍|拉拍)最?先(?:乱|慢|出问题)|(?:转肩|引拍|拉拍)(?:太|有点|还是|总是)?(?:晚|慢|迟)了?/
+const prep = new RegExp(`${firstProblem(backswing)}|${backswing}(?:太|有点|还是|总是)?(?:晚|慢|迟)了?`)
 const racket = /(?:还?没(?:来得及)?(?:把)?拍子?(?:带|拉)到(?:身后|后面)|拍子?还?没(?:带|拉)?到(?:身后|后面))/
 const uncertain = /是不是|不确定|不知道|可能|也许|好像|似乎|猜|以为|如果|假如|说不清|不记得|[?？]/
-export const notFeet = /(?:并非|不是|不在|别.{0,5}|不用.{0,4})(?:脚步|脚下|步子|步法|移动)|(?:脚步|脚下|步子|步法|移动).{0,5}(?:没(?:有)?乱|不乱|没问题|很稳|已经稳了|早就稳了)|(?:已经|早就|一直都?)站稳/
-export const notPrep = /(?:并非|不是|不在|没有?(?:一点|任何|什么)?|别.{0,5}|不用.{0,4})(?:转肩|引拍|拉拍|准备)|(?:转肩|引拍|准备).{0,5}(?:不晚|没(?:有)?晚|不慢|很早|没问题)/
+// “脚步先乱，转肩没问题” only rules out the second cue.
+const sameClause = '[^，,。；;！!\n]{0,5}'
+const prepCue = `(?:${backswing}|准备)`
+const ruledOut = `并非|不是|不在|别${sameClause}|不用[^，,。；;！!\n]{0,4}`
+export const notFeet = new RegExp(`(?:${ruledOut})${footwork}|` +
+  `${footwork}${sameClause}(?:没有?乱|不乱|没问题|很稳|已经稳了|早就稳了)|(?:已经|早就|一直都?)站稳`)
+export const notPrep = new RegExp(`(?:${ruledOut}|没有?(?:一点|任何|什么)?)${prepCue}|` +
+  `${prepCue}${sameClause}(?:不晚|没有?晚|不慢|很早|没有?乱|不乱|没问题)|${racketReady}`)
 export const withdrawal = /撤回|收回|写错了|记错了|(?:已经|终于|现在|这回|这次)(?:全程|都|也){0,2}(?:能跟上|跟得上)|不再赶|(?:不再|没有?(?:再|出现)?)(?:跟不上|赶不上|来不及|慢半拍)|(?:已经|现在|这周|目前|后来)(?:都|也)?(?:好多了|好转了|没问题了|调整过来)|调整过来就好了/
 export const specialty = new RegExp(`截[击球放]|切削|削球|小球|放短|挑高|${serveReturn.source}|网前|高压`)
 const worked = /有用(?!力)|管用|有效|有帮助|挺顺|挺好|还行|能跟上|没问题/
@@ -145,9 +153,7 @@ function latestClaim(text: string) {
 
 // Match a *stated* observation, not a proposed cause, another player's comment or a negated cue.
 export function observation(text: string): 'feet' | 'adjust' | 'racket' | 'prep' | undefined {
-  const line = latestClaim(text).replace(/(落地|弹起|蹦起)(时|的时候)?[，,]/g, '$1$2')
-    .replace(/(先(?:乱|慢|出问题)的)不是(?:脚步|脚下|转肩|[引拉]拍)[，,]?而?是/g, '$1是')
-    .replace(/(不是(?:脚步|脚下|转肩|[引拉]拍)(?:的?问题|[先太]?[乱晚慢迟]了?)?)是(?=我?(?:脚步|脚下|转肩|[引拉]拍))/g, '$1，而是')
+  const line = rallyClaim(latestClaim(text)).replace(/(落地|弹起|蹦起)(时|的时候)?[，,]/g, '$1$2')
   if (reported(line) || otherPlayer(line) || uncertain.test(line) || withdrawal.test(line)) return
   const adjusting = stated(line, looking)
   const position = !notFeet.test(line) && (adjusting || stated(line, feet))

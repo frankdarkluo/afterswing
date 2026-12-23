@@ -83,7 +83,7 @@
       for (const pane of document.querySelectorAll('section')) {
         pane.hidden = pane.id !== mode && !(mode === 'both' && pane.id !== 'offline')
         const frame = pane.querySelector('iframe')
-        const url = `./prototype.html?welcome=1&coach=${pane.id}&sample=${example.value}`
+        const url = `../../../?welcome=1&coach=${pane.id}&sample=${example.value}`
         if (!pane.hidden && frame.getAttribute('src') !== url) frame.src = url
       }
     }

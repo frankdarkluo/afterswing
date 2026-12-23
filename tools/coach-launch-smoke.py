@@ -114,7 +114,7 @@ coach.main()
                             break
                     assert number in log.read_text() and not requests
                     os.write(master, b"\n")
-                page.wait_for_url("**/prototype.html?coach=1&launch=ready")
+                page.wait_for_url(origin + "/index.html?coach=1&launch=ready")
                 see("本机模型")
                 assert requests and all(r.url == origin + "/v1/models" for r in requests)
                 assert all(r.headers.get("authorization", "").startswith("Bearer ") for r in requests)
@@ -151,6 +151,14 @@ coach.main()
                 other = ctx.new_page()
                 other.goto(page.url)
                 expect(other.get_by_text("本机模型未连接", exact=False)).to_be_visible()
+                for mode, target in (("notebook", "/#tech"), ("demo", "/?welcome=1#tech")):
+                    other.goto(origin + "/docs/design/v3/viewer3d/?entry=" + mode)
+                    back = other.locator("#viewer-back")
+                    expect(back).to_have_attribute("href", origin + target)
+                    back.click()
+                    expect(other).to_have_url(origin + target)
+                    expect(other.get_by_role("button", name="正手", exact=True)).to_be_visible()
+                expect(other.get_by_text("临时体验 · 刷新后清空", exact=True)).to_be_visible()
                 if terminal:
                     assert ctx.request.get(entry).status == 403
                 else:

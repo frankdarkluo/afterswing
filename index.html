@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>随挥笔记</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  <link rel="stylesheet" href="./frontend/assets/type/type.css">
+<link rel="icon" href="./frontend/assets/icons/app-icon-light.svg">
+<style>
+body { background:#f3f2ea }
+video[style*="scaleX(-1)"]::-webkit-media-controls { transform:scaleX(-1) }
+@media (prefers-color-scheme:dark){body{background:#0d1210}.wordmark{filter:brightness(0) invert(.95)}}
+</style><meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="./">
+  </head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript>
+      请启用 JavaScript 以打开随挥笔记。
+    </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+  <script src="./docs/design/v3/notebook.js?v=968ea7d675b9feecb653e0aea85ed54c" defer></script>
+</body>
+</html>

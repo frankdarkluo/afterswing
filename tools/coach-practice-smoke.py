@@ -45,8 +45,9 @@ def volley(page, link):
     assert video.evaluate("v => getComputedStyle(v).transform.startsWith('matrix(-1')")
     # The link must still target the backhand's own chapter, even without WebGL in CI.
     href = urljoin(url, link.get_attribute('href'))
-    assert href.startswith(urljoin(url, 'viewer3d/') + '?')
+    assert href.startswith(urljoin(url, 'docs/design/v3/viewer3d/') + '?')
     query = dict(parse_qsl(urlsplit(href).query))
+    assert query.pop('entry') == 'notebook'
     assert set(query) == {'from', 'stroke', 'phase', 'until', 'mirror', 'view', 'speed', 'parts'}
     assert (query['from'], query['stroke'], query['phase'], query['until'], query['mirror']) == (
         'vo-03', 'vo.backhand', 'step', 'follow', '1')

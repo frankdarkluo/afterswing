@@ -98,14 +98,26 @@ def exercise(context, origin, fixture, codes):
             # Playwright's fill call log can contain the argument even for a masked field.
             raise RuntimeError("Could not fill invitation") from None
 
-    def redeem(code, valid=True, retry=False):
+    def redeem(code, valid=True, retry=False, record=False):
         count = len(calls)
         fill_invite(invite, code)
         submit("加入内测", "redeem", 200 if valid else 401)
         if valid:
             if retry:
                 click("重试保存")
-            click("开始问教练")
+            if record:
+                click("记下今天的训练")
+                assert "invite=" not in page.url
+                page.get_by_label("今天打得怎么样？", exact=True).fill("PRIVATE-下场前练了五个高压。")
+                click("保存")
+                see("已保存在本机")
+                page.goto(origin + "/?invite=1")
+                see("PRIVATE-下场前练了五个高压。")
+                expect(button("输入邀请码")).to_have_count(0)
+                expect(invite).to_have_count(0)
+                click("教练")
+            else:
+                click("开始问教练")
             expect(cloud).to_have_count(1)
         else:
             see("邀请码无效、已使用或已过期。")
@@ -235,16 +247,25 @@ def exercise(context, origin, fixture, codes):
     expect(button("切换模型")).to_be_enabled()
     see("本地")
     expect(cloud).to_have_count(0)
-    page.goto(origin + "/?coach=1&invite=1")
+    page.goto(origin + "/?invite=1")
+    see("球友内测")
+    expect(button("随手记")).to_be_visible()
+    check("invitation", capture=True)
+    click("输入邀请码")
     expect(invite).to_be_visible()
     assert not invite.input_value()
     check("invite-dark", capture=True)
     redeem(codes["code"], valid=False)
-    redeem(codes["code2"])
+    redeem(codes["code2"], record=True)
     assert "invite=" not in page.url
     ask(False)  # Rejoining must not inherit the previous connection's memory grant.
     count = len(calls)
     click("切换模型", "暂停云端 Qwen")
+    expect(button("切换模型")).to_contain_text("本地")
+    page.goto(origin + "/?invite=1")
+    see("PRIVATE-下场前练了五个高压。")
+    expect(button("输入邀请码")).to_have_count(0)
+    click("教练")
     expect(button("切换模型")).to_contain_text("本地")
     click("切换模型", "恢复云端 Qwen")
     expect(button("切换模型")).to_contain_text("云端 Qwen")
@@ -275,7 +296,7 @@ def exercise(context, origin, fixture, codes):
     check("expired")
 
     # Reset the simulated clock. Hold B's real redemption response while A changes the connection.
-    page.reload()
+    page.goto(origin + "/?coach=1")
     expect(cloud).to_have_count(1)
     other = context.new_page()
     other.goto(origin + "/?coach=1&invite=1")

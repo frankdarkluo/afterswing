@@ -2,7 +2,7 @@
 
 ## 当前应用
 
-[打开 Expo Web](prototype.html) · [临时体验，刷新清空](prototype.html?welcome=1) · [本机构建和验收](../../development.md#更新公开体验页)
+[打开随挥笔记](https://www.frankgqluo.xyz/afterswing/) · [临时体验，刷新清空](https://www.frankgqluo.xyz/afterswing/?welcome=1) · [本机构建和验收](../../development.md#更新公开体验页)
 
 底栏只有首页、教练和我的三个图标，保留读屏名称和选中态。[页头、分组和列表行](../../../frontend/src/ui/Sections.tsx)以「我的」为参照。手机上，首页和教练的插图问题用留白分隔，记录和日历保留细线。明暗共用同一套[主题配色](../../../frontend/src/ui/index.tsx)和布局。
 
@@ -44,9 +44,9 @@
 
 ## 先看问教练
 
-[打开对照体验](coach-concept.html) · [场上练](prototype.html?welcome=1&coach=court) · [随手记](prototype.html?welcome=1&coach=note) · [模拟断线](prototype.html?welcome=1&coach=offline)
+[打开对照体验](coach-concept.html) · [场上练](../../../index.html?welcome=1&coach=court) · [随手记](../../../index.html?welcome=1&coach=note) · [模拟断线](../../../index.html?welcome=1&coach=offline)
 
-点发送开始，也可改写问题。手机上切换方案，宽屏可并排试。两个方案共用 [Expo 应用](prototype.html) 的练习、反馈和技术库，只在临时笔记中演示，刷新即清空，不读取已保存的模型连接。它们不是默认反馈界面。
+点发送开始，也可改写问题。手机上切换方案，宽屏可并排试。两个方案共用 [Expo 应用](../../../index.html) 的练习、反馈和技术库，只在临时笔记中演示，刷新即清空，不读取已保存的模型连接。它们不是默认反馈界面。
 
 - **场上练**：先看一句提示和两张定格。点「试一组」进练习，再点「记录感受」。准备上场时不用先回答练得怎么样。
 - **随手记**：先读要观察什么。在回答下方展开示范或感受，无需离开对话。两版都把「和我的情况不符」放在「为什么」里面，和练习效果分开。
@@ -62,7 +62,7 @@
 |---|---|
 | [P0-3C 交互示例](personal.html) | [我的](personal.html#mine) → [证据详情](personal.html#evidence) → [纠错确认](personal.html#correct)。示例数据仅在当前页面，点「重新体验」恢复。浅色和深色图在 `png/personal-*.png`。 |
 | 设计稿总览：18 个页面，浅色和深色各一套 | `png/app-board.png` |
-| [手机体验](prototype.html) | Expo Web 实际记录界面，从空白笔记开始，数据只存在当前浏览器。 |
+| [手机体验](https://www.frankgqluo.xyz/afterswing/) | Expo Web 实际记录界面，从空白笔记开始，数据只存在当前浏览器。 |
 | 历史可点原型：在手机上一页一页点着看，深浅色跟随系统；点状态栏中间的小灰条可以换页面、换深浅色；字按真实大小显示，页面比浏览器可见区域高时往下滚；行尾带"›"的行点开能看到收起来的内容 | `sample.html`，手机浏览器打开 `<站点>/docs/design/v3/sample.html`（现在的站点是 `https://www.frankgqluo.xyz/afterswing`） |
 | 按需生成的单页高清图（3 倍） | `png/app-<页面>.png`，深色版文件名加 `-dark` |
 | 名字和图标（浅底、深底各一版） | `png/brand-board.png`，图标源文件在 `frontend/assets/icons/` |

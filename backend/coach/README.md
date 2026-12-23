@@ -4,6 +4,30 @@
 
 静态网页只知道随挥服务的公开地址。独立的 Node 服务在服务器上核对邀请、控制用量、从公开技术库还原候选卡，向阿里云百炼提交问题。它不依赖旧版 Python 后端、Supabase 或 GPU。本机 Qwen 仍用 `npm run coach:local`，不接公网请求，也不是云端故障时的代理。
 
+## 球友入口
+
+日常记球用[主页下的随挥笔记](https://www.frankgqluo.xyz/afterswing/)，从「我的 → 连接」复制的也是这个地址。不需要另建站点或发码。默认的 [Pages 构建](../../README.md#更新公开体验页)只有本机笔记和内置教练，不含账号同步或云端 Qwen。「我的 → 训练档案 → 对话中参考记忆」默认关闭，开启后本机才能查阅球记，向模型共享摘要还要单独确认。
+
+隔天回来，若最近一篇有明确主题、没有另选重点，首页可能出现「接着上次」。点「今天怎么练反手？」只填入一个可编辑的问题，不带球记原文，不自动发送；也可以点「换一换」看其他练习。第一次试用时别要求球友照抄测试句，观察他们用自己的话能否接着聊。
+
+「我的 → 存储」导出当前可见的训练笔记（含原话、地点、练习组和视频标记），**明文文件只交本人保管**，不含视频原片、档案、对话和登录信息。恢复时先退出账号，选文件预览后确认，只补访客笔记中缺少的编号，已有或已删除的同编号记录跳过。备份上限 10 MB、10,000 条，每条最多 1,000 组。换域名或浏览器不会自动带走本机数据。
+
+### 可选：独立站点构建与分享
+
+仅在单独托管时使用 `/?invite=1` 引导。若同时启用账号和云端教练，先登录，再在常用浏览器兑换。访客和账号是两个笔记本；登录后可在「我的 → 账号与同步」确认复制访客记录，不复制教练连接或记忆授权。账号保存回执显示「待同步」时，不要清理网站数据。
+
+在仓库根目录使用 Node 24，替换示例域名，输出用全新目录。下面只生成网页，不发布、不发码、不改数据库或 GitHub Pages：
+
+```sh
+node deploy/prepare-beta.mjs --site https://court.example.com --out .review/players-web
+```
+
+- 默认带内置教练和本机笔记，不读取 `.env`。构建时可分别或同时追加以下选项，每次换新输出路径。
+- `--coach`：按下文准备独立服务。`COACH_ORIGIN` 就是 `--site`；在**同一个 HTTPS 站点**下将 `/v1/` 反代到服务，其他路径托管输出目录。服务端密钥、发码库和仓库均不能放进网页目录。
+- `--sync`：只从构建环境读取独立内测项目的 `AFTERSWING_SYNC_URL`（`https://项目编号.supabase.co`）与 `AFTERSWING_SYNC_PUBLISHABLE_KEY`（`sb_publishable_…`）。先验收[同步与账号隔离](../../docs/handoff/sync.md)，在服务端[关闭公开注册](https://supabase.com/docs/guides/auth/general-configuration)，预建受邀账号，配置[外部邮箱发信](https://supabase.com/docs/guides/auth/auth-smtp)并允许本站 `/` 与 `/?invite=1` 登录回调。前端不自动开户，不替代服务端限制。
+
+把输出目录内容托管在域名根路径，不是子目录。告知球友哪些数据会发给哪个服务、所在地域和如何退出。先由国内和海外各一位球友用常用手机浏览器分别验证：首屏与动作示范、写一句并重开找回、已打开页面断网保存、备份恢复；启用云功能时另测邮件登录、另一设备同步、兑码和真实回复。网页能打开不代表云端可用。通过后从「我的 → 连接」复制体验链接，单独私发每人的码。不要用 `?welcome=1` 记正式笔记。
+
 ### 运行边界
 
 运行和发码只需按仓库相对路径保留以下文件：
@@ -85,6 +109,15 @@ python -B tools/coach-beta-smoke.py frontend/dist
 ```
 
 浏览器测试只用回环地址和临时数据库，真实兑换和问答路径，模拟百炼上游。不要发布该调试包。临时预览 `?welcome=1` 和本机启动器不会启用邀请。
+
+以下为两项功能都打开的**离线验收样例，不可部署**。浏览器拦截网页、登录及同步请求，验证受邀邮箱不自动开户、链接不携带私有参数、跨标签草稿归属和保存回执：
+
+```sh
+AFTERSWING_SYNC_URL=https://abcdefghij0123456789.supabase.co \
+AFTERSWING_SYNC_PUBLISHABLE_KEY=sb_publishable_a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4 \
+node deploy/prepare-beta.mjs --site https://court.example.com --out .review/mock-players --coach --sync
+python -B tools/auth-smoke.py --beta .review/mock-players
+```
 
 **仅在批准模型费用后**，可用一张新码跑质量对照。在服务机设置好上面的 `COACH_DB`，确认下方地址为自己的 HTTPS 后端，再执行：
 

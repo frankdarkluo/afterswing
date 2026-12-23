@@ -6,6 +6,7 @@ import { guest, type Cloud, type Remote } from './replica'
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL
 const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY
+export const signInOnly = process.env.EXPO_PUBLIC_BETA_SIGN_IN_ONLY === '1'
 const web = Platform.OS === 'web'
 function connect(url: string, key: string) {
   if (previewOnly || key.startsWith('sb_secret_')) return null
@@ -43,7 +44,14 @@ function callback() {
   return web ? location.origin + location.pathname : 'afterswing://auth'
 }
 export async function requestEmail(email: string) {
-  const { error } = await client!.auth.signInWithOtp({ email, options: { emailRedirectTo: callback() } })
+  const invite = web && new URLSearchParams(location.search).get('invite') === '1'
+  const { error } = await client!.auth.signInWithOtp({
+    email,
+    options: {
+      emailRedirectTo: callback() + (invite ? '?invite=1' : ''),
+      shouldCreateUser: !signInOnly,
+    },
+  })
   if (error) throw error
 }
 export async function verify(email: string, token: string) {
@@ -75,8 +83,7 @@ export function watchLinks(onLogin: (owner: string) => void, failed: () => void)
         if (active && id) onLogin(id)
       })
       .catch(failed)
-  if (web) void handle(location.href)
-  else void Linking.getInitialURL().then(handle).catch(failed)
+  if (!web) void Linking.getInitialURL().then(handle).catch(failed)
   const switchTab = (event: StorageEvent) => {
     if (event.key === selection && active) onLogin(event.newValue || guest)
   }

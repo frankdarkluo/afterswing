@@ -171,9 +171,13 @@ with sync_playwright() as engine:
         button("为什么这样练").click()
         button("看技术卡 · 开拍太晚").click()
         button("看动作示范").click()
-        expect(page.get_by_role("link", name="打开 3D 动作")).to_have_attribute(
-            "href", re.compile(r"stroke=bh\.two_handed")
-        )
+        viewer = page.get_by_role("link", name="打开 3D 动作")
+        expect(viewer).to_have_attribute("href", re.compile(r"entry=demo&.*stroke=bh\.two_handed"))
+        if mode == "court":
+            with page.expect_popup() as opened:
+                viewer.click()
+            expect(opened.value.locator("#viewer-back")).to_have_attribute("href", urljoin(url, "?welcome=1#tech"))
+            opened.value.close()
         button("问教练").click()
         button("为什么这样练").click()
         button("和我的情况不符").click()
@@ -274,7 +278,7 @@ with sync_playwright() as engine:
     assert not page.evaluate("indexedDB.databases().then(list => list.length)")
 
     page.set_viewport_size({"width": 1120, "height": 970})
-    page.goto(urljoin(url, "coach-concept.html"))
+    page.goto(urljoin(url, "docs/design/v3/coach-concept.html"))
     for name in ["场上练", "随手记"]:
         frame = page.frame_locator(f'iframe[title="{name}"]')
         frame.get_by_role("button", name="发送").click()

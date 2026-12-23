@@ -23,25 +23,13 @@ if (
   )
 )
   throw Error('This build may contain project configuration. Use npm run pages:prepare.')
-const page = html
+// Only the project root boots the app. dist/index.html remains the original Expo entry.
+const home = html
   .replace(/ +$/gm, '')
-  .replaceAll('/frontend/assets/', '../../../frontend/assets/')
-  .replace(match[0], './notebook.js?v=' + match[1])
+  .replaceAll('/frontend/assets/', './frontend/assets/')
+  .replace(match[0], './docs/design/v3/notebook.js?v=' + match[1])
   .replace('You need to enable JavaScript to run this app.', '请启用 JavaScript 以打开随挥笔记。')
-  .replace(
-    '</head>',
-    `<meta name="color-scheme" content="light dark">
-    <script>
-      // Preserve existing links into the interactive design archive.
-      if (/^#[a-z0-9-]+$/.test(location.hash) && !['#tech', '#today'].includes(location.hash)) {
-        location.replace('./sample.html' + location.hash)
-      }
-    </script>
-  </head>`,
-  )
-// postexport already assembled the rest of the public files. Refresh only this pair.
-for (const base of [root, dist]) {
-  const dest = join(base, 'docs/design/v3')
-  copyFileSync(join(dist, match[0]), join(dest, 'notebook.js'))
-  writeFileSync(join(dest, 'prototype.html'), page)
-}
+  .replace('</head>', '<meta name="color-scheme" content="light dark">\n  <link rel="canonical" href="./">\n  </head>')
+writeFileSync(join(root, 'index.html'), home)
+for (const base of [root, dist])
+  copyFileSync(join(dist, match[0]), join(base, 'docs/design/v3/notebook.js'))

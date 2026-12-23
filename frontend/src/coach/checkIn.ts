@@ -2,13 +2,15 @@ import type { Training, Turn } from '@afterswing/core'
 import { lessons } from '@afterswing/core/coaching/homeLessons.ts'
 import { dismissedCards, type Dismissal } from '@afterswing/core/coaching/library.ts'
 import { methodCheckIn, revisit } from '@afterswing/core/coaching/revisit.ts'
-import { practiceTags } from '@afterswing/core/feedback/context.mjs'
-import { decline, limitedPractice, noRetention, quiet, safety } from '@afterswing/core/feedback/intent.mjs'
-import { methodReply, type MethodMessage } from '@afterswing/core/memory/methodHistory.ts'
-import type { CourtMemory } from '@afterswing/core/memory/practiceDecision.ts'
+import { practiceTags, recentOn } from '@afterswing/core/feedback/context.mjs'
+import { beforeDrill, decline, declinesPractice, limitedPractice, noRetention, quiet, safety } from '@afterswing/core/feedback/intent.mjs'
+import { diaryProse, diaryTopics, otherPlayer, reported } from '@afterswing/core/memory/diary.ts'
+import { declinesRevisit, methodReply, type MethodMessage } from '@afterswing/core/memory/methodHistory.ts'
+import { decidePractice, type CourtMemory } from '@afterswing/core/memory/practiceDecision.ts'
 import { selectRecall } from '@afterswing/core/memory/recall.ts'
 import { exercise } from '../today/drills.ts'
 import { maxMethodKeys, type HomeState } from '../today/home.ts'
+import { noteOnly } from '../training/note.ts'
 
 export type CheckIn = { ask?: string; key?: string; offer?: Dismissal }
 type Context = {
@@ -27,6 +29,22 @@ function blocked({ court, question, dismissed }: Context) {
 
 function skip({ question, recent }: Context) {
   return recent.at(-1)?.calendarIds || quiet(question) || noRetention(question) || decline.test(question) || safety(question)
+}
+
+// Offer only an editable topic, not the note or a diagnosis. Send re-evaluates the live notebook.
+export function returnQuestion({ court, today, dismissed, sessions, plan }: Pick<Context, 'court' | 'today' | 'dismissed'> & {
+  sessions: readonly Training[]; plan: HomeState
+}) {
+  if (!court || plan.focus || plan.pinned || court.instruction) return
+  const [last, previous] = sessions
+  if (!last || last.practice || last.date === today || last.date === previous?.date || !recentOn(last.date, today)) return
+  const prose = diaryProse(last.text)
+  const [topic, another] = diaryTopics(prose)
+  if (!topic || another || noteOnly(prose) || beforeDrill(prose) || declinesRevisit(prose) || declinesPractice(prose) ||
+      reported(prose) || otherPlayer(prose)) return
+  const question = `结合我上次的${topic}笔记，今天怎么练？`
+  const decision = decidePractice(court, today, [], question, dismissed)
+  if (decision?.recent?.id === last.id && !decision.hold && !decision.declined) return { topic, question }
 }
 
 // A pin names a card, not a diary attempt. Only an unqualified direct refusal inherits its scope.

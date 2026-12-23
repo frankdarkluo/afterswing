@@ -5,7 +5,7 @@ import MessageCircle from 'lucide-react-native/icons/message-circle'
 import { clips, direction, groups, pairedFilm, publicCards as cards, questionForCard, shortlist } from '@afterswing/core/coaching/library.ts'
 import { practiceTags } from '@afterswing/core/feedback/context.mjs'
 import { savedCheck } from '@afterswing/core/coaching/rallyCheck.ts'
-import { designRoot, mediaRoot } from '../ui/design'
+import { mediaRoot, viewerRoot } from '../ui/design'
 import { cardEntry, tacticBoard, takeFor, viewerQuery, type CardEntry } from './demo'
 import { Replay } from './Replay'
 import { TechniqueFilm } from './TechniqueFilm'
@@ -240,7 +240,7 @@ export function Technique({
               <View style={[styles.row, { gap: 3, justifyContent: 'space-between' }]}>
                 {webFilm && (
                   <a
-                    href={`${designRoot}viewer3d/?${viewerQuery(card, take, left)}`}
+                    href={`${viewerRoot}${viewerQuery(card, take, left)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="打开 3D 动作"

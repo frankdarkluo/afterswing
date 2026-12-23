@@ -32,9 +32,12 @@ export function noteTopics(text: string) {
     ),
   ]
 }
+export function noteOnly(text: string) {
+  return quiet(text) || /不用教练|不想问|(?:别|不要|不想|不用)(?:听|给我|给)?建议/.test(text)
+}
 // Keep the user's words and use them only when they choose to ask.
 export function concern(text: string) {
-  if (quiet(text) || /不用教练|不想问|别建议|不要建议/.test(text)) return
+  if (noteOnly(text)) return
   if (safety(text)) return text
   return text
     .split(/[，。！？；,;?!\n]/)

@@ -4,8 +4,9 @@ import { randomUUID } from 'expo-crypto'
 import { previewOnly } from '../../ui/design'
 import { database } from './store'
 import { edit, guest, resolve, synchronize, visible, type Row } from './replica'
+import { restoreMissingTrainings } from './backup'
 import { cloud } from './cloud'
-import type { Entry } from '@afterswing/core'
+import type { Entry, Training } from '@afterswing/core'
 
 export function useNotebook(owner: string) {
   const [rows, setRows] = useState<Row[]>([])
@@ -97,6 +98,21 @@ export function useNotebook(owner: string) {
         await db.update(owner, r.id, (old) => old ?? edit(owner, r.id, r.data, randomUUID(), r.created))
     await afterEdit()
   }
+  async function restoreTrainings(items: Training[]) {
+    if (previewOnly || Platform.OS !== 'web' || owner !== guest) throw Error('Restore unavailable')
+    try {
+      return await restoreMissingTrainings(await database, owner, items, randomUUID)
+    } finally {
+      // A storage error can leave a prefix committed. Show it even on an interrupted restore.
+      await afterEdit()
+    }
+  }
+  function receipt(note: Training) {
+    const row = rows.find(r => r.id === note.id)
+    if (row?.conflict) return '同步有冲突 · 请到「我的」核对'
+    if (JSON.stringify(row?.data) !== JSON.stringify(note)) return '记录已变化 · 请重新查看'
+    return row?.pending || !row?.revision ? '已保存在本机 · 待同步' : '已保存在本机 · 已同步'
+  }
   async function decide(row: Row, local: boolean) {
     await (
       await database
@@ -120,6 +136,8 @@ export function useNotebook(owner: string) {
     decide,
     status,
     importGuest,
+    restoreTrainings,
+    receipt,
     conflicts: rows.filter((r) => r.conflict),
     pending: rows.filter((r) => r.pending && !r.conflict).length,
   }

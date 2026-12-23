@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGE = "/docs/design/v3/prototype.html"
+PAGE = "/index.html"
 START = PAGE + "?coach=1&launch=1"
 
 
@@ -242,12 +242,8 @@ class App(Coach):
             self.wfile.write(self.server.form)
             return
         name = self.path.partition("?")[0]
-        if name == "/":
-            self.send_response(303)
-            self.send_header("Location", START)
-            self.end_headers()
-            return
-        if name == PAGE:
+        # The viewer returns to /#tech or /?welcome=1#tech. Serve only the prepared page.
+        if name in ("/", PAGE):
             self.headers_for(200, "text/html; charset=utf-8")
             self.wfile.write(self.server.page)
             return

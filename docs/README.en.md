@@ -15,7 +15,8 @@ AfterSwing is a Chinese-language tennis journal for adult recreational players. 
 
 ## Try it
 
-- The [Web app](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html) saves records in the current browser by default. Use the [temporary demo](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html?welcome=1) to try it without keeping notes. The [coach previews](https://www.frankgqluo.xyz/afterswing/docs/design/v3/coach-concept.html) use built-in rules, not a hosted model.
+- Bookmark or share the [Web app](https://www.frankgqluo.xyz/afterswing/). No login or invitation is required. Old bookmarks redirect here. Notes stay in the same browser profile. Back up training notes under **我的 → 存储** before switching devices or clearing site data.
+- The [temporary demo](https://www.frankgqluo.xyz/afterswing/?welcome=1) discards notes on refresh. The [coach previews](https://www.frankgqluo.xyz/afterswing/docs/design/v3/coach-concept.html) use built-in rules, not a hosted model.
 - The built-in coach needs no API key. Personal memory is off by default. Giving the app access to training history and sharing a summary with a specific model are separate choices. See [coach settings and privacy](handoff/coach-api.md).
 - [Cloud Qwen](../backend/coach/README.md) requires an invitation and a separately configured service. The default public build leaves it off. For local development with compatible Python packages and Qwen weights, run `npm run coach:local` from the repository root. See the [launcher](handoff/coach-api.md#一键启动) and [remote access notes](handoff/coach-api.md#异地体验-qwen).
 

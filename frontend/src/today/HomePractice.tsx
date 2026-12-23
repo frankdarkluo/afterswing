@@ -24,6 +24,7 @@ import { TechniqueGlyph } from '../technique/TechniqueGlyph'
 import { mirrorCue, lessons as content } from '@afterswing/core/coaching/homeLessons.ts'
 import CircleCheck from 'lucide-react-native/icons/circle-check'
 import Ellipsis from 'lucide-react-native/icons/ellipsis'
+import MessageCircle from 'lucide-react-native/icons/message-circle'
 import Pin from 'lucide-react-native/icons/pin'
 import Play from 'lucide-react-native/icons/play'
 import Shuffle from 'lucide-react-native/icons/shuffle'
@@ -119,6 +120,7 @@ export function useHomePractice(owner: string) {
 
 type Practice = NonNullable<ReturnType<typeof useHomePractice>> & {
   rotation: ReturnType<typeof homeRotation>
+  follow?: { topic: string; open: () => void; dismiss: () => void }
   left: boolean
   library: (id: string) => void
   record: (pick: Exercise) => void
@@ -126,6 +128,7 @@ type Practice = NonNullable<ReturnType<typeof useHomePractice>> & {
 export function HomePractice({
   state,
   rotation,
+  follow,
   set,
   lesson,
   study,
@@ -154,6 +157,7 @@ export function HomePractice({
   function swap() {
     practiceTap()
     replay(0)
+    if (follow) return follow.dismiss()
     if (section === 'focus') set(changeQuestions(state))
     else if (section === 'drill') {
       deal((deck.length > 1 ? deck : drillRound(current).filter((p) => p.topic !== skip)).slice(1))
@@ -172,6 +176,7 @@ export function HomePractice({
   const c = useColors()
   function choose(next: Section) {
     practiceTap()
+    follow?.dismiss()
     replay(0)
     preview(undefined)
     deal([])
@@ -211,7 +216,7 @@ export function HomePractice({
           </Pressable>
         </View>
       }>
-        {menu ? '首页内容' : titles[section]}
+        {menu ? '首页内容' : follow ? '接着上次' : titles[section]}
       </SectionTitle>
       <Group plain>
         {menu ? (
@@ -244,7 +249,7 @@ export function HomePractice({
               <Label>练习目录</Label>
               <ChevronRight size={18} color={c.muted} />
             </Pressable>
-            {!temporary && (
+            {!temporary && !follow && (
               <Pressable
                 accessibilityRole="button"
                 style={s.action}
@@ -264,6 +269,9 @@ export function HomePractice({
               </Pressable>
             )}
           </>
+        ) : follow ? (
+          <Row title={`今天怎么练${follow.topic}？`} detail="用上次的笔记问教练，发送前可以改。"
+            icon={<MessageCircle color={c.accent} size={20} />} onPress={follow.open} />
         ) : (
           <Animated.View testID="home-practice" style={{
             opacity: arrival.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }),

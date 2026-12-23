@@ -3,8 +3,9 @@ import test from 'node:test'
 import { personalModel } from '../core/training/training.ts'
 import { experienceReply } from '../core/memory/experience.ts'
 import { methodHistory, methodHolds } from '../core/memory/methodHistory.ts'
+import { createRallyIndex, decidePractice } from '../core/memory/practiceDecision.ts'
 import { cardFeedback, coachRecall, guardedAdvice } from '../core/memory/recall.ts'
-import { nextCheckIn, pinVeto, readMethod } from '../frontend/src/coach/checkIn.ts'
+import { nextCheckIn, pinVeto, readMethod, returnQuestion } from '../frontend/src/coach/checkIn.ts'
 import { consumeRevisit, maxMethodKeys, openHome, toggleHomeFocus, trackMethods } from '../frontend/src/today/home.ts'
 
 const today = '2026-12-22'
@@ -15,6 +16,35 @@ function view(sessions = [tried, heard]) {
   const court = { methods: methodHistory(sessions, today), recall: coachRecall(personalModel(sessions, today)) }
   return { court, sessions, today, question, recent: [], dismissed: [], plan: openHome(null), turns: [] }
 }
+
+test('the next visit offers an editable topic only when the latest note can guide that decision', () => {
+  const note = { ...tried, date: '2026-12-20', text: '第二盘反手又跟不上了。两盘来球差不多，最先乱的是脚，不是转肩。', place: 'PRIVATE' }
+  const input = (...sessions) => {
+    const value = view(sessions)
+    value.court.notes = createRallyIndex(today)(sessions)
+    return value
+  }
+  const first = input(note)
+  const offer = returnQuestion(first)
+  assert.deepEqual(offer, { topic: '反手', question: '结合我上次的反手笔记，今天怎么练？' })
+  assert.equal(decidePractice(first.court, today, [], offer.question).watch, 'feet')
+  const edited = input({ ...note, text: '第二盘反手跟不上，转肩比脚步先乱。' })
+  assert.deepEqual(returnQuestion(edited), offer)
+  assert.equal(decidePractice(edited.court, today, [], offer.question).watch, 'prep')
+  assert.equal(returnQuestion(input({ ...note, text: '反手截击手腕乱翻。' })).topic, '截击')
+  assert.equal(returnQuestion({ ...first, court: undefined }), undefined)
+  assert.equal(returnQuestion({ ...first, court: { ...first.court, instruction: '按上课约定练。' } }), undefined)
+  for (const plan of [{ focus: 'serve' }, { pinned: 'drill' }])
+    assert.equal(returnQuestion({ ...first, plan: { ...first.plan, ...plan } }), undefined)
+  assert.equal(returnQuestion(input({ ...note, id: 'another' }, note)), undefined)
+  for (const date of [today, '2026-12-27', '2025-12-20'])
+    assert.equal(returnQuestion(input({ ...note, date })), undefined)
+  for (const text of ['打得很开心！', '反手跟不上，正手挺顺。', '教练说我反手跟不上。', '我看搭档的反手跟不上，脚步先乱。',
+    '第二盘反手跟不上，手腕疼。', '反手跟不上，我只想说说。', '第二盘反手跟不上，不想听建议。',
+    '第二盘反手跟不上，不想问教练。', '第二盘反手跟不上，别再提醒我了。', '只记一下，第二盘反手跟不上。']) {
+    assert.equal(returnQuestion(input({ ...note, id: 'new', date: '2026-12-21', text }, note)), undefined, text)
+  }
+})
 
 test('a pin owns the turn even if unrelated, expired or silently answered', () => {
   const input = view()

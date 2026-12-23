@@ -48,7 +48,12 @@ const POINTS = [["head", 0, 15, 0, 0.081], ...["l", "r"].flatMap((s) => [[`hand_
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const backLink = $("viewer-back"), cardURL = new URL(backLink.href);
-cardURL.hash = query.get("from") || "tech";
+const entry = query.get("entry");
+if (entry === "notebook" || entry === "demo") {
+  cardURL.href = new URL(ROOT + (entry === "demo" ? "?welcome=1#tech" : "#tech"), location.href).href;
+} else {
+  cardURL.hash = query.get("from") || "tech";
+}
 const source = document.referrer && new URL(document.referrer);
 if (source && ["prototype.html", "app.html", "cards.html"].some(file => new URL("../" + file, location.href).href === source.origin + source.pathname)) {
   history.replaceState({ ...history.state, viewerBack: source.pathname === cardURL.pathname ? cardURL.href : source.href }, "");

@@ -10,7 +10,7 @@
 
 <p align="center">给业余球友的网球训练笔记和 AI 教练</p>
 
-[手机体验](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html) · [临时试用](https://www.frankgqluo.xyz/afterswing/docs/design/v3/prototype.html?welcome=1) · [文档导航](docs/README.md) · [架构基准](docs/architecture.md) · [开发与验收](docs/development.md)
+[打开随挥笔记](https://www.frankgqluo.xyz/afterswing/) · [临时试用（刷新清空）](https://www.frankgqluo.xyz/afterswing/?welcome=1) · [文档导航](docs/README.md) · [架构基准](docs/architecture.md) · [开发与验收](docs/development.md)
 
 ## 先记一笔，下次接着练
 
@@ -22,6 +22,8 @@
 - **查技术**：在「教练 → 技术」找示范，按需要慢放、切到 3D，或点「问一问」。技术库共 123 张卡、42 套母动作。[动作复核情况](docs/motion/motion-quality-report.md)和[设计试样](docs/design/v3/README.md)与正式产品行为分开记录。
 
 [产品与路线](docs/product-guide.md) · [反馈与纠正的区别](docs/GLOSSARY.md) · [教练交互对照稿](https://www.frankgqluo.xyz/afterswing/docs/design/v3/coach-concept.html)
+
+**分享给球友**：直接发 [www.frankgqluo.xyz/afterswing/](https://www.frankgqluo.xyz/afterswing/)，或在「我的 → 连接」复制链接。打开就能记球、问内置教练，不需要登录或邀请码。请用常用浏览器打开并收藏，别用无痕模式。旧书签会自动跳转，同一浏览器里的原有笔记仍在。换浏览器、换设备或清理网站数据前，先到「我的 → 存储」导出训练笔记。
 
 ## 在本机运行
 
@@ -46,7 +48,7 @@ npm start
 
 ## 更新公开体验页
 
-`npm run export` 导出 Web、Android 和 iOS。更新 GitHub Pages 时按[发布检查](docs/development.md#更新公开体验页)运行 `npm run pages:prepare`，核对并同时提交 `docs/design/v3/prototype.html` 和 `docs/design/v3/notebook.js`。Pages 从 `main` 根目录发布；更新静态页不会启动模型服务或修改数据库。
+`npm run export` 导出 Web、Android 和 iOS。更新 GitHub Pages 时按[发布检查](docs/development.md#更新公开体验页)运行 `npm run pages:prepare`，核对同一次构建生成的 `index.html` 和 `docs/design/v3/notebook.js`。Pages 从 `main` 根目录发布到 `/afterswing/`，不替换个人主页。构建不会发布，推送 `main` 前还需确认独立的 Supabase 部署。
 
 ## 📄 许可
 

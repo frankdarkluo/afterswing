@@ -117,6 +117,16 @@ function Permission({
   )
 }
 
+export function NotebookMemory({ memory }: Pick<CoachConnection, 'memory'>) {
+  return (
+    <Permission
+      title="对话中参考记忆" checked={memory.enabled} disabled={memory.busy}
+      detail={memory.enabled ? '内置教练和断线时的本地建议会参考档案。' : '开启后可在本机查球记，向模型共享摘要需单独授权。'}
+      change={() => void memory.change(memory.enabled ? 'off' : 'local')}
+    />
+  )
+}
+
 const labels = { helpful: '有帮助', ineffective: '没帮助', corrected: '已纠正或停用' }
 function MemoryAccess({ connection, recall, language, chat }: Pick<Props, 'connection' | 'recall' | 'language' | 'chat'>) {
   const c = useColors()
@@ -128,11 +138,7 @@ function MemoryAccess({ connection, recall, language, chat }: Pick<Props, 'conne
   const target = config?.enabled ? connection.source : null
   return (
     <Group title="记忆使用">
-      <Permission
-        title="对话中参考记忆" checked={memory.enabled} disabled={memory.busy}
-        detail={memory.enabled ? '内置教练和断线时的本地建议会参考档案。' : '先给内置教练使用。关闭不会删除记录。'}
-        change={() => void memory.change(memory.enabled ? 'off' : 'local')}
-      />
+      <NotebookMemory memory={memory} />
       {target && config && (
         <>
           <Permission
