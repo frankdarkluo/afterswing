@@ -18,26 +18,32 @@ export function TodayLead({ cue, goal, focus, picture, left, resume, record, stu
   const c = useColors()
   const { width, phone, compact } = usePageSize()
   const next = focus && lessons[focus].goal
-  const size = compact ? 116 : Math.min(phone ? 150 : 186, width * .38)
-  const title = next || cue || goal || '今天打得怎么样？'
+  const size = Math.min(compact ? 108 : phone ? 134 : 158, width * .34)
+  const title = (
+    <Text numberOfLines={2} style={{ color: c.ink, fontFamily: font(true), lineHeight: 32, fontSize: width < 350 ? 22 : 25 }}>
+      {next || cue || goal || '今天打得怎么样？'}
+    </Text>
+  )
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 2,
-      borderBottomWidth: 1, paddingBottom: compact ? 10 : 16, paddingTop: compact ? 0 : 6, borderColor: c.line }}>
-      <View style={{ flex: 1, alignItems: 'flex-start', gap: 15, zIndex: 1 }}>
-        <View style={{ gap: 5 }}>
-          {focus ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={'下次重点 · ' + next}
-              onPress={() => { practiceTap(); study(focus) }}
-              style={({ pressed }) => [styles.row, { minHeight: 44, flexWrap: 'nowrap', gap: 2, opacity: pressed ? .65 : 1 }]}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 2, paddingVertical: compact ? 0 : 6 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: compact ? 10 : 14 }}>
+        {focus ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={'下次重点 · ' + next}
+            onPress={() => { practiceTap(); study(focus) }}
+            style={({ pressed }) => ({ gap: 3, minHeight: 44, opacity: pressed ? .65 : 1 })}>
+            <View style={[styles.row, { gap: 2 }]}>
               <Label size={14} muted>下次重点</Label><ChevronRight size={16} color={c.muted} />
-            </Pressable>
-          ) : cue || goal ? (
-            <Label size={14} muted>{cue ? '下次试试' : '我的目标'}</Label>
-          ) : null}
-          <Text numberOfLines={2} style={{ color: c.ink, fontFamily: font(true), lineHeight: 35, fontSize: width < 350 ? 23 : 27 }}>{title}</Text>
-        </View>
+            </View>
+            {title}
+          </Pressable>
+        ) : (
+          <View style={{ gap: 3 }}>
+            {!!(cue || goal) && <Label size={14} muted>{cue ? '下次试试' : '我的目标'}</Label>}
+            {title}
+          </View>
+        )}
         <Pressable accessibilityRole="button" onPress={record}
-          style={({pressed}) => [styles.row, { minHeight: 46, flexWrap: 'nowrap', borderRadius: 23, paddingHorizontal: 19,
+          style={({pressed}) => [styles.row, { alignSelf: 'flex-start', minHeight: 46, flexWrap: 'nowrap', borderRadius: 23, paddingHorizontal: 19,
             backgroundColor: c.accent, opacity: pressed ? 0.72 : 1 }]}>
           <NotebookPen size={18} strokeWidth={1.8} color={c.on} />
           <Text style={{ fontFamily: font(), fontSize: 16, fontWeight: '600', color: c.on }}>{resume ? '继续记录' : '随手记'}</Text>
@@ -63,17 +69,20 @@ export function Records({ rows, open }: { rows: Training[]; open: (s: Training) 
   const c = useColors()
   const { phone } = usePageSize()
   return (
-    <Group plain title="最近记录">
+    <Group title="最近记录">
       {rows.map((s, i) => (
         <Pressable key={s.id} accessibilityRole="button" accessibilityHint="查看和编辑这次训练"
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: phone ? 6 : 9,
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10,
             borderTopWidth: i ? 1 : 0, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}
           onPress={() => open(s)}>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Label muted size={13}>{short(s.date)}  ·  {s.kind}{s.minutes ? `  ·  ${s.minutes} 分钟` : ''}</Label>
-            <Text numberOfLines={phone ? 1 : 2} style={{ color:c.ink, fontFamily:font(), fontSize:15, lineHeight:24 }}>
+            <Text numberOfLines={phone ? 1 : 2} style={{ color: c.ink, fontFamily: font(), fontSize: 16, lineHeight: 24 }}>
               {note(s).trimStart()}
             </Text>
+            <View style={[styles.row, { justifyContent: 'space-between', rowGap: 0 }]}>
+              <Label muted size={13}>{short(s.date)} · {s.kind}</Label>
+              {!!s.minutes && <Label muted size={13}>{s.minutes} 分钟</Label>}
+            </View>
           </View>
           <ChevronRight size={18} color={c.muted} />
         </Pressable>

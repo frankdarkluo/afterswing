@@ -2,19 +2,22 @@ import { type ReactNode, memo, useCallback, useEffect, useMemo, useRef, useState
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, type TextInput, View, useColorScheme } from 'react-native'
 import ArrowUp from 'lucide-react-native/icons/arrow-up'
 import { Button, Field, Label, styles, useColors, usePageSize } from '../ui'
-import { Group, Row } from '../ui/Sections'
+import { Group, PageHeader, Row } from '../ui/Sections'
+import { AppMark } from '../ui/Ledger'
 import { Dictation } from '../ui/Dictation'
 import { pinVeto, readMethod, type CheckIn } from './checkIn'
-import type { CoachConnection } from './Settings'
+import { ModelButton, type CoachConnection } from './Settings'
 import { CoachMark, Working } from './CoachMark'
-import { Action, FeedbackButton, PracticeNote, reason } from './PracticeReply'
+import { Action, CoachSheet, FeedbackButton, PracticeNote, reason } from './PracticeReply'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
-import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right'
+import ArrowDownLeft from 'lucide-react-native/icons/arrow-down-left'
 import BookOpen from 'lucide-react-native/icons/book-open'
+import Check from 'lucide-react-native/icons/check'
 import CirclePlay from 'lucide-react-native/icons/circle-play'
+import History from 'lucide-react-native/icons/history'
+import MessageSquarePlus from 'lucide-react-native/icons/message-square-plus'
 import { cardEntry, checkEntry, takeFor, tacticBoard, type CardEntry } from '../technique/demo'
 import { techniqueFilm } from '../technique/techniqueFilms'
-import { QuestionIcon } from '../today/QuestionIcon'
 import { starters } from '@afterswing/core/coaching/starters.ts'
 import { cueFollowUp } from '@afterswing/core/coaching/questions.ts'
 import type { Turn, PersonalModel } from '@afterswing/core'
@@ -47,6 +50,7 @@ import { CoachInputError, feedbackTip, problem, safety, type Answer, type Messag
 
 type Bubble = MethodMessage & Partial<Answer> & {
   insight?: Insight
+  localLesson?: boolean
   privateRead?: true; calendarIds?: string[]; exerciseQuestion?: string; offerContext?: string
   onDevice?: true; decision?: PracticeDecision; checkId?: string; reference?: string
 }
@@ -98,6 +102,7 @@ function localMessages(turns: Turn[], followUp?: LocalChat['followUp']) {
     } else rows.push({ role: 'user', text: turn.text })
     rows.push({
       role: 'assistant',
+      localLesson: !!turn.lesson,
       cardId: turn.reference?.id,
       hasPractice: turn.reference?.practice,
       offerContext: turn.reference?.offerContext,
@@ -246,7 +251,7 @@ function UserMessage({ value }: { value: string }) {
       style={{
         alignSelf: 'flex-end',
         paddingHorizontal: 12,
-        paddingVertical: 11,
+        paddingVertical: 9,
         maxWidth: '94%',
         backgroundColor: c.soft,
         borderRadius: 16,
@@ -294,13 +299,13 @@ const MessageRow = memo(function MessageRow({
 }) {
   const c = useColors()
   if (message.role === 'user') return <UserMessage value={message.text} />
+  const author = message.privateRead ? '本机查阅' : message.safety ? '本地提醒' : message.acknowledged ? '本地回应'
+    : message.fallback || message.onDevice ? '本地建议' : source
   return (
     <Group plain contentStyle={{ gap: 8, paddingVertical: 6 }}>
-      <View style={styles.row}>
-        {message.privateRead ? <BookOpen size={18} color={c.muted} /> : <CoachMark size={24} />}
-        <Label muted size={message.privateRead ? 14 : 16}>
-          {message.privateRead ? '本机查阅' : message.safety ? '本地提醒' : message.acknowledged ? '本地回应' : message.fallback || message.onDevice ? '本地建议' : source}
-        </Label>
+      {(!message.localLesson || message.cardId) && <View style={styles.row}>
+        {message.privateRead ? <BookOpen size={18} color={c.muted} /> : <CoachMark size={20} />}
+        <Label muted size={message.privateRead ? 14 : 16}>{author}</Label>
         {draft && (message.cardId || message.checkId) && (
           <Pressable
             accessibilityRole="button"
@@ -315,7 +320,7 @@ const MessageRow = memo(function MessageRow({
             <Label muted size={14}>纠正</Label>
           </Pressable>
         )}
-      </View>
+      </View>}
       {children ?? (message.checkId
         ? <DiaryPractice text={message.text} />
         : !(message.decision && explanation) && <Label>{message.text}</Label>)}
@@ -394,7 +399,8 @@ function checkDetail(message: Bubble, question: string, left: boolean) {
 
 export function Conversation({
   scroll,
-  header,
+  tabs,
+  pageNotice,
   local,
   connection,
   text,
@@ -414,7 +420,8 @@ export function Conversation({
   remember,
 }: {
   scroll: React.RefObject<ScrollView | null>
-  header: ReactNode
+  tabs: ReactNode
+  pageNotice: ReactNode
   local?: LocalChat
   model?: PersonalModel
   recall?: Recall
@@ -434,7 +441,7 @@ export function Conversation({
   bottom: () => void
 }) {
   const c = useColors()
-  const { width, phone } = usePageSize()
+  const { width, height, compact } = usePageSize()
   const narrow = width < 340
   // A pinned public exercise is an explicit shortcut, independent of profile recall.
   const today = localDay()
@@ -442,6 +449,7 @@ export function Conversation({
     .filter(s => s.topic !== learning.pausedFocus), [model, learning.focus, learning.pausedFocus, today])
   const [notice, notify] = useState('')
   const [writing, setWriting] = useState(false)
+  const [starter, setStarter] = useState<string>()
   const composer = useRef<TextInput>(null)
   const draftFeedback = useCallback(
     (value: string) => {
@@ -454,9 +462,10 @@ export function Conversation({
     },
     [edit, bottom],
   )
-  function compose(value: string) {
+  function compose(value: string, suggested = false) {
     notify('')
     setFailure(undefined)
+    setStarter(suggested ? value : undefined)
     edit(value)
   }
   const positioned = useRef<string | undefined>(undefined)
@@ -759,13 +768,22 @@ export function Conversation({
     }
   }
   const disabled = !!pending || !text.trim()
-  const canRespond =
-    !pending && !failure && !text
+  const canRespond = !pending && !failure && !text
+  const short = height - inset < 500
+  // Allow switching a suggested draft, never replacing a player's edits or a calendar comparison.
+  const showStarters = !text || (!calendarIds && starter === text)
   const status = receipt && receipt.message === last ? receipt.status : undefined
-  const retention = last?.privateRead ? '仅本机查阅，不存入笔记'
+  const composing = empty || !!text || !!pending
+  const replyNotice = local && ratedOffer && recall ? ''
+    : last?.privateRead ? '仅本机查阅，不存入笔记'
     : last?.onDevice || last?.checkIn ? '本机处理 · 不存对话'
     : !local ? '本次对话 · 不存入笔记'
     : last?.acknowledged ? '回复仅本次可见' : ''
+  const retention = previewOnly ? ''
+    : calendarIds ? '仅本机查阅'
+    : !composing ? replyNotice
+    : !local ? `${source} · 不存入笔记`
+    : (writing || text.trim()) && !noRetention(text) && !privateLookup(text) && !quiet(text) ? '自动保留提问' : ''
   const reference = !recall ? '记忆未开启' : local ? '记忆已开启' : connection.memory.shared ? '记忆已授权' : '记忆未共享'
   const memoryLink = (
     <Pressable
@@ -775,9 +793,16 @@ export function Conversation({
     >
       <BookOpen size={15} color={c.muted} />
       <Label muted size={13}>{reference}</Label>
-      <ChevronRight size={14} color={c.muted} />
     </Pressable>
   )
+  function newChat() {
+    local?.reset(true)
+    setHistory([])
+    setAsides([])
+    explain(undefined)
+    record(undefined)
+    compose('')
+  }
   async function saveFeedback() {
     if (saving.current || status === 'saved' || !last || !priorReply || !rating || !ratedOffer) return
     saving.current = true
@@ -793,12 +818,16 @@ export function Conversation({
     }
   }
   const composerBar = (
-    <View style={[styles.wrap, { paddingTop: 8, paddingBottom: 12, gap: 8 }]}>
+    <View style={[styles.wrap, { paddingTop: 0, paddingBottom: compact ? 8 : 12 }]}>
       {!!notice && (
         <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: 10 }}>
           <Label muted>{notice}</Label>
         </View>
       )}
+      <View style={[styles.row, { justifyContent: 'space-between', paddingHorizontal: 4, rowGap: 0 }]}>
+        {memoryLink}
+        {!!retention && <Label size={composing || local || narrow || short ? 13 : 16} muted>{retention}</Label>}
+      </View>
       <View
         style={[
           styles.row,
@@ -816,10 +845,11 @@ export function Conversation({
         <Field
           ref={composer}
           label="问教练或补充…"
+          placeholder={empty ? '想问什么？' : '继续问…'}
           value={pending ? '' : text}
           multiline
           blurOnSubmit
-          numberOfLines={pending || text.length < 13 ? 1 : text.length < 26 ? 2 : 3}
+          numberOfLines={pending || text.length < 13 ? 1 : short || text.length < 26 ? 2 : 3}
           onChangeText={compose}
           onFocus={() => setWriting(true)}
           onBlur={() => setWriting(false)}
@@ -829,7 +859,7 @@ export function Conversation({
             flex: 1,
             minWidth: 85,
             minHeight: 44,
-            maxHeight: 116,
+            maxHeight: short ? 68 : 116,
             ...(Platform.OS === 'web' && { fieldSizing: 'content', outlineStyle: 'solid', outlineWidth: 0 }),
             lineHeight: 24,
             paddingVertical: 10,
@@ -849,15 +879,11 @@ export function Conversation({
           accessibilityLabel="发送"
           disabled={disabled}
           onPress={() => send(text)}
-          style={({ pressed }) => ({
-            width: 44,
-            height: 44,
+          style={({ pressed }) => [styles.iconButton, {
             borderRadius: 22,
             backgroundColor: disabled ? c.soft : c.accent,
-            alignItems: 'center',
-            justifyContent: 'center',
             opacity: pressed ? 0.65 : 1,
-          })}
+          }]}
         >
           <ArrowUp size={23} color={disabled ? c.muted : c.on} />
         </Pressable>
@@ -867,74 +893,64 @@ export function Conversation({
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View ref={pane} style={{ flex: 1, paddingBottom: inset }}>
-      <View style={[styles.wrap, { paddingBottom: 0 }, (!empty || inset > 0) && { marginBottom: -12 }, inset > 0 && { paddingTop: 6 }]}>{header}</View>
+      <View style={[styles.wrap, { paddingBottom: 0 }, (compact || short) && { marginBottom: -12 }, short && { paddingTop: 6 }]}>
+        <PageHeader>
+          {tabs}
+          <View style={[styles.row, { gap: 0 }]}>
+            {!!older?.length && (
+              <Pressable accessibilityRole="button" accessibilityLabel="提问历史" aria-expanded={expanded}
+                onPress={() => expand(true)}
+                style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.6 }]}>
+                <History color={c.muted} size={20} strokeWidth={1.8} />
+              </Pressable>
+            )}
+            {!!history.length && (
+              <Pressable accessibilityRole="button" accessibilityLabel="新对话" disabled={!!pending}
+                onPress={newChat}
+                style={({ pressed }) => [styles.iconButton, { opacity: pending ? 0.48 : pressed ? 0.6 : 1 }]}>
+                <MessageSquarePlus color={c.accent} size={20} strokeWidth={1.8} />
+              </Pressable>
+            )}
+            {!previewOnly && <ModelButton connection={connection} />}
+            {coachDesign && <Label muted size={14}>{local ? '本地体验' : '模拟断线'}</Label>}
+          </View>
+        </PageHeader>
+        {pageNotice}
+      </View>
       <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.wrap, { paddingTop: 0, paddingBottom: 12, gap: empty ? 0 : 14 }, empty && { flexGrow: 1 }]}
+        contentContainerStyle={[styles.wrap, { paddingTop: 0, paddingBottom: compact ? 4 : 12, gap: empty ? 0 : compact ? 10 : 14 }, empty && { flexGrow: 1 }]}
       >
-        {(!!older?.length || !empty) && (
-          <View style={[styles.row, { justifyContent: 'space-between', gap: 0, marginTop: empty ? -10 : 0 }]}>
-            {!empty && memoryLink}
-            {!!older?.length && <Button title={expanded ? '收起提问历史' : '提问历史'} onPress={() => expand(!expanded)} />}
-            {!!history.length && (
-              <Button
-                disabled={!!pending}
-                title="新对话"
-                onPress={() => {
-                  if (local) {
-                    expand(false)
-                    local.reset(true)
-                  }
-                  setHistory([])
-                  setAsides([])
-                  explain(undefined)
-                  record(undefined)
-                  notify('')
-                  setFailure(undefined)
-                  edit('')
-                }}
-              />
-            )}
-          </View>
-        )}
-        {!previewOnly && !empty && !!retention && !(local && ratedOffer && recall) && (
-          <View style={{ marginTop: -12 }}>
-            <Label muted size={local ? 14 : 16}>{retention}</Label>
-          </View>
-        )}
-        {expanded && older && [...older].reverse().map((t) => (
-          <View key={t.id} style={[styles.line, { borderColor: c.line }]}>
-            <Label muted>{t.date} · {t.text}</Label>
-            <Label>{t.lesson?.cue ?? t.reply} {t.rejected ? '已否定' : t.result}</Label>
-            {t.reflection && <Label muted>{t.reflection}</Label>}
-          </View>
-        ))}
         {empty && (
           <>
             {connection.launched && !connection.config && (
               <Label size={14} muted>本机模型未连接，已用内置练习。请从启动器重开。</Label>
             )}
-            {!text && !expanded && phone && <View style={{ flexGrow: 2 }} />}
-            {!text && suggestions.length > 0 && (
-              <Group title="试着问问" plain>
+            <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center' }}>
+              {!short && <AppMark size={compact ? 44 : 52} />}
+            </View>
+            {showStarters && suggestions.length > 0 && (
+              <Group>
                 {suggestions.map(({ topic, question }, i) => (
                   <Row
                     key={topic}
                     title={question}
                     hint="填入输入框，可修改后发送"
+                    prompt
                     divider={i > 0}
-                    illustration={<QuestionIcon topic={topic} />}
-                    accessory={<ArrowUpRight size={17} color={c.muted} />}
+                    selected={text === question}
+                    accessory={text === question
+                      ? <Check size={18} color={c.accent} />
+                      : <ArrowDownLeft size={18} color={c.muted} />}
                     onPress={() => {
-                      compose(question)
+                      compose(question, true)
                       composer.current?.focus()
                     }}
                   />
                 ))}
               </Group>
             )}
-            <View style={{ flexGrow: 1 }} />
           </>
         )}
         {(pending && pending === fallbackQuestion ? history.slice(0, -2) : history).map((message, i) => {
@@ -996,7 +1012,7 @@ export function Conversation({
           </View>
         )}
         {!pending && !!last?.options?.length && (
-          <Group plain>
+          <Group>
             {last.options.map((o, i) => (
               <Pressable
                 accessibilityRole="button"
@@ -1060,11 +1076,18 @@ export function Conversation({
           </View>
         )}
       </ScrollView>
-      {empty && <View style={[styles.wrap, styles.row, { justifyContent: 'space-between', paddingTop: 0, paddingBottom: 0, rowGap: 0 }]}>
-        {memoryLink}
-        {!previewOnly && <Label size={13} muted>{calendarIds ? '仅本机查阅' : local ? '自动保留提问' : `${source} · 不存入笔记`}</Label>}
-      </View>}
       {composerBar}
+      {expanded && !!older?.length && (
+        <CoachSheet title="提问历史" closeLabel="收起提问历史" close={() => expand(false)}>
+          {[...older].reverse().map((t) => (
+            <View key={t.id} style={[styles.line, { borderColor: c.line }]}>
+              <Label muted size={14}>{t.date} · {t.text}</Label>
+              <Label>{t.lesson?.cue ?? t.reply} {t.rejected ? '已否定' : t.result}</Label>
+              {t.reflection && <Label muted>{t.reflection}</Label>}
+            </View>
+          ))}
+        </CoachSheet>
+      )}
       </View>
     </KeyboardAvoidingView>
   )

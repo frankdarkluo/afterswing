@@ -4,10 +4,19 @@ import { test } from 'node:test'
 import { clips, publicCards } from '../core/coaching/library.ts'
 import { publicFiles } from '../deploy/public-files.mjs'
 import { cardEntry, checkEntry, tacticBoard, takeFor, viewerQuery } from '../frontend/src/technique/demo.ts'
+import { viewerHref } from '../frontend/src/ui/design.ts'
 
 const card = id => publicCards.find(c => c.id === id)
 const entry = (id, tags = [], backhandDemo, web = true, has = () => true) =>
   checkEntry(card(id), { id: 'PRIVATE-check', tags, backhandDemo }, web, has)
+
+test('native opens the same public 3D lesson as the relative web link', () => {
+  const serve = card('sv-20')
+  const query = viewerQuery(serve, takeFor(serve), true)
+  const path = `docs/design/v3/viewer3d/?entry=notebook&${query}`
+  assert.equal(viewerHref(query, true), `./${path}`)
+  assert.equal(viewerHref(query, false), `https://www.frankgqluo.xyz/afterswing/${path}`)
+})
 
 test('the selected side owns the clip, clock, poster and 3D range; mirroring never changes stroke', () => {
   for (const id of ['dr-01', 'dr-02', 'dr-03', 'vo-01', 'vo-02', 'vo-03', 'vo-04']) {

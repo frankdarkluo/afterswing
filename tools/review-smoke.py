@@ -20,7 +20,7 @@ with sync_playwright() as engine:
         return page.get_by_label(s,exact=True)
     page.clock.set_fixed_time('2026-12-15T04:00:00Z')
     page.goto(url+'?welcome=1&section=drill')
-    expect(text('上场试一试')).to_be_visible()
+    expect(text('场上练习')).to_be_visible()
     seen=set()
     for i in range(48):
         if i == 24:
@@ -43,7 +43,7 @@ with sync_playwright() as engine:
     print('OK: 48 different practices, on-court diagram and sheet links in both themes')
     page.goto(url)
     click('选择首页内容')
-    click('上场试一试')
+    click('场上练习')
     click('换个练法')
     expect(text('斜线过河')).to_be_visible()
     click('看动作拆解')

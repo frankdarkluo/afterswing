@@ -16,7 +16,7 @@ import type { Turn } from '@afterswing/core'
 import { CoachVisual, PictureFrames } from '../technique/PracticeMedia'
 import { pictureFor } from '../technique/teaching'
 import { Button, Field, Label, font, styles, useColors } from '../ui'
-import { Group, LeadTitle } from '../ui/Sections'
+import { Group } from '../ui/Sections'
 import { practiceTap } from '../ui/practiceTap'
 
 type Result = NonNullable<Turn['result']>
@@ -123,8 +123,8 @@ export function Action({
   )
 }
 
-function PracticeSheet({ title, close, practice, children }: {
-  title: string; close: () => void; practice?: boolean; children: ReactNode
+export function CoachSheet({ title, close, closeLabel = '收起练习', secondary, children }: {
+  title: string; close: () => void; closeLabel?: string; secondary?: boolean; children: ReactNode
 }) {
   const c = useColors()
   return (
@@ -137,11 +137,11 @@ function PracticeSheet({ title, close, practice, children }: {
         }}>
           <View style={[styles.row, { paddingTop: 10, paddingHorizontal: 20 }]}>
             <View style={{ flex: 1 }}>
-              <Label size={practice ? 21 : 16} muted={!practice}>{title}</Label>
+              <Label size={secondary ? 16 : 21} muted={secondary}>{title}</Label>
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="收起练习"
+              accessibilityLabel={closeLabel}
               onPress={close}
               style={{ minWidth: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}
             >
@@ -189,10 +189,9 @@ export function FeedbackButton({ title, turn, choose }: {
         }}
       />
       {open && (
-        <PracticeSheet title={title} close={() => show(false)}>
-          <LeadTitle>这组练下来，感觉怎么样？</LeadTitle>
+        <CoachSheet title={title} close={() => show(false)}>
           {turn ? (
-            <Field label="补一句感受（选填）" value={note} onChangeText={edit} maxLength={500} />
+            <Field label="补一句感受（选填）" placeholder="补一句（选填）" value={note} onChangeText={edit} maxLength={500} />
           ) : (
             <Label size={14} muted>发送前可修改。</Label>
           )}
@@ -203,7 +202,7 @@ export function FeedbackButton({ title, turn, choose }: {
           {result && note !== (turn.reflection ?? '') && (
             <Button title="保存感受" onPress={() => submit(result)} />
           )}
-        </PracticeSheet>
+        </CoachSheet>
       )}
     </>
   )
@@ -411,7 +410,7 @@ export function PracticeReply({
         </View>
       )}
       {court && stage && (
-        <PracticeSheet key={stage} title={lesson.cue} close={close} practice={stage === 'practice'}>
+        <CoachSheet key={stage} title={lesson.cue} close={close} secondary={stage === 'result'}>
           {stage === 'result' ? resultForm : (
             <>
               {result && <Label>{lesson.how}</Label>}
@@ -423,7 +422,7 @@ export function PracticeReply({
               </View>
             </>
           )}
-        </PracticeSheet>
+        </CoachSheet>
       )}
     </View>
   )

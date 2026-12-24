@@ -27,6 +27,7 @@ import Ellipsis from 'lucide-react-native/icons/ellipsis'
 import MessageCircle from 'lucide-react-native/icons/message-circle'
 import Pin from 'lucide-react-native/icons/pin'
 import Play from 'lucide-react-native/icons/play'
+import Repeat2 from 'lucide-react-native/icons/repeat-2'
 import Shuffle from 'lucide-react-native/icons/shuffle'
 import X from 'lucide-react-native/icons/x'
 import { storage } from '../training/data/storage'
@@ -48,10 +49,10 @@ import {
 import { homeMedia } from './homeMedia'
 import { drillRound, exercise, type Exercise } from './drills'
 import { PracticeArt } from './PracticeCourt'
-import { Button, Label, useColors } from '../ui'
+import { Button, Label, styles, useColors } from '../ui'
 import { Group, LeadTitle, Row, SectionTitle } from '../ui/Sections'
 
-const titles = { focus: '下次想练什么？', drill: '上场试一试', motion: '动作拆解' }
+const titles = { focus: '常见难点', drill: '场上练习', motion: '动作拆解' }
 
 export function useHomePractice(owner: string) {
   const key = 'afterswing-home-' + owner
@@ -186,18 +187,15 @@ export function HomePractice({
   return (
     <View>
       <SectionTitle actions={
-        <View style={[s.row, { gap: 8 }]}>
+        <View style={s.row}>
           {!menu && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="换一换"
-              style={({ pressed }) => [s.action, pressed && { opacity: 0.55, transform: [{ scale: 0.94 }] }]}
+              style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.55, transform: [{ scale: 0.94 }] }]}
               onPress={swap}
             >
-              <Shuffle color={c.accent} size={16} />
-              <Label muted size={14}>
-                换一换
-              </Label>
+              <Shuffle color={c.muted} size={18} strokeWidth={1.8} />
             </Pressable>
           )}
           <Pressable
@@ -205,20 +203,20 @@ export function HomePractice({
             accessibilityRole="button"
             accessibilityLabel={menu ? '关闭选择' : '选择首页内容'}
             aria-expanded={menu}
-            style={s.more}
+            style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.55 }]}
             onPress={() => {
               // The menu unmounts the exercise, possibly midway through a swap.
               arrival.setValue(1)
               showMenu(!menu)
             }}
           >
-            {menu ? <X color={c.ink} size={20} /> : <Ellipsis color={c.ink} size={22} />}
+            {menu ? <X color={c.muted} size={20} /> : <Ellipsis color={c.muted} size={22} />}
           </Pressable>
         </View>
       }>
         {menu ? '首页内容' : follow ? '接着上次' : titles[section]}
       </SectionTitle>
-      <Group plain>
+      <Group contentStyle={!menu && !follow && section !== 'focus' ? { paddingVertical: 10 } : undefined}>
         {menu ? (
           <>
             {sections.map((item) => (
@@ -291,11 +289,6 @@ export function HomePractice({
               />
             ) : (
               <Motion key={topic} topic={topic} left={left} />
-            )}
-            {section !== 'focus' && topic !== focus && (
-              <View style={{ paddingTop: 10, borderTopWidth: 1, borderColor: c.line }}>
-                <Label muted size={13}>{content[topic].goal}</Label>
-              </View>
             )}
           </Animated.View>
         )}
@@ -431,7 +424,7 @@ export function StudySheet({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="关闭学习页"
-              style={s.more}
+              style={styles.iconButton}
               onPress={close}
             >
               <X color={c.muted} size={22} />
@@ -546,7 +539,7 @@ function SwitchDrill({ onPress }: { onPress: () => void }) {
       style={({ pressed }) => [s.action, pressed && { opacity: 0.6 }]}
       onPress={onPress}
     >
-      <Shuffle size={15} color={c.accent} />
+      <Repeat2 size={17} color={c.accent} />
       <Label muted size={15}>
         换个练法
       </Label>
@@ -576,21 +569,21 @@ function Drill({
           s.row,
           {
             gap: 10,
-            minHeight: 182,
+            minHeight: 138,
             opacity: pressed ? 0.72 : 1,
             transform: [{ scale: pressed ? 0.98 : 1 }],
           },
         ]}
         onPress={open}
       >
-        <View style={{ flex: 1, gap: 8 }}>
-          <Label size={23}>{item.drill}</Label>
-          <Label size={15} muted>
+        <View style={{ flex: 1, gap: 5 }}>
+          <Label size={20}>{item.drill}</Label>
+          <Label size={14} muted>
             {content[pick.topic].name} · {item.count}
           </Label>
           <Label size={15}>{item.instruction}</Label>
         </View>
-        <View style={{ width: '34%', maxWidth: 122 }}>
+        <View style={{ width: '28%', maxWidth: 92 }}>
           <PracticeArt pick={pick} left={left} />
         </View>
       </Pressable>
@@ -651,9 +644,7 @@ function Motion({ topic, left }: { topic: Topic; left: boolean }) {
       )}
       <View style={s.row}>
         <View style={{ flex: 1 }}>
-          <Label size={18}>
-            {item.name} · {playing ? '完整动作' : left ? mirrorCue(steps[phase][0]) : steps[phase][0]}
-          </Label>
+          <Label size={18}>{item.name}</Label>
         </View>
         {playing && (
           <Pressable
@@ -682,12 +673,10 @@ function Motion({ topic, left }: { topic: Topic; left: boolean }) {
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   action: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, alignSelf: 'flex-start' },
-  more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingHorizontal: 6,
     minHeight: 52,
     borderBottomWidth: 1,
   },

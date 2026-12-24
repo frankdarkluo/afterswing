@@ -29,7 +29,7 @@ const pages = 'docs/design/v3'
 add(pages, 'prototype.html', 'notebook.js', 'sample.html', 'app.html', 'personal.html', 'coach-concept.html',
   'brand.html', 'cards.html', 'figures.html', 'flat-player.js', 'mirror.js')
 add(`${pages}/issue-map`, 'index.html', 'layout.js', 'map.js')
-add(`${pages}/viewer3d`, 'index.html', 'main.js', 'figure.js', 'orbit.js', 'rig.js', 'stage.js', 'study.js',
+add(`${pages}/viewer3d`, 'index.html', 'main.js', 'figure.js', 'orbit.js', 'rig.js', 'stage.js', 'study.js', 'software.js',
   'vendor/three.module.min.js', 'vendor/LICENSE')
 
 add('content', 'LICENSE', 'wiki/wiki.json', 'taxonomy/taxonomy.md', 'taxonomy/training-tags.json')

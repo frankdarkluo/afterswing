@@ -18,7 +18,7 @@ export function QuestionIcon({ topic }: { topic: Topic }) {
   const dark = useColorScheme() === 'dark'
   const colorSpace = Platform.OS === 'web' ? { colorInterpolationFilters: 'sRGB' } : {}
   return (
-    <Svg width={48} height={35}>
+    <Svg width={36} height={28}>
       {dark && (
         <Defs>
           <Filter id={id} {...colorSpace}>

@@ -8,7 +8,7 @@ import { font, Label, styles, useColors } from './index'
 import { useTween } from './Motion'
 import { appMarks, wordmarks } from '../today/homeAssets'
 
-function AppMark({ size }: { size: number }) {
+export function AppMark({ size }: { size: number }) {
   const theme = useColorScheme() === 'dark' ? 'dark' : 'light'
   return appMarks
     ? <SvgXml xml={appMarks[theme]} width={size} height={size} />
@@ -77,7 +77,7 @@ export function Brand() {
   const c = useColors()
   const { width } = useWindowDimensions()
   const dark = useColorScheme() === 'dark'
-  const en = width < 350 ? 122 : 140
+  const en = width < 350 ? 112 : 126
   function mark(lang: 'en' | 'zh', name: string, width: number, height: number) {
     if (!wordmarks) return <img className="wordmark" style={{ width, height }} alt={name} src={`${assetRoot}type/m1-${lang}.svg`} />
     const xml = wordmarks[lang]

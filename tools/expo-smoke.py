@@ -23,6 +23,16 @@ with sync_playwright() as engine:
         href = page.get_by_role('link', name='打开 3D 动作').get_attribute('href')
         return {k: v[0] for k, v in parse_qs(urlsplit(href).query).items()}
 
+    def open_viewer(source):
+        with source.expect_popup() as opened:
+            source.get_by_role('link', name='打开 3D 动作').click()
+        viewer = opened.value
+        viewer.on('pageerror', lambda e: errors.append(str(e)))
+        viewer.locator('#pick').wait_for(state='attached')
+        viewer.wait_for_function('!!window.viewer3d?.cur?.clip && !viewer3d.S.flat')
+        expect(viewer.locator('canvas#view')).to_be_visible()
+        return viewer
+
     url = sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:3100/'
     film = urljoin(url, 'frontend/assets/guide/first-note')
     guide_requests = []
@@ -43,7 +53,11 @@ with sync_playwright() as engine:
     expect(page.get_by_role('button', name='问教练', exact=True)).to_have_count(0)
     expect(page.get_by_role('button', name='就这条问教练', exact=True)).to_be_visible()
     expect(page.locator('body')).not_to_contain_text('待审')
-    links = page.get_by_role('link')
+    # The public 3D viewer is available without opening or preloading the film.
+    expect(page.get_by_role('link')).to_have_count(1)
+    assert shot()['from'] == 'fw-04'
+    expect(page.locator('video')).to_have_count(0)
+    links = page.locator('a:not([aria-label="打开 3D 动作"])')
     expect(links).to_have_count(0)
     click('参考资料')
     expect(page.get_by_role('button', name='收起参考资料')).to_have_attribute('aria-expanded', 'true')
@@ -83,15 +97,74 @@ with sync_playwright() as engine:
     assert shot() == dict(entry='notebook', stroke='fh.topspin', view='side', speed='0.25', phase='backswing',
                           until='forward', parts='hand_r,racket', mirror='1', **{'from':'fh-01'})
     click('恢复右手示范')
-    with page.expect_popup() as opened:
-        page.get_by_role("link", name='打开 3D 动作').click()
-    viewer = opened.value
-    viewer.locator('#pick').wait_for(state='attached')
+    viewer = open_viewer(page)
     back = viewer.locator('#viewer-back')
     expect(back).to_have_attribute('href', urljoin(url, './#tech'))
     back.click()
     expect(viewer.get_by_role('button', name='正手', exact=True)).to_be_visible()
     viewer.close()
+
+    # Keep WebGL disabled only in this notebook and its popup.
+    with browser.new_context(viewport={'width': 375, 'height': 812}, locale='zh-CN', service_workers='block') as context:
+        context.route('**/*', lambda r: r.continue_() if r.request.url.startswith(url) else r.abort())
+        context.add_init_script('''const get = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+            return type === 'webgl2' ? null : get.call(this, type, ...args)
+          }''')
+        technique = context.new_page()
+        technique.goto(url + '#tech')
+        for name in ('发球', '二发不敢挥'):
+            technique.get_by_role('button', name=name, exact=True).click()
+        expect(technique.get_by_text('挥满，劲给旋转', exact=True)).to_have_count(1)
+        expect(technique.get_by_text('别在触球前收住')).to_have_count(1)
+        expect(technique.get_by_text('还不会上旋发球的')).to_have_count(0)
+        expect(technique.locator('video')).to_have_count(0)
+        technique.get_by_role('button', name='切换左手示范').click()
+        expect(technique.get_by_label('动作示范', exact=True)).to_be_visible()
+        technique.get_by_role('button', name='展开练习说明').click()
+        expect(technique.get_by_text('往右拐的发球')).to_be_visible()
+        expect(technique.get_by_text('场上口令：')).to_have_count(0)
+        viewer = open_viewer(technique)
+        assert viewer.evaluate('''() => {
+          const {S, cur} = viewer3d, time = name => cur.motion.phases.find(p => p.name === name).t
+          return S.id === 'sv.kick' && S.mirror && cur.clip.start === time('drop') && cur.clip.end === time('follow')
+        }''')
+        viewer.get_by_role('button', name='暂停', exact=True).click()
+        contact = viewer.get_by_role('button', name='向上刷球', exact=True)
+        contact.click()
+        expect(contact).to_have_attribute('aria-pressed', 'true')
+        expect(viewer.locator('#cue')).to_contain_text('拍面从5点刷到11点')
+        expect(viewer.locator('#clock')).to_be_hidden()
+        canvas = viewer.locator('canvas#view')
+        # A rotating court alone would also change the bitmap. Check for the blue-shirted player.
+        assert canvas.evaluate('''c => {
+          const pixels = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+          let blue = 0
+          for (let i = 0; i < pixels.length; i += 4)
+            if (pixels[i+2] > pixels[i]+60 && pixels[i+2] > pixels[i+1]+30) blue++
+          return !viewer3d.gl && blue > 100
+        }''')
+        before = canvas.evaluate('c => [viewer3d.orbit.az, c.toDataURL()]')
+        box = canvas.bounding_box()
+        x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+        viewer.mouse.move(x, y)
+        viewer.mouse.down()
+        viewer.mouse.move(x + 75, y, steps=5)
+        viewer.mouse.up()
+        viewer.wait_for_function('''([az, pixels]) => !viewer3d.S.playing && viewer3d.orbit.az !== az &&
+            document.querySelector('#view').toDataURL() !== pixels''', arg=before)
+        viewer.get_by_role('button', name='更多', exact=True).click()
+        viewer.get_by_role('link', name='看 2D 动画和分解图').click()
+        expect(viewer.locator('#flat .study-panel > strong')).to_contain_text('向上刷球')
+        viewer.locator('#flat .study-figures > img').evaluate('img => img.decode()')
+        viewer.get_by_role('link', name='返回 3D 观摩').click()
+        viewer.wait_for_function('!!window.viewer3d?.cur?.clip')
+        viewer.get_by_role('button', name='更多', exact=True).click()
+        viewer.get_by_role('button', name='看全场发球线路').click()
+        viewer.wait_for_function('!viewer3d.cur.clip && viewer3d.orbit.zoom === 6 && viewer3d.S.t > .8')
+        viewer.get_by_role('button', name='抛球落点').click()
+        expect(viewer.locator('#clock figcaption')).to_have_text('1 点 · 从身后看')
+
     click('返回技术列表')
     click('全部技术')
     click('反手')
@@ -273,8 +346,9 @@ with sync_playwright() as engine:
     click('收起编辑')
     expect(memory).to_have_attribute('aria-checked', 'false')
     click('教练')
-    expect(page.get_by_text('自动保留提问', exact=True)).to_be_visible()
+    expect(page.get_by_text('自动保留提问', exact=True)).to_have_count(0)
     field('问教练或补充…').fill('明天练什么？')
+    expect(page.get_by_text('自动保留提问', exact=True)).to_be_visible()
     click('发送')
     expect(page.get_by_text('你想先练哪一拍？', exact=False)).to_be_visible()
     expect(page.get_by_text('提问保存在历史中', exact=True)).to_have_count(0)
@@ -304,7 +378,8 @@ with sync_playwright() as engine:
     click('问教练')
     click('练后感受')
     click('没帮助')
-    expect(page.get_by_text('已保存', exact=True)).to_be_visible()
+    expect(page.get_by_role('button', name='修改感受')).to_contain_text('没帮助')
+    expect(page.get_by_text('已保存', exact=True)).to_have_count(0)
     field('问教练或补充…').fill('主要在快速对拉时')
     click('发送')
     expect(page.get_by_text('落地前架好拍', exact=True)).to_be_visible()
@@ -345,7 +420,7 @@ with sync_playwright() as engine:
     expect(page.get_by_text('体验记录，刷新后清空',exact=True)).to_be_visible()
     expect(page.get_by_test_id('save-check')).to_have_count(0)
     expect(page.get_by_text('发球练习 · 40 分钟',exact=True)).to_be_visible()
-    expect(page.get_by_text('要不要让教练看看？')).to_have_count(0)
+    expect(page.get_by_role('button', name='问教练', exact=True)).to_have_count(0)
     click('完成')
     click('随手记')
     field('今天打得怎么样？').fill('今天比赛输了。')
@@ -358,7 +433,7 @@ with sync_playwright() as engine:
     click('保存')
     expect(page.get_by_text('体验记录，刷新后清空',exact=True)).to_be_visible()
     expect(page.get_by_text('放松，挥到底')).to_have_count(0)
-    click('要不要让教练看看？')
+    click('问教练')
     expect(page.get_by_text('放松，挥到底', exact=True)).to_be_visible()
     click('首页')
     click('随手记')
@@ -499,7 +574,7 @@ with sync_playwright() as engine:
     expect(page.get_by_text('这组以前有效', exact=False)).to_be_visible()
     expect(page.get_by_text('站在发球线附近', exact=False)).to_be_visible()
     click('教练')
-    expect(page.get_by_text('试着问问', exact=True)).to_be_visible()
+    expect(page.get_by_role('button', name='遇到深球，双反怎么提前准备？', exact=True)).to_be_visible()
     expect(page.get_by_text('今天想聊哪一拍？', exact=True)).to_have_count(0)
     print('90/91-day local midnight: no stale prompt; evidence, date and steps remain available')
     page.clock.set_fixed_time('2026-12-05T04:00:00Z')

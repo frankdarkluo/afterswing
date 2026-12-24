@@ -69,9 +69,10 @@ def check_lesson(page, viewer, card, meta, alternate):
     assert query['from'] == card['id'] and query['stroke'] == stroke
     assert query['phase'] == phases[0] and query['until'] == phases[-1]
     assert query['view'] == VIEWS[shot['view']] and query['mirror'] == '1'
-    # Force WebGL here: the viewer would otherwise switch modes based on device speed.
+    # Skip speed adaptation, and verify GPU rendering rather than a software fallback.
     viewer.goto(urljoin(page.url, link) + '&3d')
     viewer.wait_for_function('() => !!window.viewer3d?.cur?.clip')
+    assert viewer.evaluate('!!viewer3d.gl'), card['id']
     state = viewer.evaluate('''() => {
       const {S, cur} = viewer3d;
       return [S.id, S.speed, S.mirror, cur.clip.parts, cur.clip.start, cur.clip.end, cur.anim.duration_ms];
@@ -177,7 +178,15 @@ def check_switches(viewer, url):
     assert state == ['sl.backhand', True, .25, 90, ['forearm_r', 'hand_r', 'racket'],
                      times['unit_turn'], times['through']], state
     assert dict(parse_qsl(urlsplit(viewer.url).query))['from'] == 'sl-04'
-    print('WebGL picker and 2D/3D lesson round trip verified')
+    # A lost context must not restart the lesson, reset the hand or replace the camera.
+    viewer.get_by_role('button', name='击球', exact=True).click()
+    viewer.wait_for_function('viewer3d.S.held >= 0 && viewer3d.S.phase === viewer3d.S.held')
+    pose = '() => [viewer3d.S, viewer3d.orbit.az, viewer3d.cur.clip]'
+    before = viewer.evaluate(pose)
+    viewer.evaluate("viewer3d.gl.getContext().getExtension('WEBGL_lose_context').loseContext()")
+    viewer.wait_for_function('!viewer3d.gl && !viewer3d.S.flat && !!document.querySelector("#view").getContext("2d")')
+    assert viewer.evaluate(pose) == before
+    print('WebGL picker, 2D/3D lesson round trip and context loss verified')
 
 
 def check(browser, url):

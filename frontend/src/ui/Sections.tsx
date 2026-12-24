@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Animated, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import { Animated, Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import ChevronDown from 'lucide-react-native/icons/chevron-down'
 import ChevronLeft from 'lucide-react-native/icons/chevron-left'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
@@ -102,7 +102,8 @@ function Disclosure({ expanded }: { expanded: boolean }) {
 }
 
 export function Row({
-  title, label = title, detail, hint = detail, value, icon, illustration, accessory, divider, onPress, expanded,
+  title, label = title, detail, hint = detail, value, icon, illustration, prompt = !!illustration,
+  accessory, divider, onPress, expanded, selected,
 }: {
   title: string
   label?: string
@@ -111,15 +112,17 @@ export function Row({
   value?: string
   icon?: ReactNode
   illustration?: ReactNode
+  prompt?: boolean
   accessory?: ReactNode
   divider?: boolean
   expanded?: boolean
+  selected?: boolean
   onPress?: () => void
 }) {
   const c = useColors()
   const { width, height, phone, compact } = usePageSize()
   const small = width <= 375
-  const prompt = !!illustration && phone
+  const phonePrompt = prompt && phone
   const size = small ? 33 : 37
   const minHeight = detail ? (!onPress ? 62 : height >= 840 ? 81 : 75) : expanded !== undefined ? 54 : 57
   const valueLabel = value && <Label size={13} muted>{value}</Label>
@@ -128,8 +131,8 @@ export function Row({
       style={{
         flexDirection: 'row', alignItems: 'center', gap: small ? 8 : 12,
         minHeight, paddingVertical: detail && !onPress ? 8 : 10,
-        ...(prompt && { minHeight: compact ? 48 : 52, paddingVertical: compact ? 6 : 8 }),
-        borderTopWidth: divider && !prompt ? 1 : 0, borderTopColor: c.line,
+        ...(phonePrompt && { minHeight: compact ? 48 : 52, paddingVertical: compact ? 6 : 8 }),
+        borderTopWidth: divider && !phonePrompt ? 1 : 0, borderTopColor: c.line,
       }}
     >
       {icon && (
@@ -143,7 +146,11 @@ export function Row({
       {illustration}
       <View style={[{ flex: 1, minWidth: 0, gap: 3 },
         !!value && !detail && { ...styles.row, justifyContent: 'space-between', rowGap: 3 }]}>
-        <Text style={{ fontFamily: font(), color: c.ink, fontWeight: prompt ? '500' : '700', fontSize: illustration && width < 350 ? 14 : small ? 15 : 16, lineHeight: 23 }}>
+        <Text style={{
+          fontFamily: font(), color: c.ink, fontWeight: prompt ? '500' : '700',
+          fontSize: prompt && width < 350 ? 14 : small ? 15 : 16, lineHeight: 23,
+          ...(prompt && !illustration && Platform.OS === 'web' && { textWrap: 'balance' }),
+        }}>
           {title}
         </Text>
         {detail ? <Label size={13} muted>{detail}</Label> : valueLabel}
@@ -162,6 +169,7 @@ export function Row({
       accessibilityHint={hint}
       accessibilityValue={value ? { text: value } : undefined}
       aria-expanded={expanded}
+      aria-selected={selected}
       onPress={() => { practiceTap(); onPress() }}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >

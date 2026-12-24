@@ -41,14 +41,14 @@ with sync_playwright() as engine:
         }''', arg=moving)
 
     page.goto(url)
-    font('下次想练什么？', 'AS Reading')
+    font('常见难点', 'AS Reading')
     font('随手记', 'AS Reading')
     font('今天打得怎么样？', 'AS Serve')
     check_marks('light')
-    for label in ('首页', '教练', '我的'):
-        tab = page.get_by_role('button', name=label, exact=True)
-        assert tab.evaluate("e => !e.innerText.trim() && e.offsetHeight >= 44")
-        expect(tab.locator('img[src$="/icons/app-mark-light.svg"]' if label == '首页' else 'svg')).to_be_visible()
+    for label in ('首页', '教练', '我的', '换一换', '选择首页内容'):
+        button = page.get_by_role('button', name=label, exact=True)
+        assert button.evaluate("e => !e.innerText.trim() && e.offsetHeight >= 44 && e.offsetWidth >= 44"), label
+        expect(button.locator('img[src$="/icons/app-mark-light.svg"]' if label == '首页' else 'svg')).to_be_visible()
     expect(page.get_by_role('button', name='首页', exact=True)).to_have_attribute('aria-current', 'page')
     dialog = page.get_by_role('dialog')
 
@@ -95,13 +95,18 @@ with sync_playwright() as engine:
         inside('记作下次重点' if i == 0 else '改为下次重点')
         expect(focus(goal)).to_be_visible()
         expect(text(goal)).to_have_count(1)
-        section('上场试一试')
+        if i == 0:
+            focus(goal).get_by_text(goal, exact=True).click()
+            expect(dialog.get_by_text(drill, exact=True)).to_be_visible()
+            inside('关闭学习页')
+            expect(dialog).not_to_be_visible()
+        section('场上练习')
         expect(text(drill)).to_be_visible()
         expect(text(goal)).to_have_count(1)
         expect(text('全部 24 题')).to_have_count(0)
         click('换一换')
         expect(text(drill)).to_have_count(0)
-        section('下次想练什么？')
+        section('常见难点')
 
     # All 24 questions open without silently replacing the selected focus.
     seen = set()
@@ -164,7 +169,7 @@ with sync_playwright() as engine:
     expect(text('全部 24 题')).to_have_count(0)
     click('选择首页内容')
     click('固定当前栏目')
-    section('下次想练什么？')
+    section('常见难点')
     page.reload()
     expect(text('动作拆解')).to_be_visible()
     expect(focus('打完一拍及时回位')).to_be_visible()
@@ -173,7 +178,7 @@ with sync_playwright() as engine:
     page.reload()
     expect(page.get_by_role('button', name='换一换')).to_be_visible()
     expect(text('动作拆解')).to_have_count(0)
-    section('下次想练什么？')
+    section('常见难点')
     # Freeze a swap partway through. Opening the menu must not leave the next group dimmed.
     page.clock.set_fixed_time('2026-12-28T04:00:00Z')
     click('换一换')
@@ -268,9 +273,17 @@ with sync_playwright() as engine:
     page.wait_for_function("document.querySelector('video')?.currentTime > 0")
     assert 'dark.mp4' in page.locator('video').evaluate('v => v.currentSrc')
     assert not page.evaluate("performance.getEntriesByType('resource').some(r => r.name.includes('m1-digits'))")
-    # The profile was set to left-handed above. The full arc and half-speed film must agree.
     click('教练')
-    page.get_by_label('问教练或补充…', exact=True).fill('正手对拉怎么打得又深又稳？')
+    composer = page.get_by_label('问教练或补充…', exact=True)
+    composer.fill('今天二发总出界，怎么练？')
+    click('发送')
+    # Measure the entire action row before any click can scroll it into view.
+    actions = page.get_by_role('button', name='练后感受', exact=True).locator('..')
+    expect(actions).to_be_in_viewport(ratio=1)
+    assert actions.evaluate('e => e.getBoundingClientRect().bottom') <= composer.locator('..').bounding_box()['y']
+    click('新对话')
+    # The profile was set to left-handed above. The full arc and half-speed film must agree.
+    composer.fill('正手对拉怎么打得又深又稳？')
     click('发送')
     pose = page.locator('image[href$="fh.flat-contact-side-dark.png"]')
     expect(pose).to_be_visible()
@@ -289,7 +302,7 @@ with sync_playwright() as engine:
     inside('记作下次重点')
     click('换一换')
     page.reload()
-    expect(text('下次想练什么？')).to_be_visible()
+    expect(text('常见难点')).to_be_visible()
     expect(focus('二发少一点双误')).to_have_count(0)
     assert saved == page.evaluate("localStorage.getItem('afterswing-home-local')")
     # A direct link is read-only until the player decides to save or ask.
@@ -336,7 +349,13 @@ with sync_playwright() as engine:
     click('教练')
     page.get_by_label('问教练或补充…', exact=True).fill('发球抛球不稳，可以怎么练？')
     click('发送')
+    expect(text('轻轻送上去')).to_be_visible()
+    expect(text('把球送上高架子')).to_have_count(0)
+    click('看比喻')
     expect(text('把球送上高架子')).to_be_visible()
+    click('换个说法')
+    expect(text('轻轻送上去')).to_have_count(1)
+    expect(text('把球送上高架子')).to_have_count(0)
     for theme in ['dark', 'light']:
         page.emulate_media(color_scheme=theme)
         ring = page.locator(f'svg:has(image[href$="sv.flat-toss-{theme}.png"]) > circle')

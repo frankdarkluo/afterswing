@@ -170,14 +170,24 @@ with sync_playwright() as pw:
     click("遇到深球，双反怎么提前准备？")
     expect(field("问教练或补充…")).to_have_value("遇到深球，双反怎么提前准备？")
     expect(page.get_by_text("未能识别，可以用键盘继续输入。")).to_have_count(0)
+    # Switching suggestions only changes a draft. A manual edit removes the shortcuts.
+    page.set_viewport_size({"width": 320, "height": 680})
+    starter = page.get_by_role("button", name="二发紧张时，怎么减少双误？", exact=True)
+    expect(starter.locator("img, image")).to_have_count(0)
+    expect(starter.locator("svg")).to_be_visible()
+    starter.click()
+    expect(starter).to_have_attribute("aria-selected", "true")
+    expect(starter.locator("svg")).to_be_visible()
+    expect(field("问教练或补充…")).to_have_value("二发紧张时，怎么减少双误？")
     assert len(calls) == 1
     page.set_viewport_size({"width": 390, "height": 844})
+    field("问教练或补充…").fill("遇到深球，双反怎么提前准备？")
+    expect(starter).to_have_count(0)
     field("问教练或补充…").fill("双反很赶")
     click("发送")
     see("平时对拉也会吗？")
     check_chat_size(
         "本次对话 · 不存入笔记",
-        "新对话",
         "双反很赶",
         "在线模型",
         "平时对拉也会吗？",
@@ -186,6 +196,9 @@ with sync_playwright() as pw:
         "A",
         "B",
     )
+    new_chat = page.get_by_role("button", name="新对话", exact=True)
+    expect(new_chat.locator("svg")).to_be_visible()
+    assert new_chat.evaluate("el => el.offsetWidth >= 44 && el.offsetHeight >= 44")
     page.get_by_text("只有比赛会", exact=True).click()
     see("先把球送回中路。")
     assert calls[-1]["recent"] == [
@@ -350,7 +363,8 @@ with sync_playwright() as pw:
     click("切换模型")
     page.get_by_text("本地教练", exact=True).last.click()
     see("本地")
-    see("试着问问")
+    pinned = page.get_by_role("button", name="双反引拍怎么做得更紧凑？", exact=True)
+    expect(pinned).to_be_visible()
     expect(field("问教练或补充…")).to_have_value("")
     count = len(calls)
     send("正手老下网怎么办？")
@@ -361,12 +375,17 @@ with sync_playwright() as pw:
     click("发送")
     send("慢球喂球时也会")
     see("过网留一点余地")
+    expect(page.get_by_text("随挥教练", exact=True)).to_have_count(1)  # The clarification keeps its author.
     see("技术卡")
     click("新对话")
-    see("试着问问")
+    expect(pinned).to_be_visible()
     expect(field("问教练或补充…")).to_have_value("")
+    field("问教练或补充…").fill("下一拍")
     click("提问历史")
-    see("收起提问历史")
+    expect(page.get_by_role("dialog")).to_contain_text("正手老下网怎么办？")
+    click("收起提问历史")
+    expect(field("问教练或补充…")).to_have_value("下一拍")
+    field("问教练或补充…").clear()
     assert len(calls) == count
     click("切换模型")
     page.get_by_text("custom-model", exact=True).click()

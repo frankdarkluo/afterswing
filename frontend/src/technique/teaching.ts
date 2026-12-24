@@ -38,7 +38,7 @@ export const pictures = {
   },
   bhReady: {
     title: '想象胸前有盏手电筒',
-    image: '球落地前，让胸前的光先照向侧网。',
+    image: '球落地前，让光照向侧网。',
     plain: '一看出来球到反手，两手握住拍，让肩带着拍一起转。',
     phases: ['ready', 'unit_turn'],
     labels: ['准备', '转肩'],

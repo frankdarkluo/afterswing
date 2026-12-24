@@ -1,6 +1,6 @@
 // 3D 观摩: the cartoon player's strokes on a court, for a phone browser. Motion comes from content/motion/anim3d/<id>.json
-// (format: rig.js; sources and licence: content/motion/anim3d/README.md). Without WebGL 2, or when it plays too slowly, the
-// page shows the stroke's 2D phase cards. ?2d forces those, ?3d skips the speed check, ?stroke=<id> opens that file (listed in
+// (format: rig.js; sources and licence: content/motion/anim3d/README.md). Without WebGL 2, or when it plays too slowly,
+// render the same scene on the CPU. ?2d opens phase cards, ?3d skips the speed check, ?stroke=<id> opens that file (listed in
 // content/motion/anim3d/index.json or not).
 // vendor/three.module.min.js is three.js r187 (MIT, vendor/LICENSE): its build/three.module.js bundled into one file
 // with esbuild --bundle --minify --format=esm.
@@ -9,6 +9,7 @@ import { Fade, Figure, Outline, gripOf, outlined, themeColors } from "./figure.j
 import { Orbit } from "./orbit.js";
 import { JOINTS, Motion, NECK, Rig } from "./rig.js";
 import { Stage } from "./stage.js";
+import { SoftwareRenderer } from "./software.js";
 import { pointLabel, studyFor } from "./study.js";
 import "../flat-player.js";
 
@@ -71,8 +72,10 @@ function modeLink(e) {
   if (plainClick(e)) { e.preventDefault(); switchMode(e.currentTarget.href); }
 }
 const S = { id: "fh.topspin", t: 0, playing: true, speed: 0.5, mirror: false, ghost: false, theme: "light", held: -1, flat: null, phase: -1, rest: null }; // rest: ms into the replay
-// Mirror: a left-hander's version swaps 左 and 右 in the cues; words like 左右交替 keep their order.
-const lr = (s) => (S.mirror ? s.replace(/左右|[左右]/g, (m) => (m === "左右" ? m : m === "左" ? "右" : "左")) : s);
+// Match the card's mirrorCue, including the serve's clock-face directions.
+const lr = (s) => !S.mirror ? s : s
+  .replace(/左右|右左|[左右]/g, m => m === "左" ? "右" : m === "右" ? "左" : m)
+  .replace(/\d+(?=\s*点)/g, h => h > 0 && h < 12 ? 12 - h : h);
 const el = (tag, props, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
   e.append(...kids);
@@ -87,13 +90,41 @@ const getJSON = async (url) => {
 const anims = {};
 const loadAnim = (id) => (anims[id] ??= getJSON(`${ROOT}content/motion/anim3d/${id}.json`));
 
-let gl, scene, camera, orbit, stage, outline, fade, ink, style, cur, dirty = true;
+let gl, software, scene, camera, orbit, stage, outline, fade, ink, style, cur, dirty = true;
 const figures = {}; // { rig, fig } per skeleton (and ghost)
 const box = new Box3(), v1 = new Vector3(), v2 = new Vector3(), com = new Vector3(), fa = new Vector3(), fb = new Vector3();
 
-function initGL() {
-  gl = new WebGLRenderer({ canvas: $("view"), antialias: true, stencil: true }); // stencil: the ghost stays behind the figure
-  gl.setPixelRatio(Math.min(devicePixelRatio, 2));
+// A canvas bound to WebGL cannot switch context types. Replace only the drawing
+// surface, keeping Orbit, the selected take, playback time and mirror intact.
+function useSoftware() {
+  const canvas = $("view").cloneNode(false);
+  let context;
+  try { context = canvas.getContext("2d", { alpha: false }); } catch { return false; }
+  if (!context) return false;
+  canvas.removeAttribute("data-engine");
+  $("view").replaceWith(canvas);
+  software = new SoftwareRenderer(context, gl?.getPixelRatio() ?? Math.min(devicePixelRatio, 2));
+  gl?.dispose();
+  gl = undefined;
+  if (camera) resize();
+  return true;
+}
+
+function init3D() {
+  const canvas = $("view");
+  try {
+    // Probe the actual surface once; a throwaway context can exhaust the device's limit.
+    const context = canvas.getContext("webgl2", { alpha: true, antialias: true, stencil: true });
+    if (context) gl = new WebGLRenderer({ canvas, context, antialias: true, stencil: true });
+  } catch { /* WebGL may be blocked even when the API is exposed. */ }
+  if (gl) {
+    gl.setPixelRatio(Math.min(devicePixelRatio, 2));
+    canvas.addEventListener("webglcontextlost", () => {
+      if (gl && !useSoftware()) fallback("unavailable");
+    }, { once: true });
+    outline = new Outline();
+    fade = new Fade();
+  } else if (!useSoftware()) return false;
   scene = new Scene();
   scene.fog = new Fog(0, 1400, 4200);
   camera = new PerspectiveCamera(30, 1, 10, 9000);
@@ -104,16 +135,15 @@ function initGL() {
   scene.add(camera, new AmbientLight(0xffffff, 0.1 * Math.PI));
   stage = new Stage();
   scene.add(stage.group);
-  outline = new Outline();
-  fade = new Fade();
   outlined(stage.ball.children[0], 254);
-  orbit = new Orbit(camera, $("view"), () => {
+  orbit = new Orbit(camera, $("viewport"), () => {
     dirty = true;
     $("hint").hidden = true;
     markView(null);
   });
   [orbit.az, orbit.elev] = VIEWS.back; // start in the default view (markView below), not gliding in from the side
-  new ResizeObserver(resize).observe($("view"));
+  new ResizeObserver(resize).observe($("viewport"));
+  return true;
 }
 
 function figureFor(anim, ghost) {
@@ -222,7 +252,7 @@ async function show(id) {
   $("pick-cat").hidden = !row;
   $("pick-name").textContent = row?.label ?? id;
   query.set("stroke", id);
-  history.replaceState(history.state, "", `?${query}`); // a reload, or 仍然看 3D, keeps the stroke
+  history.replaceState(history.state, "", `?${query}`); // keep the stroke on reload or mode switch
   let anim;
   try {
     anim = await loadAnim(id);
@@ -270,7 +300,7 @@ async function show(id) {
   stage.trails.racket.visible = gripOf(anim, id) !== "none"; // footwork without a racket
   $("phases").replaceChildren(...cur.motion.phases.flatMap((p, i) => {
     const label = pointLabel(id, p);
-    return label ? [el("button", { textContent: label, value: String(i), onclick: () => hold(i) })] : [];
+    return label ? [el("button", { textContent: lr(label), value: String(i), onclick: () => hold(i) })] : [];
   }));
   $("phases").scrollLeft = 0;
   $("ghost").closest("label").hidden = !cur.ghost;
@@ -305,6 +335,7 @@ function leaveClip() {
   for (const key of ["phase", "until", "parts", "flat", "focus"]) query.delete(key);
   history.replaceState(history.state, "", `?${query}`);
   fit();
+  syncClock();
   if (flight) {
     tracks();
     if (query.get("view") === "side") orbit.go(...viewOf("side"));
@@ -322,7 +353,7 @@ function syncCue(i) {
   const p = cur.motion.phases[i], label = pointLabel(cur.anim.id, p);
   if (cur.anim.clock && cur.motion.hits.length > 1) syncClock();
   $("cue").hidden = !label && !cur.clip;
-  $("cue").firstElementChild.replaceChildren(el("b", { textContent: label ?? p.label }), lr(p.cue ?? ""));
+  $("cue").firstElementChild.replaceChildren(el("b", { textContent: lr(label ?? p.label) }), lr(p.cue ?? ""));
   const g = $("cue").lastElementChild;
   g.hidden = !(S.ghost && cur.ghost);
   for (const b of $("phases").children) {
@@ -335,7 +366,10 @@ function syncCue(i) {
 // Toss clock of a serve, seen from behind: the 2D clock picture, mirrored for a left-hander (hour h becomes 12 - h).
 function syncClock() {
   const c = cur?.anim.clock;
-  $("clock").hidden = !c || (cur.motion.hits.length > 1 && cur.motion.phases[cur.motion.phaseAt(S.t)].t > cur.motion.hits[0].t);
+  // A toss clock over the racket would contradict the *brush* direction at impact.
+  const toss = c && cur.motion.phases.find(p => p.name === "toss");
+  $("clock").hidden = !c || (cur.clip && toss && (toss.t < cur.clip.start || toss.t > cur.clip.end)) ||
+    (cur.motion.hits.length > 1 && cur.motion.phases[cur.motion.phaseAt(S.t)].t > cur.motion.hits[0].t);
   if ($("clock").hidden) return;
   const img = $("clock").querySelector("img"), src = clockImg(c);
   img.hidden = !src;
@@ -353,7 +387,7 @@ function markView(v) {
 function resize() {
   const c = $("view"), w = c.clientWidth, h = c.clientHeight;
   if (!w || !h) return;
-  gl.setSize(w, h, false);
+  (gl ?? software).setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   if (cur) fit();
@@ -361,7 +395,7 @@ function resize() {
 }
 
 function applyColors() {
-  if (!gl || !style) return;
+  if (!scene || !style) return;
   const T = THEMES[S.theme], c = themeColors(style, S.theme);
   scene.background = new Color(T.bg);
   scene.fog.color.set(T.bg);
@@ -388,7 +422,7 @@ function draw() {
   com.set(0, 0, 0);
   for (const [a, b, w] of SEGS) for (const n of [a, b]) com.addScaledVector(v1.setFromMatrixPosition(rig.j[n].matrixWorld), w / 2);
   for (const [n, x, y, z, w] of POINTS) com.addScaledVector(rig.at(n, x, y, z, v1), w);
-  const flightScale = cur.clip?.parts.includes("ball")
+  const flightScale = cur.clip?.parts.includes("ball") || (orbit.zoom > 3 && anim.ball_spec?.toss)
     ? 2 * camera.position.distanceTo(orbit.target) * Math.tan(camera.fov * Math.PI / 360) / $("view").clientHeight : 0;
   stage.update(S.t, p.ball, com, rig.at("foot_l", 5.5, -6.5, 0, fa), rig.at("foot_r", 5.5, -6.5, 0, fb), cur.still, orbit.zoom, flightScale);
   stage.setFlash(cur.hit, ((S.t - anim.opponent_hit) * anim.duration_ms) / FLASH, camera);
@@ -403,24 +437,10 @@ function draw() {
     ghost.fig.group.visible = S.ghost;
     if (S.ghost) ghost.rig.pose(ghost.motion.at(S.t)), ghost.fig.setFreeHand(ghost.motion.freeHandAt(S.t)), ghost.fig.update();
   }
-  gl.render(scene, camera);
-  // outlines, only over the figure (and the ball) on screen
-  box.makeEmpty();
-  for (const n of JOINTS) box.expandByPoint(v1.setFromMatrixPosition(rig.j[n].matrixWorld).project(camera));
-  box.expandByPoint(rig.at("racket", 0, -rig.bones.racket - rig.bones.face[0], 0, v1).project(camera));
-  box.expandByPoint(rig.at("head", 0, rig.bones.head[1] - NECK + rig.bones.head[0], 0, v1).project(camera));
-  if (p.ball && v1.copy(p.ball).project(camera).z < 1) box.expandByPoint(v1); // a ball behind the camera projects to nonsense
-  {
-    // pad: 25 cm at the target's distance, for what sticks out past the joints (head, shoe toes, fingers, racket face)
-    const W = $("view").clientWidth, H = $("view").clientHeight, pad = 2 + (25 * H) / (2 * camera.position.distanceTo(orbit.target) * Math.tan((camera.fov * Math.PI) / 360));
-    const x0 = Math.max(((box.min.x + 1) / 2) * W - pad, 0), y0 = Math.max(((box.min.y + 1) / 2) * H - pad, 0);
-    const x1 = Math.min(((box.max.x + 1) / 2) * W + pad, W), y1 = Math.min(((box.max.y + 1) / 2) * H + pad, H);
-    if (box.max.z >= 1) outline.render(gl, scene, camera, ink); // part of the figure behind the camera: ink the whole view
-    else if (x1 > x0 && y1 > y0) outline.render(gl, scene, camera, ink, [x0, y0, x1 - x0, y1 - y0]);
-  }
-  // the replay's fade: out after the finish's hold, in at the start (gone at HOLD[0] + FADE, where the cycle restarts)
+  // The replay fades the player at the finish, then back in at the start.
   const u = S.rest === null ? 1 : Math.min(Math.abs(S.rest - HOLD[0] - FADE) / FADE, 1), a = u * u * (3 - 2 * u);
-  if (a < 1) fade.render(gl, scene, camera, [stage.fades, ...Object.values(figures).map((x) => x.fig.group)], a);
+  if (software) software.render(scene, camera, stage, cur, ink, a);
+  else drawGL(rig, p.ball, a);
   $("com").style.opacity = flightScale ? 0 : a;
   // "net direction" compass: its arrow points where +x on the ground runs on screen
   const o = orbit.target, c = $("view"), W = c.clientWidth, H = c.clientHeight, sx = S.mirror ? -1 : 1;
@@ -433,6 +453,25 @@ function draw() {
   compare(); // after render: the camera's matrices are current
   const i = motion.phaseAt(S.t);
   if (i !== S.phase) syncCue((S.phase = i));
+}
+
+function drawGL(rig, ball, a) {
+  gl.render(scene, camera);
+  // outlines, only over the figure (and the ball) on screen
+  box.makeEmpty();
+  for (const n of JOINTS) box.expandByPoint(v1.setFromMatrixPosition(rig.j[n].matrixWorld).project(camera));
+  box.expandByPoint(rig.at("racket", 0, -rig.bones.racket - rig.bones.face[0], 0, v1).project(camera));
+  box.expandByPoint(rig.at("head", 0, rig.bones.head[1] - NECK + rig.bones.head[0], 0, v1).project(camera));
+  if (ball && v1.copy(ball).project(camera).z < 1) box.expandByPoint(v1); // a ball behind the camera projects to nonsense
+  {
+    // pad: 25 cm at the target's distance, for what sticks out past the joints (head, shoe toes, fingers, racket face)
+    const W = $("view").clientWidth, H = $("view").clientHeight, pad = 2 + (25 * H) / (2 * camera.position.distanceTo(orbit.target) * Math.tan((camera.fov * Math.PI) / 360));
+    const x0 = Math.max(((box.min.x + 1) / 2) * W - pad, 0), y0 = Math.max(((box.min.y + 1) / 2) * H - pad, 0);
+    const x1 = Math.min(((box.max.x + 1) / 2) * W + pad, W), y1 = Math.min(((box.max.y + 1) / 2) * H + pad, H);
+    if (box.max.z >= 1) outline.render(gl, scene, camera, ink); // part of the figure behind the camera: ink the whole view
+    else if (x1 > x0 && y1 > y0) outline.render(gl, scene, camera, ink, [x0, y0, x1 - x0, y1 - y0]);
+  }
+  if (a < 1) fade.render(gl, scene, camera, [stage.fades, ...Object.values(figures).map((x) => x.fig.group)], a);
 }
 
 // 对比错误动作: each figure's shoulder line as a bar on screen (green right, red the mistake), a top-view inset of how far
@@ -465,7 +504,7 @@ function compare() {
     (!S.playing && S.held >= 0 ? `；已停在${cur.motion.phases[S.held].label}，按▶继续` : "");
 }
 
-// Speed check: the median frame time over 90 played frames (after a warm-up); too slow at pixel ratio 1 -> 2D cards.
+// Speed check: lower the pixel ratio first, then keep 3D interactive without the GPU.
 const perf = { skip: 30, ts: [], done: query.has("3d") };
 function watch(dt) {
   if (perf.done || perf.skip-- > 0) return;
@@ -474,8 +513,14 @@ function watch(dt) {
   const med = perf.ts.sort((a, b) => a - b)[45];
   perf.ts = [];
   if (med < 0.045) perf.done = true;
-  else if (gl.getPixelRatio() > 1) gl.setPixelRatio(1), resize();
-  else perf.done = true, fallback("slow");
+  else if (software) {
+    perf.done = true;
+    if (software.pixelRatio > 1) software.pixelRatio = 1, resize();
+  } else if (gl.getPixelRatio() > 1) gl.setPixelRatio(1), resize();
+  else {
+    perf.done = true;
+    if (!useSoftware()) fallback("unavailable");
+  }
 }
 
 let last = 0;
@@ -484,6 +529,7 @@ function frame(now) {
   const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
   last = now;
   if (!cur || S.flat) return;
+  const rest = S.rest;
   if (S.playing) {
     const ms = cur.anim.duration_ms, end = HOLD[0] + 2 * FADE + HOLD[1], lo = cur.clip?.start ?? 0, hi = cur.clip?.end ?? 1;
     if (S.rest === null) { // the cycle plays to its end, then the replay starts (with what is left of the frame)
@@ -494,10 +540,12 @@ function frame(now) {
       if (S.rest >= HOLD[0] + FADE) S.t = lo; // the restart, unseen
       if (S.rest >= end) (S.t = lo + ((S.rest - end) * S.speed) / ms), (S.rest = null);
     }
-    watch(dt);
   }
+  // Nothing changes during the still holds at either end of the replay.
+  const moving = S.playing && (rest === null || S.rest === null || (S.rest > HOLD[0] && rest < HOLD[0] + 2 * FADE));
   aim();
-  if (orbit.tick(dt) || S.playing || dirty) draw();
+  if (orbit.tick(dt) || moving || dirty) draw();
+  if (moving) watch(dt);
 }
 
 function fallback(reason) {
@@ -558,14 +606,13 @@ function phaseStudy(anim, phases, player, flatId) {
 async function renderFlat() {
   const id = S.id, anim = await loadAnim(id);
   if (id !== S.id) return;
-  const note = { nowebgl: "这台设备不支持 3D，可播放 2D 动画或逐张看分解图。", slow: "已切换为 2D，可播放动画或逐张看分解图。" }[S.flat];
   const cards = [];
   if (anim.clock && anim.ball_spec.hits.length === 1) {
     const h = S.mirror ? 12 - anim.clock.toss || 12 : anim.clock.toss, src = clockImg(anim.clock);
     cards.push(el("li", { className: "clock" }, ...(src ? [el("img", { src, alt: "抛球钟面", className: S.mirror ? "mirror" : "" })] : []),
       el("p", { textContent: `抛球在 ${h} 点（从身后看）` })));
   }
-  const head = note ? [el("p", {}, note, ...(S.flat === "slow" ? [el("button", { textContent: "仍然看 3D", onclick: () => (query.set("3d", ""), switchMode(`?${query}`)) })] : []))] : [];
+  const head = S.flat === "unavailable" ? [el("p", { textContent: "3D 暂时不可用。" })] : [];
   const previous = studyState.id === id && studyState.video && $("flat").querySelector("video");
   const player = el("flat-player", {});
   const lo = anim.phases.find((p) => p.name === query.get("phase")), hi = anim.phases.find((p) => p.name === query.get("until"));
@@ -593,9 +640,9 @@ async function renderFlat() {
   const art = phaseStudy(anim, anim.phases.flatMap(p => {
     if (flight && p!==lo && !(p.frame==="flight" && p.t>=lo.t && p.t<=hi.t)) return [];
     const label = pointLabel(id, p);
-    return label ? [{...p, label}] : [];
+    return label ? [{...p, label: lr(label)}] : [];
   }), player, flatId);
-  $("flat").replaceChildren(...head, ...art, ...(S.flat === "asked" ? [full] : []), ...(cards.length ? [el("ol", {}, ...cards)] : []));
+  $("flat").replaceChildren(...head, ...art, full, ...(cards.length ? [el("ol", {}, ...cards)] : []));
   // Recolouring or mirroring a paused close-up must not jump back to the ready pose.
   if (previous?.currentTime) {
     player.video.preload = "auto";
@@ -649,6 +696,7 @@ function setMirror(on) {
   $("view").classList.toggle("mirror", S.mirror);
   $("bars").classList.toggle("mirror", S.mirror);
   if (orbit) orbit.flip = S.mirror;
+  if (cur) for (const b of $("phases").children) b.textContent = lr(pointLabel(cur.anim.id, cur.motion.phases[b.value]));
   S.phase = -1;
   syncClock();
   if (S.flat) {
@@ -669,6 +717,13 @@ $("more").onclick = () => {
 };
 $("serve-wide").onclick = () => {
   const wide = orbit.zoomTo <= 3;
+  // A wrist close-up can end a few frames after impact, before the ball even crosses the net.
+  if (wide && cur.clip) {
+    leaveClip();
+    const toss = cur.motion.phases.find(p => p.name === "toss");
+    Object.assign(S, { t: toss?.t ?? 0, playing: true, rest: null, held: -1, phase: -1 });
+    syncPlay();
+  }
   orbit.go(wide ? -55 : -90, wide ? 38 : 8, wide ? 6 : 1);
   markView(wide ? null : "back");
   $("menu").hidden = true; $("more").setAttribute("aria-expanded", "false");
@@ -719,12 +774,10 @@ $("speed").textContent = `${S.speed}×`;
     for (const key of ["phase","until","parts","focus","flat","view"]) query.delete(key);
   }
   setMirror(query.get("mirror") === "1");
-  const webgl2 = !query.has("2d") && !!document.createElement("canvas").getContext("webgl2");
-  if (query.has("2d") || !webgl2) {
-    await fallback(query.has("2d") ? "asked" : "nowebgl");
+  if (query.has("2d") || !init3D()) {
+    await fallback(query.has("2d") ? "asked" : "unavailable");
     return;
   }
-  initGL();
   orbit.flip = S.mirror;
   applyColors();
   resize();

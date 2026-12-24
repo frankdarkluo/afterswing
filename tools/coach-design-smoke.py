@@ -65,6 +65,9 @@ with sync_playwright() as engine:
         chat.set_viewport_size({"width": 375, "height": 336})  # simulate losing space to the keyboard
         expect(composer).to_be_focused()
         check_composer()
+        composer.fill("我接快球时总是晚一点。" * 12)
+        check_composer()
+        assert composer.locator("..").bounding_box()["height"] <= 74
         chat.set_viewport_size({"width": 375, "height": 812})
         composer.fill("正手对拉怎么打得又深又稳？")
         action("发送").click()
@@ -119,7 +122,10 @@ with sync_playwright() as engine:
         composer.click()
         expect(composer).to_be_focused()
         composer.fill("还能怎么练？")
+        expect(chat.get_by_text("自动保留提问", exact=True)).to_be_visible()
         expect(action("发送")).to_be_enabled()
+        composer.fill("这次别保存。")
+        expect(chat.get_by_text("自动保留提问", exact=True)).to_have_count(0)
         composer.clear()
         action("为什么这样练").click()
         action("和我的情况不符").click()

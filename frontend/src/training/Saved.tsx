@@ -75,7 +75,7 @@ export function Saved({ row, status, edit, consult }: { row: Training; status?: 
         {row.blocks.length > 0 && <Label muted size={14}>{row.blocks.length} 组 · {summarize([row]).balls} 球</Label>}
       </View>
       {concern(row.text) && (
-        <Row title="要不要让教练看看？" icon={<MessageCircle {...icon} />} divider onPress={consult} />
+        <Row title="问教练" icon={<MessageCircle {...icon} />} divider onPress={consult} />
       )}
       <Row title="修改记录" icon={<PencilLine {...icon} />} divider onPress={edit} />
     </Group>

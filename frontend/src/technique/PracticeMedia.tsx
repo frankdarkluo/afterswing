@@ -8,7 +8,7 @@ import { coachMedia } from '../today/homeMedia'
 import { pictures, type Picture } from './teaching'
 import { lessons } from '@afterswing/core/coaching/homeLessons.ts'
 import { practiceTap } from '../ui/practiceTap'
-import { Label, useColors } from '../ui'
+import { Label, useColors, usePageSize } from '../ui'
 
 // Chest and ball anchors are in the exported 384 × 384 frames.
 // Mirror the entire illustration so the cue follows the same hand as the film.
@@ -137,34 +137,50 @@ const literal: Record<Picture, string> = {
   turn: '转肩带动双手',
 }
 
+// Old notebook turns keep these openings in their reply. Keep any personal context verbatim.
+const genericIntros = [
+  '试试这个感觉',
+  '先做一个小实验，只看一件事。',
+  '球下网只告诉我们结果。先试一个小变化，看看球路会不会变。',
+]
+
 export function CoachVisual({
   chat = false,
   left,
   kind,
   hideDrill = false,
   intro,
+  cue,
 }: {
   left: boolean
   kind: Picture
   hideDrill?: boolean
   chat?: boolean
   intro?: string
+  cue?: string
 }) {
   const [playing, play] = useState(false)
-  const [plain, rephrase] = useState(false)
+  const [plain, rephrase] = useState(!!cue)
   const c = useColors()
+  const { compact } = usePageSize()
   const { video } = coachMedia(kind, useColorScheme() === 'dark')
   const picture = pictures[kind]
+  const caption = plain ? (cue ? '' : picture.plain) : picture.image
+  const showCount = kind === 'bhReady' && !hideDrill
   return (
-    <View style={{ gap: 10 }}>
-      {!!intro && <Label muted size={14}>{intro}</Label>}
-      <Label pageTitle size={chat ? 21 : 22}>{plain ? literal[kind] : picture.title}</Label>
-      {playing ? <Replay source={video} left={left} slow /> : <PictureFrames left={left} kind={kind} />}
-      <Label>{plain ? picture.plain : picture.image}</Label>
+    <View style={{ gap: chat ? 6 : 10 }}>
+      {!!intro && !genericIntros.includes(intro) && <Label muted size={14}>{intro}</Label>}
+      <Label pageTitle size={22}>{plain ? cue ?? literal[kind] : picture.title}</Label>
+      {!!caption && <Label>{showCount ? `试 ${lessons.backhand.count}：` : ''}{caption}</Label>}
+      {playing ? <Replay source={video} left={left} slow /> : (
+        <View style={chat && { width: '100%', maxWidth: compact ? 224 : 288, alignSelf: 'center' }}>
+          <PictureFrames left={left} kind={kind} />
+        </View>
+      )}
       <View
         style={[
           s.row,
-          { justifyContent: 'space-between', borderBottomWidth: 1, borderColor: c.line, paddingBottom: 5 },
+          { justifyContent: 'space-between', borderBottomWidth: 1, borderColor: c.line, paddingBottom: chat ? 0 : 5 },
         ]}
       >
         <Pressable
@@ -189,12 +205,6 @@ export function CoachVisual({
           <Label muted>{plain ? '看比喻' : '换个说法'}</Label>
         </Pressable>
       </View>
-      {kind === 'bhReady' && !hideDrill && (
-        <>
-          <Label size={chat ? 16 : 21}>下次试 {lessons.backhand.count}</Label>
-          <Label>只看一件事，球落地前转好肩了吗？</Label>
-        </>
-      )}
     </View>
   )
 }

@@ -16,7 +16,7 @@ import { StrategyDetail } from '../src/profile/Strategy'
 import { PersonalCenter, type PersonalPage } from '../src/profile/PersonalCenter'
 import { TrainingProfile } from '../src/profile/TrainingProfile'
 import { useLanguage } from '../src/profile/Language'
-import { CoachSettings, ModelButton, useCoachConnection } from '../src/coach/Settings'
+import { CoachSettings, useCoachConnection } from '../src/coach/Settings'
 import { CoachCard, Conversation } from '../src/coach/Conversation'
 import { nextCheckIn, readMethod, returnQuestion } from '../src/coach/checkIn'
 import { PracticeFooter, PracticeReply, type FeedbackEdit } from '../src/coach/PracticeReply'
@@ -351,7 +351,7 @@ function Notebook({
     try {
       const id = data?.id ?? draft!.id
       await write(id, data, page === '随手记' ? original.current : entries.find((e) => e.id === id))
-      // “要不要让教练看看？” can submit from Home before the tab change renders.
+      // “问教练” can submit from Home before the tab change renders.
       const coachTurn = dest === '教练' && data && 'type' in data && data.type === 'coach'
       if (coachTurn)
         setChat({ enabled: memory.enabled, ids: new Set(ids).add(id) })
@@ -368,14 +368,18 @@ function Notebook({
           return submitted === data.text || draft.trim() === data.text ? '' : draft
         })
       }
-      if (coachTurn && data.id === last?.id) tell('')
-      else go(dest)
+      if (coachTurn && data.id === last?.id) {
+        // The edited result or correction replaces its action in place.
+        tell('')
+        return true
+      }
+      go(dest)
       if (data && 'blocks' in data) {
         showSaved(data)
         if (page === '教练') ask('')
         if (dest === '首页') return true // The training receipt handles its own feedback.
       }
-      // The composer already explains that local questions are saved. Confirm edits separately.
+      // The composer already explains that local questions are saved.
       if ((!coachDesign || dest !== '教练') && (!submittedQuestion || previewOnly))
         tell(notice ?? (data ? savedText : '已删除'))
       return true
@@ -495,7 +499,7 @@ function Notebook({
   const inviting = invitation && !(connection.config?.provider === 'beta' && !connection.needsInvite)
   const joining = inviting && !sessions.length
   const tabs = (
-    <View style={[styles.row, { gap: 16, flexWrap: 'nowrap' }]}>
+    <View style={[styles.row, { gap: 18, flexWrap: 'nowrap' }]}>
       {['问教练', '技术'].map((title, i) => (
         <Pressable
           key={title}
@@ -506,9 +510,12 @@ function Notebook({
             selectCard(undefined)
             top()
           }}
-          style={({ pressed }) => ({ minHeight: 44, minWidth: 44, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+          style={({ pressed }) => ({
+            minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1,
+            borderBottomWidth: 2, borderBottomColor: tech === !!i ? c.accent : 'transparent',
+          })}
         >
-          <Label pageTitle size={tech === !!i ? 30 : 21} muted={tech !== !!i}>{title}</Label>
+          <Label pageTitle size={24} muted={tech !== !!i}>{title}</Label>
         </Pressable>
       ))}
     </View>
@@ -745,16 +752,8 @@ function Notebook({
       {/* Keep the thread mounted across tabs. Consent and provider changes still start a new session. */}
       <Conversation
         scroll={chatScroll}
-        header={
-          <>
-            <PageHeader>
-              {tabs}
-              {!previewOnly && <ModelButton connection={connection} />}
-              {coachDesign && <Label muted size={14}>{remote ? '模拟断线' : '本地体验'}</Label>}
-            </PageHeader>
-            {notice}
-          </>
-        }
+        tabs={tabs}
+        pageNotice={notice}
         model={memory.enabled && (!remote || memory.shared) ? model : undefined}
         recall={memory.enabled ? recall : undefined}
         court={court}
@@ -837,6 +836,7 @@ function Notebook({
                           key={last.id}
                           left={learning.left}
                           intro={last.reply}
+                          cue={showTurn ? undefined : activeLesson?.cue}
                         />
                         {showTurn && practice && (
                           <FocusButton
@@ -859,7 +859,7 @@ function Notebook({
                     )}
                     {activeLesson && !showTurn && (
                       <View style={{ gap: 7 }}>
-                        <Label size={18}>{activeLesson.cue}</Label>
+                        {!picture && <Label size={18}>{activeLesson.cue}</Label>}
                         <Label>{activeLesson.how}</Label>
                         <Label muted>{activeLesson.check}</Label>
                       </View>

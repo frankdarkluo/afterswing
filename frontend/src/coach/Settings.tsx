@@ -247,17 +247,10 @@ export function ModelButton({ connection }: { connection: CoachConnection }) {
       accessibilityValue={{ text: name }}
       disabled={!loaded}
       onPress={() => show('menu')}
-      style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => [styles.row, { minWidth: 44, minHeight: 44, gap: 3, flexWrap: 'nowrap', opacity: pressed ? 0.6 : 1 }]}
     >
-      <View
-        style={[
-          styles.row,
-          { gap: 3, borderRadius: 20, backgroundColor: c.soft, paddingHorizontal: 10, paddingVertical: 5 },
-        ]}
-      >
-        <Label>{name}</Label>
-        <ChevronDown size={15} color={c.ink} />
-      </View>
+      <Label muted>{name}</Label>
+      <ChevronDown size={15} color={c.muted} />
     </Pressable>
   )
 }

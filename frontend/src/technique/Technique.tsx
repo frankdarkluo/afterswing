@@ -5,14 +5,16 @@ import MessageCircle from 'lucide-react-native/icons/message-circle'
 import { clips, direction, groups, pairedFilm, publicCards as cards, questionForCard, shortlist } from '@afterswing/core/coaching/library.ts'
 import { practiceTags } from '@afterswing/core/feedback/context.mjs'
 import { savedCheck } from '@afterswing/core/coaching/rallyCheck.ts'
-import { mediaRoot, viewerRoot } from '../ui/design'
+import { mediaRoot, viewerHref } from '../ui/design'
 import { cardEntry, tacticBoard, takeFor, viewerQuery, type CardEntry } from './demo'
 import { Replay } from './Replay'
 import { TechniqueFilm } from './TechniqueFilm'
 import { mirrorCue } from '@afterswing/core/coaching/homeLessons.ts'
 import { techniqueFilm } from './techniqueFilms'
 import { Group, Lead, LeadTitle, PageHeader, Row, SubpageTitle } from '../ui/Sections'
+import Box from 'lucide-react-native/icons/box'
 import CirclePlay from 'lucide-react-native/icons/circle-play'
+import Mirror from 'lucide-react-native/icons/carets-to-axis-dashed-vertical'
 import Search from 'lucide-react-native/icons/search'
 import BookOpen from 'lucide-react-native/icons/book-open'
 import Library from 'lucide-react-native/icons/library'
@@ -112,6 +114,28 @@ function Reference({ title, author, links }: (typeof cards)[number]['refs'][numb
   )
 }
 
+function ViewerLink({ query }: { query: URLSearchParams }) {
+  const c = useColors()
+  const href = viewerHref(query, Platform.OS === 'web')
+  const label = '打开 3D 动作'
+  const box = <Box size={17} strokeWidth={1.8} color={c.accent} />
+  const style = { minHeight: 44, minWidth: 54, gap: 5, alignItems: 'center', justifyContent: 'center' } as const
+  if (Platform.OS === 'web') return (
+    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label}
+      style={{ ...style, display: 'flex', color: c.accent, fontFamily: font(), fontSize: 15, fontWeight: 600, textDecoration: 'none' }}>
+      {box}3D
+    </a>
+  )
+  // Only the public stroke and camera settings leave the app, on an explicit tap.
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={label} accessibilityHint="在浏览器中打开"
+      onPress={() => void Linking.openURL(href).catch(() => Alert.alert('无法打开 3D 动作。'))}
+      style={[style, { flexDirection: 'row' }]}>
+      {box}<Text style={{ color: c.accent, fontSize: 15, fontWeight: '600' }}>3D</Text>
+    </Pressable>
+  )
+}
+
 export function Technique({
   tabs,
   chat,
@@ -170,6 +194,10 @@ export function Technique({
     const category = strokes[card.id.split('-')[0]].name
     const question = questionForCard(category, card.name, entry?.missingSide ?? side)
     const focus = check && card.closeup ? { start: take.start ?? 0, speed: card.closeup.speed } : undefined
+    const how = direction(card.sections.怎么改)
+    const watch = source !== undefined && caption
+      ? (demo && !caption.startsWith(demo) ? `${demo} · ` : '') + cue(caption)
+      : undefined
     const review = 'question' in card.review && <Label muted size={14}>存疑 · {card.review.question}</Label>
     return (
       <>
@@ -185,23 +213,22 @@ export function Technique({
           {initial?.id === card.id && (!hasDraft || check) && toChat}
         </PageHeader>
         {notice}
-        <Lead style={check ? { backgroundColor: 'transparent', padding: 2, paddingVertical: 12 } : undefined}>
+        <Lead style={[{ marginBottom: 16, paddingVertical: 18, gap: 7 },
+          check && { backgroundColor: 'transparent', padding: 2, paddingVertical: 10 }]}>
           <View style={styles.row}>
-            <TechniqueGlyph category={card.id.slice(0, 2)} size={34} />
+            <TechniqueGlyph category={card.id.slice(0, 2)} size={30} />
             <View style={{ flex: 1 }}><Label size={15} muted>{check ? '参考 · ' : ''}{cue(card.name)}</Label></View>
           </View>
           <LeadTitle>{cue(check?.cue ?? card.cue)}</LeadTitle>
-          {check && <Label>{cue(check.how + check.check)}</Label>}
+          <Label balance>{check ? cue(check.how + check.check) : watch ?? cue(how)}</Label>
           {entry?.missingSide && <Label muted size={14}>暂无{entry.missingSide}示范。</Label>}
           {!check && review}
         </Lead>
-        {!check && <View style={{ marginVertical: 18, marginHorizontal: 5 }}>
-          <Label>{cue(direction(card.sections.怎么改))}</Label>
-        </View>}
-        <Group>
+        {(board || source !== undefined) && <Group contentStyle={{ marginBottom: 14 }}>
           {board && <>
             <Row
-              title={media ? '收起图解' : '看战术图解'}
+              title="战术图解"
+              label={media ? '收起图解' : '看战术图解'}
               icon={<BookOpen {...icon} />}
               value={`${board.length} 张`}
               expanded={media}
@@ -210,16 +237,31 @@ export function Technique({
             {media && <TacticBoard steps={board} theme={theme} />}
           </>}
           {source !== undefined && (
-            <Row
-              title={media ? '收起示范' : '看动作示范'}
-              icon={<CirclePlay {...icon} />}
-              value={webFilm ? '2D / 3D' : '2D'}
-              expanded={media}
-              onPress={() => showMedia(!media)}
-            />
+            <View style={[styles.row, { flexWrap: 'nowrap', gap: 6 }]}>
+              <View style={{ flex: 1 }}>
+                <Row
+                  title="动作示范"
+                  label={media ? '收起示范' : '看动作示范'}
+                  icon={<CirclePlay {...icon} />}
+                  expanded={media}
+                  onPress={() => showMedia(!media)}
+                />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={left ? '恢复右手示范' : '切换左手示范'}
+                accessibilityState={{ selected: left }}
+                style={({ pressed }) => [styles.row, { flexWrap: 'nowrap', gap: 4, minHeight: 44, minWidth: 62, justifyContent: 'center',
+                  borderRadius: 12, backgroundColor: left ? c.soft : 'transparent', opacity: pressed ? .6 : 1 }]}
+                onPress={() => { practiceTap(); setLeft(!left); showMedia(true) }}>
+                <Mirror size={17} color={left ? c.accent : c.muted} />
+                <Label size={14} muted={!left}>镜像</Label>
+              </Pressable>
+              <ViewerLink query={viewerQuery(card, take, left)} />
+            </View>
           )}
           {media && source !== undefined && (
-            <View style={{ gap: 8 }}>
+            <View style={{ gap: 8, paddingBottom: 10 }}>
               {!webFilm ? (
                 <Replay key={source} source={source} left={left} focus={focus} />
               ) : (
@@ -232,65 +274,38 @@ export function Technique({
                   focus={focus}
                 />
               )}
-              {caption && (
-                <Label size={15}>
-                  {demo && !caption.startsWith(demo) ? `${demo}示范 · ` : ''}{cue(caption)}
-                </Label>
-              )}
-              <View style={[styles.row, { gap: 3, justifyContent: 'space-between' }]}>
-                {webFilm && (
-                  <a
-                    href={`${viewerRoot}${viewerQuery(card, take, left)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="打开 3D 动作"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      minHeight: 44,
-                      paddingInline: 8,
-                      color: c.accent,
-                      fontFamily: font(),
-                      fontWeight: 600,
-                    }}
-                  >
-                    看 3D
-                  </a>
-                )}
-                {alternate && techniqueFilm(alternate, theme) !== undefined && (
-                  <Button
-                    title={side ? `看${comparing ? '正手' : '反手'}${category}` : comparing ? '返回原示范' : '看对照动作'}
-                    active={comparing}
-                    onPress={() => compare(!comparing)}
-                  />
-                )}
+              {check && watch && <Label size={15} muted balance>{watch}</Label>}
+              {alternate && techniqueFilm(alternate, theme) !== undefined && (
                 <Button
-                  title={left ? '恢复右手示范' : '切换左手示范'}
-                  active={left}
-                  onPress={() => setLeft(!left)}
+                  title={side ? `看${comparing ? '正手' : '反手'}${category}` : comparing ? '返回原示范' : '看对照动作'}
+                  active={comparing}
+                  onPress={() => compare(!comparing)}
                 />
-              </View>
+              )}
             </View>
           )}
+        </Group>}
+        <Group>
           <Row
-            title={details ? '收起练习说明' : '展开练习说明'}
+            title="练习说明"
+            label={details ? '收起练习说明' : '展开练习说明'}
             icon={<BookOpen {...icon} />}
             expanded={details}
-            divider={source !== undefined || !!board}
             onPress={() => showDetails(!details)}
           />
           {details && check && review}
           {details && (['怎么改', '表现', '体感小练习', '视频里看哪', '常见误区'] as const).map((key) =>
-            (key !== '怎么改' || check) && card.sections[key] && (
-              <View key={key} style={{ gap: 5, paddingVertical: 10 }}>
+            (key !== '怎么改' || check || watch) && card.sections[key] && (
+              <View key={key} style={{ gap: 8, paddingVertical: 13 }}>
                 <Label size={18}>{key}</Label>
-                <Label>{cue(card.sections[key])}</Label>
+                {cue(key === '怎么改' ? how.replace(/。(?=[^\n”」）])/g, '。\n') : card.sections[key]).split('\n').map((line, i) =>
+                  <Label key={i}>{line}</Label>)}
               </View>
             ),
           )}
           <Row
-            title={references ? '收起参考资料' : '参考资料'}
+            title="参考资料"
+            label={references ? '收起参考资料' : '参考资料'}
             icon={<Library {...icon} />}
             expanded={references}
             divider

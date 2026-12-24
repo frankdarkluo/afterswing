@@ -51,6 +51,7 @@ export const font = (title = false) =>
   Platform.OS === 'web' ? (title ? 'var(--headline)' : 'var(--reading)') : undefined
 export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   stack: { gap: 12 },
   line: { paddingVertical: 14, borderBottomWidth: 1, gap: 6 },
   wrap: { maxWidth: 560, width: '100%', alignSelf: 'center', paddingHorizontal: 18, paddingTop: 22, paddingBottom: 52 },

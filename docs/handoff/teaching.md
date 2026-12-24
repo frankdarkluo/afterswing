@@ -45,7 +45,7 @@ tags: [afterswing/teaching]
 1. 改分类后运行 `node tools/taxonomy.mjs`。改卡片或映射后运行 `node tools/wiki-build.ts`。涉及动作时按[重导顺序](../motion/animation-system.md)重算受影响球路、生成双主题成片与封面，再跑一次 `wiki-build.ts`。核对生成的 `wiki.json` 和原生 `techniqueFilms.ts`，不要直接编辑它们。
 2. 首页依赖变化时运行 `node tools/home-assets.mjs`，再用 `node tools/home-assets.mjs --check` 验证。核对[公开文件清单](../../deploy/public-files.mjs)和[技术卡测试](../../tools/wiki-cards.test.mjs)。新增卡或动作需说明数量、关联和素材变化，不放宽原有检查。
 3. 运行 `node tools/anim3d-check.mjs --all`、`npm run pages:prepare`，成功后运行 `python tools/motion-review/cards.py`。最后一项另查 Web 的主片、对照、左手与 3D 跳转，以及两端原生影片哈希。导出不发布，也不代替真机、真人参考或教练签收。
-4. 手机宽度下分深浅色复查：首页换练习不改已选重点，三个停点和整段可看；从「教练 → 技术」按症状搜索，返回列表不串卡，「问一问」不覆盖草稿。Expo 原生端看本地 2D，Web 另查 3D；历史[交互样稿](../design/v3/sample.html)的分步图和专项片单独查。
+4. 手机宽度下分深浅色复查：首页换练习不改已选重点，三个停点和整段可看；从「教练 → 技术」按症状搜索，返回列表不串卡，「就这条问教练」不覆盖草稿。Expo 原生端查本地 2D 和点「3D」后打开的浏览器特写；Web 禁用 WebGL 2 后也要能拖动、镜像和选帧。历史[交互样稿](../design/v3/sample.html)的分步图和专项片单独查。
 
 > [!warning] 只交付可分发的内容
 > 记录受影响的卡号、母动作、版本、实际跑过的检查和仍看不清的时段。保留[来源与许可](../../content/motion/anim3d/README.md)；原片、私人转写、训练笔记和 `.review/` 复核材料不进发布包。教学示范不能写成球友本人的训练证据。

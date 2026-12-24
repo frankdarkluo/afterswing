@@ -3,7 +3,7 @@ import { Platform } from 'react-native'
 import Maximize from 'lucide-react-native/icons/maximize'
 import Pause from 'lucide-react-native/icons/pause'
 import Play from 'lucide-react-native/icons/play'
-import { font, useColors } from '../ui'
+import { font, useColors, usePageSize } from '../ui'
 
 type Film = HTMLVideoElement & { webkitEnterFullscreen?: () => void }
 const control: CSSProperties = {
@@ -19,6 +19,7 @@ export function TechniqueFilm({ source, poster, left, wide, focus }: {
   focus?: { start: number; speed: number }
 }) {
   const c = useColors()
+  const { compact } = usePageSize()
   const video = useRef<Film>(null)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(focus?.speed ?? 0.5)
@@ -75,7 +76,8 @@ export function TechniqueFilm({ source, poster, left, wide, focus }: {
         playsInline
         preload={focus ? 'auto' : 'metadata'}
         style={{
-          width: '100%', maxWidth: wide ? 480 : 270, aspectRatio: wide ? '16 / 9' : '1',
+          width: '100%', maxWidth: wide ? 480 : compact ? 224 : 270, aspectRatio: wide ? '16 / 9' : '1',
+          borderRadius: 12,
           alignSelf: 'center', transform: left ? 'scaleX(-1)' : undefined, cursor: 'pointer',
         }}
         onLoadedMetadata={({ currentTarget: film }) => {
