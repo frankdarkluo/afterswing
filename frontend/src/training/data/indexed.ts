@@ -1,18 +1,25 @@
 import { openDB, type DBSchema } from 'idb'
 import { edit, guest, type Row, type Store } from './replica.ts'
 import type { Entry } from '@afterswing/core'
+import type { VisualAsset, VisualRecord } from '@afterswing/core/memory/visualMemory.ts'
+import { checkedAsset, needsVisualUpdate, reviseJournal, VisualEditError } from './visualJournal.ts'
 
 interface Journal extends DBSchema {
   entries: { key: string; value: { data: Entry; updated: number }; indexes: { updated: number } }
   replicas: { key: [string, string]; value: Row; indexes: { owner: string } }
   cursors: { key: string; value: number }
+  reviews: { key: [string, string]; value: VisualRecord; indexes: { owner: string } }
+  frames: { key: [string, string]; value: VisualAsset }
 }
 export async function indexedStore(
   uuid: () => string,
   name = 'afterswing-expo',
 ): Promise<Store & { close: () => void }> {
-  const db = await openDB<Journal>(name, 2, {
+  const db = await openDB<Journal>(name, 3, {
     upgrade(database, version, _newVersion, tx) {
+      database.createObjectStore('reviews', { keyPath: ['ownerScope', 'trainingId'] }).createIndex('owner', 'ownerScope')
+      database.createObjectStore('frames')
+      if (version >= 2) return
       const replicas = database.createObjectStore('replicas', { keyPath: ['owner', 'id'] })
       replicas.createIndex('owner', 'owner')
       database.createObjectStore('cursors')
@@ -36,15 +43,48 @@ export async function indexedStore(
   return {
     close: () => db.close(),
     rows: (owner) => db.getAllFromIndex('replicas', 'owner', owner),
-    async update(owner, id, change) {
-      const tx = db.transaction('replicas', 'readwrite')
-      const old = await tx.store.get([owner, id])
-      const next = change(old)
-      if (next && next !== old) {
+    async snapshot(owner) {
+      const tx = db.transaction(['replicas', 'reviews'])
+      const [rows, visuals] = await Promise.all([
+        tx.objectStore('replicas').index('owner').getAll(owner),
+        tx.objectStore('reviews').index('owner').getAll(owner),
+      ])
+      return { rows, visuals }
+    },
+    async readVisual(owner, id, revision) {
+      const tx = db.transaction(['replicas', 'reviews', 'frames'])
+      const key: [string, string] = [owner, id]
+      const row = await tx.objectStore('replicas').get(key)
+      const meta = await tx.objectStore('reviews').get(key)
+      if (!row?.data || !('blocks' in row.data) || row.conflict || !meta?.episode ||
+          meta.date !== row.data.date || meta.sourceRevision !== revision)
+        throw new VisualEditError('这次训练已更改或删除，请重新选择。')
+      return checkedAsset(await tx.objectStore('frames').get(key), owner, id, meta.episode.id)
+    },
+    async update(owner, id, change, visual) {
+      const tx = db.transaction(['replicas', 'reviews', 'frames'], 'readwrite')
+      const notes = tx.objectStore('replicas'), reviews = tx.objectStore('reviews'), frames = tx.objectStore('frames')
+      const key: [string, string] = [owner, id]
+      try {
+        const old = await notes.get(key)
+        const next = change(old)
+        if (!next || (next === old && !visual)) return await tx.done
         if (next.id !== id || next.owner !== owner) throw Error('Invalid key')
-        await tx.store.put(next)
+        if (visual || needsVisualUpdate(old, next)) {
+          const all = await reviews.index('owner').getAll(owner)
+          const { writes, asset } = await reviseJournal(all, next, visual, uuid, other => frames.get([owner, other]))
+          for (const record of writes.values()) await reviews.put(record)
+          if (!next.data || next.conflict?.deleted) await reviews.delete(key)
+          if (asset === null || !next.data || next.conflict?.deleted) await frames.delete(key)
+          else if (asset) await frames.put(asset, key)
+        }
+        if (next !== old) await notes.put(next)
+        await tx.done
+      } catch (error) {
+        try { tx.abort() } catch { /* IndexedDB may already have aborted after a quota error. */ }
+        await tx.done.catch(() => {})
+        throw error
       }
-      await tx.done
     },
     async cursor(owner) {
       return (await db.get('cursors', owner)) ?? 0

@@ -52,6 +52,12 @@ export function settingsOf({ provider, base, model, enabled, scope, expiresAt }:
   return { provider, base, model, enabled, ...(scope ? { scope } : {}), ...(expiresAt ? { expiresAt } : {}) }
 }
 
+export function matchesConfig(value: Connection | null, config: PublicSettings | null): value is Connection {
+  return !!value && !!config && value.enabled === config.enabled && value.scope === config.scope &&
+    value.provider === config.provider && value.base === config.base && value.model === config.model &&
+    value.expiresAt === config.expiresAt
+}
+
 class CoachError extends Error {}
 export class CoachInputError extends CoachError {}
 export function problem(e: unknown) {
@@ -127,7 +133,7 @@ function partialText(json: string) {
   }
 }
 
-function geminiText(
+export function geminiText(
   frame: { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] } | null,
 ) {
   const parts = frame?.candidates?.[0]?.content?.parts
@@ -232,7 +238,8 @@ async function streamReply(
   }
 }
 
-async function request(
+// Both text and visual callers use the same no-redirect, credential and cancellation boundary.
+export async function request(
   c: Connection,
   route: string,
   payload?: object,
@@ -349,7 +356,7 @@ export async function availableModels(c: Connection, signal?: AbortSignal) {
 }
 
 // Callers authorize and select relevant facts. Never serialize the source object itself.
-function projectMemory(source: CoachMemory | undefined, key: string, replacing: boolean): CoachMemory | undefined {
+export function projectMemory(source: CoachMemory | undefined, key: string, replacing: boolean): CoachMemory | undefined {
   if (!source || typeof source !== 'object' || Array.isArray(source)) return
   const own = (field: keyof CoachMemory) => Object.hasOwn(source, field) ? source[field] : undefined
   function clip(value: unknown, limit: number) {

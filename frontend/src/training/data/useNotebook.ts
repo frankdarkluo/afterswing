@@ -7,9 +7,11 @@ import { edit, guest, resolve, synchronize, visible, type Row } from './replica'
 import { restoreMissingTrainings } from './backup'
 import { cloud } from './cloud'
 import type { Entry, Training } from '@afterswing/core'
+import type { VisualRecord } from '@afterswing/core/memory/visualMemory.ts'
+import { VisualEditError, type VisualEdit } from './visualJournal'
 
 export function useNotebook(owner: string) {
-  const [rows, setRows] = useState<Row[]>([])
+  const [{ rows, visuals }, setRows] = useState<{ rows: Row[]; visuals: VisualRecord[] }>({ rows: [], visuals: [] })
   const [status, report] = useState('')
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -19,7 +21,8 @@ export function useNotebook(owner: string) {
   const changes = useRef<BroadcastChannel | null>(null)
   const refresh = useCallback(async () => {
     const version = ++generation.current
-    const next = await (await database).rows(owner)
+    const db = await database
+    const next = db.snapshot ? await db.snapshot(owner) : { rows: await db.rows(owner), visuals: [] }
     if (generation.current === version) {
       setRows(next)
       setReady(true)
@@ -81,16 +84,22 @@ export function useNotebook(owner: string) {
     await refresh()
     void sync()
   }
-  async function write(id: string, data: Entry | null, expected: Entry | undefined) {
-    await (
-      await database
-    ).update(owner, id, (old) => {
+  const readVisual = useCallback(async (record: VisualRecord) => {
+    const db = await database
+    if (!db.readVisual || owner !== record.ownerScope) throw new VisualEditError('此处无法查阅本机画面。')
+    return db.readVisual(owner, record.trainingId, record.sourceRevision)
+  }, [owner])
+  async function write(id: string, data: Entry | null, expected: Entry | undefined, visual?: VisualEdit) {
+    const db = await database
+    if (visual && !db.readVisual) throw new VisualEditError('此处无法保存本机复盘。')
+    await db.update(owner, id, (old) => {
       // Compare the actual value the editor saw, not a revision that may change on ACK.
       if (old?.conflict || JSON.stringify(old?.data ?? undefined) !== JSON.stringify(expected))
         throw new StaleEdit()
       if (old?.data === null) throw new StaleEdit()
+      if (visual && old && JSON.stringify(old.data) === JSON.stringify(data)) return old
       return edit(owner, id, data, randomUUID(), Date.now(), old)
-    })
+    }, visual)
     await afterEdit()
   }
   async function importGuest() {
@@ -133,6 +142,8 @@ export function useNotebook(owner: string) {
   }
   return {
     entries: useMemo(() => visible(rows), [rows]),
+    visuals,
+    readVisual,
     ready,
     failed,
     write,

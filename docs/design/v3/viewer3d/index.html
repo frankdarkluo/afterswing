@@ -80,6 +80,14 @@ header { flex: none; display: flex; align-items: center; gap: 6px; padding: max(
 #com { position: absolute; z-index: 1; left: 0; top: 0; font-size: 15px; line-height: 20px; color: var(--acc-ink); white-space: nowrap; pointer-events: none; }
 #bars { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #bars line { stroke-width: 7; stroke-linecap: round; }
+#impact { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#impact g { stroke: var(--acc-ink); stroke-width: 2.5; }
+#impact .outline { stroke: var(--panel); stroke-width: 6; }
+#impact-key { position: absolute; left: 10px; bottom: 9px; color: var(--acc-ink); pointer-events: none; font-size: 13px; font-weight: 600;
+  display: flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--panel) 92%, transparent); }
+#impact-key i { width: 11px; height: 11px; border: 2px solid; border-radius: 50%; }
+#impact-key span { margin-left: 5px; display: inline-flex; align-items: center; gap: 3px; }
+#impact-key .ic { width: 17px; height: 17px; stroke-width: 2.5; }
 #turn { position: absolute; z-index: 1; left: 8px; top: 48px; padding: 4px 6px 2px; border-radius: 14px; background: var(--panel); background: color-mix(in srgb, var(--panel) 88%, transparent); text-align: center; pointer-events: none; }
 #turn svg { display: block; width: 92px; height: 92px; margin: 0 auto; }
 #turn figcaption { font-size: 15px; line-height: 20px; white-space: nowrap; }
@@ -151,6 +159,27 @@ footer { position: relative; flex: none; padding: 6px var(--gutter) max(8px, env
 .study-rail [aria-pressed=true], .study-modes [aria-pressed=true] { background: var(--acc-soft); color: var(--acc-ink); font-weight: 700; }
 #flat [hidden] { display: none; }
 body.flat #viewport, body.flat #whole, body.flat #net, body.flat #com, body.flat #hint, body.flat #clock, body.flat #turn, body.flat #bars, body.flat footer { display: none; }
+body.flat #impact, body.flat #impact-key { display: none; }
+#quick-view { display: none; }
+body.inline header, body.inline #flip, body.inline #hint, body.inline #clock, body.inline #com, body.inline #net,
+body.inline #cue, body.inline #views, body.inline #speed, body.inline #more { display: none !important; }
+body.inline #viewport { touch-action: pan-y; }
+body.inline #impact-key { left: 6px; bottom: 5px; padding: 3px 6px; }
+body.inline #impact-key.low { top: 5px; bottom: auto; }
+body.inline:not(.flat) footer { padding: 8px 0 0; display: flex; align-items: center; gap: 6px; border: 0; }
+body.inline .row { display: contents; }
+body.inline #play { order: -1; }
+body.inline:not(.flat) #quick-view { display: flex; position: absolute; top: 0; right: 0; padding-inline: 6px;
+  min-height: 44px; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--acc-ink); }
+#quick-view .ic { width: 16px; height: 16px; }
+#quick-view::before { content: ""; position: absolute; inset: 6px 4px; border-radius: 10px; background: var(--panel); z-index: -1; }
+#quick-view { isolation: isolate; }
+#quick-view > * { pointer-events: none; }
+body.inline #phases { flex: 1; min-width: 0; gap: 0; border-radius: 12px; background: var(--panel-2); }
+body.inline #phases button { font-size: 14px; padding: 0 3px; background: transparent; }
+body.inline #phases .on { background: var(--acc-soft); color: var(--acc-ink); }
+body.inline #flat { padding: 4px; }
+body.inline #flat .study-figures > img { max-height: 130px; }
 .mirror { transform: scaleX(-1); }
 </style>
 </head>
@@ -168,8 +197,20 @@ body.flat #viewport, body.flat #whole, body.flat #net, body.flat #com, body.flat
 </header>
 <main id="stage">
   <div id="viewport"><canvas id="view" aria-label="3D 小人，单指拖动转视角，双指缩放"></canvas></div>
+  <svg id="impact" aria-hidden="true" hidden>
+    <g>
+      <circle r="10" class="outline"/><circle r="10"/>
+      <g><path class="outline" d="M-13 0H13m-6 -6 6 6-6 6"/><path d="M-13 0H13m-6 -6 6 6-6 6"/></g>
+    </g>
+  </svg>
+  <div id="impact-key" hidden><i aria-hidden="true"></i>击球点<span>
+    <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-6-6 6 6-6 6"/></svg><b>拍头移动方向</b>
+  </span></div>
   <p id="msg">正在加载……</p>
-  <button id="flip" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg>镜像</button>
+  <button id="quick-view" type="button" hidden>
+    <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg><span>换背面</span>
+  </button>
+  <button id="flip" aria-label="镜像" aria-pressed="false"><svg class="ic"><use href="#i-mirror"/></svg><span>镜像关</span></button>
   <figure id="clock" hidden><img alt="抛球钟面：从身后看抛球的位置"><figcaption></figcaption></figure>
   <div id="net" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>球网方向</div>
   <span id="com" hidden>重心</span>
@@ -196,7 +237,7 @@ body.flat #viewport, body.flat #whole, body.flat #net, body.flat #com, body.flat
 <div id="menu" hidden>
     <a id="open-flat" href="?2d">看 2D 动画和分解图</a>
     <button id="serve-wide" type="button" hidden>看全场发球线路</button>
-    <label><span>对比错误动作<small id="ghost-note">虚影是“转体不足”</small></span><input type="checkbox" id="ghost"></label>
+    <label><span>对比转肩幅度<small id="ghost-note"></small></span><input type="checkbox" id="ghost"></label>
     <label><span>自动旋转<small>镜头慢慢绕着转</small></span><input type="checkbox" id="auto"></label>
   </div>
 </footer>

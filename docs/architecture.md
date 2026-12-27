@@ -63,6 +63,13 @@ afterswing/
 
 `npm test` 会检查[前端、邀请服务和核心的源码依赖](../tools/architecture.test.mjs)，并在[没有 App 的临时目录](../tools/coach-boundary.test.mjs)加载邀请服务，核对它与客户端生成的公开候选是否一致。
 
+## Web 正手复盘的设备边界
+
+1. [回放工具](../frontend/src/training/PoseReview.tsx)在用户点分析后才启动同源 Worker。[资源准备](../deploy/prepare-pose.mjs)负责 SDK、WASM、模型和许可的独立白名单。Expo 导出、独立内测和 Pages 从各自站点的 `frontend/assets/pose/` 加载，不把模型加入离线记球壳。资源不可用时保留原有回放与手标。
+2. [视觉协议](../core/coaching/visualReview.ts)复用技术卡、连接和请求边界。照片不经邀请服务或普通文字对话。只有用户本次选择的帧及允许的字段可直发当前在线连接；不能把「允许文字摘要」当成图片授权。模型只提名观察、引用和练习量，不写笔记。
+3. 原先 `Entry` 会进入备份、复制或同步，不能承载本机图像。Web 的 `afterswing-expo` 升到 v3，在同一个 IndexedDB 加 `reviews` 和 `frames`，以账号和训练编号分区。[事务](../frontend/src/training/data/visualJournal.ts)同时维护笔记、图片、引用和复测关系；只改本机复盘不新建同步任务。原生 SQLite 和云端记录协议不变。
+4. [视觉记忆](../core/memory/visualMemory.ts)仅在允许本机参考时，从有效来源重建假设与练法反馈。保留原日记供本人管理，删除画面时废止跨日引用。回退前端也要保留 v3 打开能力，不能用清库来降级。操作、局限和验收见[正手复盘交接](handoff/visual-review.md)。
+
 ## 一个例子：纠正反手截击建议
 
 教练刚给出一条反手截击建议，球友回复「这条建议不对」。这是纠正判断，不是一次练习失败。改这条行为时，沿着以下路径查：

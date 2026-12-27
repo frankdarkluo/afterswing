@@ -4,12 +4,15 @@
  "private": true,
  "main": "index.js",
  "scripts": {
+  "prestart": "node ../deploy/prepare-pose.mjs",
   "start": "expo start",
+  "preexport": "node ../deploy/prepare-pose.mjs",
   "export": "expo export --platform all --max-workers 2 --clear"
  },
  "dependencies": {
   "@afterswing/core": "0.1.0",
   "@expo/metro-runtime": "~6.1.2",
+  "@mediapipe/tasks-vision": "1.5.0",
   "@supabase/supabase-js": "^2.120.0",
   "expo": "~54.0.38",
   "expo-constants": "~18.0.14",

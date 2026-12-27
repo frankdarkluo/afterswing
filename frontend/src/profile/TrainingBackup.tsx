@@ -78,7 +78,7 @@ export function TrainingBackup({ sessions, guest, restore }: Props) {
       <Group contentStyle={{ gap: 8, paddingVertical: 12 }}>
         {info && (
           <Label size={14}>
-            只备份当前训练笔记，含原话、练习组、场地和视频标记。文件未加密，不含原片、档案、聊天或账号凭据。
+            只备份当前训练笔记，含原话、练习组、场地和写进正文的视频标记。文件未加密，不含原片、关键帧、骨架、复核、计划、复测结果、档案、聊天或账号凭据。
           </Label>
         )}
         <Button title="导出训练笔记" onPress={download} primary disabled={!sessions.length || busy || !!pending} />

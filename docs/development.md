@@ -29,6 +29,7 @@ git rev-list --left-right --count HEAD...origin/main
 | 教练与档案 | `node --test tools/coach-*.test.mjs core/memory/*.test.ts`。分别验证不授权、本机授权、当前模型授权、纠错及撤回。[记忆契约](handoff/personal-model.md) |
 | 数据和同步 | `node --test tools/migrations.test.mjs tools/sync.test.mjs core/training/*.test.ts`。参考[部署与隔离登录测试](handoff/sync.md#supabase-部署)。旧 `test:supabase` 操作另一套真实项目协议，不能用于日常回归。 |
 | 分类与技术卡 | `node tools/taxonomy.mjs`、`node tools/wiki-build.ts`、`node tools/home-assets.mjs --check`。核对生成差异和[教学检查项](handoff/teaching.md)。 |
+| 技术卡播放器与单拍回看 | 导出后按[本机视频讲解](handoff/teaching.md#本机视频讲解)跑 `python3 tools/lesson-smoke.py`；按[复盘流程](handoff/visual-review.md)跑 `tools/pose-smoke.py` 和 `tools/visual-cycle-smoke.py`。普通版不应请求讲解，私有回环预览另测 `--local-lessons`。 |
 | 动作与媒体 | `node tools/anim3d-check.mjs --all`，再按[动作复核说明](motion/animation-system.md)检查示范侧别、关键帧与真实播放；不能只凭数值通过。 |
 | 邀请制服务 | 按[服务说明](../backend/coach/README.md)单独构建回环测试包，验证换码、配额、断线和取消。不得把测试包当作公开版。 |
 | 旧单用户版 | [旧版验收](legacy-mvp.md)。根目录的测试不覆盖该系统。 |

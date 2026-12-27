@@ -1,6 +1,7 @@
 import { type ReactNode, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, type TextInput, View, useColorScheme } from 'react-native'
 import ArrowUp from 'lucide-react-native/icons/arrow-up'
+import Video from 'lucide-react-native/icons/video'
 import { Button, Field, Label, styles, useColors, usePageSize } from '../ui'
 import { Group, PageHeader, Row } from '../ui/Sections'
 import { AppMark } from '../ui/Ledger'
@@ -416,6 +417,7 @@ export function Conversation({
   checkIn,
   readLocal,
   writeNote,
+  reviewVideo,
   openProfile,
   remember,
 }: {
@@ -430,6 +432,7 @@ export function Conversation({
   checkIn: (text: string, dismissed: Dismissal[], recent: MethodMessage[]) => CheckIn | undefined
   readLocal: (previous: Message[], question: string, calendarIds?: string[]) => string | undefined
   writeNote: (text: string) => boolean
+  reviewVideo: () => void
   openProfile: () => void
   remember: Remember
   visible: boolean
@@ -842,6 +845,12 @@ export function Conversation({
           },
         ]}
       >
+        {Platform.OS === 'web' && !pending && (
+          <Pressable accessibilityRole="button" accessibilityLabel="添加视频复查" accessibilityHint="在随手记里选择画面，不会自动发送"
+            onPress={reviewVideo} style={styles.iconButton}>
+            <Video size={20} color={c.accent} />
+          </Pressable>
+        )}
         <Field
           ref={composer}
           label="问教练或补充…"

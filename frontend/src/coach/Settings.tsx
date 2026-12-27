@@ -11,10 +11,13 @@ import { Button, Field, Label, styles, useColors } from '../ui'
 import { Line } from '../ui/Ledger'
 import { useSheetAnimation } from '../ui/Motion'
 import { coachDesign, previewOnly } from '../ui/design'
+import { selectedOwner } from '../training/data/cloud'
 import { CoachMark } from './CoachMark'
 import { coachInput, type Recall } from '@afterswing/core/memory/recall.ts'
 import type { Dismissal } from '@afterswing/core/coaching/library.ts'
+import type { VisualReviewInput } from '@afterswing/core/coaching/visualReview.ts'
 import { useCoachAccess } from './useCoachAccess'
+import { checkedVisualConnection, queryVisual, type VisualUse } from './visualQuery'
 import { localAdvice } from '@afterswing/core/coaching/localAdvice.ts'
 import { launchVault } from './launch'
 import { vault } from './vault'
@@ -33,6 +36,7 @@ import {
   leaveBeta,
   redeemInvite,
   testQuestion,
+  matchesConfig,
   modelId,
   problem,
   settingsOf,
@@ -50,12 +54,6 @@ type ManualProvider = (typeof providers)[number][0]
 
 // A different tab can replace or pause the connection while this screen is open.
 class ConnectionChanged extends CoachInputError {}
-
-function matchesConfig(value: Connection | null, config: PublicSettings | null): value is Connection {
-  return !!value && !!config && value.enabled === config.enabled && value.scope === config.scope &&
-    value.provider === config.provider && value.base === config.base && value.model === config.model &&
-    value.expiresAt === config.expiresAt
-}
 
 export function useCoachConnection(owner: string) {
   const launch = useMemo(() => !previewOnly && Platform.OS === 'web' ? launchVault(owner) : undefined, [owner])
@@ -150,6 +148,16 @@ export function useCoachConnection(owner: string) {
     if (!scope) throw Error()
     return scope
   })
+  const visualAccess = {
+    owner, selectedOwner, current: readForSettings, memory,
+    enabled: Platform.OS === 'web' && !previewOnly && loaded && !fault && !launch,
+  }
+  function visualQuery(input: VisualReviewInput, signal: AbortSignal) {
+    return queryVisual(input, signal, visualAccess)
+  }
+  async function verifyVisualAccess(selected: PublicSettings, use: VisualUse): Promise<void> {
+    await checkedVisualConnection(selected, use, visualAccess)
+  }
   async function query(
     history: (Message & Partial<Answer>)[],
     text: string,
@@ -222,7 +230,7 @@ export function useCoachConnection(owner: string) {
       return reply
     }
   }
-  return { config, session, mode, show, update, read: readForSettings, fault, loaded, query, memory,
+  return { config, session, mode, show, update, read: readForSettings, fault, loaded, query, visualQuery, verifyVisualAccess, memory,
     source, canInvite, needsInvite, launched: !!launch }
 }
 export type CoachConnection = ReturnType<typeof useCoachConnection>

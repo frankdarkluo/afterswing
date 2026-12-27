@@ -11,7 +11,7 @@ const wrap = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
 const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2);
 
 export class Orbit {
-  constructor(camera, el, onInput) {
+  constructor(camera, el, onInput, inline = false) {
     Object.assign(this, { camera, el, onInput, az: 0, elev: 8, zoom: 1, zoomTo: 1, dist: 500, target: new Vector3(), wide: null, flip: false, auto: false });
     this.v = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()];
     this.ptrs = new Map();
@@ -19,7 +19,8 @@ export class Orbit {
     el.addEventListener("pointerdown", (e) => this.down(e));
     el.addEventListener("pointermove", (e) => this.move(e));
     for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(t, (e) => this.up(e));
-    el.addEventListener("wheel", (e) => {
+    // A card is part of a scrollable notebook. Zoom belongs to the full viewer.
+    if (!inline) el.addEventListener("wheel", (e) => {
       e.preventDefault();
       this.zoomTo = Math.min(Math.max(this.zoomTo * Math.exp(e.deltaY * 0.001), ZOOM[0]), ZOOM[1]);
       this.anim = null;

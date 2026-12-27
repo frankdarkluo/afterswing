@@ -3,6 +3,7 @@ import { readFileSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { coachOrigin } from '../core/coaching/beta.ts'
 import { writeWebEntry } from './assemble-web.mjs'
+import { packagePose, poseFiles } from './prepare-pose.mjs'
 const root = join(import.meta.dirname, '..')
 const dist = join(root, 'frontend/dist')
 const html = readFileSync(join(dist, 'index.html'), 'utf8')
@@ -24,6 +25,9 @@ if (
   )
 )
   throw Error('This build may contain project configuration. Use npm run pages:prepare.')
+if (packagePose(dist, root))
+  console.log(`Pages 姿态资源已复制，默认由 Git 忽略；若要从仓库发布，请确认后另行加入以下文件：\n${poseFiles.join('\n')}`)
+else console.warn('本次导出没有姿态资源；Pages 仍可记球和手动标记。')
 // Only the project root boots the app. dist/index.html remains the original Expo entry.
 const home = html
   .replace(/ +$/gm, '')

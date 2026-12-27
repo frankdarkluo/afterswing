@@ -22,6 +22,7 @@ export type CalendarProps = {
   sessions: Training[]
   today: string
   notice: ReactNode
+  visualHistory?: ReactNode
   sampleOnOpen: boolean
   left: boolean
   resume: boolean
@@ -121,6 +122,7 @@ export function CalendarReview(props: CalendarProps) {
       {weekly && <WeekDetails {...{ today, open, left, study, record, example }} selected={date}
         data={example ? demo : history.past} save={example ? row => setDemo(demo.map(r => r.id === row.id ? row : r)) : save} />}
       {screen === base && <View style={{ marginTop: 6 }}>
+        {props.visualHistory}
         {marks.length > 0 && link('clips', `${marks.length} 个视频标记`)}
         {plan && link('visit', plan.suspended ? '原建议已暂停' : (plan.visit?.day ? short(plan.visit.day) + ' · ' : '') +
           (plan.visit?.result === '没帮助' ? '换个观察点' : exercise(plan.pick).drill))}

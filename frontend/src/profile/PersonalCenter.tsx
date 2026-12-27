@@ -214,7 +214,9 @@ export function PersonalCenter(props: Props) {
           </View>
           <Group>
             <Guide />
-            <Row title="隐私" detail="头像不上传。视频只保存标注和时间点，不保存原片。" />
+            <Row title="隐私" detail={Platform.OS === 'web'
+              ? '头像和原片不上传。关键帧、骨架可选留在本机；发送关键帧给模型需逐次允许。'
+              : '头像不上传。视频只保存标注和时间点，不保存原片。'} />
             <AppVersion />
           </Group>
         </>

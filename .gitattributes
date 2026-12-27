@@ -1,1 +1,8 @@
 docs/design/v3/notebook.js linguist-generated=true -diff
+# Preserve the upstream MediaPipe bytes copied into the Pages runtime.
+frontend/assets/pose/LICENSE linguist-vendored=true -text
+frontend/assets/pose/NOTICE linguist-vendored=true -text -diff
+frontend/assets/pose/vision_bundle.js linguist-vendored=true -text -diff
+frontend/assets/pose/wasm/* linguist-vendored=true -text -diff
+frontend/assets/pose/pose_landmarker_full.task binary
+frontend/assets/pose/poseWorker.js linguist-generated=true

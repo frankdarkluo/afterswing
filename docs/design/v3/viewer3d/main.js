@@ -10,7 +10,7 @@ import { Orbit } from "./orbit.js";
 import { JOINTS, Motion, NECK, Rig } from "./rig.js";
 import { Stage } from "./stage.js";
 import { SoftwareRenderer } from "./software.js";
-import { pointLabel, studyFor } from "./study.js";
+import { impactGuides, lessonStops, pointLabel, studyFor } from "./study.js";
 import "../flat-player.js";
 
 const ROOT = "../../../../";
@@ -48,6 +48,8 @@ const POINTS = [["head", 0, 15, 0, 0.081], ...["l", "r"].flatMap((s) => [[`hand_
 
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
+const inline = query.has("inline");
+document.body.classList.toggle("inline", inline);
 const backLink = $("viewer-back"), cardURL = new URL(backLink.href);
 const entry = query.get("entry");
 if (entry === "notebook" || entry === "demo") {
@@ -140,7 +142,7 @@ function init3D() {
     dirty = true;
     $("hint").hidden = true;
     markView(null);
-  });
+  }, inline);
   [orbit.az, orbit.elev] = VIEWS.back; // start in the default view (markView below), not gliding in from the side
   new ResizeObserver(resize).observe($("viewport"));
   return true;
@@ -216,7 +218,8 @@ function fit() {
     pts.forEach((p, i) => p.forEach((v) => box.expandByPoint(v.sub(cur.path[i]))));
     box.min.y = 0;
   }
-  const c = box.getCenter(new Vector3()), size = box.getSize(new Vector3()), w = Math.max(size.x, size.z), h = size.y * 1.45;
+  const c = box.getCenter(new Vector3()), size = box.getSize(new Vector3()), w = Math.max(size.x, size.z);
+  const h = size.y * (inline ? 1.28 : 1.45);
   const vf = Math.tan((camera.fov * Math.PI) / 360);
   for (const p of cur.path) p.add(v1.set(c.x, c.y - size.y * 0.05, c.z));
   orbit.dist = Math.max(h / 2 / vf, w / 2 / (vf * camera.aspect)) + 0.06 * w;
@@ -233,6 +236,11 @@ function aim() {
 // Racket-head and ball positions over the cycle, for the trails.
 function tracks() {
   const { motion, rig } = cur, out = Stage.trackSamples(motion, rig);
+  cur.impacts = impactGuides(motion, out);
+  for (const hit of cur.impacts) {
+    rig.pose(motion.at(hit.t));
+    hit.neck = rig.at("neck", 0, 0, 0);
+  }
   const flight = cur.anim.ball_spec?.toss || cur.clip?.parts.includes("ball");
   stage.setTracks(out, flight ? motion.hits[0]?.t : undefined, motion.hits[1]?.incoming);
   cur.still = out.findLast((s, i) => i && s.racket.distanceTo(out[i - 1].racket) > 0.05)?.t ?? 1; // the racket at rest from here
@@ -297,20 +305,35 @@ async function show(id) {
   // The racket side can change by 180° between takes. Don't orbit during the new takeback.
   if (v) { orbit.go(...viewOf(v)); orbit.tick(1); }
   tracks();
-  stage.trails.racket.visible = gripOf(anim, id) !== "none"; // footwork without a racket
+  stage.trails.racket.visible = !inline && gripOf(anim, id) !== "none";
+  stage.trails.ball.visible = stage.com.visible = !inline;
+  if (inline) {
+    const stops = lessonStops(id, cur.motion.phases, query.get("focus") || start?.name);
+    // Include a short lead-in to fast serves; never start at the extended arm.
+    cur.loop = { start: Math.max(0, stops[0].t - 150 / anim.duration_ms),
+      end: Math.min(1, stops.at(-1).t + 120 / anim.duration_ms) };
+    cur.stops = stops;
+    $("quick-view").hidden = false;
+  }
   $("phases").replaceChildren(...cur.motion.phases.flatMap((p, i) => {
-    const label = pointLabel(id, p);
+    if (inline && !cur.stops.includes(p)) return [];
+    const label = inline ? shortLabel(p) : pointLabel(id, p);
     return label ? [el("button", { textContent: lr(label), value: String(i), onclick: () => hold(i) })] : [];
   }));
   $("phases").scrollLeft = 0;
   $("ghost").closest("label").hidden = !cur.ghost;
-  $("ghost-note").textContent = cur.ghost ? `虚影是“${cur.ghost.label}”` : "";
+  $("ghost-note").textContent = cur.ghost ? "虚影只演示肩转得较少的情况" : "";
   $("msg").hidden = true;
   $("net").hidden = $("com").hidden = false;
   syncCue(cur.motion.phaseAt(S.t));
   syncPlay();
   syncClock();
   dirty = true;
+}
+
+function shortLabel(p) {
+  return ({ guard: "还原", drop: "落拍", through: "延伸", settle: "短送", volley_step: "上步", adjust1: "收步",
+    adjust2: "微调", set: "站稳", hop: "小跳", land: "落地", landing: "落地", split: "垫步" })[p.name] ?? p.label;
 }
 
 function hold(i) {
@@ -324,6 +347,7 @@ function hold(i) {
     $("whole").hidden = false; markView("side"); fit(); tracks(); orbit.go(...viewOf("side")); orbit.tick(1);
   }
   Object.assign(S, { t: cur.motion.phases[i].t, playing: false, held: i, phase: -1, rest: null });
+  if (inline) document.documentElement.dataset.phase = cur.motion.phases[i].name;
   syncPlay();
   dirty = true;
 }
@@ -382,6 +406,16 @@ function markView(v) {
   if (v) query.set("view", v);
   else query.delete("view");
   for (const b of $("views").children) b.classList.toggle("on", b.value === v);
+  if (inline) {
+    document.documentElement.dataset.view = v || "";
+    const next = v === "side" ? (query.get("other") === "front" ? "front" : "back") : "side";
+    const name = { side: "侧面", front: "正面", back: "背面" };
+    $("quick-view").value = next;
+    $("quick-view").lastElementChild.textContent = "换" + name[next];
+    $("quick-view").title = (name[v] ? "当前" + name[v] + "，" : "") + "换到" + name[next];
+    const brush = v === "back" && { "sv.kick": "拍头向上刷", "sv.slice": "拍头横向擦" }[query.get("stroke")];
+    $("impact-key").querySelector("b").textContent = brush || "拍头移动方向";
+  }
 }
 
 function resize() {
@@ -425,7 +459,7 @@ function draw() {
   const flightScale = cur.clip?.parts.includes("ball") || (orbit.zoom > 3 && anim.ball_spec?.toss)
     ? 2 * camera.position.distanceTo(orbit.target) * Math.tan(camera.fov * Math.PI / 360) / $("view").clientHeight : 0;
   stage.update(S.t, p.ball, com, rig.at("foot_l", 5.5, -6.5, 0, fa), rig.at("foot_r", 5.5, -6.5, 0, fb), cur.still, orbit.zoom, flightScale);
-  stage.setFlash(cur.hit, ((S.t - anim.opponent_hit) * anim.duration_ms) / FLASH, camera);
+  stage.setFlash(inline ? null : cur.hit, ((S.t - anim.opponent_hit) * anim.duration_ms) / FLASH, camera);
   // fog only past the whole court (so its far half reads like the near half), the far plane just past the fog
   let far = 0;
   for (const q of stage.wide.pts) far = Math.max(far, camera.position.distanceTo(q));
@@ -450,9 +484,45 @@ function draw() {
   // 重心 under the weight-shift dot
   v1.set(com.x, 0, com.z).project(camera);
   $("com").style.transform = `translate(${(0.5 + 0.5 * sx * v1.x) * W}px, ${(0.5 - 0.5 * v1.y) * H}px) translate(-50%, 10px)`;
+  drawImpact(W, H, sx);
   compare(); // after render: the camera's matrices are current
   const i = motion.phaseAt(S.t);
   if (i !== S.phase) syncCue((S.phase = i));
+}
+
+// Project after the camera update, for both WebGL and CPU. A fixed-length
+// arrow conveys direction only. Hide it if viewed almost along the swing.
+function drawImpact(w, h, sx) {
+  const mark = $("impact"), key = $("impact-key");
+  const hit = orbit.zoom < 3 && !(S.ghost && cur.ghost) && !cur.clip?.parts.includes("ball") &&
+    cur.impacts.find(({ t }) => Math.abs(t - S.t) * cur.motion.ms <= (S.held >= 0 ? 0 : 85) &&
+      (!cur.clip || t >= cur.clip.start && t <= cur.clip.end));
+  if (hit) v1.copy(hit.point).project(camera);
+  const show = hit && Math.abs(v1.x) < 1 - 24 / w && Math.abs(v1.y) < 1 - 24 / h && Math.abs(v1.z) < 1;
+  mark.toggleAttribute("hidden", !show);
+  key.hidden = !show;
+  if (!show) return;
+  const center = mark.firstElementChild, arrow = center.lastElementChild;
+  const x = w * (.5 + sx * v1.x / 2), y = h * (.5 - v1.y / 2);
+  center.setAttribute("transform", `translate(${x} ${y})`);
+  v1.copy(hit.from).project(camera);
+  v2.copy(hit.to).project(camera);
+  const dx = sx * (v2.x - v1.x) * w, dy = (v1.y - v2.y) * h;
+  // Offset the arrow parallel to the swing, away from the player's face.
+  // A line through the ball would look like its flight and can mask the grip.
+  v1.copy(hit.neck).project(camera);
+  const nx = x - w * (.5 + sx * v1.x / 2), ny = y - h * (.5 - v1.y / 2);
+  const angle = Math.atan2(dy, dx), side = dx * ny - dy * nx > 0 ? 22 : -22;
+  const sin = Math.sin(angle), cos = Math.cos(angle);
+  // For a high contact use the approach side if there is no space above it.
+  const space = (u, v) => Math.min(u, w - u, v, h - v) >= 16;
+  const beside = space(x - side * sin, y + side * cos);
+  const edgeOn = Math.hypot(dx, dy) < 1.5 || (!beside && !space(x - 32 * cos, y - 32 * sin));
+  key.classList.toggle("low", inline && y > h - 74);
+  arrow.toggleAttribute("hidden", edgeOn);
+  key.lastElementChild.hidden = edgeOn;
+  key.querySelector("svg").style.transform = `rotate(${angle}rad)`;
+  arrow.setAttribute("transform", `rotate(${angle * 180 / Math.PI}) translate(${beside ? "0 " + side : "-32 0"})`);
 }
 
 function drawGL(rig, ball, a) {
@@ -499,7 +569,7 @@ function compare() {
     g.children[2].setAttribute("points", arc.join(" "));
   });
   const [a, b] = deg.map((d) => Math.round(Math.abs(d)));
-  $("turn").querySelector("figcaption").innerHTML = `<b class="ok">正确 ${a}°</b> <b class="bad">${cur.ghost.label.replace(/^错误：/, "")} ${b}°</b>`;
+  $("turn").querySelector("figcaption").innerHTML = `<b class="ok">示意 ${a}°</b> <b class="bad">对照 ${b}°</b>`;
   $("cue").lastElementChild.textContent = (a < 30 || b > 0.8 * a ? `红色虚影：${cur.ghost.label}` : b < 0.5 * a ? "肩只转了不到一半" : "肩转得不够") +
     (!S.playing && S.held >= 0 ? `；已停在${cur.motion.phases[S.held].label}，按▶继续` : "");
 }
@@ -531,7 +601,8 @@ function frame(now) {
   if (!cur || S.flat) return;
   const rest = S.rest;
   if (S.playing) {
-    const ms = cur.anim.duration_ms, end = HOLD[0] + 2 * FADE + HOLD[1], lo = cur.clip?.start ?? 0, hi = cur.clip?.end ?? 1;
+    const ms = cur.anim.duration_ms, end = HOLD[0] + 2 * FADE + HOLD[1];
+    const range = cur.loop ?? cur.clip, lo = range?.start ?? 0, hi = range?.end ?? 1;
     if (S.rest === null) { // the cycle plays to its end, then the replay starts (with what is left of the frame)
       S.t += (dt * S.speed * 1000) / ms;
       if (S.t >= hi) (S.rest = ((S.t - hi) * ms) / S.speed), (S.t = hi);
@@ -673,6 +744,7 @@ $("pick").onclick = () => openSheet(index.find((r) => r.id === S.id)?.category ?
 $("sheet-close").onclick = closeSheet;
 $("sheet").onclick = (e) => e.target === e.currentTarget && closeSheet(); // the dimmed page around the sheet
 $("play").onclick = () => {
+  if (!S.playing && cur?.loop && S.held >= 0) S.t = cur.loop.start;
   S.playing = !S.playing;
   S.held = -1;
   S.phase = -1;
@@ -684,7 +756,7 @@ $("speed").onclick = () => {
   S.speed = SPEEDS[(SPEEDS.indexOf(S.speed) + 1) % SPEEDS.length];
   $("speed").textContent = `${S.speed}×`;
 };
-$("views").onclick = (e) => {
+$("views").onclick = $("quick-view").onclick = (e) => {
   const v = e.target.value;
   if (!v || !orbit) return;
   orbit.go(...viewOf(v));
@@ -693,10 +765,14 @@ $("views").onclick = (e) => {
 function setMirror(on) {
   S.mirror = on;
   $("flip").setAttribute("aria-pressed", S.mirror);
+  $("flip").lastElementChild.textContent = on ? "镜像开" : "镜像关";
   $("view").classList.toggle("mirror", S.mirror);
   $("bars").classList.toggle("mirror", S.mirror);
   if (orbit) orbit.flip = S.mirror;
-  if (cur) for (const b of $("phases").children) b.textContent = lr(pointLabel(cur.anim.id, cur.motion.phases[b.value]));
+  if (cur) for (const b of $("phases").children) {
+    const p = cur.motion.phases[b.value];
+    b.textContent = lr(inline ? shortLabel(p) : pointLabel(cur.anim.id, p));
+  }
   S.phase = -1;
   syncClock();
   if (S.flat) {

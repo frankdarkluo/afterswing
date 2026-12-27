@@ -18,10 +18,12 @@
 
 随挥笔记主要面向 NTRP 2.5–4.0 的成年业余球友。下场时写一句「反手截击碰到快球，拍面就不稳」，下次上场前问教练怎么练。试过后告诉它有没有帮助；如果判断本来就不对，也可以直接纠正。有固定教练时，优先照着真人教练的要求练。
 
-- **随手记**：从首页写一句话，也可以点「添加视频」回看本机录像。只保存标注和时间点，不上传原片或自动诊断动作。普通体验页把笔记保存在当前浏览器，临时试用刷新即清空。清理浏览器数据前先确认有备份。
+- **随手记**：从首页写一句话，也可以点「添加视频」回看本机录像。默认只记标注和时间点，不保存或上传原片。普通体验页把笔记保存在当前浏览器，临时试用刷新即清空。清理浏览器数据前先确认有备份。
 - **日历**：点首页右上角的日期查找、补记。同一技术在不同日子有了记录，日历会先把两篇放在一起看，右上角仍可切回月历。有视频标记或下次重点时，才出现相应的回看和回访入口。
 - **问教练**：内置教练不用密钥。[本机参考训练记忆](docs/handoff/personal-model.md)默认关闭；向[当前模型共享摘要](docs/handoff/coach-api.md#训练记忆与授权)要另行确认。模型对话不自动入档。语音识别可能使用浏览器厂商的服务。
-- **查技术**：在「教练 → 技术」找示范，按需要慢放、切到 3D，或点「问一问」。技术库共 123 张卡、42 套母动作。[动作复核情况](docs/motion/motion-quality-report.md)和[设计试样](docs/design/v3/README.md)与正式产品行为分开记录。
+- **查技术**：在「教练 → 技术」按动作找示范，或查 123 张常见问题卡。52 个动作入口中，42 个有专用 3D 示范。试试「发球 → 上旋发球」和「侧旋发球」：停在击球，看拍头往哪里走，再看下一组球要记什么。公开版不含私人讲解视频。[教学与讲解](docs/handoff/teaching.md) · [动作复核情况](docs/motion/motion-quality-report.md)
+
+**Web 单拍回看**：从「随手记 → 添加视频 → 慢放与姿态分析」框选自己，标一拍的起点和终点。发球、接发、反手和截击可回看骨架、对照示范，再返回原录像。只有选「底线正手」才进入[复查、计划与复测](docs/handoff/visual-review.md)。本机留图、留骨架和每次发送画面分别确认。复盘数据不含在笔记备份中。
 
 [产品与路线](docs/product-guide.md) · [反馈与纠正的区别](docs/GLOSSARY.md) · [教练交互对照稿](https://www.frankgqluo.xyz/afterswing/docs/design/v3/coach-concept.html)
 
@@ -49,6 +51,7 @@ npm start
 
 | 想做什么 | 如何开始 |
 | --- | --- |
+| 预览本机教学片段 | `npm run export` 后运行 `npm run preview:lessons`，打开 `http://127.0.0.1:3217/#tech`。仅加载[本机已安装的片段](docs/handoff/teaching.md#本机视频讲解)，普通导出不含私人讲解。 |
 | 连接本机 Qwen 做研发对照 | 准备好权重和 Python 环境后运行 `npm run coach:local`，或在 VS Code 中按 F5。[一键启动](docs/handoff/coach-api.md#一键启动) · [远程开发](docs/handoff/coach-api.md#异地体验-qwen) |
 | 体验云端 Qwen | 仅限配置了[独立邀请服务](backend/coach/README.md)的版本。默认公开构建关闭内测入口。 |
 | 使用[独立 Web 笔记](frontend/journal/) | `npm run journal`，在本机 3000 端口打开 `/journal/`。它与 Expo 分库存储，支持导出，不支持导入或云同步。 |
@@ -69,4 +72,5 @@ npm start
 | `content/motion/anim3d/`：改编自 Tennis-MoCap 的 3D 动作数据（[出处](content/motion/anim3d/README.md)）及[派生影片和分解图](content/media/flat/README.md) | [CC BY-SA 3.0](content/motion/anim3d/LICENSE) |
 | `docs/design/` 的设计稿图片及 `frontend/assets/` 的首页插画和图标 | [CC BY-NC 4.0](content/LICENSE) |
 | 随附的第三方字体和 Three.js | [字体来源与许可](frontend/assets/type/README.md)、[Three.js 许可](docs/design/v3/viewer3d/vendor/LICENSE) |
+| `frontend/assets/pose/` 中的 MediaPipe Tasks Vision 和 Pose Landmarker Full | [LICENSE](frontend/assets/pose/LICENSE) · [NOTICE](frontend/assets/pose/NOTICE) · [模型出处和版本](docs/handoff/visual-review.md#发布和未验证项) |
 | 其余代码和文档 | [Apache-2.0](LICENSE) |

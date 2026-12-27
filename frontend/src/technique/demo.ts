@@ -4,6 +4,7 @@ import { isSide } from '@afterswing/core/feedback/context.mjs'
 type Card = (typeof publicCards)[number]
 export type CardEntry = {
   id: string
+  replayHand?: 'left' | 'right'
   backhandDemo?: boolean
   missingSide?: string
   check?: { id: string; view: 'film' | 'board' | 'text' }
@@ -35,6 +36,13 @@ export function takeFor(card: Card, comparing = false) {
     phases: other?.phases ?? card.closeup?.phases,
     start: other?.seconds[0] ?? card.closeup?.seconds[0],
   }
+}
+
+// A voiced clip has a fixed subject and handedness. Don't borrow it from the
+// other side of a comparison, another problem, or the generic mother motion.
+export function explanationFor(card: Card, comparing = false, missingSide?: string) {
+  if (missingSide || (comparing && !pairedFilm(card.id))) return
+  return card.id + (pairedFilm(card.id) ? comparing ? '-bh' : '-fh' : '')
 }
 
 // A left-handed mirror changes handedness, never which side of the body played the shot.

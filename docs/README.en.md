@@ -24,6 +24,8 @@ AfterSwing is a Chinese-language tennis journal for adult recreational players. 
 
 With Node 24, run `npm ci` and `npm start` from the repository root. `npm run export` builds the Web, Android and iOS bundles. `npm run pages:prepare` checks and packages the public demo without publishing it. See [development and verification](development.md) for prerequisites and [architecture](architecture.md) for module boundaries and optional sync.
 
+The local Web build includes [forehand video review and retesting](handoff/visual-review.md). The build prepares a checksum-pinned MediaPipe model. The browser runs it locally only when requested. Keeping keyframes, keeping the skeleton, and sending images to a selected provider are separate choices. Video review data, plans and outcomes are device-only, outside note backups. This is not a claim of tennis accuracy or availability on the public site.
+
 The [standalone Web pilot](../frontend/journal/) has its own browser storage. Run `npm run journal` and open `/journal/` on local port 3000. Export JSON before clearing site data. This pilot has no import or cloud sync. If you supply a DeepSeek key, it can send the current question for classification when local rules cannot identify the stroke. Speech recognition may use the browser vendor’s service.
 
 [Lesson sources](../content/wiki/README.md) · [Motion review](motion/motion-quality-report.md) · [Design and prototypes](design/v3/README.md) · [Legacy single-owner app](legacy-mvp.md)

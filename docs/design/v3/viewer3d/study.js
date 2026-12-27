@@ -40,4 +40,40 @@ export function pointLabel(id, phase) {
   if (phase.fade_ms) return;
   return id.startsWith("sv.") ? servePoints[id]?.[phase.name] : phase.label;
 }
+// Start early enough to see the preparation named in the lesson. The
+// intervening motion still plays; the full viewer keeps every labelled stop.
+const passages = {
+  "bh.two_handed": ["unit_turn", "contact", "follow"],
+  "bh.passing": ["unit_turn", "contact", "follow"],
+  "bh.defensive": ["unit_turn", "contact", "follow"],
+  "rt.forehand": ["unit_turn", "contact", "follow"],
+  "rt.backhand": ["unit_turn", "contact", "follow"],
+  "rt.block": ["unit_turn", "contact", "follow"],
+  "rt.attack": ["split", "contact", "follow"],
+  "dr.forehand": ["backswing", "contact", "follow"],
+  "oh.standing": ["point", "contact", "follow"],
+  "oh.bounce": ["point", "contact", "follow"],
+  "vo.first_recovery": ["settle", "guard", "land"],
+  "fw.split_step": ["hop", "land", "step"],
+  "fw.side_shuffle": ["land", "step2", "close2"],
+  "fw.recovery": ["shuffle", "land", "go"],
+};
+export function lessonStops(id, phases, focus) {
+  const stops = phases.filter(p => p.frame !== "flight" && pointLabel(id, p));
+  const passage = passages[id];
+  if (passage?.includes(focus)) return stops.filter(p => passage.includes(p.name));
+  const at = stops.findIndex(p => p.name === focus);
+  const start = Math.max(0, Math.min(stops.length - 3, at - 1));
+  return stops.slice(start, start + 3);
+}
+
+// Use the very same head samples as the orange trail. This is the incoming
+// racket direction in the authored take, never the departing ball or a wrist.
+export function impactGuides(motion, samples) {
+  return motion.hits.flatMap(({ t, point }) => {
+    const at = samples.find(s => s.t === t);
+    const before = samples.find(s => Math.abs((t - s.t) * motion.ms - 5) < 1e-6);
+    return at && before && point ? [{ t, point, from: before.racket, to: at.racket }] : [];
+  });
+}
 export const footDetail = (id, phase) => id.startsWith("fw.") || (id === "sv.pinpoint" && ["ready","slide"].includes(phase)) || ["split","retreat","jump","land","landing","adjust","volley_step"].includes(phase) || (phase === "step" && ["vo.half_volley","vo.drop_volley","sl.approach"].includes(id));

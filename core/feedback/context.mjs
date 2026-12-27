@@ -82,6 +82,8 @@ function tagsOf(text, limited = false) {
   if (/慢球|慢速|慢[一二]发/.test(text)) parts.push('慢球')
   if (/快球|快速|快[一二]发/.test(text)) parts.push('快球')
   if (/喂球/.test(text)) parts.push('喂球')
+  if (/(?:定点|固定)(?:位置|站位)?的?喂球/.test(text)) parts.push('定点喂球')
+  if (/移动[中后]?的?喂球/.test(text)) parts.push('移动喂球')
   if (/对拉/.test(text)) parts.push('对拉')
   if (/稳定|不稳/.test(text)) parts.push('稳定性')
   return parts
@@ -111,7 +113,7 @@ export function practiceContext(text, limited = false) {
 
 const conditions = [
   ['正手', '反手'], ['快球', '慢球'], ['一发', '二发'], ['球场', '对墙', '无场地'], ['比赛', '练习'], ['喂球', '对拉'],
-  ['单打', '双打', '练习'], [...sets, '练习'],
+  ['定点喂球', '移动喂球'], ['单打', '双打', '练习'], [...sets, '练习'],
 ]
 
 // An explicit change without a named new setting also breaks a comparison.

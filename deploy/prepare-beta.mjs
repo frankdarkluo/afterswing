@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { coachOrigin } from '../core/coaching/beta.ts'
 import { assembleWeb } from './assemble-web.mjs'
+import { packagePose, preparePose } from './prepare-pose.mjs'
 import { publicFiles } from './public-files.mjs'
 
 const root = join(import.meta.dirname, '..')
@@ -54,7 +55,7 @@ for (const file of publicFiles) {
 }
 
 export function packageBeta(web, { out, env }) {
-  // Expo also copies the whole public/ folder. Only take the actual Web entry and its script.
+  // Expo copies all of public/. Take only the Web entry, its script and an optional verified pose bundle.
   function read(file) {
     const path = join(web, file)
     if (realpathSync(path) !== path) throw Error('导出文件不能是链接。')
@@ -77,6 +78,7 @@ export function packageBeta(web, { out, env }) {
 
   mkdirSync(dirname(out), { recursive: true })
   mkdirSync(out) // Claim the final directory exclusively, even if another build finished first.
+  packagePose(web, out)
   mkdirSync(dirname(join(out, script)), { recursive: true })
   writeFileSync(join(out, script), bundle)
   writeFileSync(join(out, 'index.html'), html)
@@ -98,6 +100,7 @@ if (import.meta.main) {
   // Expo deletes its output directory before exporting. Never pass it a user-selected path.
   const temp = mkdtempSync(join(realpathSync(tmpdir()), 'afterswing-beta-'))
   try {
+    await preparePose()
     const web = join(temp, 'web')
     execFileSync(process.execPath, [
       './node_modules/.bin/expo', 'export', 'frontend', '--platform', 'web', '--clear', '--max-workers', '2', '--output-dir', web,

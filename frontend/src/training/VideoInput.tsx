@@ -8,9 +8,13 @@ import { Button, font, Label, styles, useColors } from '../ui'
 import { homeMedia } from '../today/homeMedia'
 import { comparison, comparisons, type Shot } from './comparison'
 import { mirrorCue } from '@afterswing/core/coaching/homeLessons.ts'
+import type { PoseDraft } from '@afterswing/core/training/poseFeatures.ts'
 import { practiceTap } from '../ui/practiceTap'
+import { PoseOverlay, PoseReview } from './PoseReview'
+import { PlayerCrop } from './PlayerCrop'
+import type { VideoCrop } from './videoCrop'
 
-export function ChooseVideo({ select, replacing }: { replacing: boolean; select: (uri: string) => void }) {
+export function ChooseVideo({ select, replacing }: { replacing: boolean; select: (uri: string, file?: File) => void }) {
   const c = useColors()
   const [failed, setFailed] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -40,8 +44,8 @@ export function ChooseVideo({ select, replacing }: { replacing: boolean; select:
             const file = e.target.files?.[0]
             e.target.value = ''
             if (!file) return
-            if (!file.type.startsWith('video/')) return setFailed(true)
-            select(URL.createObjectURL(file))
+            if (!file.size || !file.type.startsWith('video/')) return setFailed(true)
+            select(URL.createObjectURL(file), file)
           }}
         />
       )}
@@ -95,12 +99,16 @@ function useDemoSource(file: string | number | null) {
 
 export function Clip({
   uri,
+  file,
+  onPose,
   visible,
   mark,
   close,
   left,
 }: {
   uri: string
+  file?: File
+  onPose?: (draft: PoseDraft | null) => void
   visible: boolean
   mark: (time: string, description?: string) => void
   close: () => void
@@ -114,6 +122,15 @@ export function Clip({
   const [picker, pick] = useState(false)
   const [anchor, align] = useState(0)
   const [mirrored, mirror] = useState(left)
+  const [pose, setPose] = useState<PoseDraft | null>(null)
+  const [skeleton, showSkeleton] = useState(true)
+  const [crop, setCrop] = useState<VideoCrop>()
+  const [framing, frame] = useState(false)
+  const playback = useRef<View>(null)
+  const videoRef = useRef<VideoView>(null)
+  const reviewing = visible && !shot && !picker && status === 'readyToPlay'
+  const video = Platform.OS === 'web' && videoRef.current?.nativeRef.current
+  const height = shot ? 196 : 260
   const source = useDemoSource(shot ? homeMedia(shot, dark).video : null)
   const demo = useVideoPlayer(source ?? null, (p) => {
     p.muted = true
@@ -165,15 +182,21 @@ export function Clip({
         </View>
       )}
       <View style={{ flexDirection: 'row', gap: 4 }}>
-        <View style={{ flex: 1, gap: 6 }}>
+        <View ref={playback} style={{ flex: 1, gap: 6 }}>
           {shot && <Label size={15}>我的录像</Label>}
           <VideoView
+            ref={videoRef}
             player={player}
             playsInline
-            nativeControls={!shot}
+            nativeControls={!shot && !framing}
             contentFit="contain"
-            style={{ width: '100%', height: shot ? 196 : 260, backgroundColor: '#101713', borderRadius: 12 }}
+            style={{ width: '100%', height, backgroundColor: '#101713', borderRadius: 12 }}
           />
+          {reviewing && pose && skeleton && <PoseOverlay player={player} videoRef={videoRef} draft={pose} crop={crop} />}
+          {reviewing && video && (framing || crop) && (
+            <PlayerCrop key={framing ? 'edit' : 'preview'} editing={framing} crop={crop} displayHeight={height}
+              width={video.videoWidth} height={video.videoHeight} close={next => { setCrop(next); frame(false) }} />
+          )}
         </View>
         {shot && source != null && (
           <View style={{ flex: 1, gap: 6 }}>
@@ -195,6 +218,20 @@ export function Clip({
           </View>
         )}
       </View>
+      {Platform.OS === 'web' && file && onPose && (
+        <PoseReview
+          {...{ player, videoRef, file, left, skeleton, showSkeleton, crop }}
+          active={reviewing && !framing}
+          editCrop={() => frame(true)}
+          fullFrame={() => setCrop(undefined)}
+          draft={pose}
+          onPose={next => {
+            setPose(next)
+            onPose(next)
+          }}
+          reveal={() => (playback.current as unknown as HTMLElement)?.scrollIntoView?.({ block: 'nearest' })}
+        />
+      )}
       {status === 'error' ? (
         <Label>无法播放，请尝试 MP4 格式。</Label>
       ) : shot && source == null ? (
@@ -206,9 +243,9 @@ export function Clip({
           active={visible && !picker}
         />
       ) : (
-        !picker && (
+        !picker && !framing && (
           <>
-            <Label size={14} muted>只存标注和时间点，不上传原片。</Label>
+            <Label size={14} muted>默认只记标注和时间点，不上传原片。{Platform.OS !== 'web' && '姿态分析请用网页版。'}</Label>
             {status === 'readyToPlay' && (
               <View style={styles.row}>
                 <View style={{ flex: 1 }}>

@@ -15,6 +15,7 @@ tags: [afterswing/index]
 | 新需求归哪个目录？前后端能共用什么？ | [架构与依赖方向](architecture.md) |
 | 为什么教练又推荐了我否定过的练法？ | [反馈的含义](GLOSSARY.md) → [记忆与证据](handoff/personal-model.md) |
 | 哪些信息会发给模型？怎么连接 Qwen？ | [教练接入与授权](handoff/coach-api.md) · [邀请制服务](../backend/coach/README.md) |
+| 怎么复查正手、同条件复测或撤下视频依据？ | [Web 操作、数据边界与复现](handoff/visual-review.md) · [产品参考与实证计划](research/2026-12-27-visual-coaching.md) |
 | 离线记录、换账号或外部运动记录怎么处理？ | [本地存储与同步](handoff/sync.md) |
 | 怎样新增技术卡或修正一段动作？ | [教学制作与验收](handoff/teaching.md) → [卡片格式](../content/wiki/README.md) · [动作工具](motion/animation-system.md) |
 | 哪些页面能实际使用，哪些只是试样？ | [运行入口](../README.md) · [设计与交互稿](design/v3/README.md) |

@@ -23,6 +23,9 @@ import { PracticeFooter, PracticeReply, type FeedbackEdit } from '../src/coach/P
 import { dismissedCards, groups, lessonFor, type Dismissal } from '@afterswing/core/coaching/library.ts'
 import { cardFeedback, coachRecall, notebookAdvice, personalReply, selectRecall } from '@afterswing/core/memory/recall.ts'
 import { diaryReply } from '@afterswing/core/memory/diary.ts'
+import { visualMemory, visualReply, type VisualRecord } from '@afterswing/core/memory/visualMemory.ts'
+import { startTrainingPlan } from '@afterswing/core/coaching/trainingPlan.ts'
+import { contextLabels } from '@afterswing/core/training/visual.ts'
 import { createRallyIndex, decidePractice } from '@afterswing/core/memory/practiceDecision.ts'
 import { experienceReply } from '@afterswing/core/memory/experience.ts'
 import { methodHistory, methodHolds, type MethodMessage } from '@afterswing/core/memory/methodHistory.ts'
@@ -41,6 +44,8 @@ import { useNotebook, StaleEdit } from '../src/training/data/useNotebook'
 import { Button, Label, styles, useColors, useVisibleField } from '../src/ui'
 import { concern, noteFields } from '../src/training/note'
 import { Editor } from '../src/training/Editor'
+import { NextPlan, ResultSummary, VisualHistory, blockedPlan, relatedTask } from '../src/training/PlanReview'
+import { VisualEditError, type VisualEdit } from '../src/training/data/visualJournal'
 import { SaveCheck, Saved } from '../src/training/Saved'
 
 import { Brand, Tabs, CalendarLink, type Page } from '../src/ui/Ledger'
@@ -67,6 +72,7 @@ function blank(): Training {
 }
 
 const savedText = previewOnly ? '体验记录，刷新后清空' : '已保存'
+const videoHint = '点「添加视频」选择一拍。教练里的草稿不会自动发送。'
 
 export default function Home() {
   const [owner, select] = useState<string>()
@@ -153,6 +159,13 @@ function Notebook({
   const original = useRef<Training | undefined>(undefined)
   const [editorReturn, returnTo] = useState<'首页' | '日历'>('首页')
   const [clip, setClip] = useState<string>()
+  const [run, runPlan] = useState<string>()
+  const [starting, startingPlan] = useState(false)
+  useEffect(() => {
+    if (!switching) return
+    setClip(undefined)
+    runPlan(undefined)
+  }, [switching])
   useEffect(
     () => () => {
       if (clip?.startsWith('blob:')) URL.revokeObjectURL(clip)
@@ -189,6 +202,15 @@ function Notebook({
   const profile = entries.find((e): e is Profile => 'type' in e && e.type === 'profile')
   const savedTurns = useMemo(() => entries.filter((t): t is Turn => 'type' in t && t.type === 'coach'), [entries])
   const today = day()
+  const records = useMemo(() => {
+    const byId = new Map(notebook.visuals.map(r => [r.trainingId, r]))
+    return sessions.flatMap(s => {
+      const r = byId.get(s.id)
+      return r && r.ownerScope === owner && r.date === s.date && r.date <= today ? [r] : []
+    })
+  }, [notebook.visuals, sessions, owner, today])
+  const visual = useMemo(() => memory.enabled && !switching ? visualMemory(records, sessions, owner, today) : undefined,
+    [memory.enabled, switching, records, sessions, owner, today])
   const language = useLanguage(owner, entries, today, memory.enabled)
   const turns: Turn[] = useMemo(() => applyFeedback(throughDay(savedTurns, today).filter((t) => !t.source)), [savedTurns, today])
   const model = useMemo(() => personalModel(entries, today), [entries, today])
@@ -206,13 +228,14 @@ function Notebook({
     const local = model.responses.some(r => r.lessonId.includes('-watch-')) ? coachRecall(model, true) : recall
     const notes = indexRallies(sessions)
     return {
-      notes, methods, recall: local, holds: heldReferences(local),
+      notes, methods, recall: local, holds: [...heldReferences(local), ...(visual?.holds ?? [])],
       instruction: model.facts?.hasCoach ? model.facts.coachNote?.trim() : undefined,
       condition: profile?.condition,
     }
-  }, [indexRallies, methods, sessions, model, recall, profile?.condition])
+  }, [indexRallies, methods, sessions, model, recall, profile?.condition, visual])
   // Inside a conversation a newer explicit change of mind can supersede a diary veto for that chat.
-  const holds = useMemo(() => court ? [...court.holds, ...methodHolds(court.methods)] : [], [court])
+  const writtenHolds = useMemo(() => court ? [...heldReferences(court.recall), ...methodHolds(court.methods)] : [], [court])
+  const holds = useMemo(() => [...writtenHolds, ...(visual?.holds ?? [])], [writtenHolds, visual])
   // A permission change takes effect on this render, before effects run. Other tabs can
   // update the notebook, but their questions aren't part of the open conversation.
   const ids = useMemo(() => {
@@ -227,11 +250,12 @@ function Notebook({
   }, [memory.enabled, chat, turns, recall, today, holds])
   const current = useMemo(() => turns.filter((t) => ids.has(t.id)), [turns, ids])
   const readLocal = useCallback((previous: Message[], text: string, expectedIds?: string[]) =>
+    (!expectedIds ? visualReply(visual, text, day(), writtenHolds, court?.recall) : undefined) ??
     diaryReply(memory.enabled ? sessions : undefined, day(), text, previous, expectedIds) ??
     activityReply(memory.enabled ? sessions : undefined, day(), previous, text) ??
     activityClarification(text) ??
     personalReply(court?.recall, previous, text, memory.enabled ? model.facts?.coachNote : undefined, court?.condition),
-  [memory.enabled, sessions, court, model.facts?.coachNote])
+  [memory.enabled, sessions, court, model.facts?.coachNote, visual, writtenHolds])
   const [selection, inspect] = useState<string>()
   const detail = selection && model.strategies.find((s) => selection === JSON.stringify(s))
   const paused = new Set(model.history.map(methodKey))
@@ -345,12 +369,12 @@ function Notebook({
     setPage('随手记')
     top()
   }
-  async function persist(data: Entry | null, dest: Page, notice?: string) {
+  async function persist(data: Entry | null, dest: Page, notice?: string, localEdit?: VisualEdit) {
     if (saving.current) return false
     saving.current = true
     try {
       const id = data?.id ?? draft!.id
-      await write(id, data, page === '随手记' ? original.current : entries.find((e) => e.id === id))
+      await write(id, data, page === '随手记' ? original.current : entries.find((e) => e.id === id), localEdit)
       // “问教练” can submit from Home before the tab change renders.
       const coachTurn = dest === '教练' && data && 'type' in data && data.type === 'coach'
       if (coachTurn)
@@ -359,6 +383,7 @@ function Notebook({
       if (page === '随手记') {
         setDraft(undefined)
         setClip(undefined)
+        runPlan(undefined)
       }
       const submittedQuestion = coachTurn && data.id !== last?.id
       if (submittedQuestion) {
@@ -385,7 +410,7 @@ function Notebook({
       return true
     } catch (error) {
       tell(
-        error instanceof StaleEdit
+        error instanceof VisualEditError ? error.message : error instanceof StaleEdit
           ? '记录有其他更新，未覆盖。请保留当前文字，查看最新记录或“我的”中的冲突。'
           : '保存失败。请检查本机存储后重试。',
       )
@@ -453,10 +478,41 @@ function Notebook({
     selectCard(entry)
     setTech(true)
   }, [])
-  function library(id?: string) {
-    openCard(id ? { id } : undefined)
+  function library(id?: string, replayHand?: CardEntry['replayHand']) {
+    openCard(id ? { id, replayHand } : undefined)
     go('教练')
   }
+  const reviewScope = {
+    owner, today, records, connection, memory: visual, recall: memory.enabled ? recall : undefined,
+    holds: writtenHolds,
+    readVisual: notebook.readVisual, library, settings: () => personal('profile'),
+  }
+  function openTraining(id: string) {
+    const entry = sessions.find(s => s.id === id)
+    if (entry) open(entry)
+  }
+  async function startPlan(source: VisualRecord, skip: boolean) {
+    if (draft) return tell('请先保存或取消「随手记」里的草稿。')
+    if (starting || saving.current || !source.plan || switching) return
+    const plan = source.plan
+    const entry = sessions.find(s => s.id === source.trainingId)
+    if (!entry || (!skip && (source.needsReview || blockedPlan(reviewScope, plan)))) return
+    startingPlan(true)
+    try {
+      if (skip || plan.status === 'accepted') await write(entry.id, entry, entry, {
+        expected: source.sourceRevision, plan: skip ? { ...plan, status: 'skipped' } : startTrainingPlan(plan),
+      })
+      if (skip) return tell('已放下这组。没做不算一次训练，也不算失败。')
+      runPlan(plan.id)
+      go('随手记', { ...blank(), text: `正手复测 · ${contextLabels[plan.context]}`,
+        kind: plan.context === 'rally' ? '对拉' : plan.context === 'match' ? '比赛' : '自练' })
+    } catch {
+      tell('计划或记录已变化，未开始这组。请重新查看。')
+    } finally {
+      startingPlan(false)
+    }
+  }
+  const justFinished = saved && relatedTask(records, records.find(r => r.trainingId === saved.id))
   // Keep previous replies stable while typing. Inside the coach tab a
   // technique link only switches the subview, preserving the conversation.
   const learning = useMemo(
@@ -549,6 +605,12 @@ function Notebook({
           <>
             <Saved row={saved} status={success ? undefined : receipt}
               edit={() => open(saved)} consult={() => consult(saved)} />
+            {justFinished && (
+              <View style={{ marginTop: 16 }}>
+                <ResultSummary task={justFinished} scope={reviewScope} />
+                <Button title="查看结果与复测计划" onPress={() => open(saved)} />
+              </View>
+            )}
             <View style={{ marginTop: 18, alignSelf: 'center', minWidth: 112 }}>
               <Button primary title="完成" onPress={() => go('首页')} />
             </View>
@@ -556,6 +618,7 @@ function Notebook({
         )}
         {page === '首页' && !saved && (
           <>
+            <NextPlan scope={reviewScope} open={openTraining} run={startPlan} busy={starting || memory.busy} />
             <TodayLead
               cue={cue}
               goal={profile?.goal?.trim()}
@@ -602,6 +665,7 @@ function Notebook({
               clear: () => practice.toggleFocus(pick.topic, pick.alternate),
             } : undefined}
             sessions={sessions}
+            visualHistory={<VisualHistory records={records} open={openTraining} />}
             today={today}
             open={open}
             record={record}
@@ -631,7 +695,8 @@ function Notebook({
             notice={notice}
             initial={card}
             top={top}
-            leftHanded={learning.left}
+            leftHanded={card?.replayHand ? card.replayHand === 'left' : learning.left}
+            resumeReplay={card?.replayHand && draft && clip ? () => go('随手记') : undefined}
             hasDraft={!!question.trim() || !!followUp}
             discuss={(suggestion) => {
               if (!followUp) ask((draft) => draft.trim() ? draft : suggestion)
@@ -697,14 +762,21 @@ function Notebook({
           initial={draft}
           editing={!!original.current}
           left={learning.left}
-          clip={clip}
-          setClip={setClip}
+          switching={switching}
+          clip={switching ? undefined : clip}
+          setClip={uri => {
+            if (uri && message === videoHint) tell('')
+            setClip(uri)
+          }}
+          review={Platform.OS === 'web' && !switching ? reviewScope : undefined}
+          run={run}
+          detach={() => runPlan(undefined)}
           visible={page === '随手记'}
           notice={page === '随手记' && (
             <>
               {switching && (
                 <View accessibilityRole="alert" style={{ marginBottom: 12 }}>
-                  <Label>登录状态已变。保存会写入原来的本机笔记，保存或取消后再切换。</Label>
+                  <Label>登录状态已变。已关闭视频，未存的复盘、计划和复测结果不会保留。保存只写入原来的本机笔记，保存或取消后再切换。</Label>
                 </View>
               )}
               {notice}
@@ -713,11 +785,12 @@ function Notebook({
           cancel={() => {
             setClip(undefined)
             setDraft(undefined)
+            runPlan(undefined)
             go(editorReturn)
           }}
-          onSave={(s) => persist(s, editorReturn)}
+          onSave={(s, localEdit) => persist(s, editorReturn, undefined, localEdit)}
         >
-          {sessions.some((s) => s.id === draft.id) && (
+          {!switching && sessions.some((s) => s.id === draft.id) && (
             <View style={{ marginTop: 20, borderTopWidth: 1, borderColor: c.line, paddingTop: 8 }}>
               <Button
                 destructive
@@ -760,6 +833,10 @@ function Notebook({
         habits={language.habits}
         checkIn={checkIn}
         readLocal={readLocal}
+        reviewVideo={() => {
+          go('随手记')
+          if (!clip) tell(videoHint)
+        }}
         writeNote={(text) => {
           if (draft) {
             tell('先保存或取消「随手记」里的草稿。没有发送给模型。')

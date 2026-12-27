@@ -10,6 +10,7 @@
   },
   "scripts": {
     "start": "npm start -w @afterswing/app",
+    "preview:lessons": "node tools/lesson-preview.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test tools/*.test.mjs tools/motion/*.test.ts core/*/*.test.ts",
     "export": "npm run export -w @afterswing/app",

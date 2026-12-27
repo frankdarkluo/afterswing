@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import { previewOnly } from '../ui/design'
 import { storage } from '../training/data/storage'
@@ -8,7 +8,14 @@ import { CoachInputError, type PublicSettings } from '@afterswing/core/coaching/
 // A UUID identifies exactly one save of the connection, even if only its key changed.
 export function useCoachAccess(owner: string, config: PublicSettings | null, bind: () => Promise<string>) {
   const key = 'afterswing.coach-access.v1.' + owner
-  const [grant, setGrant] = useState<string | null>()
+  const [access, setAccess] = useState<{ grant: string | null; generation: number }>()
+  const grant = access?.grant
+  // A revoke followed by re-granting the same scope cannot revive an in-flight review.
+  const active = useRef<typeof access>(undefined)
+  const setGrant = useCallback((grant: string | null) => {
+    active.current = { grant, generation: (active.current?.generation ?? 0) + 1 }
+    setAccess(active.current)
+  }, [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const updating = useRef(false)
@@ -37,9 +44,10 @@ export function useCoachAccess(owner: string, config: PublicSettings | null, bin
     if (Platform.OS === 'web') window.addEventListener('storage', sync)
     return () => {
       live = false
+      active.current = undefined
       if (Platform.OS === 'web') window.removeEventListener('storage', sync)
     }
-  }, [key])
+  }, [key, setGrant])
 
   async function change(to: 'off' | 'local' | 'model') {
     if (updating.current || grant === undefined) return
@@ -64,14 +72,21 @@ export function useCoachAccess(owner: string, config: PublicSettings | null, bin
     }
   }
 
-  async function verify() {
-    if (!shared) return
+  async function verify(visual?: 'current' | 'local' | 'model') {
+    function checkAccess() {
+      if (visual && (previewOnly || !access || access !== active.current || updating.current ||
+          (visual === 'model' && !shared) || (visual === 'local' && !enabled)))
+        throw new CoachInputError('复查授权已更改，请重新确认。')
+    }
+    checkAccess()
+    if (!shared && !(visual && enabled)) return
     // Check again after unlocking the vault. A second tab may have just revoked access.
     const latest = await storage.getItem(key).catch(() => null)
+    checkAccess()
     if (latest !== grant) {
       setGrant(latest)
       throw new CoachInputError('训练档案授权已更改，请重新提问。')
     }
   }
-  return { enabled, shared, change, error, verify, busy: busy || grant === undefined }
+  return { enabled, shared, generation: access?.generation ?? 0, change, error, verify, busy: busy || grant === undefined }
 }

@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { randomUUID } from 'expo-crypto'
 import { linked } from '../calendar/review'
 import { exercise } from '../today/drills'
 import { Dictation } from '../ui/Dictation'
@@ -8,6 +9,9 @@ import { copyBlock, kinds, methods, strokes, session, tagChoices, type Block, ty
 import { localDay } from '@afterswing/core/feedback/context.mjs'
 import { dateText, durationText } from '@afterswing/core/training/time.mjs'
 import { ChooseVideo, Clip } from './VideoInput'
+import { TrainingReview, type FreshShot, type ReviewForm } from './TrainingReview'
+import type { ReviewScope } from './VisualRequest'
+import { VisualEditError, type VisualEdit } from './data/visualJournal'
 import { noteFields, noteTopics } from './note'
 import { Button, Choices, Field, font, Label, styles, useColors, usePageSize, useVisibleField } from '../ui'
 import { Group, PageHeader, Row } from '../ui/Sections'
@@ -152,12 +156,17 @@ export function Editor({
   cancel,
   notice,
   children,
+  switching,
   clip,
   setClip,
   visible,
   left,
+  review,
+  run,
+  detach,
 }: {
   left: boolean
+  switching: boolean
   clip?: string
   setClip: (uri?: string) => void
   visible: boolean
@@ -166,11 +175,27 @@ export function Editor({
   cancel: () => void
   notice: React.ReactNode
   children: React.ReactNode
-  onSave: (entry: Training) => void
+  onSave: (entry: Training, visual?: VisualEdit) => void
+  review?: ReviewScope
+  run?: string
+  detach: () => void
 }) {
   const c = useColors()
   const { phone } = usePageSize()
   const [row, set] = useState(initial)
+  const [file, setFile] = useState<File>()
+  const [shot, setShot] = useState<FreshShot>()
+  const reviewForm = useRef<ReviewForm>(null)
+  useEffect(() => {
+    if (!switching) return
+    setFile(undefined)
+    setShot(undefined)
+  }, [switching])
+  function choose(uri?: string, video?: File) {
+    setFile(video)
+    setShot(undefined)
+    setClip(uri)
+  }
   const scroll = useRef<ScrollView>(null)
   useVisibleField(scroll, visible)
   const note = useRef<TextInput>(null)
@@ -199,11 +224,23 @@ export function Editor({
       ...(!manual.current.has('rival') && { rival: info.rival }),
     }))
   }
-  function save() {
+  async function save() {
     const result = session.safeParse(
       row.kind === '比赛' ? row : { ...row, score: undefined, rival: undefined },
     )
-    if (result.success) return onSave({ ...result.data, rawText: initial.rawText ?? result.data.text })
+    if (result.success) {
+      try {
+        const form = reviewForm.current
+        const visual = form?.collect()
+        if (visual?.decision || (visual?.plan && visual.plan.evidenceRefs.length > 1)) {
+          await form!.verify()
+          if (form !== reviewForm.current) return fail('复盘已变化，请核对后重新保存。')
+        }
+        return onSave({ ...result.data, rawText: initial.rawText ?? result.data.text }, visual)
+      } catch (e) {
+        return fail(e instanceof VisualEditError ? e.message : '请核对本机复盘信息。')
+      }
+    }
     if (result.error.issues[0].path.length) toggle(true)
     const { path, message, code } = result.error.issues[0]
     const label = path.at(-1)
@@ -276,7 +313,7 @@ export function Editor({
           />
           <View style={[styles.row, { flexWrap: 'nowrap', marginRight: -6 }]}>
             <View style={{ flex: 1 }}>
-              <ChooseVideo select={setClip} replacing={!!clip} />
+              {!switching && <ChooseVideo select={choose} replacing={!!clip} />}
             </View>
             {visible && (
               <Dictation compact append={(text) => parse(row.text + text)}
@@ -294,9 +331,11 @@ export function Editor({
             <Clip
               key={clip}
               uri={clip}
+              file={file}
+              onPose={draft => setShot(draft ? { id: randomUUID(), draft } : undefined)}
               left={left}
               visible={visible}
-              close={() => setClip(undefined)}
+              close={() => choose()}
               mark={(time, description = '') => {
                 const stamp = `视频 · ${time} 秒${description ? '　' + description : ''}`
                 const marked = row.text.split('\n').some(line =>
@@ -306,6 +345,15 @@ export function Editor({
             />
           </View>
         )}
+        {review && <TrainingReview ref={reviewForm} scope={review} row={row} visible={visible}
+          fresh={shot} run={run} detach={() => {
+            if (run && row.text === initial.text) edit({ text: '', ...(!manual.current.has('kind') && { kind: '自练' }) })
+            detach()
+          }}
+          addStamp={stamp => {
+            const added = stamp.split('\n').filter(line => !row.text.split('\n').includes(line))
+            if (added.length) edit({ text: [row.text, ...added].filter(Boolean).join('\n') })
+          }} />}
         {!!initial.rawText && initial.rawText !== row.text && (
           <View style={{ paddingTop: 10 }}><Label muted size={13}>原文 · {initial.rawText}</Label></View>
         )}

@@ -253,6 +253,7 @@ class App(Coach):
             r"/(?:docs/design/v3/(?:notebook\.js|flat-player\.js|viewer3d/(?:vendor/)?[\w.-]+\.(?:html|js))"
             r"|frontend/assets/(?:type|icons|home)/[\w.-]+\.(?:css|woff2|svg|png)"
             r"|frontend/assets/guide/first-note\.(?:mp4|png)"
+            r"|frontend/assets/pose/(?:poseWorker\.js|vision_bundle\.js|pose_landmarker_full\.task|wasm/vision_wasm_internal\.(?:js|wasm)|LICENSE|NOTICE)"
             r"|content/motion/anim3d/[\w.-]+\.json|content/media/flat/[\w.-]+\.(?:mp4|png)"
             r"|content/media/figure/flat/(?:style\.json|phases/[\w.-]+\.svg))", name
         ):

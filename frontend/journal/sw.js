@@ -1,4 +1,4 @@
-const version = 'as-journal-18'
+const version = 'as-journal-19'
 const assets = [
   './',
   './index.html',

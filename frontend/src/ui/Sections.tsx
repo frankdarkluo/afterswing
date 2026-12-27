@@ -17,8 +17,8 @@ export function PageHeader({ children }: { children: ReactNode }) {
   )
 }
 
-export function SubpageTitle({ title, back, label = '返回' }: {
-  title: string; back: () => void; label?: string
+export function SubpageTitle({ title, back, backText = '返回', label = backText }: {
+  title: string; back: () => void; backText?: string; label?: string
 }) {
   const c = useColors()
   return (
@@ -30,7 +30,7 @@ export function SubpageTitle({ title, back, label = '返回' }: {
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', minHeight: 44, opacity: pressed ? 0.6 : 1 })}
       >
         <ChevronLeft color={c.accent} size={16} />
-        <Text style={{ color: c.accent, fontFamily: font(), fontSize: 16 }}>返回</Text>
+        <Text style={{ color: c.accent, fontFamily: font(), fontSize: 16 }}>{backText}</Text>
       </Pressable>
       <View style={{ flex: 1 }}>
         <Label pageTitle size={30}>{title}</Label>
