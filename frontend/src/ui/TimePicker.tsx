@@ -2,7 +2,7 @@ import { createRef, memo, useCallback, useLayoutEffect, useMemo, useRef, useStat
 import { Modal, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { dateParts, dateSelection, durationParts, durationSelection } from '@afterswing/core/training/time.mjs'
-import { Button, font, Label, useColors } from './index'
+import { Button, font, Label, styles, useColors } from './index'
 import { useSheetAnimation } from './Motion'
 
 const step = 44
@@ -85,7 +85,7 @@ const Wheel = memo(function Wheel({ wheel, unit, value, min, max, index, padding
               opacity: web || active ? 1 : Math.abs(n - value) === 1 ? 0.7 : 0.32,
             }]}>
             {labels ? labels[row] : unit === '分钟' ? String(n).padStart(2, '0') : n}
-            {!labels && <Text style={{ fontSize: 14, color: active ? c.accent : 'transparent' }}> {unit}</Text>}
+            {!labels && <Text style={{ fontSize: 13, color: active ? c.accent : 'transparent' }}> {unit}</Text>}
           </Text>
         )
       })}
@@ -123,7 +123,7 @@ function Sheet({ title, units, columns, set, cancel, done, shortcut }: SheetProp
     <Modal transparent accessibilityLabel={title} animationType={animation} onRequestClose={cancel}>
       <View style={s.backdrop}>
         <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => true} onResponderRelease={cancel} />
-        <SafeAreaView edges={['bottom']} style={[s.sheet, { backgroundColor: c.paper }]}>
+        <SafeAreaView edges={['bottom']} style={[s.sheet, styles.sheetTop, { backgroundColor: c.paper }]}>
           <View style={s.bar}>
             <Button title="取消" onPress={cancel} />
             <Label size={18}>{title}</Label>
@@ -185,12 +185,12 @@ const s = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(9,24,17,0.38)' },
   sheet: {
     alignSelf: 'center', width: '100%', maxWidth: 560, paddingHorizontal: 16,
-    paddingTop: 8, paddingBottom: 16, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    paddingTop: 8, paddingBottom: 16,
   },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   strip: { position: 'absolute', left: 0, right: 0, height: step, borderRadius: 13 },
   number: {
-    fontFamily: font(), fontVariant: ['tabular-nums'], fontSize: 20, textAlign: 'center',
+    fontFamily: font(), fontVariant: ['tabular-nums'], fontSize: 19, textAlign: 'center',
     height: step, lineHeight: step, ...(web && { scrollSnapAlign: 'center' }),
   },
 })

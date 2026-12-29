@@ -1,9 +1,9 @@
-import { Pressable, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 import ChevronLeft from 'lucide-react-native/icons/chevron-left'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
 import NotebookPen from 'lucide-react-native/icons/notebook-pen'
-import { offsetDay, summarize, weekOf, type Training } from '@afterswing/core'
-import { font, Label, styles, useColors } from '../ui'
+import { offsetDay, summarize, trainingLabel, weekOf, type Training, type TrainingLabel } from '@afterswing/core'
+import { font, Label, styles, useColors, usePageSize } from '../ui'
 import { practiceTap } from '../ui/practiceTap'
 import { note, short } from './review'
 import type { CalendarProps } from './CalendarReview'
@@ -13,8 +13,8 @@ const weekday = (date: string) => (new Date(date + 'T12:00Z').getUTCDay() + 6) %
 type Props = Pick<CalendarProps, 'today' | 'open' | 'add' | 'resume'> & {
   data: Training[]
   selected: string
-  select: (date: string, kind?: Training['kind']) => void
-  kind?: Training['kind']
+  select: (date: string, kind?: TrainingLabel) => void
+  kind?: TrainingLabel
   weekly: boolean
   planned?: string
 }
@@ -22,21 +22,21 @@ type Props = Pick<CalendarProps, 'today' | 'open' | 'add' | 'resume'> & {
 function Totals({ rows }: { rows: Training[] }) {
   const c = useColors()
   const { count, minutes, balls } = summarize(rows)
-  const large = { color: c.ink, fontFamily: font(true), fontSize: 20, lineHeight: 28 }
+  const large = { color: c.ink, fontFamily: font(true), fontSize: 19, lineHeight: 28 }
   const number = (n: number, unit: string) => (
-    <Text style={{ color: c.muted, fontFamily: font(), fontSize: 14 }}><Text style={large}>{n}</Text> {unit}</Text>
+    <Text style={{ color: c.ink, fontFamily: font(), fontSize: 15 }}><Text style={large}>{n}</Text> {unit}</Text>
   )
   return (
     <View accessibilityLiveRegion="polite" style={[styles.row, { gap: 12, minHeight: 38 }]}>
       {number(count, '次')}
       {minutes >= 60 && number(Math.floor(minutes / 60), '小时')}
       {!!(minutes % 60) && number(minutes % 60, '分')}
-      {!minutes && !!count && <Label muted size={14}>未记时长</Label>}
+      {!minutes && !!count && <Label>未记时长</Label>}
       {!!balls && number(balls, '球')}
       {!!minutes && !balls && <View style={[styles.row, { marginLeft: 'auto', flexWrap: 'nowrap', gap: 4 }]}>
         {[7, 10, 14].map((size, i) => <View key={size} style={{ width: size, height: size, borderRadius: 8,
           backgroundColor: i === 2 ? c.accent : c.fill }} />)}
-        <Label muted size={14}>时长</Label>
+        <Label>时长</Label>
       </View>}
     </View>
   )
@@ -44,6 +44,7 @@ function Totals({ rows }: { rows: Training[] }) {
 
 export function Dates({ data, today, selected, select, kind, weekly, planned, open, add, resume }: Props) {
   const c = useColors()
+  const { width } = usePageSize()
   const month = selected.slice(0, 7)
   const first = month + '-01'
   const start = weekday(first)
@@ -52,9 +53,9 @@ export function Dates({ data, today, selected, select, kind, weekly, planned, op
     (_, i) => i < start ? '' : offsetDay(first, i - start),
   )
   const inMonth = data.filter(s => s.date.startsWith(month))
-  const kinds = [...new Set(inMonth.map(s => s.kind))]
+  const kinds = [...new Set(inMonth.map(trainingLabel))]
   const filter = kind && kinds.includes(kind) ? kind : undefined
-  const filtered = weekly ? data.filter(row => days.includes(row.date)) : inMonth.filter(row => !filter || filter === row.kind)
+  const filtered = weekly ? data.filter(row => days.includes(row.date)) : inMonth.filter(row => !filter || filter === trainingLabel(row))
   const daily = new Map<string, Training[]>()
   for (const row of filtered) {
     if (!daily.has(row.date)) daily.set(row.date, [])
@@ -75,7 +76,7 @@ export function Dates({ data, today, selected, select, kind, weekly, planned, op
       </Pressable>
     )
   }
-  const action = { color: c.accent, fontFamily: font(), fontSize: 14, fontWeight: '600' } as const
+  const action = { color: c.accent, fontFamily: font(), fontSize: 15, fontWeight: '600' } as const
   const goToday = (selected !== today || filter) && (
     <Pressable accessibilityRole="button" accessibilityLabel="回到今天" onPress={() => select(today)}
       style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}>
@@ -87,16 +88,18 @@ export function Dates({ data, today, selected, select, kind, weekly, planned, op
       <View style={[styles.row, { gap: 0 }]}>
         <View style={[styles.row, { flex: 1, alignItems: 'baseline', gap: 9 }]}>
           <Label pageTitle size={26}>{+month.slice(5)} 月</Label>
-          <Label muted size={15}>{month.slice(0, 4)}</Label>
+          <Label>{month.slice(0, 4)}</Label>
         </View>
         {goToday}
         {arrow(-1)}{arrow(1)}
       </View>
       {!weekly && data.length > 0 && <Totals rows={filtered.filter(r => r.date <= today)} />}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
+      {/* Use the page gutters on small screens instead of clipping Monday and Sunday under zoom. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6,
+        marginHorizontal: width < 350 ? -16 : 0 }}>
         {[...weekdays].map(w => <View key={w} style={{ width: '14.28%', alignItems: 'center', paddingVertical: 5,
           borderBottomWidth: 1, borderColor: c.line, marginBottom: 4 }}>
-          <Label muted size={14}>{w}</Label>
+          <Label>{w}</Label>
         </View>)}
         {days.map((date, i) => {
           if (!date) return <View key={i} style={{ width: '14.28%' }} />
@@ -114,7 +117,7 @@ export function Dates({ data, today, selected, select, kind, weekly, planned, op
               onPress={() => { practiceTap(); select(date, filter) }}
               style={({ pressed }) => ({ width: '14.28%', minHeight: 44, alignItems: 'center',
                 justifyContent: 'center', opacity: pressed ? .6 : 1 })}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: picked || plannedDay ? 1.25 : 0,
+              <View style={{ width: 40, maxWidth: '100%', aspectRatio: 1, borderRadius: 20, borderWidth: picked || plannedDay ? 1.25 : 0,
                 borderStyle: plannedDay && !picked ? 'dashed' : 'solid', borderColor: picked ? c.ink : c.accent,
                 alignItems: 'center', justifyContent: 'center' }}>
                 <View style={{ width: size, height: size, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
@@ -134,29 +137,30 @@ export function Dates({ data, today, selected, select, kind, weekly, planned, op
           <View style={[styles.row, { borderBottomWidth: 1, borderColor: c.line, marginTop: 8, gap: 0, justifyContent: 'space-around' }]}>
             {kinds.length > 1 && [undefined, ...kinds].map(k => (
               <Pressable key={k ?? '全部'} accessibilityRole="button" aria-selected={filter === k}
-                onPress={() => select(inMonth.find(s => !k || s.kind === k)!.date, k)}
+                onPress={() => select(inMonth.find(s => !k || trainingLabel(s) === k)!.date, k)}
                 style={{ minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center',
                   borderBottomWidth: 2, borderColor: filter === k ? c.accent : 'transparent' }}>
-                <Text style={[action, { color: filter === k ? c.accent : c.muted }]}>{k ?? '全部'}</Text>
+                <Text style={[action, { color: filter === k ? c.accent : c.ink }]}>{k ?? '全部'}</Text>
               </Pressable>
             ))}
           </View>
           <View accessibilityLiveRegion="polite" style={{ paddingVertical: 10 }}>
             {active.map(row => (
-              <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={`看原文 ${row.date} ${row.kind}`}
+              <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={`看原文 ${row.date} ${trainingLabel(row)}`}
                 onPress={() => open(row)} style={({ pressed }) => ({ minHeight: 57, gap: 5, paddingVertical: 8, opacity: pressed ? .6 : 1 })}>
                 <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
-                  <View style={{ flex: 1 }}><Label muted size={13}>
-                    {short(selected)}　周{weekdays[weekday(selected)]}　·　{row.kind}{row.minutes ? `　${row.minutes} 分钟` : ''}
+                  <View style={{ flex: 1 }}><Label>
+                    {short(selected)}　周{weekdays[weekday(selected)]}　·　{trainingLabel(row)}{row.minutes ? `　${row.minutes} 分钟` : ''}
                   </Label></View>
                   <ChevronRight size={17} color={c.muted} />
                 </View>
-                <Text numberOfLines={3} style={{ fontFamily: font(), color: c.ink, fontSize: 16, lineHeight: 26 }}>{note(row)}</Text>
+                <Text numberOfLines={3} style={{ fontFamily: font(), color: c.ink, fontSize: 14, lineHeight: 23,
+                  ...(Platform.OS === 'web' && { textWrap: 'balance' }) }}>{note(row)}</Text>
               </Pressable>
             ))}
             <View style={[styles.row, { flexWrap: 'nowrap', justifyContent: 'space-between', minHeight: 46 }]}>
               {!active.length && <View style={{ flex: 1 }}>
-                <Label muted size={14}>{short(selected)}{selected === planned ? ' · 约好了练习' : selected > today
+                <Label>{short(selected)}{selected === planned ? ' · 约好了练习' : selected > today
                   ? ' · 还没到这天' : filter ? ` · 没记${filter}` : data.length ? ' · 没有记录' : ' · 还没有记录'}</Label>
               </View>}
               {selected <= today && (

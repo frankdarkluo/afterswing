@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -70,7 +70,7 @@ test('packaging rejects a wrong build or linked bundle, and never replaces an ex
   assert.throws(() => packageBeta(web, options), /不能是链接/)
 })
 
-test('standalone output retains teaching media, viewer navigation and licenses but excludes other apps and arbitrary files', t => {
+test('standalone output retains teaching media, viewer navigation, licenses and only the player skill from core', t => {
   const { web, out, args } = fixture(t)
   writeFileSync(join(web, script), [site, url, key].join('\n'))
   for (const file of ['.env', 'private.csv', 'metadata.json', 'ios.js', 'app.js.map'])
@@ -92,7 +92,13 @@ test('standalone output retains teaching media, viewer navigation and licenses b
     'docs/design/v3/viewer3d/vendor/LICENSE', 'content/motion/anim3d/LICENSE', 'content/motion/anim3d/bh.two_handed.json',
     'content/media/flat/bh.two_handed-light.mp4', 'content/media/figure/flat/phases/sv.kick-clock-dark.svg'])
     assert.ok(existsSync(join(out, file)), file)
-  for (const file of ['.env', 'private.csv', 'metadata.json', 'ios.js', 'app.js.map', 'core', 'backend', 'journal',
+  const skill = 'core/coaching/skills/afterswing-plan/SKILL.md'
+  assert.equal(text(skill), readFileSync(join(import.meta.dirname, '..', skill), 'utf8'))
+  const coreFiles = readdirSync(join(out, 'core'), { recursive: true, withFileTypes: true })
+    .filter(entry => !entry.isDirectory())
+  assert.equal(coreFiles.length, 1)
+  assert.ok(coreFiles[0].isFile())
+  for (const file of ['.env', 'private.csv', 'metadata.json', 'ios.js', 'app.js.map', 'backend', 'journal',
     'frontend/journal', 'frontend/src', 'frontend/assets/icons/app-1024.png', 'docs/design/v3/prototype.html', 'docs/design/v3/notebook.js'])
     assert.equal(existsSync(join(out, file)), false, file)
 })

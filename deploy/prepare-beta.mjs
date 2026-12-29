@@ -50,7 +50,8 @@ const viewer = 'docs/design/v3/viewer3d'
 const folders = ['frontend/assets/', 'content/media/flat/', 'content/media/figure/', 'content/motion/anim3d/', viewer + '/']
 const files = ['LICENSE', 'content/motion/anim3d/README.md', 'content/media/flat/README.md']
 for (const file of publicFiles) {
-  if (file === 'content/LICENSE' || file === 'docs/design/v3/flat-player.js' || folders.some(dir => file.startsWith(dir)))
+  if (file === 'content/LICENSE' || file === 'docs/design/v3/flat-player.js' ||
+      file === 'core/coaching/skills/afterswing-plan/SKILL.md' || folders.some(dir => file.startsWith(dir)))
     files.push(file)
 }
 
@@ -107,7 +108,7 @@ if (import.meta.main) {
     ], { cwd: root, stdio: 'inherit', env: { ...options.env, HOME: temp, TMPDIR: temp } })
     packageBeta(web, options)
     const invite = options.env.EXPO_PUBLIC_COACH_BETA_URL
-    console.log(`仅生成网页，尚未部署：${options.out}\n部署到 ${options.site} 并验收后，从「我的 → 连接」复制体验链接（${invite ? '云端教练邀请码另发' : '内置教练，无需邀请码'}）。`)
+    console.log(`仅生成网页，尚未部署：${options.out}\n部署到 ${options.site} 并验收后，在「我的」复制球友体验链接（${invite ? '云端教练邀请码另发' : '内置教练，无需邀请码'}）。`)
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }

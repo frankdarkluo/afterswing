@@ -114,8 +114,13 @@ with sync_playwright() as pw:
 
     def check_chat_size(*messages):
         for message in messages:
-            expect(page.get_by_text(message, exact=True).last).to_have_css("font-size", "16px")
-        expect(field("问教练或补充…")).to_have_css("font-size", "16px")
+            expect(page.get_by_text(message, exact=True).last).to_have_css("font-size", "15px")
+        expect(field("问教练或补充…")).to_have_css("font-size", "15px")
+
+    def check_handoff_row(width):
+        memory, handoff = [page.get_by_role("button", name=name, exact=True).bounding_box()
+                           for name in ("训练记忆设置", "安排训练")]
+        assert abs(memory["y"] - handoff["y"]) < 1 and handoff["x"] + handoff["width"] <= width
 
     # Hold one request in the page so cancellation and motion are deterministic.
     page.add_init_script("""
@@ -140,6 +145,7 @@ with sync_playwright() as pw:
     """)
     page.goto(url)
     click("我的")
+    expect(page.get_by_role("button", name="连接", exact=True)).to_have_count(0)
     click("教练 API 设置")
     click("密钥和隐私")
     expect(page.get_by_text("连接测试不附带对话或档案。")).to_be_visible()
@@ -196,6 +202,12 @@ with sync_playwright() as pw:
         "A",
         "B",
     )
+    check_handoff_row(390)
+    page.set_viewport_size({"width": 320, "height": 680})
+    see("本次对话")
+    see("不存入笔记")
+    check_handoff_row(320)
+    page.set_viewport_size({"width": 390, "height": 844})
     new_chat = page.get_by_role("button", name="新对话", exact=True)
     expect(new_chat.locator("svg")).to_be_visible()
     assert new_chat.evaluate("el => el.offsetWidth >= 44 && el.offsetHeight >= 44")
@@ -210,6 +222,11 @@ with sync_playwright() as pw:
         field("问教练或补充…").fill(value)
         click("发送")
 
+    before_lookup = len(calls)
+    send("我的正手上旋记忆")
+    see("不存入笔记")
+    check_handoff_row(390)
+    assert len(calls) == before_lookup
     click("新对话")
     send("遇到深球，双反总是来不及。")
     see("遇到深球，你更想怎么处理？")
@@ -257,7 +274,8 @@ with sync_playwright() as pw:
     send("请稍等")
     orbit = page.get_by_test_id("coach-orbit")
     expect(orbit).to_be_visible()
-    check_chat_size("教练正在思考…", "取消")
+    check_chat_size("教练正在思考…")
+    expect(page.get_by_text("取消", exact=True).last).to_have_css("font-size", "14px")
     page.wait_for_timeout(220)
     matrix = orbit.evaluate("(el)=>getComputedStyle(el).transform")
     page.wait_for_timeout(240)
@@ -500,13 +518,51 @@ with sync_playwright() as pw:
     click("确认移除连接")
     see("本地")
     page.emulate_media(color_scheme="dark", reduced_motion="reduce")
-    page.set_viewport_size({"width": 335, "height": 680})
+    page.set_viewport_size({"width": 320, "height": 680})
     page.goto(url + "?settings=coach")
     see("Gemini 3.8 Flash")
+    target = page.get_by_role("button", name="获取密钥", exact=True).bounding_box()
+    assert min(target["width"], target["height"]) >= 44, target
     assert page.evaluate("document.body.scrollWidth<=innerWidth")
     page.goto(url + "?welcome=1&settings=coach")
     click("教练")
     expect(page.get_by_role("button", name="切换模型")).to_have_count(0)
+
+    # A weekly serve lookup interrupts an active model turn, but neither the
+    # private question nor its result can enter the next model request.
+    page.close()
+    page = browser.new_page(viewport={"width": 390, "height": 844}, locale="zh-CN", service_workers="block")
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.route("**/*", service)
+    page.set_default_timeout(6000)
+    page.clock.set_fixed_time("2026-12-27T08:00:00Z")
+    page.goto(url)
+    click("随手记")
+    field("今天打得怎么样？").fill("今天二发练了30个，最后10个进了7个。")
+    for action in ("识别到 1 项练习", "填入练习", "保存", "完成", "我的", "教练 API 设置"):
+        click(action)
+    field("粘贴 API 密钥").fill(key)
+    for action in ("测试并保存", "开始问教练", "安排训练", "手动分享给 AI", "开启本机记忆", "返回初稿", "关闭训练计划"):
+        click(action)
+    send("双反很赶")
+    see("平时对拉也会吗？")
+    count = len(calls)
+    question = "本周二发进界率多少？"
+    field("问教练或补充…").fill(question)
+    see("不发送给模型")
+    click("发送")
+    expect(page.get_by_text("7/10（70%）")).to_be_visible()
+    see("不存入笔记")
+    assert len(calls) == count
+    send("换个问题")
+    see("先把球送回中路。")
+    assert len(calls) == count + 1 and calls[-1]["question"] == "换个问题"
+    packet = json.dumps(calls[-1], ensure_ascii=False)
+    assert all(s not in packet for s in (question, "7/10", "最后10个进了7个"))
+    page.goto(url + "?coach=1")
+    see("3.8 Flash")
+    expect(page.get_by_text(question)).to_have_count(0)
+    expect(page.get_by_text("7/10（70%）")).to_have_count(0)
     assert not errors, errors
-    print("Coach settings, rotation, follow-up, failed replacement, switching and removal passed (mock APIs)")
+    print("Coach settings, rotation, follow-up, failed replacement, switching, removal and private serve lookup passed (mock APIs)")
     browser.close()

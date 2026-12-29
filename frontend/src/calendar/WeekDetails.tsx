@@ -1,14 +1,14 @@
 import { View, Pressable, Text } from 'react-native'
 import CirclePlay from 'lucide-react-native/icons/circle-play'
-import NotebookPen from 'lucide-react-native/icons/notebook-pen'
-import { type Training, strokes, weeklyRates } from '@afterswing/core'
+import Check from 'lucide-react-native/icons/check'
+import { actualSituation, type Training, practiceLines, shotName, summarize, trainingLabel, weeklyRates } from '@afterswing/core'
 import { lessons } from '@afterswing/core/coaching/homeLessons.ts'
 import { Button, font, Label, useColors } from '../ui'
 import { Group, Row } from '../ui/Sections'
 import { compareTraining, linked, short, note } from './review'
 import { exercise } from '../today/drills'
 import { PracticeArt } from '../today/PracticeCourt'
-import { practiceTap } from '../ui/practiceTap'
+import { CourtButton } from '../ui/Courtside'
 import type { CalendarProps } from './CalendarReview'
 
 type Props = Pick<CalendarProps, 'today' | 'open' | 'left' | 'study' | 'record' | 'save'> & {
@@ -21,144 +21,83 @@ export function WeekDetails({ today, open, left, study, record, selected, data, 
   const selectedRows = data.filter(r => r.date === selected).map(row => ({
     row, pick: linked(row), match: compareTraining(row, data),
   }))
+  const day = selected === today ? '今天' : `${+selected.slice(8)} 日`
   return (
     <>
-      <Group plain title={selected === today ? '今天 · ' + short(selected) : short(selected)}>
+      <Group plain title={selectedRows.length === 1 ? undefined : day}>
         {selectedRows.map(({ row, pick, match }, index) => {
           const previous = match?.previous
           const group = match?.group
+          const { balls } = summarize([row])
           return (
-            <View key={row.id} style={{ gap: 10, paddingBottom: 14 }}>
+            <View key={row.id} style={{ gap: 6, paddingBottom: 14 }}>
               <Row
-                title={row.kind + (row.minutes ? ` · ${row.minutes} 分钟` : '')}
+                title={[selectedRows.length === 1 && day, trainingLabel(row), row.minutes && `${row.minutes} 分钟`, balls && `已记 ${balls} 球`].filter(Boolean).join(' · ')}
                 label={example ? undefined : '查看原记录'}
                 divider={index > 0}
-                icon={<NotebookPen size={19} strokeWidth={1.8} color={c.accent} />}
                 onPress={example ? undefined : () => open(row)}
               />
               {pick && (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 14,
-                    borderBottomWidth: 1,
-                    borderColor: c.line,
-                    paddingBottom: 16,
-                  }}
-                >
-                  <View style={{ width: '32%', maxWidth: 96 }}>
-                    <PracticeArt pick={pick} left={left} />
+                <Pressable accessibilityRole="button" accessibilityLabel="再看练习"
+                  accessibilityHint={`${exercise(pick).drill}，${lessons[pick.topic].goal}`}
+                  onPress={() => study(pick)}
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12,
+                    minHeight: 56, opacity: pressed ? 0.6 : 1 })}>
+                  <View style={{ width: 42 }}><PracticeArt pick={pick} left={left} /></View>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Label size={18}>{exercise(pick).drill}</Label>
+                    <Text style={{ fontFamily: font(), fontSize: 14, color: c.accent }}>再看练习</Text>
                   </View>
-                  <View style={{ flex: 1, gap: 9 }}>
-                    <Label size={21}>{exercise(pick).drill}</Label>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="再看练习"
-                      accessibilityHint={lessons[pick.topic].goal}
-                      onPress={() => study(pick)}
-                      style={({ pressed }) => ({
-                        alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center',
-                        gap: 6, minHeight: 44, opacity: pressed ? 0.6 : 1,
-                      })}
-                    >
-                      <CirclePlay size={18} color={c.accent} />
-                      <Text style={{ fontFamily: font(), fontSize: 15, fontWeight: '600', color: c.accent }}>再看练习</Text>
-                    </Pressable>
-                  </View>
-                </View>
+                  <CirclePlay size={20} color={c.accent} />
+                </Pressable>
               )}
               {previous ? (
                 <>
-                  <Label size={18}>这次有什么不同？</Label>
+                  <Label size={17}>前后对照</Label>
                   {group && (
-                    <Label muted size={14}>
-                      {strokes[group.category].name} {group.tag ? strokes[group.category].tags[group.tag] : ''}{' '}
-                      · {group.method} · 进球 / 总球数
+                    <Label size={15} balance>
+                      {shotName(group)} · {actualSituation(row, group)} · {group.serve ? '进界 / 统计球数' : '进球 / 总球数'}
                     </Label>
                   )}
                   {match.subject && (
-                    <Label muted size={14}>
-                      {match.subject} · 两次{row.kind}的原话
-                    </Label>
+                    <Label size={15}>{match.subject} · {trainingLabel(row)}</Label>
                   )}
                   <View>
                     {[previous, row].map((r, i) => (
                       <Pressable
                         key={r.id}
                         disabled={example}
-                        accessibilityRole="button"
+                        accessibilityRole={example ? undefined : 'button'}
                         onPress={() => open(r)}
-                        style={({ pressed }) => ({
-                          flexDirection: 'row', alignItems: 'flex-start', gap: 8, minHeight: 45, opacity: pressed ? 0.6 : 1,
-                        })}
+                        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'baseline', gap: 10,
+                          paddingVertical: 6, minHeight: 44, borderTopWidth: 1, borderColor: c.line,
+                          opacity: pressed ? 0.6 : 1 })}
                       >
-                        <Label size={14} muted>
-                          {r.date.startsWith(y) ? short(r.date) : r.date}
-                        </Label>
-                        <View style={{ width: 10, alignSelf: 'stretch', alignItems: 'center' }}>
-                          <View
-                            style={{
-                              width: 1,
-                              position: 'absolute',
-                              top: i ? 0 : 12,
-                              bottom: i ? undefined : 0,
-                              height: i ? 12 : undefined,
-                              backgroundColor: c.line,
-                            }}
-                          />
-                          <View
-                            style={{
-                              height: 8,
-                              width: 8,
-                              marginTop: 8,
-                              borderRadius: 5,
-                              borderWidth: 1,
-                              borderColor: c.accent,
-                              backgroundColor: i ? c.accent : c.paper,
-                            }}
-                          />
-                        </View>
-                        <View style={{ flex: 1, paddingBottom: i ? 0 : 11 }}>
-                          {match.totals && <Label size={18}>{match.totals[i]}</Label>}
-                          {!!r.text && <Label size={15} muted={!i}>{r.text}</Label>}
+                        <Label muted size={14}>{r.date.startsWith(y) ? short(r.date) : r.date}</Label>
+                        <View style={{ flex: 1 }}>
+                          {match.totals && <Label size={17}>{match.totals[i]}</Label>}
+                          {!!r.text && <Label size={15} balance>{r.text}</Label>}
                         </View>
                       </Pressable>
                     ))}
                   </View>
                 </>
-              ) : <Label>{note(row)}</Label>}
+              ) : <Label size={15} balance>{note(row)}</Label>}
+              {practiceLines(row).map((line, i) => <Label key={i} size={15} balance>{line}</Label>)}
               {pick && row.practice && (
                 <>
-                  <Label>「{exercise(pick).drill}」对你有帮助吗？</Label>
+                  <Label size={15}>练后感受</Label>
                   <View style={{ flexDirection: 'row', gap: 6 }}>
                     {(['有帮助', '还不确定', '没帮助'] as const).map((result) => {
                       const active = row.practice?.result === result
                       return (
-                        <Pressable
-                          key={result}
-                          accessibilityRole="button"
-                          aria-selected={active}
-                          style={({ pressed }) => ({
-                            flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center',
-                            borderRadius: 12, borderWidth: 1, borderColor: active ? c.accent : c.line,
-                            backgroundColor: active ? c.soft : c.paper, opacity: pressed ? 0.6 : 1,
-                          })}
-                          onPress={() => {
-                            practiceTap()
-                            const updated = {
-                              ...row,
-                              practice: { ...row.practice!, result: active ? undefined : result },
-                            }
-                            save(updated)
-                          }}
-                        >
-                          <Label size={15}>{result}</Label>
-                        </Pressable>
+                        <CourtButton key={result} title={result} active={active} style={{ flex: 1 }}
+                          icon={active && <Check size={14} color={c.accent} />}
+                          onPress={() => save({ ...row, practice: { ...row.practice!, result: active ? undefined : result } })} />
                       )
                     })}
                   </View>
-                  {!example && <Button title="再记一次这个练习" onPress={() => record(pick)} />}
+                  {!example && <Button title="再记一次" label="再记一次这个练习" onPress={() => record(pick)} />}
                 </>
               )}
             </View>
@@ -167,15 +106,12 @@ export function WeekDetails({ today, open, left, study, record, selected, data, 
         {!selectedRows.length && <Label muted>这天没有训练记录。</Label>}
       </Group>
       {rates.length > 0 && (
-        <Group plain title="每周练习">
+        <Group plain title="各周命中率">
           {rates.map((t, i) => {
-            const category = strokes[t.category]
-            const tag = t.tag && category.tags[t.tag]
-            const shot = tag?.includes(category.name) ? tag : [category.name, tag].filter(Boolean).join(' · ')
             return (
               <Row
-                key={[t.week, t.category, t.method, t.tag].join('/')}
-                title={`${shot} · ${t.method}`}
+                key={[t.week, t.category, t.method, t.tag, t.serve].join('/')}
+                title={`${shotName(t)} · ${t.method}`}
                 detail={`${t.week} 起 · ${t.hits} / ${t.balls} 球`}
                 value={`${t.rate}%`}
                 divider={i > 0}
@@ -183,7 +119,7 @@ export function WeekDetails({ today, open, left, study, record, selected, data, 
             )
           })}
           <View style={{ paddingVertical: 12, borderTopWidth: 1, borderColor: c.line }}>
-            <Label muted size={13}>同一练法每周满 20 球才算进球率。</Label>
+            <Label muted size={14}>同一练法每周统计满 20 球才显示。</Label>
           </View>
         </Group>
       )}

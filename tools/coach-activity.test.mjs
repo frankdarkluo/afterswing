@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { activityClarification, activityReply } from '../core/training/activity.ts'
+import { activityClarification, activityReply, isServeLookup } from '../core/training/activity.ts'
 import { feedbackWindow } from '../core/training/dates.ts'
 
 const today = '2026-12-18' // Friday, dates are the player's local calendar days.
@@ -178,6 +178,73 @@ test('rates need 20 scored balls in the same calendar week, tag and feed', () =>
   assert.doesNotMatch(withheld, /%/)
   assert.match(withheld, /20 球/)
   assert.match(activityReply([row(today, 20, block('dr', 25))], today, [], '今天放小球进了几个？'), /没.*进球/)
+})
+
+test('实发进界率只加同项同情境的统计样本；零进界和未统计分开，不借抛球、接发或旧目标', () => {
+  const sample = { category: 'sv', tag: 'sv.first_second', serve: '二发', balls: 10, hits: 7 }
+  const other = row(today, 30, block('sv', 30, 15, 'sv.toss'), block('sv', 30, 12), block('rt', 30, 21, 'rt.second'))
+  const uncounted = row(today, 20, { ...sample, balls: 20, hits: undefined })
+  const current = [other, uncounted, row(today, 15, sample)]
+  const zero = row('2026-12-16', 10, { ...sample, balls: 5, hits: 0 })
+  const weekly = '本周二发进界率多少？'
+  for (const question of [weekly, '今天二发进界率多少？', '这周发球入界率是多少？']) {
+    const result = activityReply(current, today, [], question)
+    assert.match(result, /7\/10（70%）/)
+    assert.doesNotMatch(result, /7\/30|15\/30|12\/30|21\/30|抛球|接发/)
+    assert.match(activityReply([other, uncounted], today, [], question), /没.*统计/)
+  }
+  assert.match(activityReply([other], today, [], '今天发球进界率多少？'), /没.*统计/)
+  assert.match(activityReply([zero], today, [], weekly), /0\/5（0%）/)
+  assert.match(activityReply([...current, zero], today, [], weekly), /7\/15（46.7%）/)
+  assert.match(activityReply([...current, zero], today, history(weekly), '那今天呢？'), /7\/10（70%）/)
+  assert.doesNotMatch(activityReply([row(today, 20, { ...sample, method: '自练' })], today, [], '本周二发命中率多少？'), /%/)
+})
+
+test('一发、二发、未区分与实际情境分别计数，不把整场自练推断为每组实际条件', () => {
+  const second = { category: 'sv', tag: 'sv.first_second', serve: '二发', balls: 10, hits: 7 }
+  const mixed = row(today, 40, second, { ...second, match: true, hits: 5 },
+    { ...second, method: '自练', hits: 9 }, { ...second, serve: '一发', hits: 6 }, { ...second, serve: '未区分', hits: 4 })
+  const ask = question => activityReply([mixed], today, [], question)
+  const all = ask('本周发球进界率多少？')
+  assert.match(all, /情境未记.*7\/10/)
+  assert.match(all, /比赛.*5\/10/)
+  assert.match(all, /自练.*9\/10/)
+  assert.match(all, /一发.*6\/10/)
+  assert.match(all, /未区分.*4\/10/)
+  assert.doesNotMatch(ask('本周一二发进界率多少？'), /4\/10/)
+  assert.match(ask('本周比赛二发进界率？'), /5\/10/)
+  assert.doesNotMatch(ask('本周比赛二发进界率？'), /7\/10|9\/10|4\/10|6\/10/)
+  assert.match(ask('今天自练二发进界率？'), /9\/10/)
+  assert.doesNotMatch(ask('今天自练二发进界率？'), /7\/10|5\/10|4\/10|6\/10/)
+})
+
+test('本机进界率查阅服从授权、明确拒绝和日历选篇边界', () => {
+  const q = '本周二发进界率多少？'
+  const entries = [row(today, 10, { category: 'sv', serve: '二发', balls: 10, hits: 7 })]
+  assert.ok(isServeLookup([], q))
+  assert.ok(isServeLookup(history(q), '那上周呢？'))
+  for (const wording of ['今天实发进界率？', '本周 二发进 界率 多少？', '今天二发进界率如何？']) {
+    assert.ok(isServeLookup([], wording), wording)
+    assert.match(activityReply(entries, today, [], wording), /7\/10/)
+  }
+  const bare = '我的二发进界率多少？'
+  assert.ok(isServeLookup([], bare))
+  assert.match(activityReply(entries, today, [], bare), /哪段时间/)
+  assert.match(activityReply(entries, today, history(bare), '本周'), /7\/10/)
+  for (const other of ['本周接二发进界率多少？', '本周二发命中率？', '本周二发进界率怎么提高？', '昨天上旋发球练了几球？',
+    '昨天我试过提前蹬地，这组二发进界率呢？', '这周二发进界率的原话？'])
+    assert.equal(isServeLookup([], other), false, other)
+  assert.match(activityReply(undefined, today, [], q), /开启对话记忆/)
+  for (const prefix of ['别查我的笔记。', '请不要记录。', '只记录：', '我的手腕疼。']) {
+    assert.equal(isServeLookup([], prefix + q), false)
+    assert.equal(activityReply(entries, today, [], prefix + q), undefined)
+  }
+  const ids = ['first', 'second']
+  for (const reply of [activityReply(entries, today, [], q, ids),
+    activityReply(entries, today, [{ role: 'assistant', text: '', privateRead: true, calendarIds: ids }], q)]) {
+    assert.match(reply, /两篇|日历/)
+    assert.doesNotMatch(reply, /7\/10|70%|private-/)
+  }
 })
 
 test('revocation, fresh data and unrelated turns break stale answers; training questions stay with the coach', () => {

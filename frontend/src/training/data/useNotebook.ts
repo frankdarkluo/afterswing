@@ -8,7 +8,8 @@ import { restoreMissingTrainings } from './backup'
 import { cloud } from './cloud'
 import type { Entry, Training } from '@afterswing/core'
 import type { VisualRecord } from '@afterswing/core/memory/visualMemory.ts'
-import { VisualEditError, type VisualEdit } from './visualJournal'
+import type { ArchiveShot } from '@afterswing/core/memory/shotArchive.ts'
+import { readShotFrames, VisualEditError, type VisualEdit } from './visualJournal'
 
 export function useNotebook(owner: string) {
   const [{ rows, visuals }, setRows] = useState<{ rows: Row[]; visuals: VisualRecord[] }>({ rows: [], visuals: [] })
@@ -87,7 +88,16 @@ export function useNotebook(owner: string) {
   const readVisual = useCallback(async (record: VisualRecord) => {
     const db = await database
     if (!db.readVisual || owner !== record.ownerScope) throw new VisualEditError('此处无法查阅本机画面。')
-    return db.readVisual(owner, record.trainingId, record.sourceRevision)
+    return db.readVisual(owner, record.trainingId, record.sourceRevision, record.episode?.id)
+  }, [owner])
+  const readShot = useCallback(async (shot: ArchiveShot) => readShotFrames(await database, owner, shot), [owner])
+  // Recheck the source before copying or accepting a pack. A suspended browser
+  // tab may still be displaying a record deleted on a different screen.
+  const readPlanSource = useCallback(async () => {
+    const db = await database
+    const snapshot = db.snapshot ? await db.snapshot(owner) : { rows: await db.rows(owner), visuals: [] }
+    if (snapshot.rows.some(row => row.owner !== owner || row.conflict)) throw new StaleEdit()
+    return { owner, entries: visible(snapshot.rows), visuals: snapshot.visuals }
   }, [owner])
   async function write(id: string, data: Entry | null, expected: Entry | undefined, visual?: VisualEdit) {
     const db = await database
@@ -97,7 +107,7 @@ export function useNotebook(owner: string) {
       if (old?.conflict || JSON.stringify(old?.data ?? undefined) !== JSON.stringify(expected))
         throw new StaleEdit()
       if (old?.data === null) throw new StaleEdit()
-      if (visual && old && JSON.stringify(old.data) === JSON.stringify(data)) return old
+      if (old && JSON.stringify(old.data) === JSON.stringify(data)) return old
       return edit(owner, id, data, randomUUID(), Date.now(), old)
     }, visual)
     await afterEdit()
@@ -144,6 +154,8 @@ export function useNotebook(owner: string) {
     entries: useMemo(() => visible(rows), [rows]),
     visuals,
     readVisual,
+    readShot,
+    readPlanSource,
     ready,
     failed,
     write,

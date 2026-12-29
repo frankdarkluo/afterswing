@@ -5,15 +5,16 @@ import 'fake-indexeddb/auto'
 import { openDB } from 'idb'
 import { settingsOf } from '../core/coaching/api.ts'
 import { acceptTrainingPlan, draftTrainingPlan, repeatTrainingPlan, startTrainingPlan } from '../core/coaching/trainingPlan.ts'
-import { askVisualReview } from '../core/coaching/visualReview.ts'
+import { askVisualReview, visualReviewGate } from '../core/coaching/visualReview.ts'
 import { dismissedCards } from '../core/coaching/library.ts'
 import { personalModel } from '../core/memory/personal.ts'
 import { cardFeedback, coachRecall } from '../core/memory/recall.ts'
 import { episodeOf, sessionInsight, visualMemory, visualReply } from '../core/memory/visualMemory.ts'
+import { archiveShots, maxTrainingShots, recordShots } from '../core/memory/shotArchive.ts'
 import { readTrainingBackup, trainingBackup } from '../frontend/src/training/data/backup.ts'
 import { indexedStore } from '../frontend/src/training/data/indexed.ts'
 import { edit, synchronize, visible } from '../frontend/src/training/data/replica.ts'
-import { VisualEditError } from '../frontend/src/training/data/visualJournal.ts'
+import { readShotFrames, VisualEditError } from '../frontend/src/training/data/visualJournal.ts'
 import { syntheticPoseDraft } from './pose-fixture.ts'
 
 const owner = randomUUID(), other = randomUUID()
@@ -38,6 +39,11 @@ function video(row, variant = 1, patch = {}) {
     videoFingerprint: 'sha256:' + String(variant).repeat(64), ...patch,
   } }
 }
+function shotAt(row, time, stroke = 'forehand', film = 1) {
+  const asset = video(row, film, { stroke, durationMs: 120000 })
+  for (const point of [...asset.samples, ...asset.clip.frames]) point.timestampMs += time
+  return { id: asset.clip.id, asset }
+}
 function planFor(...videos) {
   return acceptTrainingPlan(draftTrainingPlan({
     id: randomUUID(), technicalCardId: 'fh-05', dominantHand: 'right', cameraAngle: 'rear', context: 'fixed',
@@ -53,7 +59,7 @@ async function decisionFor(t, current, history) {
   const connection = { provider: 'compatible', model: 'vendor/vision', base: 'https://vision.example/v1',
     enabled: true, key: randomUUID(), scope: randomUUID() }
   const selection = (role, clip) => ({ finding: clip.features.preparationToBounceMs < 0 ? 'consistent' : 'counter', evidenceFrames: [3, 4].map(n =>
-    ({ frameId: `${role}_${n}`, timestampMs: (n - 1) * 200 })) })
+    ({ frameId: `${role}_${n}`, timestampMs: clip.frames[n - 1].timestampMs })) })
   const answer = { cardId: 'fh-05', current: selection('current', current), history: history ? selection('history', history) : null,
     recommendation: { sets: 2, ballsPerSet: 10 } }
   const provider = t.mock.method(globalThis, 'fetch', async () => Response.json({
@@ -104,6 +110,230 @@ test('IndexedDB v2 → v3 preserves offline changes and cursors; frames never en
   assert.deepEqual(sent.map(item => item.data), [row])
   assert.doesNotMatch(JSON.stringify(sent), /episode|Fingerprint|base64|landmarks|technicalCardId|baseline|userFeedback/)
   assert.deepEqual(await reopened.readVisual(owner, row.id, 1), asset)
+})
+
+test('an existing v3 note accepts several manually selected shots from one film; the archive never opens photos or writes a sync task', async t => {
+  const name = randomUUID(), db = await store(t, name), row = note()
+  const legacy = shotAt(row, 0)
+  await put(db, row, { expected: 0, asset: legacy.asset })
+  const before = await db.rows(owner)
+  const serve = shotAt(row, 7000, 'serve')
+  serve.asset.clip.context = 'solo'
+  const details = { enabled: true, feeling: '有点赶', coachNote: '别急着下压', focus: '上旋发球' }
+  const back = shotAt(row, 14000, 'backhand'), volley = shotAt(row, 27000, 'volley'), returned = shotAt(row, 38000, 'return')
+  delete back.asset.samples
+  const shots = [
+    { ...serve, details }, { ...back, details: { enabled: false, focus: '双反' } }, volley, returned,
+  ]
+  await revise(db, row, { expected: 1, shots })
+  const raw = await openDB(name)
+  t.after(() => raw.close())
+  assert.equal(raw.version, 3)
+  assert.equal(await raw.count('frames'), 5)
+  const { rows, visuals } = await db.snapshot(owner), index = archiveShots(visuals)
+  assert.deepEqual(rows, before)
+  assert.doesNotMatch(JSON.stringify(rows), /有点赶|别急着|上旋发球|videoFingerprint|imageDataUrl|enabled/)
+  assert.doesNotMatch(JSON.stringify(index), /ownerScope|videoFingerprint|samples|imageDataUrl|base64|landmarks/)
+  assert.deepEqual(index.map(s => s.stroke), ['底线正手', '发球', '反手', '截击', '接发'])
+  assert.deepEqual(index.map(s => s.frames[0].timestampMs), [0, 7000, 14000, 27000, 38000])
+  assert.equal(index[0].enabled, true)
+  assert.equal(index[1].context, '自练')
+  for (const [key, v] of Object.entries(details)) assert.equal(index[1][key], v)
+  assert.equal(index[2].hasSkeleton, false)
+  assert.equal(index[2].enabled, false)
+  assert.deepEqual(await readShotFrames(db, owner, index[1]), serve.asset.clip.frames)
+  await assert.rejects(readShotFrames(db, owner, index[2]), VisualEditError)
+  await assert.rejects(readShotFrames(db, owner, { ...index[2], enabled: true }), VisualEditError)
+  await assert.rejects(readShotFrames(db, other, index[1]), VisualEditError)
+  assert.equal((await db.readVisual(owner, row.id, 2, back.id)).clip.enabled, false)
+  assert.ok(visualReviewGate(serve.asset.clip, 'fh-05').length)
+  assert.ok(!visualMemory(visuals, visible(rows), owner, row.date).episodes.has(back.id))
+  await revise(db, row, { expected: 2, shots: [
+    { id: legacy.id, asset: null }, { id: volley.id, asset: null }, { id: back.id, details: { enabled: true } },
+  ] })
+  await assert.rejects(readShotFrames(db, owner, index[1]), VisualEditError)
+  assert.equal(await raw.count('frames'), 3)
+  const refreshed = await meta(db, row)
+  assert.equal(refreshed.episode.id, serve.id)
+  assert.deepEqual(await db.readVisual(owner, row.id, 3), serve.asset)
+  assert.deepEqual(await readShotFrames(db, owner, archiveShots([refreshed])[1]), back.asset.clip.frames)
+  assert.equal(archiveShots([refreshed])[1].focus, undefined)
+  assert.equal(visualReply(visualMemory([refreshed], [row], owner, row.date), '上次正手视频？', row.date).includes('没找到'), true)
+  await remove(db, row)
+  assert.equal(await raw.count('frames'), 0)
+  assert.deepEqual((await db.snapshot(owner)).visuals, [])
+})
+
+test('the same time range cannot be relabelled to duplicate a shot; invalid, stale or oversized batches roll back', async t => {
+  const db = await store(t), row = note(), a = shotAt(row, 1000), b = shotAt(row, 6000)
+  await put(db, row, { expected: 0, shots: [a] })
+  const before = await db.snapshot(owner)
+  for (const shots of [
+    [b, shotAt(row, 1000, 'serve')], [b, b], [{ ...b, id: a.id }],
+    [b, { id: randomUUID(), asset: null }],
+    [{ ...b, details: { enabled: true, focus: '上旋发球' } }],
+    [{ ...b, details: { enabled: 'false' } }],
+    [{ ...b, details: { enabled: true, feeling: '太'.repeat(241) } }],
+    [{ ...b, details: { enabled: true, url: 'blob:preview' } }],
+    Array.from({ length: maxTrainingShots }, (_, i) => shotAt(row, 9000 + i * 3000)),
+  ]) {
+    await assert.rejects(revise(db, row, { expected: 1, shots }), VisualEditError)
+    assert.deepEqual(await db.snapshot(owner), before)
+  }
+  const [selection] = archiveShots(before.visuals)
+  await assert.rejects(readShotFrames(db, owner, { ...selection, frames: selection.frames.slice(1) }), VisualEditError)
+  await revise(db, row, { expected: 1, shots: [b] })
+  await assert.rejects(revise(db, row, { expected: 1, shots: [{ id: b.id, asset: null }] }), VisualEditError)
+  assert.deepEqual(await db.readVisual(owner, row.id, 2, b.id), b.asset)
+})
+
+test('filling unknown conditions on a saved replay updates both projections without reusing or rewriting a judgment', async t => {
+  const db = await store(t), row = note(), a = shotAt(row, 2000), b = shotAt(row, 10000, 'serve')
+  b.asset.clip.context = b.asset.clip.cameraAngle = 'unknown'
+  const decision = await decisionFor(t, a.asset.clip)
+  await put(db, row, { expected: 0, shots: [{ ...a, decision }, b] })
+  const before = await meta(db, row)
+  const fill = { context: 'solo', cameraAngle: 'side' }
+  await assert.rejects(revise(db, row, { expected: 1, shots: [{ id: a.id, fill }] }), VisualEditError)
+  await revise(db, row, { expected: 1, shots: [{ id: b.id, fill }] })
+  const refreshed = await meta(db, row), [first, second] = archiveShots([refreshed])
+  assert.equal(first.id, a.id)
+  assert.deepEqual(refreshed.decision, decision)
+  assert.equal(second.context, '自练')
+  assert.equal(second.camera, '侧面')
+  assert.deepEqual((await db.readVisual(owner, row.id, 2, b.id)).clip, { ...b.asset.clip, ...fill })
+  await assert.rejects(readShotFrames(db, owner, archiveShots([before])[1]), VisualEditError)
+  await assert.rejects(revise(db, row, { expected: 2, shots: [
+    { id: b.id, fill: { ...fill, context: 'rally' } },
+  ] }), VisualEditError)
+})
+
+test('only an explicit saved-shot confirmation updates both local copies; consent and old revisions do not carry over', async t => {
+  const db = await store(t), row = note(), first = shotAt(row, 0, 'serve'), second = shotAt(row, 5000)
+  Object.assign(second.asset.clip, { visibleBall: false, visibleRacket: false, cameraAngle: 'unknown' })
+  await put(db, row, { expected: 0, shots: [first, second] })
+  const before = await db.snapshot(owner)
+  const confirm = { cardId: 'fh-05', visibleBall: true, visibleRacket: true }
+  const fill = { context: 'fixed', cameraAngle: 'rear', confirm }
+  const patch = { expected: 1, shots: [{ id: second.id, fill }] }
+  for (const invalid of [{ ...confirm, visibleBall: false }, { ...confirm, visibleRacket: 1 },
+    { ...confirm, cardId: 'fh-02' }, { ...confirm, allow: true }])
+    await assert.rejects(revise(db, row, { expected: 1, shots: [{ id: second.id, fill: { ...fill, confirm: invalid } }] }), VisualEditError)
+  await assert.rejects(revise(db, row, { ...patch, plan: planFor(second.asset) }), VisualEditError)
+  assert.deepEqual(await db.snapshot(owner), before)
+  await revise(db, row, patch)
+  const after = await meta(db, row)
+  assert.deepEqual(await db.rows(owner), before.rows)
+  assert.equal(after.sourceRevision, 2)
+  assert.deepEqual(await db.readVisual(owner, row.id, 2, first.id), first.asset)
+  const saved = await db.readVisual(owner, row.id, 2, second.id)
+  assert.deepEqual(saved, { ...second.asset, clip: { ...second.asset.clip, cameraAngle: 'rear', visibleBall: true, visibleRacket: true } })
+  assert.deepEqual(after.otherShots[0].episode, episodeOf(saved))
+  assert.deepEqual(visualReviewGate(saved.clip, 'fh-05'), [])
+  assert.equal(after.otherShots[0].decision, undefined)
+  await assert.rejects(revise(db, row, patch), VisualEditError)
+  await assert.rejects(revise(db, row, { ...patch, expected: 2 }), VisualEditError)
+  await assert.rejects(readShotFrames(db, owner, archiveShots(before.visuals)[1]), VisualEditError)
+  await revise(db, row, { expected: 2, plan: planFor(saved) })
+  assert.deepEqual((await meta(db, row)).plan.evidenceRefs, [second.id])
+})
+
+test('a checkbox cannot repair a wrong camera, missing hand mark, occlusion or a locked or disabled shot', async t => {
+  const name = randomUUID(), db = await store(t, name), raw = await openDB(name)
+  t.after(() => raw.close())
+  for (const issue of ['angle', 'mark', 'occlusion', 'disabled', 'withdrawn', 'plan', 'decision', 'stroke', 'mismatch']) {
+    const row = note(), asset = video(row, 1, { visibleRacket: false })
+    const { clip } = asset
+    if (issue === 'angle') clip.cameraAngle = 'side'
+    if (issue === 'stroke') clip.stroke = 'return'
+    if (issue === 'mark') clip.frames[0].phase = 'unmarked'
+    if (issue === 'occlusion') { clip.quality.occlusion = true; delete asset.samples }
+    if (issue === 'mark') clip.cameraAngle = 'front'
+    await put(db, row, { expected: 0, asset })
+    const r = await meta(db, row)
+    if (issue === 'disabled') r.episode.enabled = false
+    if (issue === 'withdrawn') r.episode.withdrawn = true
+    if (issue === 'plan') r.plan = planFor(asset)
+    if (issue === 'decision') r.decision = await decisionFor(t, { ...clip, visibleRacket: true })
+    if (issue === 'mismatch') r.episode.frames[2].timestampMs++
+    await raw.put('reviews', r)
+    const confirm = { cardId: issue === 'mark' ? 'fh-02' : 'fh-05', visibleBall: true, visibleRacket: true }
+    const fill = { context: 'fixed', cameraAngle: clip.cameraAngle, confirm }
+    await assert.rejects(revise(db, row, { expected: 1, shots: [{ id: clip.id, fill }] }), VisualEditError, issue)
+    await assert.rejects(revise(db, row, { expected: 1, plan: planFor(asset) }), VisualEditError, issue)
+    assert.deepEqual(await meta(db, row), r)
+    assert.deepEqual(await raw.get('frames', [owner, row.id]), asset)
+    await remove(db, row)
+  }
+})
+
+test('deleting an unrelated first shot preserves a plan based on the second; several retest shots imply no automatic binding', async t => {
+  const db = await store(t), row = note(), next = note(11)
+  const a = shotAt(row, 0, 'serve'), b = shotAt(row, 5000), plan = planFor(b.asset)
+  await put(db, row, { expected: 0, shots: [a, b], plan, baseline: score(row) })
+  await revise(db, row, { expected: 1, shots: [{ id: a.id, asset: null }] })
+  const promoted = await meta(db, row)
+  assert.equal(promoted.episode.id, b.id)
+  assert.deepEqual(promoted.plan, plan)
+  assert.deepEqual(promoted.baseline, score(row))
+  await revise(db, row, { expected: 2, plan: startTrainingPlan(plan) })
+  await put(db, next, { expected: 0, finish: finish(await meta(db, row)),
+    shots: [shotAt(next, 0, 'forehand', 2), shotAt(next, 10000, 'forehand', 2)] })
+  const result = await meta(db, next)
+  assert.equal(result.outcome.successfulAttempts, 13)
+  assert.deepEqual(result.outcome.visualEvidenceRefs, [])
+})
+
+test('same-day forehands are one vote; disabling one shot suppresses even paired evidence, without rejecting its siblings', async t => {
+  const db = await store(t), row = note(), later = note(11)
+  const a = shotAt(row, 0), b = shotAt(row, 5000), c = shotAt(later, 12000, 'forehand', 2)
+  for (const { asset: { clip } } of [a, b, c]) {
+    clip.frames[2].phase = 'ball_bounce'
+    clip.frames[3].phase = 'preparation'
+    clip.features.preparationToBounceMs = -200
+  }
+  const approve = async (shot, prior) => ({
+    ...await decisionFor(t, shot.asset.clip, prior?.asset.clip), assessment: 'support',
+  })
+  const read = async () => {
+    const { rows, visuals } = await db.snapshot(owner)
+    return visualMemory(visuals, visible(rows), owner, later.date)
+  }
+  const d = await approve(b)
+  await put(db, row, { expected: 0, shots: [{ ...a, decision: await approve(a) }, { ...b, decision: d }] })
+  assert.equal((await read()).hypotheses[0].status, 'open')
+  assert.equal((await read()).hypotheses[0].evidence.length, 2)
+  assert.match(visualReply(await read(), '上次正手视频？', later.date), /2 拍正手/)
+  const paired = await approve(c, b)
+  await put(db, later, { expected: 0, shots: [{ ...c, decision: paired }], plan: planFor(c.asset, b.asset) })
+  assert.equal((await read()).hypotheses[0].status, 'supported')
+  await revise(db, row, { expected: 1, shots: [{ id: b.id, details: { enabled: false } }] })
+  const held = await read(), disabled = (await db.readVisual(owner, row.id, 2, b.id)).clip
+  assert.ok(visualReviewGate(disabled, 'fh-05').length)
+  assert.ok(!held.episodes.has(b.id) && !held.decisions.has(c.id))
+  assert.equal(held.plans.length, 0)
+  assert.equal(held.hypotheses[0].status, 'open')
+  assert.deepEqual(held.holds, [])
+  await assert.rejects(revise(db, row, { expected: 2, shots: [{ id: b.id, decision: d }] }), VisualEditError)
+  await assert.rejects(revise(db, later, { expected: 1, plan: startTrainingPlan((await meta(db, later)).plan) }), VisualEditError)
+  await revise(db, row, { expected: 2, shots: [{ id: b.id, details: { enabled: true } }] })
+  assert.equal((await read()).hypotheses[0].status, 'supported')
+  await revise(db, row, { expected: 3, shots: [{ id: b.id, decision: { ...d, observation: 'rejected', assessment: 'open' } }] })
+  const corrected = await read()
+  assert.equal(corrected.hypotheses[0].evidence.length, 1)
+  assert.equal(corrected.hypotheses[0].status, 'open')
+  assert.deepEqual(corrected.holds, [])
+  assert.equal(corrected.decisions.has(c.id), false)
+  const withdrawn = archiveShots([(await meta(db, row))]).find(s => s.id === b.id)
+  assert.equal(withdrawn.withdrawn, true)
+  await assert.rejects(readShotFrames(db, owner, { ...withdrawn, withdrawn: false }), VisualEditError)
+  assert.equal((await meta(db, later)).needsReview, true)
+  await revise(db, row, { expected: 4, shots: [{ id: b.id, decision: { ...d, assessment: 'correction' } }] })
+  assert.equal((await read()).hypotheses[0].status, 'rejected')
+  await revise(db, row, { expected: 5, shots: [{ id: b.id, asset: null }] })
+  assert.deepEqual(recordShots(await meta(db, row)).map(s => s.episode.id), [a.id])
+  assert.equal((await meta(db, later)).plan, undefined)
+  assert.equal((await read()).hypotheses[0].status, 'open')
 })
 
 test('a confirmed picture is not causal support; revising the same workout, denying a claim and removing its source recompute evidence', async t => {

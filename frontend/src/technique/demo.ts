@@ -4,7 +4,8 @@ import { isSide } from '@afterswing/core/feedback/context.mjs'
 type Card = (typeof publicCards)[number]
 export type CardEntry = {
   id: string
-  replayHand?: 'left' | 'right'
+  // Local navigation only. Never put a notebook or shot identifier in a viewer URL.
+  replay?: { ownerScope: string; trainingId: string; id: string; dominantHand: 'left' | 'right'; sourceRevision?: number; anchor: string }
   backhandDemo?: boolean
   missingSide?: string
   check?: { id: string; view: 'film' | 'board' | 'text' }

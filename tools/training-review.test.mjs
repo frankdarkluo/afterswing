@@ -154,6 +154,15 @@ test('respect dates and keep different strokes, feeding methods and unknown hit 
   for (const text of ['接发球站得远。', '视频 · 1.2 秒　发球抛球 · 抛球（手动对齐）'])
     assert.equal(compareTraining(serve, [row('2026-02-01', text)]), undefined)
 })
+test('日历提要能看见比赛分项；比赛和练习不合并成前后对照', () => {
+  const group = { category: 'sv', tag: 'sv.first_second', serve: '二发', balls: 10, hits: 7 }
+  const game = { ...group, match: true }
+  const mixed = row('2026-12-19', '正手练了对拉', { kind: '自练', blocks: [game, { ...group, method: '自练' }] })
+  const match = row('2026-12-17', '', { kind: '比赛', blocks: [{ ...group, hits: 5 }] })
+  assert.match(topicPreview(mixed, '发球').words, /比赛.*7 \/ 10 球.*自练.*7 \/ 10 球/)
+  assert.deepEqual(compareTraining(mixed, [match])?.totals, ['5 / 10 球', '7 / 10 球'])
+  assert.equal(compareTraining({ ...mixed, blocks: [mixed.blocks[1]] }, [match]), undefined)
+})
 test('calendar weeks start on Monday and run across month, leap day, and year boundaries', () => {
   assert.equal(weekOf('2026-01-01')[0], '2025-12-29')
   assert.equal(weekOf('2024-03-03')[3], '2024-02-29')

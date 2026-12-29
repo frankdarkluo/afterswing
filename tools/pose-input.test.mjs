@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 import {
-  isPoseClip, isPoseDraft, maxFrameLength, maxPoseFrames, poseSample, poseTimeline, summarizePose,
+  isPoseClip, isPoseDraft, maxFrameLength, maxPoseFrames, poseAt, poseSample, poseTimeline, summarizePose, wristTrail,
 } from '../core/training/poseFeatures.ts'
 import { analyzePose, videoFingerprint } from '../frontend/src/training/poseAnalyzer.ts'
 import { dragCrop, originalPoint, validCrop, videoPoint } from '../frontend/src/training/videoCrop.ts'
@@ -12,6 +12,27 @@ import { syntheticLandmarks, syntheticPoseDraft } from './pose-fixture.ts'
 
 const view = { dominantHand: 'right', mirrored: false, frameWidth: 640, frameHeight: 320 }
 const marks = [{ phase: 'ball_bounce', timestampMs: 2711 }, { phase: 'preparation', timestampMs: 2492 }]
+
+test('paused joint overlays require the exact sample; wrist trails stop at missing poses and never project future frames', () => {
+  const samples = [0, 100, 200, 300, 400, 700].map((t, i) => {
+    const joints = syntheticLandmarks()
+    joints[16].x = .5 + i / 20
+    return poseSample(t, i === 2 ? [] : [joints], view)
+  })
+  assert.equal(poseAt(samples, 99), undefined)
+  assert.equal(poseAt(samples, 99, true), samples[1])
+  assert.equal(poseAt(samples, 700), samples.at(-1))
+  for (const t of [-1, 200, 600, 701]) assert.equal(poseAt(samples, t, true), undefined)
+  assert.deepEqual(wristTrail(samples, samples[1], 'right'), [samples[0].landmarks[16], samples[1].landmarks[16]])
+  assert.deepEqual(wristTrail(samples, samples[4], 'left'), [samples[3].landmarks[15], samples[4].landmarks[15]])
+  assert.deepEqual(wristTrail(samples, samples[5], 'right'), [samples[5].landmarks[16]])
+  assert.deepEqual(wristTrail(samples, samples[2], 'right'), [])
+  assert.deepEqual(wristTrail(samples, { ...samples[1] }, 'right'), [])
+  const mirrored = [poseSample(0, [syntheticLandmarks()], { ...view, mirrored: true })]
+  const [wrist] = wristTrail(mirrored, mirrored[0], 'right')
+  assert.equal(wrist.x, .4)
+  assert.deepEqual(originalPoint(wrist, { left: 320, right: 520, top: 0, bottom: 200 }), [400, 80])
+})
 
 test('a bounded single-stroke timeline preserves manual media times without assuming a frame rate', () => {
   const samples = poseTimeline(600000, 530000, marks)
@@ -221,11 +242,17 @@ test('local records reject malformed frames, unrelated payloads and evidence inc
   }
 })
 
-test('content fingerprint ignores the file name, checks every chunk and respects cancellation', async () => {
+test('content fingerprint ignores the file name, checks every chunk and respects cancellation', async t => {
   const prefix = new Blob([new Uint8Array(8 * 1024 * 1024)])
   const signal = new AbortController().signal
-  const id = await videoFingerprint(new File([prefix, 'a'], 'one.mp4'), signal)
+  const file = new File([prefix, 'a'], 'one.mp4')
+  const reads = t.mock.method(file, 'slice')
+  const id = await videoFingerprint(file, signal)
   assert.match(id, /^sha256:[a-f0-9]{64}$/)
+  assert.equal(reads.mock.callCount(), 2)
+  assert.equal(await videoFingerprint(file, signal), id)
+  assert.equal(reads.mock.callCount(), 2)
+  await assert.rejects(videoFingerprint(file, AbortSignal.abort()), { name: 'AbortError' })
   assert.equal(id, await videoFingerprint(new File([prefix, 'a'], 'again.mp4'), signal))
   assert.notEqual(id, await videoFingerprint(new File([prefix, 'b'], 'one.mp4'), signal))
   await assert.rejects(videoFingerprint(prefix, AbortSignal.abort()), { name: 'AbortError' })

@@ -63,12 +63,21 @@ afterswing/
 
 `npm test` 会检查[前端、邀请服务和核心的源码依赖](../tools/architecture.test.mjs)，并在[没有 App 的临时目录](../tools/coach-boundary.test.mjs)加载邀请服务，核对它与客户端生成的公开候选是否一致。
 
-## Web 正手复盘的设备边界
+## Web 录像复盘的设备边界
 
 1. [回放工具](../frontend/src/training/PoseReview.tsx)在用户点分析后才启动同源 Worker。[资源准备](../deploy/prepare-pose.mjs)负责 SDK、WASM、模型和许可的独立白名单。Expo 导出、独立内测和 Pages 从各自站点的 `frontend/assets/pose/` 加载，不把模型加入离线记球壳。资源不可用时保留原有回放与手标。
-2. [视觉协议](../core/coaching/visualReview.ts)复用技术卡、连接和请求边界。照片不经邀请服务或普通文字对话。只有用户本次选择的帧及允许的字段可直发当前在线连接；不能把「允许文字摘要」当成图片授权。模型只提名观察、引用和练习量，不写笔记。
-3. 原先 `Entry` 会进入备份、复制或同步，不能承载本机图像。Web 的 `afterswing-expo` 升到 v3，在同一个 IndexedDB 加 `reviews` 和 `frames`，以账号和训练编号分区。[事务](../frontend/src/training/data/visualJournal.ts)同时维护笔记、图片、引用和复测关系；只改本机复盘不新建同步任务。原生 SQLite 和云端记录协议不变。
-4. [视觉记忆](../core/memory/visualMemory.ts)仅在允许本机参考时，从有效来源重建假设与练法反馈。保留原日记供本人管理，删除画面时废止跨日引用。回退前端也要保留 v3 打开能力，不能用清库来降级。操作、局限和验收见[正手复盘交接](handoff/visual-review.md)。
+2. [逐拍记录](../core/memory/shotArchive.ts)区分本人选择的动作、可用的二维量测、本人感受和教练转述。同一球记最多 12 拍。「这拍参与分析」默认开，不等于同意留图、存骨架或发送。关掉只停用这一拍及依赖它的判断，不否定其他拍或整个技术。
+3. `Entry` 会进入备份、复制或同步，不能承载本机图像。Web 沿用 IndexedDB `afterswing-expo` v3 的 `reviews` 和 `frames`。首拍保留旧键，其他拍的图片键再加片段编号。[事务](../frontend/src/training/data/visualJournal.ts)同时维护笔记、图片、引用和复测关系；只改本机复盘不新建同步任务。回退也要保留对多拍记录的读写能力，不能靠清库降级。
+4. [直连复查](../core/coaching/visualReview.ts)仅限底线正手三个观察点。照片不经邀请服务或普通文字对话；本次和历史画面要分别允许。模型只提名观察、引用和练习量。[视觉记忆](../core/memory/visualMemory.ts)获准后从有效来源重建，同一技术假设按训练日计，删图会废止跨日引用。详见[录像复盘交接](handoff/visual-review.md)。
+
+## 用自己的 AI 细化计划
+
+已有连接把问题发给指定服务，笔记备份却包含训练原文；两者都不适合交给用户自己选择的聊天窗口。另设一个[手动往返入口](handoff/plan-exchange.md)，原有内置教练、连接和授权不变。
+
+- **出包**：[本机初稿](../core/coaching/planPack.ts)按公开技术名和情境排多项练习。档案、同项训练、反馈和画面摘要按本机授权及本次勾选取用。Web [选帧配图](../frontend/src/coach/PlanAttachments.tsx)还要逐张选择、重新读图和确认；图片不进 JSON。Skill 只读用户交出的快照，没有数据库访问权。
+- **回填**：[草稿协议](../core/coaching/planExchange.ts)只收 `exercises` 和／或 `memory`。本机重验当前身份、七个本地日内的凭据、授权、材料与练法限制。对外没有请求号，不能验证同名旧回复的出处。计划由本人采纳；[记忆](../core/memory/planNotes.ts)逐条确认，可由本人关联画面。两者都不写成实练或好评。
+- **练后**：[计划执行](../core/training/planRuns.ts)按实际分项生成普通球记，或关联已有球记，不复制原文、不重复计球。`Entry` 的训练数据增添可选 `practiced`（未计球数或按次、轮计）和 `blocks[].serve`（一发、二发、未区分），按原备份、复制和同步路径处理。旧达标数不解释为发球进界。外部服务和主库版本不变。
+- **存储与回退**：[独立设备库](../frontend/src/training/data/exchangeJournal.ts)按笔记本保存待回填凭据、采纳的计划、执行关联和本机感受、独立记忆，不进球记备份或同步。写入时比较旧值，兼读旧计划。球记和计划库不是一个事务：先保存球记，关联失败时复用已写记录。原记录改删使旧关联失效。回退要保留新字段和独立数据，不用旧客户端覆盖新记录。
 
 ## 一个例子：纠正反手截击建议
 

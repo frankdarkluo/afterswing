@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import ArrowRight from 'lucide-react-native/icons/arrow-right'
 import Bookmark from 'lucide-react-native/icons/bookmark'
@@ -15,7 +15,8 @@ import X from 'lucide-react-native/icons/x'
 import type { Turn } from '@afterswing/core'
 import { CoachVisual, PictureFrames } from '../technique/PracticeMedia'
 import { pictureFor } from '../technique/teaching'
-import { Button, Field, Label, font, styles, useColors } from '../ui'
+import { Button, Field, Label, font, styles, useColors, useVisibleField } from '../ui'
+import { CourtText, useCourtLayout } from '../ui/Courtside'
 import { Group } from '../ui/Sections'
 import { practiceTap } from '../ui/practiceTap'
 
@@ -39,10 +40,9 @@ export function reason(lesson: NonNullable<Turn['lesson']>) {
 }
 
 export function PracticeNote({ text, children }: { text: string; children?: ReactNode }) {
-  const c = useColors()
   return (
-    <View accessibilityLiveRegion="polite" style={{ borderLeftWidth: 2, borderColor: c.accent, paddingLeft: 12, marginVertical: 6 }}>
-      <Label muted balance>{text}</Label>
+    <View accessibilityLiveRegion="polite" style={{ marginVertical: 6 }}>
+      <Label balance>{text}</Label>
       {children}
     </View>
   )
@@ -112,7 +112,7 @@ export function Action({
       ]}
     >
       {icon}
-      <Text style={{ fontFamily: font(), fontSize: 16, lineHeight: 24, fontWeight: '500', color: primary ? c.on : c.accent }}>
+      <Text style={{ fontFamily: font(), fontSize: 15, lineHeight: 24, fontWeight: '500', color: primary ? c.on : c.accent }}>
         {title}
       </Text>
       {primary && <ArrowRight size={17} color={c.on} />}
@@ -123,38 +123,91 @@ export function Action({
   )
 }
 
-export function CoachSheet({ title, close, closeLabel = '收起练习', secondary, children }: {
-  title: string; close: () => void; closeLabel?: string; secondary?: boolean; children: ReactNode
+type ScrollProps = { children: ReactNode; court?: boolean; scrollRef?: RefObject<ScrollView | null> }
+
+export function CoachScroll({ children, form = false, court, scrollRef }: ScrollProps & { form?: boolean }) {
+  const local = useRef<ScrollView>(null)
+  const scroll = scrollRef ?? local
+  const { pad } = useCourtLayout()
+  useVisibleField(scroll, form)
+  return (
+    <ScrollView ref={scroll}
+      automaticallyAdjustKeyboardInsets={!form}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ padding: court ? pad : 20, paddingTop: 4, paddingBottom: form ? 10 : 26,
+        gap: court && form ? 0 : form ? 6 : 14 }}
+    >
+      {children}
+    </ScrollView>
+  )
+}
+
+export function CoachForm({ children, footer, court, scrollRef }: ScrollProps & { footer: ReactNode }) {
+  const c = useColors()
+  const { pad } = useCourtLayout()
+  const [inset, setInset] = useState(0)
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !window.visualViewport) return
+    // A mobile keyboard can resize the visual viewport alone.
+    const viewport = window.visualViewport
+    const adjust = () => setInset(Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)))
+    adjust()
+    viewport.addEventListener('resize', adjust)
+    viewport.addEventListener('scroll', adjust)
+    return () => {
+      viewport.removeEventListener('resize', adjust)
+      viewport.removeEventListener('scroll', adjust)
+    }
+  }, [])
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1, marginBottom: inset }}>
+      <CoachScroll form court={court} scrollRef={scrollRef}>{children}</CoachScroll>
+      <View style={court ? { gap: 5, paddingHorizontal: pad, paddingTop: 12, paddingBottom: inset ? 8 : pad } :
+        { gap: 5, borderTopWidth: 1, borderColor: c.line, paddingHorizontal: 20, paddingVertical: 9 }}>
+        {footer}
+      </View>
+    </KeyboardAvoidingView>
+  )
+}
+
+export function CoachSheet({ title, close, closeLabel = '收起练习', closeText, secondary, scroll = true, court, soften, menu, action, children }: {
+  title: string; close: () => void; closeLabel?: string; closeText?: string; secondary?: boolean; scroll?: boolean; children: ReactNode
+  court?: boolean; soften?: boolean; menu?: () => void; action?: ReactNode
 }) {
   const c = useColors()
+  const { pad, narrow, dark } = useCourtLayout()
   return (
-    <Modal transparent animationType="none" onRequestClose={close}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(10,25,17,.32)', justifyContent: 'flex-end' }}>
+    <Modal transparent animationType="none" accessibilityLabel={title} onRequestClose={close}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: court && dark ? 'rgba(0,0,0,.66)' : 'rgba(10,25,17,.32)', justifyContent: 'flex-end',
+        ...(soften && Platform.OS === 'web' && { backdropFilter: 'blur(3px)' }) }}>
         <Pressable style={{ position: 'absolute', inset: 0 }} onPress={close} accessible={false} />
-        <View style={{
-          backgroundColor: c.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+        <View style={[styles.sheetTop, {
+          backgroundColor: c.panel,
           maxHeight: '95%', maxWidth: 490, width: '100%', alignSelf: 'center',
-        }}>
-          <View style={[styles.row, { paddingTop: 10, paddingHorizontal: 20 }]}>
+        }]}>
+          <View style={[styles.row, court ? { paddingTop: narrow ? 8 : 13, paddingLeft: pad,
+            paddingRight: pad - 10, paddingBottom: narrow ? 2 : 4, gap: 13, flexWrap: 'nowrap' } :
+            { paddingTop: 10, paddingHorizontal: 20 }]}>
             <View style={{ flex: 1 }}>
-              <Label size={secondary ? 16 : 21} muted={secondary}>{title}</Label>
+              {menu ? <Pressable accessibilityRole="button" accessibilityLabel="练习选项" onPress={menu}
+                style={[styles.row, { minHeight: 44, gap: 5, alignSelf: 'flex-start', flexWrap: 'nowrap' }]}>
+                <CourtText size={19} style={{ fontWeight: '700' }}>{title}</CourtText>
+                <ChevronDown size={16} color={c.ink} />
+              </Pressable> : court ? <CourtText size={19} style={{ fontWeight: '700' }}>{title}</CourtText> :
+                <Label size={secondary ? 15 : 19} muted={secondary}>{title}</Label>}
             </View>
+            {action}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={closeLabel}
               onPress={close}
-              style={{ minWidth: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}
+              style={{ minWidth: 44, minHeight: 44, alignItems: court ? 'center' : 'flex-end', justifyContent: 'center' }}
             >
-              <X size={21} color={c.muted} />
+              {closeText ? <CourtText strong size={14} accent={!dark}>{closeText}</CourtText> :
+                <X size={court ? 19 : 21} color={court ? c.ink : c.muted} strokeWidth={court ? 1.8 : 2} />}
             </Pressable>
           </View>
-          <ScrollView
-            automaticallyAdjustKeyboardInsets
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: 26, gap: 14 }}
-          >
-            {children}
-          </ScrollView>
+          {scroll ? <CoachScroll court={court}>{children}</CoachScroll> : children}
         </View>
       </SafeAreaView>
     </Modal>
@@ -193,7 +246,7 @@ export function FeedbackButton({ title, turn, choose }: {
           {turn ? (
             <Field label="补一句感受（选填）" placeholder="补一句（选填）" value={note} onChangeText={edit} maxLength={500} />
           ) : (
-            <Label size={14} muted>发送前可修改。</Label>
+            <Label>发送前可修改。</Label>
           )}
           {failed && <Label>没有保存成功，请保留文字后重试。</Label>}
           <Group plain>
@@ -245,7 +298,7 @@ export function PracticeFooter({ turn, reference, day, save, reveal }: {
           return saved
         }} />
       </View>
-      {!!reflection && <Label muted size={14}>{reflection}</Label>}
+      {!!reflection && <Label>{reflection}</Label>}
       {why && (
         <PracticeNote text={reason(lesson)}>
           <Action title="和我的情况不符" onPress={correct} />

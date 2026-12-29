@@ -15,6 +15,10 @@ test('a receiver’s note does not turn into a serving session', () => {
   assert.deepEqual(noteTopics(text), ['接发'])
   assert.deepEqual(noteTopics(text + '后来练了自己的发球。'), ['接发', '发球'])
 })
+test('a mixed forehand and serve entry does not become a serve-only workout', () => {
+  assert.equal(noteFields('今天正手上旋两组，每组打了 10 个球。二发练了30个，最后10个进了7个。').kind, '自练')
+  assert.equal(noteFields('今天上课，正手上旋2×10，二发练了30个。').kind, '上课')
+})
 test('keep the actual difficulty apart from other strokes', () => {
   const text = '今天和老王对拉了一个半小时，正手打快球还是容易晚，反手今天挺稳定。'
   assert.equal(noteFields(text).minutes, 90)

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 import MessageCircle from 'lucide-react-native/icons/message-circle'
 import PencilLine from 'lucide-react-native/icons/pencil-line'
-import { summarize, type Training } from '@afterswing/core'
+import { practiceLines, summarize, trainingLabel, type Training } from '@afterswing/core'
 import { localDay } from '@afterswing/core/feedback/context.mjs'
 import { dateText } from '@afterswing/core/training/time.mjs'
 import { font, Label, styles, useColors } from '../ui'
@@ -53,7 +53,9 @@ export function SaveCheck({ text }: { text: '已保存' | '已同步' }) {
   )
 }
 
-export function Saved({ row, status, edit, consult }: { row: Training; status?: string; edit: () => void; consult: () => void }) {
+export function Saved({ row, status, edit, consult, result }: {
+  row: Training; status?: string; edit: () => void; consult: () => void; result?: React.ReactNode
+}) {
   const c = useColors()
   const icon = { size: 19, strokeWidth: 1.8, color: c.accent }
   const dated = row.date !== localDay()
@@ -62,22 +64,26 @@ export function Saved({ row, status, edit, consult }: { row: Training; status?: 
       <View style={{ paddingVertical: 16, gap: 9 }}>
         {(status || dated) && (
           <View accessibilityLiveRegion="polite" style={[styles.row, { justifyContent: 'space-between' }]}>
-            {!!status && <Label size={14} muted>{status}</Label>}
-            {dated && <Label size={13} muted>{dateText(row.date)}</Label>}
+            {!!status && <Label>{status}</Label>}
+            {dated && <Label>{dateText(row.date)}</Label>}
           </View>
         )}
         <Label size={20}>
-          {row.kind}
+          {trainingLabel(row)}
           {row.minutes ? ' · ' + row.minutes + ' 分钟' : ''}
           {row.score ? ' · ' + row.score : ''}
         </Label>
         {!!row.text && <Label>{row.text}</Label>}
-        {row.blocks.length > 0 && <Label muted size={14}>{row.blocks.length} 组 · {summarize([row]).balls} 球</Label>}
+        {row.blocks.length > 0 && <Label size={17}>
+          {row.blocks.some(b => b.serve) ? '已记 ' : `${row.blocks.length} 组 · `}{summarize([row]).balls} 球
+        </Label>}
+        {practiceLines(row).map((line, i) => <Label key={i} size={17}>{line}</Label>)}
+        {result}
       </View>
       {concern(row.text) && (
         <Row title="问教练" icon={<MessageCircle {...icon} />} divider onPress={consult} />
       )}
-      <Row title="修改记录" icon={<PencilLine {...icon} />} divider onPress={edit} />
+      <Row title={result ? '修改记录与复测' : '修改记录'} icon={<PencilLine {...icon} />} divider onPress={edit} />
     </Group>
   )
 }

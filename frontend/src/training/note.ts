@@ -6,14 +6,17 @@ import { capture, quiet, topicOf } from '@afterswing/core/coaching/notebook.mjs'
 // Candidates only. Do not manufacture a counted training group from a mention.
 export function noteFields(text: string) {
   const { minutes, kind, score, rival } = capture(text)
+  const strokes = labelReturns(text)
+  const serving = /发球练|练了?.{0,6}发球|二发练|一发练/.test(strokes)
+  const mixed = serving && /正[手拍]|反[手拍]|[单双]反|接发|截击|放小球|挑高|步法|高压/.test(strokes)
   const activity: Training['kind'] =
     kind === '比赛'
       ? '比赛'
       : /上课|教练课/.test(text)
         ? '上课'
-        : /对拉/.test(text)
+        : mixed ? '自练' : /对拉/.test(text)
           ? '对拉'
-          : /发球练|练了?.{0,6}发球|二发练|一发练/.test(labelReturns(text))
+          : serving
             ? '发球练习'
             : '自练'
   return {

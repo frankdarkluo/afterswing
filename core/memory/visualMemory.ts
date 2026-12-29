@@ -13,12 +13,14 @@ import { requestedWindow } from './diaryWindow.ts'
 import { revise, validDay, type Evidence } from './personal.ts'
 import { personalQuestion } from './personalQuestions.ts'
 import { selectRecall, type Recall } from './recall.ts'
+import { participates, planShot, recordShots, sameCapture, shotFields, type ShotDetails } from './shotArchive.ts'
 
 // Assets live only on this device, outside Entry, the sync outbox and text backups.
 export type VisualAsset = { clip: VisualClip; samples?: PoseSample[] }
-export type Episode = Omit<VisualClip, 'frames'> & {
+export type Episode = Omit<VisualClip, 'frames'> & Partial<ShotDetails> & {
   frames: Omit<PoseFrame, 'imageDataUrl'>[]
   hasSkeleton: boolean
+  withdrawn?: boolean
 }
 export function episodeOf({ clip, samples }: VisualAsset): Episode {
   const frames = clip.frames.map(({ id, phase, timestampMs }) => ({ id, phase, timestampMs }))
@@ -35,6 +37,7 @@ export const decision = z.strictObject({
 }).refine(d => d.assessment === 'open' || d.assessment === 'correction' ||
   (d.observation === 'confirmed' && (d.assessment === 'support') === (d.review.observation.finding === 'consistent')))
 export type VisualDecision = z.infer<typeof decision>
+export type RecordedShot = { episode: Episode; decision?: VisualDecision }
 
 export const baseline = z.strictObject({
   date: z.iso.date(), attempts: z.int().min(1).max(9999), successfulAttempts: z.int().nonnegative(),
@@ -49,6 +52,7 @@ export type VisualRecord = {
   sourceRevision: number
   episode?: Episode
   decision?: VisualDecision
+  otherShots?: RecordedShot[]
   plan?: TrainingPlan
   baseline?: Baseline
   needsReview?: boolean
@@ -66,7 +70,7 @@ export function planMatchesShot(plan: TrainingPlan, shot: Episode | VisualClip) 
 
 // Recheck stored index references without opening any JPEGs on the home page.
 function liveDecision(e: Episode, d: VisualDecision, episodes: Map<string, Episode>, today: string) {
-  if (!decision.safeParse(d).success || d.reviewedOn > today || d.reviewedOn < e.date) return false
+  if (e.stroke !== 'forehand' || !decision.safeParse(d).success || d.reviewedOn > today || d.reviewedOn < e.date) return false
   const ids = evidenceIds(d)
   const required = visualCards[d.review.hypothesis.cardId].requiredEvents
   if (!ids.includes(e.id) || ids.length !== (d.review.observation.historyFinding ? 2 : 1)) return false
@@ -87,15 +91,20 @@ export function visualMemory(all: readonly VisualRecord[], sessions: readonly Tr
     if (row.ownerScope !== owner || row.date !== live.get(row.trainingId) || !validDay(row.date) || row.date > today) continue
     if ((rows.get(row.trainingId)?.sourceRevision ?? 0) < row.sourceRevision) rows.set(row.trainingId, row)
   }
-  const records = [...rows.values()].sort((a, b) => b.date.localeCompare(a.date))
+  const records: VisualRecord[] = [...rows.values()].sort((a, b) => b.date.localeCompare(a.date)).map(row =>
+    ({ ...row, ...shotFields(recordShots(row).filter(({ episode }) => participates(episode))) }))
   const episodes = new Map<string, Episode>()
-  const videos = new Set<string>()
+  const videos = new Map<string, Episode[]>()
   for (const r of records) {
-    const e = r.episode
-    if (!e || e.ownerScope !== owner || e.trainingId !== r.trainingId || e.date !== r.date ||
-        !e.quality.usable || e.quality.multiplePeople || videos.has(e.videoFingerprint)) continue
-    episodes.set(e.id, e)
-    videos.add(e.videoFingerprint)
+    for (const { episode: e } of recordShots(r)) {
+      const prior = videos.get(e.videoFingerprint) ?? []
+      if (e.ownerScope !== owner || e.trainingId !== r.trainingId || e.date !== r.date ||
+          !e.quality.usable || e.quality.multiplePeople || episodes.has(e.id) ||
+          prior.some(p => p.trainingId !== e.trainingId || sameCapture(p, e))) continue
+      episodes.set(e.id, e)
+      prior.push(e)
+      videos.set(e.videoFingerprint, prior)
+    }
   }
   const claims = new Map<string, { cardId: VisualCardId; episode: Episode; evidence: Evidence[] }>()
   const decisions = new Map<string, VisualDecision>()
@@ -104,19 +113,20 @@ export function visualMemory(all: readonly VisualRecord[], sessions: readonly Tr
     const o = r.outcome
     if (o && o.trainingId === r.trainingId && o.date === r.date && trainingOutcome.safeParse(o).success)
       outcomes.set(o.planId, o)
-    const e = r.episode, d = r.decision
-    if (!e || episodes.get(e.id) !== e || !d || !liveDecision(e, d, episodes, today)) continue
-    decisions.set(e.id, d)
-    if (d.assessment !== 'correction' && (d.observation === 'rejected' || !recentOn(r.date, today))) continue
-    const { cardId } = d.review.hypothesis
-    const key = [cardId, e.context, e.cameraAngle, e.dominantHand, e.mirrored].join(':')
-    const group = claims.get(key) ?? { cardId, episode: e, evidence: [] }
-    const kind = d.assessment === 'open' ? 'report' : d.assessment
-    group.evidence.push({
-      ref: 'video:' + e.id, at: kind === 'correction' ? d.reviewedOn : r.date, unit: 'training-day:' + r.date,
-      kind, reviewedBy: 'user',
-    })
-    claims.set(key, group)
+    for (const { episode: e, decision: d } of recordShots(r)) {
+      if (episodes.get(e.id) !== e || !d || !liveDecision(e, d, episodes, today)) continue
+      decisions.set(e.id, d)
+      if (d.assessment !== 'correction' && (d.observation === 'rejected' || !recentOn(r.date, today))) continue
+      const { cardId } = d.review.hypothesis
+      const key = [cardId, e.context, e.cameraAngle, e.dominantHand, e.mirrored].join(':')
+      const group = claims.get(key) ?? { cardId, episode: e, evidence: [] }
+      const kind = d.assessment === 'open' ? 'report' : d.assessment
+      group.evidence.push({
+        ref: 'video:' + e.id, at: kind === 'correction' ? d.reviewedOn : r.date, unit: 'training-day:' + r.date,
+        kind, reviewedBy: 'user',
+      })
+      claims.set(key, group)
+    }
   }
   const hypotheses = [...claims.values()].map(({ cardId, episode, evidence }) => ({
     cardId, episode, ...revise(visualCards[cardId].name, evidence),
@@ -124,7 +134,7 @@ export function visualMemory(all: readonly VisualRecord[], sessions: readonly Tr
   const plans: PlannedSession[] = []
   for (const source of records) {
     const plan = source.plan
-    if (!plan || !trainingPlan.safeParse(plan).success || !plan.evidenceRefs.every(id => episodes.has(id))) continue
+    if (!plan || !trainingPlan.safeParse(plan).success || !plan.evidenceRefs.every(id => episodes.get(id)?.stroke === 'forehand')) continue
     const o = outcomes.get(plan.id)
     const outcome = o && o.date >= source.date && outcomeMatchesPlan(plan, o) ? o : undefined
     plans.push({ source, plan, outcome })
@@ -151,8 +161,8 @@ export function heldVisualCards(context: TrainingContext, vetoes: Dismissal[], r
 }
 
 function activeSource(source: VisualRecord, today: string) {
-  return !source.needsReview && source.decision?.assessment !== 'correction' &&
-    source.decision?.observation !== 'rejected' && recentOn(source.date, today)
+  const d = planShot(source)?.decision
+  return !source.needsReview && d?.assessment !== 'correction' && d?.observation !== 'rejected' && recentOn(source.date, today)
 }
 
 export function sessionInsight(memory: VisualMemory, task: PlannedSession, today: string, vetoes: Dismissal[] = [], recall?: Recall): PlanInsight {
@@ -169,8 +179,9 @@ export function sessionInsight(memory: VisualMemory, task: PlannedSession, today
   if (uncued && !insight.blocked && plan.status === 'completed')
     insight.suggestion = '这组已是无提示复测。保留实际结果，不据此判断原因。'
   const base = source.baseline
+  const shot = planShot(source)?.episode
   if (!base || !outcome || base.date !== source.date || !recentOn(base.date, today) ||
-      !source.episode || !planMatchesShot(plan, source.episode) ||
+      !shot || !planMatchesShot(plan, shot) ||
       plan.context === 'unknown' || plan.cameraAngle === 'unknown') return insight
   const diff = compareOutcomes(base, outcome, 'baseline')
   if (!diff) return insight
@@ -221,7 +232,7 @@ export function visualReply(memory: VisualMemory | undefined, question: string, 
   if (!memory) return '未查阅历史。开启「对话中参考记忆」后，可以在本机查正手视频和复测记录。'
   const range = requestedWindow(rating ? question.replace(/哪[两几]天/g, '') : question, today, true)
   const tags = practiceTags(question.replace(/(?:训练|练习)计划/g, '计划'))
-  const conditions = (Object.keys(contextLabels) as TrainingContext[]).filter(c => tags.includes(contextLabels[c]))
+  const conditions = (Object.keys(contextLabels) as TrainingContext[]).filter(c => c !== 'feed' && tags.includes(contextLabels[c]))
   const within = (day: string) => !!range && day >= range.start && day <= range.end
   const viewText = question.replace(/背面|背后机位/g, '后方')
     .replace(/镜像(?:已?关闭?|(?:未|没有?|不)(?:开启?|启用))/g, '未镜像')
@@ -248,9 +259,9 @@ export function visualReply(memory: VisualMemory | undefined, question: string, 
   }
   if (!range || conditions.length > 1 || setTerm.test(question) ||
       /[快慢](?:速|球)|球速|对墙|在家|无场地|朋友的|教练的|单打|双打|发球机/.test(question))
-    return '这次条件不能直接对照。请在日历的「正手复盘与计划」中按日期查看原记录。'
+    return '这次条件不能直接对照。请在日历的「录像复盘与计划」中按日期查看原记录。'
   const matches = (context: TrainingContext) => (!conditions.length || conditions.includes(context)) &&
-    (!tags.includes('喂球') || context === 'fixed' || context === 'moving') &&
+    (!tags.includes('喂球') || context === 'fixed' || context === 'moving' || context === 'feed') &&
     (!tags.includes('练习') || context !== 'match')
   if (/复测|计划/.test(question)) {
     const tasks = plans.filter(p => matches(p.plan.context) &&
@@ -269,9 +280,13 @@ export function visualReply(memory: VisualMemory | undefined, question: string, 
     const detail = `${source.date} · ${contextLabels[plan.context]}：${plan.objective}，${plan.sets} 组 × ${plan.ballsPerSet} 球。\n${summary}`
     return lessonLimit(question) ? detail : `${detail}\n${insight.suggestion}`
   }
-  const shot = [...memory.episodes.values()].find(e => matches(e.context) && within(e.date) && matchesView(e) && matchesMirror(e) &&
+  const shots = [...memory.episodes.values()].filter(e => e.stroke === 'forehand' && matches(e.context) && within(e.date) && matchesView(e) && matchesMirror(e) &&
     (!cues.length || plans.some(p => p.outcome?.visualEvidenceRefs.includes(e.id))))
+  const shot = shots[0]
   if (!shot) return '在当前条件下没找到保留的正手画面。'
+  const sameDay = shots.filter(e => e.date === shot.date)
+  if (sameDay.length > 1)
+    return `${shot.date} 有 ${sameDay.length} 拍正手录像，不能把其中一拍当作整次训练。请在日历按录像时间查看。`
   const d = memory.decisions.get(shot.id)
   const held = d && heldVisualCards(shot.context, [...vetoes, ...memory.holds], recall).has(d.review.hypothesis.cardId)
   const status = d?.assessment === 'correction' ? '你已纠正这次判断。' :

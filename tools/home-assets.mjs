@@ -3,7 +3,9 @@
 import { readFileSync, writeFileSync, accessSync } from 'node:fs'
 import { dirname, relative } from 'node:path/posix'
 import { fileURLToPath } from 'node:url'
+import { PNG } from 'pngjs'
 import { lessons } from '../core/coaching/homeLessons.ts'
+import { focuses } from '../core/coaching/planCatalog.ts'
 import { lessons as coach } from '../core/coaching/notebook.mjs'
 import { pictures } from '../frontend/src/technique/teaching.ts'
 
@@ -45,11 +47,33 @@ const demos = {}
 for (const [key, picture] of Object.entries(pictures)) {
   demos[key] = loadMotion(coach[key].card, picture.phases, picture.stills).id
 }
+// Center the existing transparent frames in a small slot, without clipping
+// the racket or packaging a second set of cropped images in the app.
+const planCovers = {}
+for (const { id } of focuses) {
+  const { anim } = cards.find(c => c.id === id)
+  const phase = id === 'rt-01' || id === 'dr-04' ? 'contact' : anim.phase
+  const still = `flat/${anim.id}-${phase}`
+  let left = 384, top = 384, right = 0, bottom = 0
+  for (const theme of ['light', 'dark']) {
+    const file = `${still}-${theme}.png`
+    assets.add(file)
+    const { data, width, height } = PNG.sync.read(readFileSync(path(`content/media/${file}`)))
+    if (width !== 384 || height !== 384) throw Error(`Unexpected training poster size: ${file}`)
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      if (!data[4 * (y * width + x) + 3]) continue
+      left = Math.min(left, x); top = Math.min(top, y)
+      right = Math.max(right, x + 1); bottom = Math.max(bottom, y + 1)
+    }
+  }
+  if (left >= right || top >= bottom) throw Error(`Empty training poster: ${id}`)
+  planCovers[id] = { still, viewBox: [left, top, right - left, bottom - top].join(' ') }
+}
 function object(data) {
   return (
     '{\n' +
     Object.entries(data)
-      .map(([key, value]) => '  ' + key + ': ' + JSON.stringify(value) + ',')
+      .map(([key, value]) => '  ' + (key.includes('-') ? `'${key}'` : key) + ': ' + JSON.stringify(value) + ',')
       .join('\n') +
     '\n}'
   )
@@ -68,6 +92,7 @@ export const wordmarks = Platform.OS === 'web' ? null : ${object(wordmarks)}
 export const appMarks = Platform.OS === 'web' ? null : ${object(appMarks)}
 export const demos = ${object(demos)} as const
 export const motions = ${object(motions)} as const
+export const planCovers: Record<string, { still: string; viewBox: string }> = ${object(planCovers)}
 export const nativeAssets: Record<string, number> | null = Platform.OS === 'web' ? null : {
 ${sources.join('\n')}
 }

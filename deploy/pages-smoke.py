@@ -69,7 +69,6 @@ def check_entries(base):
             expect(page.get_by_text('今天练了六球。', exact=True)).to_be_visible()
             expect(page.get_by_text('今天练了五球。', exact=True)).to_have_count(0)
             click('我的')
-            click('连接')
             click('复制球友体验链接')
             assert page.evaluate('window.copied') == site
 
@@ -100,8 +99,11 @@ dist = Path('frontend/dist')
 # The local journal must still boot offline. Do not ship the rest of core or the server with it.
 modules = {Path('core/coaching/notebook.mjs'), Path('core/feedback/intent.mjs'),
            Path('core/feedback/context.mjs'), Path('core/feedback/speech.mjs'), Path('core/training/time.mjs')}
-if {p.relative_to(dist) for p in (dist / 'core').rglob('*') if p.is_file()} != modules:
-    raise RuntimeError('Unexpected or missing shared journal module')
+skill = Path('core/coaching/skills/afterswing-plan/SKILL.md')
+if {p.relative_to(dist) for p in (dist / 'core').rglob('*') if p.is_file()} != modules | {skill}:
+    raise RuntimeError('Unexpected or missing public core file')
+if (dist / skill).read_bytes() != skill.read_bytes():
+    raise RuntimeError('The downloadable plan skill is out of date')
 if any((dist / path).exists() for path in ('legacy', 'backend', 'tools', 'deploy', 'supabase',
                                             'frontend/src', 'frontend/app', '.env', '.env.local')):
     raise RuntimeError('Unexpected source or configuration in Web export')

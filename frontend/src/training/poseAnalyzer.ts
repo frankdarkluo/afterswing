@@ -7,8 +7,13 @@ import { assetRoot } from '../ui/design.ts'
 import { validCrop, type VideoCrop } from './videoCrop.ts'
 import { decodedFrame, replayTime } from './videoFrames.ts'
 
-// Hash ordered chunk digests: even a long original never needs to be buffered in full.
+// Reuse a completed digest only for this exact selected File, not a name or URL.
+const fingerprints = new WeakMap<File, string>()
 export async function videoFingerprint(file: Blob, signal: AbortSignal) {
+  signal.throwIfAborted()
+  const source = typeof File !== 'undefined' && file instanceof File ? file : undefined
+  const known = source && fingerprints.get(source)
+  if (known) return known
   const size = 8 * 1024 * 1024
   const hashes = new Uint8Array(32 * Math.ceil(file.size / size))
   for (let offset = 0; offset < file.size; offset += size) {
@@ -21,7 +26,9 @@ export async function videoFingerprint(file: Blob, signal: AbortSignal) {
   signal.throwIfAborted()
   const fingerprint = await crypto.subtle.digest('SHA-256', hashes)
   signal.throwIfAborted()
-  return 'sha256:' + Array.from(new Uint8Array(fingerprint), n => n.toString(16).padStart(2, '0')).join('')
+  const result = 'sha256:' + Array.from(new Uint8Array(fingerprint), n => n.toString(16).padStart(2, '0')).join('')
+  if (source) fingerprints.set(source, result)
+  return result
 }
 
 // A seeked event can precede the decoded picture by a render tick. Bound the wait in hidden tabs.

@@ -12,7 +12,6 @@ import { Line } from '../ui/Ledger'
 import { useSheetAnimation } from '../ui/Motion'
 import { coachDesign, previewOnly } from '../ui/design'
 import { selectedOwner } from '../training/data/cloud'
-import { CoachMark } from './CoachMark'
 import { coachInput, type Recall } from '@afterswing/core/memory/recall.ts'
 import type { Dismissal } from '@afterswing/core/coaching/library.ts'
 import type { VisualReviewInput } from '@afterswing/core/coaching/visualReview.ts'
@@ -502,29 +501,16 @@ export function CoachSettings({ connection, guestWithSync, onChat, onProfile, on
           style={{ position: 'absolute', inset: 0 }}
         />
         <View
-          style={{
+          style={[styles.sheetTop, {
             maxHeight: '95%',
             width: '100%',
             alignSelf: 'center',
             maxWidth: 412,
             backgroundColor: c.paper,
-            borderTopLeftRadius: 26,
-            borderTopRightRadius: 26,
-          }}
+          }]}
         >
-          <View
-            style={{
-              alignSelf: 'center',
-              width: 38,
-              height: 4,
-              borderRadius: 4,
-              marginTop: 10,
-              backgroundColor: c.line,
-            }}
-          />
-          <View style={[styles.row, { marginHorizontal: 20, paddingTop: 6 }]}>
-            <CoachMark size={28} active={busy} />
-            <Label size={22}>{title}</Label>
+          <View style={[styles.row, { marginHorizontal: 20, paddingTop: 10 }]}>
+            <Label size={19}>{title}</Label>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="关闭设置"
@@ -760,7 +746,7 @@ export function CoachSettings({ connection, guestWithSync, onChat, onProfile, on
                     <Label muted size={13}>
                       {onDevice
                         ? Platform.OS !== 'web' || localPage
-                          ? '仅限本机，手机不能直连电脑。'
+                          ? '请在运行模型的设备上打开。'
                           : location.protocol === 'file:'
                             ? '直接打开文件无法连接自带服务。请先在电脑上运行本地网页。'
                             : '自带服务只接受本机网页。请在运行模型的电脑上打开本地版。'
@@ -819,7 +805,7 @@ export function CoachSettings({ connection, guestWithSync, onChat, onProfile, on
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel="获取密钥"
-                        style={[styles.row, { minHeight: 38, flexWrap: 'nowrap', gap: 2 }]}
+                        style={[styles.row, { minHeight: 44, flexWrap: 'nowrap', gap: 2 }]}
                         onPress={() =>
                           void Linking.openURL(link).catch(() => report('请在浏览器打开 Google AI Studio。'))
                         }
@@ -897,14 +883,20 @@ export function CoachSettings({ connection, guestWithSync, onChat, onProfile, on
                     />
                   </Pressable>
                   {privacy && (
-                    <Label muted size={13}>
-                      {Platform.OS === 'web'
-                        ? '连接信息在此浏览器加密保存，请只在可信设备和站点使用。'
-                        : '连接信息保存在系统安全存储中。'}
-                      连接测试不附带对话或档案。提问时，{onDevice ? '本机服务' : target || '所选服务商'}
-                      会收到问题、本次对话最近至多 6 条文字和匹配的公开练习信息。
-                      默认不附带档案。只有在「我的 → 训练档案」单独允许当前模型后，才会附上目标原文（最多 72 字）、习惯、相关练法和纠错摘要，不附带训练笔记原文、教练要求或感受原话。
-                    </Label>
+                    <View style={{ gap: 6 }}>
+                      <Label muted size={14}>
+                        {Platform.OS === 'web'
+                          ? '连接信息在此浏览器加密保存。只在可信设备和站点使用。'
+                          : '连接信息保存在系统安全存储中。'}
+                        连接测试不附带对话或档案。
+                      </Label>
+                      <Label muted size={14}>
+                        提问时，{onDevice ? '本机服务' : target || '所选服务商'}会收到问题、本次对话最近至多 6 条文字和相关公开练习。
+                      </Label>
+                      <Label muted size={14}>
+                        只有在「我的 → 训练档案」单独允许当前模型后，才附上目标原文（最多 72 字）、习惯、相关练法和纠错摘要。不附球记原文、教练要求或感受原话。
+                      </Label>
+                    </View>
                   )}
                   {config && !same && <Label muted size={13}>
                     {savedBeta

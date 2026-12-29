@@ -97,6 +97,9 @@ with sync_playwright() as engine:
             expect(frame.locator('#impact-key')).to_be_visible()
             key = {'sv.kick': '拍头向上刷', 'sv.slice': '拍头横向擦'}.get(stroke, '拍头移动方向')
             expect(frame.locator('#impact-key')).to_contain_text(key)
+            expect(frame.locator('#impact-key')).to_have_css('font-size', '14px')
+        assert frame.locator('#phases button, #play, #quick-view').evaluate_all('''els => els.every(el =>
+          parseFloat(getComputedStyle(el).fontSize) === 14 && el.offsetWidth >= 44 && el.offsetHeight >= 44)''')
         assert frame.locator('#phases').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         return frame
@@ -118,8 +121,31 @@ with sync_playwright() as engine:
         click(group, name)
         viewer(key)
         lesson(key)
-        expect(page.get_by_text('动作要点', exact=True)).to_be_visible()
+        points = page.get_by_text('动作要点', exact=True)
+        expect(points).to_be_visible()
+        expect(points).to_have_css('font-size', '14px')
         click('返回技术列表', '全部技术')
+
+    for group, name, key, phase, stops, labels in [
+            ('正手', '正手穿越', 'fh.passing', 'contact', ['unit_turn', 'contact', 'follow'], ['转肩', '击球', '随挥']),
+            ('高压', '后退高压', 'oh.retreat', 'jump', ['retreat', 'jump', 'land'], ['后撤', '起跳', '落地'])]:
+        click(group, name)
+        frame = viewer(key, phase=phase)
+        assert frame.evaluate('''names => {
+          const { loop, motion } = viewer3d.cur
+          return [...names, 'contact'].every(name => {
+            const t = motion.phases.find(p => p.name === name)?.t
+            return loop.start < t && t < loop.end
+          })
+        }''', stops), f'{key}: the inline loop must include lead-in, contact and follow-through'
+        expect(frame.locator('#phases button')).to_have_text(labels)
+        frame.locator('#quick-view').click()
+        frame.get_by_role('button', name=labels[2], exact=True).click()
+        click('切换左手示范')
+        viewer(key, True, stops[2])
+        lesson(key, left=True)
+        expect(viewer(key, True, stops[2]).locator('#quick-view')).to_have_text('换侧面')
+        click('恢复右手示范', '返回技术列表', '全部技术')
 
     # A clip removed after page load must restore both the status and the study viewer.
     if 'fh.topspin' in installed:
@@ -131,10 +157,12 @@ with sync_playwright() as engine:
         click('返回技术列表', '全部技术')
         permitted, unavailable = None, False
 
-    page.set_viewport_size({'width': 320, 'height': 700})
+    page.set_viewport_size({'width': 320, 'height': 680})
     page.emulate_media(color_scheme='dark')
     click('发球', '侧旋发球', '切换左手示范')
     frame = viewer('sv.slice', True)
+    if not args.local_lessons:
+        expect(button('练这一项')).to_be_in_viewport(ratio=0.99)
     frame.locator('#play').click()
     frame.wait_for_function('viewer3d.S.playing && viewer3d.S.held < 0')
     for name in ('落拍', '击球', '随挥'):
@@ -150,6 +178,24 @@ with sync_playwright() as engine:
     assert full.evaluate('''() => viewer3d.S.id === 'sv.slice' && viewer3d.S.mirror &&
         viewer3d.cur.motion.phases[viewer3d.S.held].name === 'follow' &&
         document.querySelector('#views .on')?.value === 'side' ''')
+    expect(full.locator('#phases [aria-pressed=true]')).to_be_in_viewport(ratio=0.99)
+    expect(full.locator('#views [aria-pressed=true]')).to_have_text('侧面')
+    assert full.locator('#views button, #phases button').evaluate_all('''buttons => buttons.every(b =>
+        b.offsetWidth >= 44 && b.offsetHeight >= 44 && b.getBoundingClientRect().right <= innerWidth + 1)''')
+    full.locator('#pick').press('Enter')
+    expect(full.get_by_role('dialog', name='选择动作')).to_be_visible()
+    full.keyboard.press('Escape')
+    expect(full.locator('#pick')).to_be_focused()
+    full.set_viewport_size({'width': 680, 'height': 320})
+    assert full.locator('#stage').bounding_box()['height'] >= 200
+    phases = full.locator('#phases').bounding_box()
+    full.locator('#more').click()
+    expect(full.locator('#menu')).to_be_in_viewport(ratio=0.99)
+    assert full.locator('#phases').bounding_box() == phases
+    menu = full.locator('#menu').bounding_box()
+    assert menu['y'] + menu['height'] <= phases['y']
+    full.locator('#more').click()
+    expect(full.locator('#menu')).to_be_hidden()
     full.close()
     lesson('sv.slice', left=True)
     expect(viewer('sv.slice', True, 'follow').locator('#quick-view')).to_have_text('换背面')
@@ -165,8 +211,30 @@ with sync_playwright() as engine:
         lesson(key + '-fh')
         click('看动作示范', '看反手截击')
         lesson(key + '-bh')
+        if key == 'vo-01' and not args.local_lessons:
+            # A plain http.server cannot seek, but each take must retain its own rate.
+            film = page.locator('video[aria-label="动作示范"]')
+            progress = page.get_by_role('slider', name='动作进度')
+            expect(progress).to_be_enabled()
+            click('切换速度，当前 0.5 倍', '看正手截击')
+            expect(progress).to_be_enabled()
+            click('切换速度，当前 0.5 倍', '切换速度，当前 0.25 倍')
+            for actions, side, rate in [(('看反手截击',), '反手', 0.25), (('收起示范', '看动作示范'), '反手', 0.25),
+                                        (('看正手截击',), '正手', 1)]:
+                click(*actions)
+                expect(progress).to_be_enabled()
+                expect(button(f'看{side}截击')).to_have_attribute('aria-pressed', 'true')
+                expect(button(f'切换速度，当前 {rate} 倍')).to_be_visible()
+                expect(film).to_have_js_property('playbackRate', rate)
+                expect(film).to_have_js_property('paused', True)
         click('返回技术列表')
 
+    click('全部技术', '战术', '过早变直线', '看战术图解', '下一张', '收起图解', '看战术图解')
+    expect(page.get_by_alt_text('深球不勉强变线')).to_be_visible()
+    button('下一张').press('Enter')
+    expect(button('下一张')).to_be_disabled()
+    expect(button('上一张')).to_be_focused()
+    click('返回技术列表')
     click('全部技术', '正手', '左手闲着', '切换左手示范')
     expect(page.get_by_text('右手闲着', exact=True)).to_be_visible()
     lesson('fh-07', left=True)

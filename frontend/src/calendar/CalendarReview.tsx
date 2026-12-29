@@ -5,7 +5,7 @@ import CalendarClock from 'lucide-react-native/icons/calendar-clock'
 import Film from 'lucide-react-native/icons/film'
 import History from 'lucide-react-native/icons/history'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
-import { offsetDay, type Training } from '@afterswing/core'
+import { offsetDay, type Training, type TrainingLabel } from '@afterswing/core'
 import { exercise, type Exercise } from '../today/drills'
 import { Button, font, Label, styles, useColors } from '../ui'
 import { PageHeader, Row, SubpageTitle } from '../ui/Sections'
@@ -59,18 +59,22 @@ export function CalendarReview(props: CalendarProps) {
   const [detail, show] = useState<Detail | undefined>(sampleOnOpen ? 'sample' : undefined)
   const [choice, change] = useState<Selection>({})
   const [date, selectDate] = useState(history.past[0]?.date ?? today)
-  const [kind, filter] = useState<Training['kind']>()
+  const [kind, filter] = useState<TrainingLabel>()
   const [demo, setDemo] = useState(() => sample(today))
   const base = month || !history.canCompare ? 'month' : 'topic'
   const screen = (detail === 'clips' && !marks.length) || (detail === 'visit' && !plan) ? base : detail ?? base
   const example = screen === 'sample'
   const weekly = screen === 'week' || example
-  function select(day: string, type?: Training['kind']) {
+  function select(day: string, type?: TrainingLabel) {
     selectDate(day)
     filter(type)
   }
   useEffect(() => {
-    if (saved) select(saved.date)
+    if (!saved) return
+    select(saved.date)
+    // Saving feedback can scroll the focused choice behind the bottom bar.
+    if (typeof document !== 'undefined' && document.activeElement?.matches('[aria-pressed]:focus-visible'))
+      document.activeElement.scrollIntoView({ block: 'nearest' })
   }, [saved])
   function navigate(next?: Detail) {
     practiceTap()
@@ -83,16 +87,16 @@ export function CalendarReview(props: CalendarProps) {
     else if (month && history.canCompare) { showMonth(false); top() }
     else back()
   }
-  function link(target: 'clips' | 'visit' | 'week', value: string) {
+  function link(target: 'clips' | 'visit' | 'week', value?: string) {
     const Icon = target === 'clips' ? Film : target === 'visit' ? CalendarClock : History
-    const title = target === 'week' ? '按周看练习明细' : titles[target]
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityValue={{ text: value }}
+      <Pressable accessibilityRole="button" accessibilityLabel={target === 'week' ? '按周看练习明细' : titles[target]}
+        accessibilityValue={value ? { text: value } : undefined}
         onPress={() => navigate(target)} style={({ pressed }) => [styles.row, { flexWrap: 'nowrap', gap: 8, minHeight: 54,
           borderTopWidth: 1, borderColor: c.line, opacity: pressed ? .6 : 1 }]}>
         <Icon size={18} color={c.accent} />
-        <Text style={{ fontFamily: font(), color: c.accent, fontWeight: '600', fontSize: 15 }}>{title}</Text>
-        <Text numberOfLines={1} style={{ flex: 1, textAlign: 'right', fontFamily: font(), fontSize: 13, color: c.muted }}>{value}</Text>
+        <Text style={{ fontFamily: font(), color: c.accent, fontWeight: '600', fontSize: 15 }}>{titles[target]}</Text>
+        <Text style={{ flex: 1, textAlign: 'right', fontFamily: font(), fontSize: 14, color: c.muted }}>{value}</Text>
         <ChevronRight size={16} color={c.muted} />
       </Pressable>
     )
@@ -126,10 +130,10 @@ export function CalendarReview(props: CalendarProps) {
         {marks.length > 0 && link('clips', `${marks.length} 个视频标记`)}
         {plan && link('visit', plan.suspended ? '原建议已暂停' : (plan.visit?.day ? short(plan.visit.day) + ' · ' : '') +
           (plan.visit?.result === '没帮助' ? '换个观察点' : exercise(plan.pick).drill))}
-        {screen === 'month' && (sessions.length ? link('week', '') : (
+        {sessions.length ? link('week') : (
           <Row title="回顾示例" label="看两次训练的回顾示例" divider
             onPress={() => { select(today); setDemo(sample(today)); navigate('sample') }} />
-        ))}
+        )}
       </View>}
     </>
   )

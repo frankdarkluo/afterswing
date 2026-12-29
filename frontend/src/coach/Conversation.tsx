@@ -12,6 +12,7 @@ import { CoachMark, Working } from './CoachMark'
 import { Action, CoachSheet, FeedbackButton, PracticeNote, reason } from './PracticeReply'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
 import ArrowDownLeft from 'lucide-react-native/icons/arrow-down-left'
+import ClipboardList from 'lucide-react-native/icons/clipboard-list'
 import BookOpen from 'lucide-react-native/icons/book-open'
 import Check from 'lucide-react-native/icons/check'
 import CirclePlay from 'lucide-react-native/icons/circle-play'
@@ -20,6 +21,7 @@ import MessageSquarePlus from 'lucide-react-native/icons/message-square-plus'
 import { cardEntry, checkEntry, takeFor, tacticBoard, type CardEntry } from '../technique/demo'
 import { techniqueFilm } from '../technique/techniqueFilms'
 import { starters } from '@afterswing/core/coaching/starters.ts'
+import { isPlanTransfer } from '@afterswing/core/coaching/planExchange.ts'
 import { cueFollowUp } from '@afterswing/core/coaching/questions.ts'
 import type { Turn, PersonalModel } from '@afterswing/core'
 import { coachDesign, previewOnly } from '../ui/design'
@@ -36,6 +38,9 @@ import { chatPause, declinesPractice, feedbackReason, noRetention, noRetentionRe
 import { declinesRevisit, methodCheckIn, revisitReply } from '@afterswing/core/coaching/revisit.ts'
 import { savedCheck } from '@afterswing/core/coaching/rallyCheck.ts'
 import { decline } from '@afterswing/core/memory/diary.ts'
+import { isPlanLookup } from '@afterswing/core/memory/planHistory.ts'
+import { isMemoryLookup } from '@afterswing/core/memory/planNotes.ts'
+import { isServeLookup } from '@afterswing/core/training/activity.ts'
 import { feedbackFor, quiet } from '@afterswing/core/coaching/notebook.mjs'
 import { coachInput, guardedAdvice, selectRecall, type Recall } from '@afterswing/core/memory/recall.ts'
 import {
@@ -300,13 +305,13 @@ const MessageRow = memo(function MessageRow({
 }) {
   const c = useColors()
   if (message.role === 'user') return <UserMessage value={message.text} />
-  const author = message.privateRead ? '本机查阅' : message.safety ? '本地提醒' : message.acknowledged ? '本地回应'
+  const author = message.privateRead ? '查阅结果' : message.safety ? '本地提醒' : message.acknowledged ? '本地回应'
     : message.fallback || message.onDevice ? '本地建议' : source
   return (
     <Group plain contentStyle={{ gap: 8, paddingVertical: 6 }}>
       {(!message.localLesson || message.cardId) && <View style={styles.row}>
-        {message.privateRead ? <BookOpen size={18} color={c.muted} /> : <CoachMark size={20} />}
-        <Label muted size={message.privateRead ? 14 : 16}>{author}</Label>
+        {message.privateRead ? <BookOpen size={18} color={c.accent} /> : <CoachMark size={20} />}
+        <Label>{author}</Label>
         {draft && (message.cardId || message.checkId) && (
           <Pressable
             accessibilityRole="button"
@@ -318,7 +323,7 @@ const MessageRow = memo(function MessageRow({
               justifyContent: 'center', alignItems: 'flex-end', opacity: pressed ? 0.6 : 1,
             })}
           >
-            <Label muted size={14}>纠正</Label>
+            <Label>纠正</Label>
           </Pressable>
         )}
       </View>}
@@ -416,6 +421,7 @@ export function Conversation({
   habits,
   checkIn,
   readLocal,
+  openHandoff,
   writeNote,
   reviewVideo,
   openProfile,
@@ -431,6 +437,7 @@ export function Conversation({
   habits: readonly LanguageHabit[]
   checkIn: (text: string, dismissed: Dismissal[], recent: MethodMessage[]) => CheckIn | undefined
   readLocal: (previous: Message[], question: string, calendarIds?: string[]) => string | undefined
+  openHandoff: () => void
   writeNote: (text: string) => boolean
   reviewVideo: () => void
   openProfile: () => void
@@ -611,10 +618,22 @@ export function Conversation({
   async function send(value: string) {
     const q = value.trim()
     if (!q || job.current) return
+    if (isPlanTransfer(q)) return notify('没有发送或保存。请点「安排训练」，在「粘回 AI 计划」里粘贴回复。')
     if (noRetention(q)) {
       if (value === text) edit('')
       setFailure(undefined)
       return notify(restrictedReply(history, q)?.text ?? noRetentionReply)
+    }
+    // Resolve a plan lookup as a private aside even in an active online drill.
+    // The aside is rebuilt from the current ledger, never added to model history.
+    if (!calendarIds && (isPlanLookup(q) || isMemoryLookup(q) || isServeLookup(history, q))) {
+      if (followUp) local?.reset()
+      setAsides([...asides, { after: thread.length - (followUp ? 2 : 0), question: q }])
+      setFailure(undefined)
+      expand(false)
+      notify('')
+      if (value === text) edit('')
+      return
     }
     if (quiet(q)) {
       if (local) local.send(q, [])
@@ -676,7 +695,7 @@ export function Conversation({
     // Spoken visits live in this chat only. A reopened notebook turn can't authorize a check-in.
     const aside = method || insight || (pause ? !local || last?.onDevice || last?.checkIn || recalledServe(q) || turnCheckIn(last?.acknowledged ? history : [], q)
       : !decision && readLocal(history, q, picked))
-    // A calendar draft marked “仅本机查阅” must never fall through to a saved turn or provider.
+    // A calendar comparison must never fall through to a saved turn or provider.
     if (picked && !aside) return notify('暂时无法对照，请回日历重新选两篇。')
     const visit = !picked && !followUp && !study && !tip &&
       ((!pause && !decision && (!aside || declinesRevisit(q))) || (pause && speechAct(q) === 'progress'))
@@ -778,15 +797,18 @@ export function Conversation({
   const status = receipt && receipt.message === last ? receipt.status : undefined
   const composing = empty || !!text || !!pending
   const replyNotice = local && ratedOffer && recall ? ''
-    : last?.privateRead ? '仅本机查阅，不存入笔记'
-    : last?.onDevice || last?.checkIn ? '本机处理 · 不存对话'
+    : last?.privateRead ? '不存入笔记'
+    : last?.onDevice || last?.checkIn ? '不存对话'
     : !local ? '本次对话 · 不存入笔记'
     : last?.acknowledged ? '回复仅本次可见' : ''
-  const retention = previewOnly ? ''
-    : calendarIds ? '仅本机查阅'
+  const transfer = isPlanTransfer(text)
+  const retention = previewOnly || transfer ? ''
+    : calendarIds || isPlanLookup(text) || isMemoryLookup(text) || isServeLookup(history, text) ? (local ? '' : '不发送给模型')
     : !composing ? replyNotice
     : !local ? `${source} · 不存入笔记`
     : (writing || text.trim()) && !noRetention(text) && !privateLookup(text) && !quiet(text) ? '自动保留提问' : ''
+  const showHandoff = !pending && (!text || transfer)
+  const stackNotice = showHandoff && width < 390
   const reference = !recall ? '记忆未开启' : local ? '记忆已开启' : connection.memory.shared ? '记忆已授权' : '记忆未共享'
   const memoryLink = (
     <Pressable
@@ -794,8 +816,8 @@ export function Conversation({
       onPress={openProfile}
       style={({ pressed }) => [styles.row, { flexWrap: 'nowrap', gap: 5, minHeight: 44, opacity: pressed ? 0.6 : 1 }]}
     >
-      <BookOpen size={15} color={c.muted} />
-      <Label muted size={13}>{reference}</Label>
+      {width >= 420 && <BookOpen size={17} color={c.accent} />}
+      <Label>{reference}</Label>
     </Pressable>
   )
   function newChat() {
@@ -824,12 +846,26 @@ export function Conversation({
     <View style={[styles.wrap, { paddingTop: 0, paddingBottom: compact ? 8 : 12 }]}>
       {!!notice && (
         <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: 10 }}>
-          <Label muted>{notice}</Label>
+          <Label>{notice}</Label>
         </View>
       )}
-      <View style={[styles.row, { justifyContent: 'space-between', paddingHorizontal: 4, rowGap: 0 }]}>
+      <View style={[styles.row, { justifyContent: 'space-between', paddingHorizontal: 4, columnGap: 4, rowGap: 0 }]}>
         {memoryLink}
-        {!!retention && <Label size={composing || local || narrow || short ? 13 : 16} muted>{retention}</Label>}
+        {!!retention && (
+          <View style={{ alignItems: 'center' }}>
+            {(stackNotice ? retention.split(' · ') : [retention]).map(line => (
+              <Label key={line}>{line}</Label>
+            ))}
+          </View>
+        )}
+        {showHandoff && (
+          <Pressable accessibilityRole="button" accessibilityLabel="安排训练" accessibilityHint="先看本机初稿，再选择是否带到自己的对话"
+            onPress={openHandoff}
+            style={({ pressed }) => [styles.row, { flexWrap: 'nowrap', gap: 5, minHeight: 44, opacity: pressed ? 0.6 : 1 }]}>
+            {width >= 420 && <ClipboardList size={17} color={c.accent} />}
+            <Label>安排训练</Label>
+          </Pressable>
+        )}
       </View>
       <View
         style={[
@@ -921,7 +957,7 @@ export function Conversation({
               </Pressable>
             )}
             {!previewOnly && <ModelButton connection={connection} />}
-            {coachDesign && <Label muted size={14}>{local ? '本地体验' : '模拟断线'}</Label>}
+            {coachDesign && <Label>{local ? '本地体验' : '模拟断线'}</Label>}
           </View>
         </PageHeader>
         {pageNotice}
@@ -934,7 +970,7 @@ export function Conversation({
         {empty && (
           <>
             {connection.launched && !connection.config && (
-              <Label size={14} muted>本机模型未连接，已用内置练习。请从启动器重开。</Label>
+              <Label>本机模型未连接，已用内置练习。请从启动器重开。</Label>
             )}
             <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center' }}>
               {!short && <AppMark size={compact ? 44 : 52} />}
@@ -995,10 +1031,10 @@ export function Conversation({
         })}
         {!!recall && !previewOnly && !!ratedOffer && !pending && (
           <View accessibilityLiveRegion="polite">
-            {status === 'saved' ? <Label muted size={14}>已记入训练档案</Label> : (
+            {status === 'saved' ? <Label>已记入训练档案</Label> : (
               <View style={[styles.row, { paddingTop: 8, borderTopWidth: 1, borderColor: c.line }]}>
                 <View style={{ flex: 1 }}>
-                  <Label muted size={14}>{status === 'failed' ? '保存失败，请重试。' : `只记练法和「${rating}」\n不存对话`}</Label>
+                  <Label>{status === 'failed' ? '保存失败，请重试。' : `只记练法和「${rating}」\n不存对话`}</Label>
                 </View>
                 <Button title="记入训练档案" disabled={status === 'saving'} onPress={saveFeedback} />
               </View>
@@ -1008,7 +1044,7 @@ export function Conversation({
         {!pending && !failure && fallbackQuestion && (
           <View style={[styles.row, { gap: 4 }]} accessibilityLiveRegion="polite">
             <View style={{ flex: 1 }}>
-              <Label muted size={14}>
+              <Label>
                 {coachDesign ? '模拟断线，未调用模型。' : last?.fallbackReason ?? '模型未能回复，先参考本地内容。'}
               </Label>
             </View>
@@ -1090,7 +1126,7 @@ export function Conversation({
         <CoachSheet title="提问历史" closeLabel="收起提问历史" close={() => expand(false)}>
           {[...older].reverse().map((t) => (
             <View key={t.id} style={[styles.line, { borderColor: c.line }]}>
-              <Label muted size={14}>{t.date} · {t.text}</Label>
+              <Label>{t.date} · {t.text}</Label>
               <Label>{t.lesson?.cue ?? t.reply} {t.rejected ? '已否定' : t.result}</Label>
               {t.reflection && <Label muted>{t.reflection}</Label>}
             </View>

@@ -11,6 +11,12 @@ export type Trial = {
   feedbackDay?: string
   revisions: RevisionHistory[]
 }
+
+// The day of a loss never counts as a new day of positive feedback.
+export function helpfulDays(wins: Iterable<string>, cutoff: string) {
+  return [...new Set(wins)].filter(day => day > cutoff).sort()
+}
+
 export function strategy(trials: Trial[]): StrategyMemory | undefined {
   const wins = new Map<string, InterventionResponse>()
   const losses = new Set<string>()
@@ -24,7 +30,7 @@ export function strategy(trials: Trial[]): StrategyMemory | undefined {
     if (response.result === '有帮助' && feedbackDay) wins.set(feedbackDay, response)
   }
   for (const day of losses) if (day > cutoff) cutoff = day
-  const days = [...wins.keys()].filter((d) => d > cutoff).sort()
+  const days = helpfulDays(wins.keys(), cutoff)
   if (days.length < 2) return
   const latest = days.at(-1)!
   const method = trials.find((t) => t.response === wins.get(latest))!.method

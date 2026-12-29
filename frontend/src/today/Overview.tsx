@@ -2,7 +2,7 @@ import { Image, Pressable, Text, useColorScheme, View } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import NotebookPen from 'lucide-react-native/icons/notebook-pen'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
-import type { Training } from '@afterswing/core'
+import { trainingLabel, type Training } from '@afterswing/core'
 import { lessons, type Topic } from '@afterswing/core/coaching/homeLessons.ts'
 import { note, short } from '../calendar/review'
 import { font, Label, styles, useColors, usePageSize } from '../ui'
@@ -20,7 +20,7 @@ export function TodayLead({ cue, goal, focus, picture, left, resume, record, stu
   const next = focus && lessons[focus].goal
   const size = Math.min(compact ? 108 : phone ? 134 : 158, width * .34)
   const title = (
-    <Text numberOfLines={2} style={{ color: c.ink, fontFamily: font(true), lineHeight: 32, fontSize: width < 350 ? 22 : 25 }}>
+    <Text numberOfLines={2} style={{ color: c.ink, fontFamily: font(true), lineHeight: 32, fontSize: width < 350 ? 21 : 24 }}>
       {next || cue || goal || '今天打得怎么样？'}
     </Text>
   )
@@ -46,7 +46,7 @@ export function TodayLead({ cue, goal, focus, picture, left, resume, record, stu
           style={({pressed}) => [styles.row, { alignSelf: 'flex-start', minHeight: 46, flexWrap: 'nowrap', borderRadius: 23, paddingHorizontal: 19,
             backgroundColor: c.accent, opacity: pressed ? 0.72 : 1 }]}>
           <NotebookPen size={18} strokeWidth={1.8} color={c.on} />
-          <Text style={{ fontFamily: font(), fontSize: 16, fontWeight: '600', color: c.on }}>{resume ? '继续记录' : '随手记'}</Text>
+          <Text style={{ fontFamily: font(), fontSize: 15, fontWeight: '600', color: c.on }}>{resume ? '继续记录' : '随手记'}</Text>
         </Pressable>
       </View>
       <View pointerEvents="none" style={{ width: size, height: size * 1.02, alignItems: 'center', justifyContent: 'center' }}>
@@ -76,12 +76,12 @@ export function Records({ rows, open }: { rows: Training[]; open: (s: Training) 
             borderTopWidth: i ? 1 : 0, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}
           onPress={() => open(s)}>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text numberOfLines={phone ? 1 : 2} style={{ color: c.ink, fontFamily: font(), fontSize: 16, lineHeight: 24 }}>
+            <Text numberOfLines={phone ? 1 : 2} style={{ color: c.ink, fontFamily: font(), fontSize: 15, lineHeight: 24 }}>
               {note(s).trimStart()}
             </Text>
             <View style={[styles.row, { justifyContent: 'space-between', rowGap: 0 }]}>
-              <Label muted size={13}>{short(s.date)} · {s.kind}</Label>
-              {!!s.minutes && <Label muted size={13}>{s.minutes} 分钟</Label>}
+              <Label>{short(s.date)} · {trainingLabel(s)}</Label>
+              {!!s.minutes && <Label>{s.minutes} 分钟</Label>}
             </View>
           </View>
           <ChevronRight size={18} color={c.muted} />

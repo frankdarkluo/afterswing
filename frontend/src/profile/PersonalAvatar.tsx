@@ -30,11 +30,13 @@ function AvatarEditor({ saved, close, save }: {
 }) {
   const c = useColors()
   const input = useRef<HTMLInputElement>(null)
+  const cancelButton = useRef<View>(null)
   // A staged removal (null) needs the same explicit confirmation as a new photo.
   const [draft, stage] = useState<string | null>()
   const [error, report] = useState('')
   const [busy, wait] = useState<'read' | 'save'>()
   const removing = draft === null
+  const title = removing ? '移除头像？' : draft ? '预览' : '头像'
   const cancel = () => { if (busy !== 'save') close() }
   async function pick(file?: File) {
     if (busy) return
@@ -48,6 +50,7 @@ function AvatarEditor({ saved, close, save }: {
       report(error instanceof RangeError ? '照片太大，请换一张较小的照片。' : '无法打开照片，请换一张试试。')
     } finally {
       wait(undefined)
+      requestAnimationFrame(() => cancelButton.current?.focus())
     }
   }
   async function confirm() {
@@ -64,23 +67,29 @@ function AvatarEditor({ saved, close, save }: {
     }
   }
   return (
-    <Modal transparent onRequestClose={cancel}>
+    <Modal transparent accessibilityLabel={title} onRequestClose={cancel} onShow={() => cancelButton.current?.focus()}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,.5)' }}>
         <Pressable accessible={false} focusable={false} onPress={cancel} style={{ position: 'absolute', inset: 0 }} />
         <SafeAreaView
           edges={['bottom']}
-          style={{
+          style={[styles.sheetTop, {
             maxHeight: '95%', maxWidth: 490, width: '100%', alignSelf: 'center',
-            backgroundColor: c.panel, borderTopLeftRadius: 22, borderTopRightRadius: 22,
-          }}
+            backgroundColor: c.panel,
+          }]}
         >
-          <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
-            <Label pageTitle size={22}>{removing ? '移除头像？' : draft ? '预览头像' : '我的头像'}</Label>
-            <Label muted size={14}>
-              {removing ? '将恢复默认头像，不会删除原照片。'
-                : previewOnly ? '照片不会上传，刷新后清空。' : '头像不会上传。'}
-            </Label>
-            <View style={{ alignItems: 'center', marginVertical: 6 }}>
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
+            <View style={[styles.row, { minHeight: 44, justifyContent: 'space-between' }]}>
+              <Label size={19}>{title}</Label>
+              {draft && <Button title="重新选择" disabled={!!busy} onPress={() => pick()} />}
+              {saved && draft === undefined && (
+                <Button title="移除" label="移除头像" destructive disabled={!!busy} onPress={() => {
+                  cancelButton.current?.focus()
+                  report('')
+                  stage(null)
+                }} />
+              )}
+            </View>
+            <View style={{ alignItems: 'center', gap: 10 }}>
               <Portrait photo={draft === undefined ? saved : draft} size={96} />
               {Platform.OS === 'web' && (
                 <input
@@ -96,15 +105,15 @@ function AvatarEditor({ saved, close, save }: {
                   }}
                 />
               )}
-              {draft && <Button title="重新选择" disabled={!!busy} onPress={() => pick()} />}
-              {saved && draft === undefined && (
-                <Button title="移除头像" disabled={!!busy} onPress={() => { report(''); stage(null) }} />
-              )}
+              <Label muted size={14}>
+                {removing ? '恢复默认头像，保留原照片。'
+                  : previewOnly ? '照片不会上传，刷新后清空。' : '头像不会上传。'}
+              </Label>
             </View>
             {!!error && <View accessibilityRole="alert"><Label size={14}>{error}</Label></View>}
             <View style={[styles.row, { gap: 12 }]}>
               <View style={{ flex: 1 }}>
-                <Button title="取消" disabled={busy === 'save'} onPress={cancel} />
+                <Button ref={cancelButton} title="取消" disabled={busy === 'save'} onPress={cancel} />
               </View>
               <View style={{ flex: 1 }}>
                 <Button

@@ -1,4 +1,4 @@
-import { offsetDay, strokes, type Training, type Block } from '@afterswing/core'
+import { actualSituation, offsetDay, strokes, type Training, type Block } from '@afterswing/core'
 import { diaryExcerpt, diaryPair, diaryProse, diaryTopics, type DiaryTopic } from '@afterswing/core/memory/diary.ts'
 import { lessons } from '@afterswing/core/coaching/homeLessons.ts'
 import { topics } from '../today/home.ts'
@@ -37,7 +37,8 @@ export function topicPreview(row: Training, name: string) {
     const pick = linked(row)
     const words = groups.map(b => {
       const balls = b.hits === undefined ? b.balls : `${b.hits} / ${b.balls}`
-      return `${b.method ? b.method + ' ' : ''}${balls} 球`
+      const method = actualSituation(row, b) === '比赛' ? '比赛' : b.method
+      return `${method ? method + ' ' : ''}${balls} 球`
     }).join('、') || (pick && categoryName(lessons[pick.topic].card.split('-')[0]) === name && exercise(pick).drill)
     return { words: words ? `${name} · ${words}` : name, highlight: name, index: 0 }
   }
@@ -60,7 +61,7 @@ function series(rows: Training[]) {
   for (const row of rows) {
     const { names, mentions } = noteSubjects(row.text)
     const pick = linked(row)
-    const categories = row.blocks.map(b => b.category)
+    const categories = [...row.blocks, ...row.practiced ?? []].map(b => b.category)
     if (pick) categories.push(lessons[pick.topic].card.split('-')[0])
     for (const id of categories) {
       const name = categoryName(id)
@@ -105,12 +106,13 @@ export function comparisonDraft({ rows, subject }: Series, pair: Training[]) {
 }
 
 type Review = { previous: Training; group?: Block; totals?: [string, string]; subject?: string }
-function rate(row: Training, target: Block) {
+function rate(row: Training, target: Block, situation: string) {
   const blocks = row.blocks.filter(
     (b) =>
       b.category === target.category &&
-      b.method === target.method &&
+      actualSituation(row, b) === situation &&
       b.tag === target.tag &&
+      b.serve === target.serve &&
       b.hits !== undefined,
   )
   if (!blocks.length) return
@@ -135,9 +137,10 @@ export function compareTraining(now: Training, rows: Training[]): Review | undef
   if (now.blocks.length) {
     for (const previous of plain) {
       for (const group of now.blocks) {
-        if (group.hits === undefined || !group.method || group.method === '其他') continue
-        const before = rate(previous, group)
-        if (before) return { previous, group, totals: [before, rate(now, group)!] }
+        const situation = actualSituation(now, group)
+        if (group.hits === undefined || !situation || situation === '其他') continue
+        const before = rate(previous, group, situation)
+        if (before) return { previous, group, totals: [before, rate(now, group, situation)!] }
       }
     }
     return

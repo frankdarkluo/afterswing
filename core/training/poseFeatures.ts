@@ -250,6 +250,30 @@ export function clearPose(s: PoseSample): s is PoseSample & {
     s.elbowDeg !== undefined && s.wristX !== undefined && s.wristY !== undefined
 }
 
+// During playback an overlay may follow the nearest 10 Hz sample. A paused
+// picture, a saved frame and any numeric readout require an exact timestamp.
+export function poseAt(samples: readonly PoseSample[], ms: number, playing = false) {
+  if (!samples.length || ms < samples[0].timestampMs || ms > samples.at(-1)!.timestampMs) return
+  const delta = (s: PoseSample) => Math.abs(s.timestampMs - ms)
+  const s = samples.reduce((a, b) => delta(a) <= delta(b) ? a : b)
+  if (delta(s) <= (playing ? 65 : 0) && clearPose(s)) return s
+}
+
+// Image coordinates, not torso-normalised travel or an inferred racket path.
+// Break the trace at a missing joint, a missed sample or another subject.
+export function wristTrail(samples: readonly PoseSample[], until: PoseSample, hand: DominantHand) {
+  const trail: PosePoint[] = []
+  let next = until.timestampMs
+  for (let i = samples.indexOf(until); i >= 0; i--) {
+    const sample = samples[i]
+    const wrist = sample.landmarks[hand === 'left' ? 15 : 16]
+    if (!clearPose(sample) || !wrist || wrist.visibility < minVisibility || next - sample.timestampMs > 150) break
+    trail.push(wrist)
+    next = sample.timestampMs
+  }
+  return trail.reverse()
+}
+
 export function summarizePose(samples: PoseSample[], frames: PoseMark[], hand: DominantHand) {
   const right = hand === 'right' ? 1 : 0
   const essential = [11, 12, 23, 24, 13 + right, 15 + right]

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useImperativeHandle, useRef } from 'react'
 import { Animated } from 'react-native'
 import { useVideoPlayer, VideoView } from 'expo-video'
 
@@ -7,11 +7,13 @@ export function Replay({
   left,
   slow = false,
   focus,
+  ref,
 }: {
   source: string | number
   left: boolean
   slow?: boolean
   focus?: { start: number; speed: number }
+  ref?: React.Ref<{ pause(): void }>
 }) {
   const opacity = useRef(new Animated.Value(1)).current
   const start = focus?.start ?? 0
@@ -20,25 +22,32 @@ export function Replay({
     p.loop = false
     p.muted = true
   })
+  const transition = useRef<Animated.CompositeAnimation>(undefined)
+  useImperativeHandle(ref, () => ({
+    pause() {
+      transition.current?.stop()
+      opacity.setValue(1)
+      player.pause()
+    },
+  }), [opacity, player])
   useEffect(() => {
     player.playbackRate = rate
   }, [player, rate])
   // Like the 3D viewer, reset only while hidden. Don't stretch or reverse the stroke.
   useEffect(() => {
     const fade = (toValue: number) => Animated.timing(opacity, { toValue, duration: 250, useNativeDriver: false })
-    let transition: Animated.CompositeAnimation | undefined
     const end = player.addListener('playToEnd', () => {
-      transition?.stop()
-      transition = Animated.sequence([Animated.delay(500), fade(0)])
-      transition.start(({ finished }) => {
+      transition.current?.stop()
+      transition.current = Animated.sequence([Animated.delay(500), fade(0)])
+      transition.current.start(({ finished }) => {
         if (!finished) return
         if (player.playing || player.currentTime < player.duration - 0.1) {
           opacity.setValue(1)
           return
         }
         player.currentTime = start
-        transition = Animated.sequence([fade(1), Animated.delay(300)])
-        transition.start(({ finished }) => {
+        transition.current = Animated.sequence([fade(1), Animated.delay(300)])
+        transition.current.start(({ finished }) => {
           if (finished && !player.playing && Math.abs(player.currentTime - start) < 0.1) player.play()
         })
       })
@@ -48,7 +57,7 @@ export function Replay({
     player.play()
     return () => {
       end.remove()
-      transition?.stop()
+      transition.current?.stop()
     }
   }, [player, opacity, start])
   return (

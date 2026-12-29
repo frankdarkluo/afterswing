@@ -18,6 +18,8 @@ function pair(stem, extension = 'png', optional = false) {
 
 add('frontend/journal', 'index.html', 'style.css', 'app.mjs', 'db.mjs', 'wheels.mjs', 'sw.js')
 add('core', 'coaching/notebook.mjs', 'feedback/intent.mjs', 'feedback/context.mjs', 'feedback/speech.mjs', 'training/time.mjs')
+// Player-facing instructions only. The other skills belong to the local research harness.
+add('core/coaching/skills/afterswing-plan', 'SKILL.md')
 add('frontend/assets/home', 'court.png', ...topics.map((id) => `${id}.png`))
 add('frontend/assets/guide', 'first-note.mp4', 'first-note.png')
 pair('frontend/assets/icons/app-icon', 'svg')

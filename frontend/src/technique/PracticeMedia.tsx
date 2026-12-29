@@ -1,7 +1,8 @@
-import { useId, useState } from 'react'
-import { Pressable, StyleSheet, useColorScheme, View } from 'react-native'
+import { useId, useRef, useState } from 'react'
+import { Platform, Pressable, StyleSheet, useColorScheme, View } from 'react-native'
 import Svg, { Circle, Defs, Image, LinearGradient, Path, Stop } from 'react-native-svg'
 import { Replay } from './Replay'
+import { TechniqueFilm } from './TechniqueFilm'
 import CirclePlay from 'lucide-react-native/icons/circle-play'
 import ArrowLeft from 'lucide-react-native/icons/arrow-left'
 import { coachMedia } from '../today/homeMedia'
@@ -9,6 +10,7 @@ import { pictures, type Picture } from './teaching'
 import { lessons } from '@afterswing/core/coaching/homeLessons.ts'
 import { practiceTap } from '../ui/practiceTap'
 import { Label, useColors, usePageSize } from '../ui'
+import { CourtText } from '../ui/Courtside'
 
 // Chest and ball anchors are in the exported 384 × 384 frames.
 // Mirror the entire illustration so the cue follows the same hand as the film.
@@ -118,7 +120,7 @@ export function PictureFrames({ left, kind }: { left: boolean; kind: Picture }) 
                 )}
               </Svg>
             </View>
-            <Label size={16}>{phase}</Label>
+            <Label size={15}>{phase}</Label>
           </View>
         )
       })}
@@ -144,6 +146,18 @@ const genericIntros = [
   '球下网只告诉我们结果。先试一个小变化，看看球路会不会变。',
 ]
 
+export function usePracticePlayback(startSlow = false) {
+  const [playing, show] = useState(false)
+  const [slow, setSlow] = useState(startSlow)
+  const trigger = useRef<View>(null)
+  function toggle() {
+    practiceTap()
+    show(!playing)
+    if (playing && Platform.OS === 'web') requestAnimationFrame(() => trigger.current?.focus())
+  }
+  return { playing, slow, setSlow, trigger, toggle }
+}
+
 export function CoachVisual({
   chat = false,
   left,
@@ -159,7 +173,7 @@ export function CoachVisual({
   intro?: string
   cue?: string
 }) {
-  const [playing, play] = useState(false)
+  const { playing, slow, setSlow, trigger, toggle } = usePracticePlayback(true)
   const [plain, rephrase] = useState(!!cue)
   const c = useColors()
   const { compact } = usePageSize()
@@ -167,49 +181,61 @@ export function CoachVisual({
   const picture = pictures[kind]
   const caption = plain ? (cue ? '' : picture.plain) : picture.image
   const showCount = kind === 'bhReady' && !hideDrill
+  const title = plain ? cue ?? literal[kind] : picture.title
+  const inline = Platform.OS === 'web' && typeof video === 'string'
+  const wording = (
+    <Pressable
+      accessibilityRole="button"
+      style={({ pressed }) => [s.tap, pressed && s.pressed]}
+      onPress={() => { practiceTap(); rephrase(!plain) }}
+    >
+      <Label muted size={15}>{plain ? '看比喻' : '换个说法'}</Label>
+    </Pressable>
+  )
   return (
-    <View style={{ gap: chat ? 6 : 10 }}>
+    <View style={{ gap: 6 }}>
       {!!intro && !genericIntros.includes(intro) && <Label muted size={14}>{intro}</Label>}
-      <Label pageTitle size={22}>{plain ? cue ?? literal[kind] : picture.title}</Label>
-      {!!caption && <Label>{showCount ? `试 ${lessons.backhand.count}：` : ''}{caption}</Label>}
-      {playing ? <Replay source={video} left={left} slow /> : (
+      <View style={s.row}>
+        <View style={{ flex: 1, gap: 6 }}>
+          {chat ? <Label pageTitle size={22}>{title}</Label> : (
+            <View style={[s.row, { flexWrap: 'wrap', rowGap: 0 }]}>
+              <CourtText strong size={17}>{title}</CourtText>
+              {showCount && <Label muted size={15}>{lessons.backhand.count}</Label>}
+            </View>
+          )}
+          {!!caption && <Label size={15} balance>{chat && showCount ? `试 ${lessons.backhand.count}：` : ''}{caption}</Label>}
+        </View>
+        {!chat && wording}
+      </View>
+      {playing ? (inline
+        ? <TechniqueFilm source={video} left={left} replay={{ slow, setSlow, back: chat ? undefined : toggle }} />
+        : <Replay source={video} left={left} slow />) : (
         <View style={chat && { width: '100%', maxWidth: compact ? 224 : 288, alignSelf: 'center' }}>
           <PictureFrames left={left} kind={kind} />
         </View>
       )}
-      <View
+      {(chat || !playing || !inline) && <View
         style={[
           s.row,
-          { justifyContent: 'space-between', borderBottomWidth: 1, borderColor: c.line, paddingBottom: chat ? 0 : 5 },
+          { justifyContent: 'space-between', borderBottomWidth: chat || !hideDrill ? 1 : 0, borderColor: c.line },
         ]}
       >
         <Pressable
+          ref={trigger}
           accessibilityRole="button"
-          style={({ pressed }) => [s.row, s.tap, pressed && s.pressed]}
-          onPress={() => {
-            practiceTap()
-            play(!playing)
-          }}
+          style={({ pressed }) => [s.row, s.tap, !chat && { flex: 1 }, pressed && s.pressed]}
+          onPress={toggle}
         >
-          {playing ? <ArrowLeft size={20} color={c.ink} /> : <CirclePlay size={21} color={c.ink} />}
-          <Label size={chat ? 16 : 18}>{playing ? '返回分解' : '看慢动作'}</Label>
+          {playing ? <ArrowLeft size={16} color={c.accent} /> : <CirclePlay size={17} color={c.accent} />}
+          <Label size={15}>{playing ? '返回分解' : '看慢动作'}</Label>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          style={({ pressed }) => [s.tap, pressed && s.pressed]}
-          onPress={() => {
-            practiceTap()
-            rephrase(!plain)
-          }}
-        >
-          <Label muted>{plain ? '看比喻' : '换个说法'}</Label>
-        </Pressable>
-      </View>
+        {chat && wording}
+      </View>}
     </View>
   )
 }
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tap: { minHeight: 44, justifyContent: 'center' },
+  tap: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.62, transform: [{ scale: 0.96 }] },
 })

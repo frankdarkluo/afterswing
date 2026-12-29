@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Animated,
   Image,
@@ -11,23 +11,21 @@ import {
   View,
 } from 'react-native'
 import { QuestionIcon } from './QuestionIcon'
-import { CoachVisual } from '../technique/PracticeMedia'
+import { CoachVisual, usePracticePlayback } from '../technique/PracticeMedia'
 import { Replay } from '../technique/Replay'
+import { TechniqueFilm } from '../technique/TechniqueFilm'
 import ArrowLeft from 'lucide-react-native/icons/arrow-left'
 import Check from 'lucide-react-native/icons/check'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { strokes } from '@afterswing/core'
 import { practiceTap } from '../ui/practiceTap'
 import { useSheetAnimation, useTween } from '../ui/Motion'
-import { TechniqueGlyph } from '../technique/TechniqueGlyph'
 import { mirrorCue, lessons as content } from '@afterswing/core/coaching/homeLessons.ts'
 import CircleCheck from 'lucide-react-native/icons/circle-check'
 import Ellipsis from 'lucide-react-native/icons/ellipsis'
 import MessageCircle from 'lucide-react-native/icons/message-circle'
 import Pin from 'lucide-react-native/icons/pin'
 import Play from 'lucide-react-native/icons/play'
-import Repeat2 from 'lucide-react-native/icons/repeat-2'
 import Shuffle from 'lucide-react-native/icons/shuffle'
 import X from 'lucide-react-native/icons/x'
 import { storage } from '../training/data/storage'
@@ -50,7 +48,8 @@ import { homeMedia } from './homeMedia'
 import { drillRound, exercise, type Exercise } from './drills'
 import { PracticeArt } from './PracticeCourt'
 import { Button, Label, styles, useColors } from '../ui'
-import { Group, LeadTitle, Row, SectionTitle } from '../ui/Sections'
+import { CourtText } from '../ui/Courtside'
+import { Group, Row, SectionTitle } from '../ui/Sections'
 
 const titles = { focus: '常见难点', drill: '场上练习', motion: '动作拆解' }
 
@@ -188,6 +187,7 @@ export function HomePractice({
     <View>
       <SectionTitle actions={
         <View style={s.row}>
+          {!menu && !follow && section === 'drill' && <SwitchDrill onPress={changeExercise} />}
           {!menu && (
             <Pressable
               accessibilityRole="button"
@@ -280,7 +280,6 @@ export function HomePractice({
             ) : section === 'drill' ? (
               <Drill
                 pick={current}
-                change={changeExercise}
                 left={left}
                 open={() => {
                   practiceTap()
@@ -288,7 +287,7 @@ export function HomePractice({
                 }}
               />
             ) : (
-              <Motion key={topic} topic={topic} left={left} />
+              <Motion key={topic} topic={topic} left={left} standalone />
             )}
           </Animated.View>
         )}
@@ -372,9 +371,20 @@ export function StudySheet({
   const drill = topic && exercise({ topic, alternate: other })
   const c = useColors()
   const item = topic && content[topic]
-  const category = item?.card.split('-')[0]
+  const title = item?.question ?? '练习目录'
+  const opener = useRef<HTMLElement | null>(null)
+  const backButton = useRef<View>(null)
+  // Both views share one sheet. The browser cannot restore focus to a hidden row.
+  useLayoutEffect(() => {
+    if (!opener.current) return
+    if (topic) backButton.current?.focus()
+    else {
+      opener.current.focus({ preventScroll: true })
+      opener.current = null
+    }
+  }, [topic])
   return (
-    <Modal transparent animationType={animation} onRequestClose={back ?? close}>
+    <Modal transparent animationType={animation} accessibilityLabel={title} onRequestClose={back ?? close}>
       <View style={{ flex: 1, backgroundColor: 'rgba(9,24,17,0.38)', justifyContent: 'flex-end' }}>
         <Pressable
           accessibilityElementsHidden
@@ -384,7 +394,7 @@ export function StudySheet({
         />
         <SafeAreaView
           edges={['bottom']}
-          style={{
+          style={[styles.sheetTop, {
             width: '100%',
             maxWidth: 560,
             maxHeight: '94%',
@@ -392,35 +402,24 @@ export function StudySheet({
             alignSelf: 'center',
             borderColor: c.line,
             borderTopWidth: 1,
-            borderTopLeftRadius: 26,
-            borderTopRightRadius: 26,
             paddingHorizontal: 16,
-          }}
+          }]}
         >
-          <View style={[s.row, { minHeight: 64, justifyContent: 'space-between' }]}>
-            {back ? (
+          <View style={[s.row, { minHeight: 56, paddingVertical: 5 }]}>
+            {back && (
               <Pressable
+                ref={backButton}
                 accessibilityRole="button"
                 accessibilityLabel="返回练习目录"
                 onPress={back}
-                style={s.action}
+                style={[styles.iconButton, { alignItems: 'flex-start' }]}
               >
                 <ArrowLeft size={19} color={c.accent} />
-                <Label muted size={15}>
-                  练习目录
-                </Label>
               </Pressable>
-            ) : null}
-            {category ? (
-              <View style={[s.row, { gap: 6 }]}>
-                <TechniqueGlyph category={category} size={42} />
-                <Label muted size={15}>
-                  {strokes[category].name}
-                </Label>
-              </View>
-            ) : (
-              <Label size={22}>练习目录</Label>
             )}
+            <View style={{ flex: 1 }}>
+              <Label pageTitle size={21} balance>{title}</Label>
+            </View>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="关闭学习页"
@@ -435,31 +434,31 @@ export function StudySheet({
               style={{ display: topic ? 'none' : 'flex' }}
               contentContainerStyle={{ paddingBottom: 18 }}
             >
-              <Group><Questions items={topics} select={select} focus={focus} /></Group>
+              <Group plain><Questions items={topics} focus={focus} select={key => {
+                if (Platform.OS === 'web' && document.activeElement instanceof HTMLElement) opener.current = document.activeElement
+                select(key)
+              }} /></Group>
             </ScrollView>
           )}
           {topic && item && drill && (
             <>
-              <ScrollView key={topic} contentContainerStyle={{ gap: 9, paddingBottom: 8 }}>
-                <LeadTitle>{item.question}</LeadTitle>
+              <ScrollView key={topic} contentContainerStyle={{ gap: 6, paddingBottom: 4 }}>
                 {topic === 'backhand' ? (
                   <CoachVisual kind="bhReady" left={left} hideDrill={other} />
                 ) : (
                   <>
-                    <Label>{item.cue}</Label>
+                    <Label size={15} balance>{item.question.includes(item.name) ? '' : `${item.name} · `}{item.cue}</Label>
                     <Motion topic={topic} left={left} />
                   </>
                 )}
                 {(topic !== 'backhand' || other) && (
-                  <Group contentStyle={{ paddingVertical: 12, gap: 7 }}>
-                    <View style={[s.row, { gap: 10, flexWrap: 'wrap' }]}>
-                      <Label size={19}>{drill.drill}</Label>
-                      <Label size={15} muted>
-                        {drill.count}
-                      </Label>
+                  <View style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 10, gap: 4 }}>
+                    <View style={styles.row}>
+                      <CourtText strong size={17}>{drill.drill}</CourtText>
+                      <Label size={15} muted>{drill.count}</Label>
                     </View>
-                    <Label>{drill.instruction}</Label>
-                  </Group>
+                    <Label size={15} balance>{drill.instruction}</Label>
+                  </View>
                 )}
                 <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
                   <SwitchDrill
@@ -475,17 +474,18 @@ export function StudySheet({
                     onPress={() => library(item.card)}
                   >
                     <Label muted size={15}>
-                      看相关技术卡
+                      看技术卡
                     </Label>
                     <ChevronRight color={c.accent} size={17} />
                   </Pressable>
                 </View>
               </ScrollView>
               <View style={[s.row, { flexWrap: 'wrap', gap: 8, justifyContent: 'space-evenly', borderTopWidth: 1, borderColor: c.line,
-                paddingBottom: 18, paddingTop: 12 }]}>
+                paddingBottom: 12, paddingTop: 8 }]}>
                 {record && (
                   <Button
-                    title="记下这次练习"
+                    title="记录练习"
+                    label="记下这次练习"
                     onPress={() => {
                       close()
                       record({ topic, alternate: other })
@@ -532,14 +532,12 @@ export function FocusButton({
 }
 
 function SwitchDrill({ onPress }: { onPress: () => void }) {
-  const c = useColors()
   return (
     <Pressable
       accessibilityRole="button"
       style={({ pressed }) => [s.action, pressed && { opacity: 0.6 }]}
       onPress={onPress}
     >
-      <Repeat2 size={17} color={c.accent} />
       <Label muted size={15}>
         换个练法
       </Label>
@@ -551,79 +549,77 @@ function Drill({
   pick,
   left,
   open,
-  change,
 }: {
   pick: Exercise
   left: boolean
   open: () => void
-  change: () => void
 }) {
   const c = useColors()
   const item = exercise(pick)
   return (
-    <View style={{ gap: 2 }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={item.drill}
-        style={({ pressed }) => [
-          s.row,
-          {
-            gap: 10,
-            minHeight: 138,
-            opacity: pressed ? 0.72 : 1,
-            transform: [{ scale: pressed ? 0.98 : 1 }],
-          },
-        ]}
-        onPress={open}
-      >
-        <View style={{ flex: 1, gap: 5 }}>
-          <Label size={20}>{item.drill}</Label>
-          <Label size={14} muted>
-            {content[pick.topic].name} · {item.count}
-          </Label>
-          <Label size={15}>{item.instruction}</Label>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={item.drill}
+      accessibilityHint={`${content[pick.topic].name}，${item.count}。${item.instruction} 查看动作拆解`}
+      style={({ pressed }) => [
+        s.row,
+        {
+          gap: 10,
+          minHeight: 118,
+          opacity: pressed ? 0.72 : 1,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
+        },
+      ]}
+      onPress={open}
+    >
+      <View style={{ flex: 1, gap: 5 }}>
+        <View style={[s.row, { gap: 4 }]}>
+          <View style={{ flexShrink: 1 }}><Label size={19}>{item.drill}</Label></View>
+          <ChevronRight color={c.accent} size={17} />
         </View>
-        <View style={{ width: '28%', maxWidth: 92 }}>
-          <PracticeArt pick={pick} left={left} />
-        </View>
-      </Pressable>
-      <View style={[s.row, { justifyContent: 'space-between' }]}>
-        <Pressable accessibilityRole="button" style={s.action} onPress={open}>
-          <Play color={c.accent} size={16} />
-          <Label muted size={15}>
-            看动作拆解
-          </Label>
-        </Pressable>
-        <SwitchDrill onPress={change} />
+        <Label size={14} muted>
+          {content[pick.topic].name} · {item.count}
+        </Label>
+        <Label size={15}>{item.instruction}</Label>
       </View>
-    </View>
+      <View style={{ width: '28%', maxWidth: 92 }}>
+        <PracticeArt pick={pick} left={left} />
+      </View>
+    </Pressable>
   )
 }
 
-function Motion({ topic, left }: { topic: Topic; left: boolean }) {
+function Motion({ topic, left, standalone }: { topic: Topic; left: boolean; standalone?: boolean }) {
   const c = useColors()
   const [phase, select] = useState(1)
-  const [playing, play] = useState(false)
-  const [slow, slowDown] = useState(false)
+  const { playing, slow, setSlow, trigger, toggle } = usePracticePlayback()
   const { frames, video, steps } = homeMedia(topic, useColorScheme() === 'dark')
   const item = content[topic]
+  if (playing && Platform.OS === 'web' && typeof video === 'string') return (
+    <>
+      {standalone && <CourtText strong size={17}>{item.name}</CourtText>}
+      <TechniqueFilm source={video} left={left} replay={{ slow, setSlow, back: toggle }} />
+    </>
+  )
   return (
     <>
       {playing ? (
         <Replay source={video} left={left} slow={slow} />
       ) : (
-        <View style={[s.row, { paddingBottom: 8, borderBottomWidth: 1, borderColor: c.line }]}>
+        <View style={[s.row, { alignItems: 'stretch' }]}>
           {steps.map(([name], i) => (
             <Pressable
               key={name}
               accessibilityRole="button"
               accessibilityLabel={left ? mirrorCue(name) : name}
-              aria-selected={i === phase}
+              aria-pressed={Platform.OS === 'web' ? i === phase : undefined}
+              accessibilityState={Platform.OS === 'web' ? undefined : { selected: i === phase }}
               onPress={() => {
                 practiceTap()
                 select(i)
               }}
-              style={{ flex: 1, alignItems: 'center' }}
+              style={{ flex: 1, alignItems: 'center', paddingBottom: 5, borderBottomWidth: 2,
+                borderColor: i === phase ? c.accent : 'transparent' }}
             >
               <Image
                 source={frames[i]}
@@ -631,7 +627,7 @@ function Motion({ topic, left }: { topic: Topic; left: boolean }) {
                 style={{
                   width: '100%',
                   aspectRatio: 1,
-                  opacity: i === phase ? 1 : 0.42,
+                  opacity: i === phase ? 1 : 0.58,
                   transform: [{ scaleX: left ? -1 : 1 }],
                 }}
               />
@@ -642,37 +638,38 @@ function Motion({ topic, left }: { topic: Topic; left: boolean }) {
           ))}
         </View>
       )}
-      <View style={s.row}>
-        <View style={{ flex: 1 }}>
-          <Label size={18}>{item.name}</Label>
+      <View style={[s.row, { gap: 8 }]}>
+        <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
+          {standalone && <CourtText strong size={17}>{item.name}</CourtText>}
+          {!playing && <Label size={15} balance>{left ? mirrorCue(steps[phase][1]) : steps[phase][1]}</Label>}
         </View>
         {playing && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={slow ? '恢复原速' : '半速播放'}
-            style={[s.action, { marginRight: 14 }]}
-            onPress={() => slowDown(!slow)}
+            style={s.action}
+            onPress={() => setSlow(!slow)}
           >
             <Label muted size={14}>
               {slow ? '恢复原速' : '半速播放'}
             </Label>
           </Pressable>
         )}
-        <Pressable accessibilityRole="button" style={s.action} onPress={() => play(!playing)}>
+        <Pressable ref={trigger} accessibilityRole="button" accessibilityLabel={playing ? '返回分解' : '看完整动作'}
+          style={s.action} onPress={toggle}>
           {playing ? <ArrowLeft size={16} color={c.accent} /> : <Play size={16} color={c.accent} />}
           <Label muted size={14}>
-            {playing ? '返回分解' : '看完整动作'}
+            {playing ? '返回分解' : '播放'}
           </Label>
         </Pressable>
       </View>
-      {!playing && <Label size={15}>{left ? mirrorCue(steps[phase][1]) : steps[phase][1]}</Label>}
     </>
   )
 }
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, alignSelf: 'flex-start' },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 7, minWidth: 44, minHeight: 44, alignSelf: 'flex-start' },
   option: {
     flexDirection: 'row',
     alignItems: 'center',

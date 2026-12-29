@@ -18,19 +18,24 @@ import { TrainingProfile } from '../src/profile/TrainingProfile'
 import { useLanguage } from '../src/profile/Language'
 import { CoachSettings, useCoachConnection } from '../src/coach/Settings'
 import { CoachCard, Conversation } from '../src/coach/Conversation'
+import { PlanHandoff, type PlanStart } from '../src/coach/PlanHandoff'
 import { nextCheckIn, readMethod, returnQuestion } from '../src/coach/checkIn'
 import { PracticeFooter, PracticeReply, type FeedbackEdit } from '../src/coach/PracticeReply'
 import { dismissedCards, groups, lessonFor, type Dismissal } from '@afterswing/core/coaching/library.ts'
 import { cardFeedback, coachRecall, notebookAdvice, personalReply, selectRecall } from '@afterswing/core/memory/recall.ts'
 import { diaryReply } from '@afterswing/core/memory/diary.ts'
+import { returnedPlanReply } from '@afterswing/core/memory/planHistory.ts'
+import { memoryReply } from '@afterswing/core/memory/planNotes.ts'
 import { visualMemory, visualReply, type VisualRecord } from '@afterswing/core/memory/visualMemory.ts'
+import { recordShots } from '@afterswing/core/memory/shotArchive.ts'
 import { startTrainingPlan } from '@afterswing/core/coaching/trainingPlan.ts'
+import { isPlanTransfer } from '@afterswing/core/coaching/planExchange.ts'
 import { contextLabels } from '@afterswing/core/training/visual.ts'
 import { createRallyIndex, decidePractice } from '@afterswing/core/memory/practiceDecision.ts'
 import { experienceReply } from '@afterswing/core/memory/experience.ts'
 import { methodHistory, methodHolds, type MethodMessage } from '@afterswing/core/memory/methodHistory.ts'
 import { heldReferences } from '@afterswing/core/memory/skillDecision.ts'
-import { activityClarification, activityReply } from '@afterswing/core/training/activity.ts'
+import { activityClarification, activityReply, isServeLookup } from '@afterswing/core/training/activity.ts'
 import type { Message } from '@afterswing/core/coaching/api.ts'
 import { restrictedReply } from '@afterswing/core/coaching/grounding.ts'
 import { beforeDrill, coachEmpathy, decline, noRetention, noRetentionReply } from '@afterswing/core/feedback/intent.mjs'
@@ -41,6 +46,7 @@ import { Account } from '../src/profile/Account'
 import { guest } from '../src/training/data/replica'
 import { configured, exchange, selectedOwner, watchLinks } from '../src/training/data/cloud'
 import { useNotebook, StaleEdit } from '../src/training/data/useNotebook'
+import { useExchange } from '../src/training/data/useExchange'
 import { Button, Label, styles, useColors, useVisibleField } from '../src/ui'
 import { concern, noteFields } from '../src/training/note'
 import { Editor } from '../src/training/Editor'
@@ -50,7 +56,7 @@ import { SaveCheck, Saved } from '../src/training/Saved'
 
 import { Brand, Tabs, CalendarLink, type Page } from '../src/ui/Ledger'
 import { MotionProvider } from '../src/ui/Motion'
-import { PageHeader } from '../src/ui/Sections'
+import { PageHeader, Row } from '../src/ui/Sections'
 import { coachDesign, previewOnly } from '../src/ui/design'
 import { FocusButton, HomePractice, StudySheet, useHomePractice } from '../src/today/HomePractice'
 import { homeRotation, trackMethods } from '../src/today/home'
@@ -73,6 +79,7 @@ function blank(): Training {
 
 const savedText = previewOnly ? '体验记录，刷新后清空' : '已保存'
 const videoHint = '点「添加视频」选择一拍。教练里的草稿不会自动发送。'
+const shotHint = `${savedText}。点「添加视频」选一拍。`
 
 export default function Home() {
   const [owner, select] = useState<string>()
@@ -135,6 +142,8 @@ function Notebook({
 }) {
   const c = useColors()
   const notebook = useNotebook(owner)
+  const ledger = useExchange(owner)
+  const [handoff, openHandoff] = useState<PlanStart>()
   const connection = useCoachConnection(owner)
   const remote = connection.config?.enabled || coachDesign === 'offline'
   const { memory } = connection
@@ -163,6 +172,8 @@ function Notebook({
   const [starting, startingPlan] = useState(false)
   useEffect(() => {
     if (!switching) return
+    selectCard(undefined)
+    openHandoff(undefined)
     setClip(undefined)
     runPlan(undefined)
   }, [switching])
@@ -193,6 +204,7 @@ function Notebook({
   const [confirm, setConfirm] = useState(false)
   const saving = useRef(false)
   const scroll = useRef<ScrollView>(null)
+  const techOffset = useRef(0)
   const chatScroll = useRef<ScrollView>(null)
   useVisibleField(scroll, ready && (page === '我的' || (page === '首页' && invitation && connection.loaded)))
   const sessions = useMemo(() => entries
@@ -211,6 +223,10 @@ function Notebook({
   }, [notebook.visuals, sessions, owner, today])
   const visual = useMemo(() => memory.enabled && !switching ? visualMemory(records, sessions, owner, today) : undefined,
     [memory.enabled, switching, records, sessions, owner, today])
+  const planSource = useMemo(() => memory.enabled && !switching ? { entries, visuals: notebook.visuals, owner } : undefined,
+    [memory.enabled, switching, entries, notebook.visuals, owner])
+  const recalledPlans = planSource && ledger.ready ? ledger.state.plans : undefined
+  const recalledNotes = planSource && ledger.ready ? ledger.state.memories ?? [] : undefined
   const language = useLanguage(owner, entries, today, memory.enabled)
   const turns: Turn[] = useMemo(() => applyFeedback(throughDay(savedTurns, today).filter((t) => !t.source)), [savedTurns, today])
   const model = useMemo(() => personalModel(entries, today), [entries, today])
@@ -250,12 +266,14 @@ function Notebook({
   }, [memory.enabled, chat, turns, recall, today, holds])
   const current = useMemo(() => turns.filter((t) => ids.has(t.id)), [turns, ids])
   const readLocal = useCallback((previous: Message[], text: string, expectedIds?: string[]) =>
+    (!expectedIds ? returnedPlanReply(recalledPlans, text, day(), sessions) : undefined) ??
+    (!expectedIds ? memoryReply(text, planSource, recalledNotes, day(), recalledPlans) : undefined) ??
     (!expectedIds ? visualReply(visual, text, day(), writtenHolds, court?.recall) : undefined) ??
-    diaryReply(memory.enabled ? sessions : undefined, day(), text, previous, expectedIds) ??
-    activityReply(memory.enabled ? sessions : undefined, day(), previous, text) ??
+    (!isServeLookup(previous, text) ? diaryReply(memory.enabled ? sessions : undefined, day(), text, previous, expectedIds) : undefined) ??
+    activityReply(memory.enabled ? sessions : undefined, day(), previous, text, expectedIds) ??
     activityClarification(text) ??
     personalReply(court?.recall, previous, text, memory.enabled ? model.facts?.coachNote : undefined, court?.condition),
-  [memory.enabled, sessions, court, model.facts?.coachNote, visual, writtenHolds])
+  [memory.enabled, sessions, court, model.facts?.coachNote, visual, writtenHolds, recalledPlans, recalledNotes, planSource])
   const [selection, inspect] = useState<string>()
   const detail = selection && model.strategies.find((s) => selection === JSON.stringify(s))
   const paused = new Set(model.history.map(methodKey))
@@ -428,6 +446,7 @@ function Notebook({
   function send(text = question, answer?: string, dismissed?: Dismissal[]) {
     if (!text.trim()) return tell('先写下你想问的问题。')
     const input = answer ? text + ' · ' + answer : text
+    if (isPlanTransfer(input)) return tell('请到「安排训练」核对训练包。没有发送或保存。')
     if (noRetention(input)) {
       ask('')
       return tell(restrictedReply([], input)?.text ?? noRetentionReply)
@@ -478,10 +497,23 @@ function Notebook({
     selectCard(entry)
     setTech(true)
   }, [])
-  function library(id?: string, replayHand?: CardEntry['replayHand']) {
-    openCard(id ? { id, replayHand } : undefined)
+  function library(id?: string, replay?: CardEntry['replay']) {
+    openCard(id ? { id, replay } : undefined)
     go('教练')
   }
+  const replay = card?.replay
+  const resumeReplay = !switching && replay?.ownerScope === owner && draft?.id === replay.trainingId &&
+    (replay.sourceRevision === undefined || records.some(r => r.trainingId === replay.trainingId &&
+      r.sourceRevision === replay.sourceRevision && recordShots(r).some(s => s.episode.id === replay.id))) ? () => {
+    // The keyed shot stays mounted under the lesson. Its anchor is also the identity check for unsaved clips.
+    const button = document.getElementById(replay.anchor)?.querySelector<HTMLElement>('[role="button"]')
+    go('随手记')
+    if (!button) return tell('这一拍已变化，请重新选择。')
+    requestAnimationFrame(() => {
+      button.focus({ preventScroll: true })
+      button.scrollIntoView({ block: 'center', inline: 'nearest' })
+    })
+  } : undefined
   const reviewScope = {
     owner, today, records, connection, memory: visual, recall: memory.enabled ? recall : undefined,
     holds: writtenHolds,
@@ -589,6 +621,8 @@ function Notebook({
     <SafeAreaView style={{ flex: 1, backgroundColor: c.paper }}>
       <ScrollView
         ref={scroll}
+        onScroll={page === '教练' && tech ? e => { techOffset.current = e.nativeEvent.contentOffset.y } : undefined}
+        scrollEventThrottle={16}
         style={chatting || page === '随手记' ? { display: 'none' } : undefined}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
@@ -604,13 +638,8 @@ function Notebook({
         {page === '首页' && saved && (
           <>
             <Saved row={saved} status={success ? undefined : receipt}
+              result={justFinished && <ResultSummary task={justFinished} scope={reviewScope} />}
               edit={() => open(saved)} consult={() => consult(saved)} />
-            {justFinished && (
-              <View style={{ marginTop: 16 }}>
-                <ResultSummary task={justFinished} scope={reviewScope} />
-                <Button title="查看结果与复测计划" onPress={() => open(saved)} />
-              </View>
-            )}
             <View style={{ marginTop: 18, alignSelf: 'center', minWidth: 112 }}>
               <Button primary title="完成" onPress={() => go('首页')} />
             </View>
@@ -619,6 +648,13 @@ function Notebook({
         {page === '首页' && !saved && (
           <>
             <NextPlan scope={reviewScope} open={openTraining} run={startPlan} busy={starting || memory.busy} />
+            {!!ledger.state.plans.length && (
+              <Row title="我的计划" label="查看计划与反馈" value={`${ledger.state.plans.length} 份`}
+                onPress={() => openHandoff('history')} />
+            )}
+            {!ledger.state.plans.length && !!ledger.state.memories?.length && (
+              <Row title="我的记忆" onPress={() => openHandoff('shelf')} />
+            )}
             <TodayLead
               cue={cue}
               goal={profile?.goal?.trim()}
@@ -691,12 +727,20 @@ function Notebook({
         {page === '教练' && tech && (
           <Technique
             tabs={tabs}
+            practice={focus => openHandoff({ focus })}
             chat={() => { setTech(false); selectCard(undefined); top() }}
             notice={notice}
             initial={card}
             top={top}
-            leftHanded={card?.replayHand ? card.replayHand === 'left' : learning.left}
-            resumeReplay={card?.replayHand && draft && clip ? () => go('随手记') : undefined}
+            rememberList={id => {
+              const y = Platform.OS === 'web' ? scroll.current?.getScrollableNode()?.scrollTop : techOffset.current
+              return () => {
+                scroll.current?.scrollTo({ y, animated: false })
+                if (Platform.OS === 'web') document.getElementById(`tech-${id}`)?.focus({ preventScroll: true })
+              }
+            }}
+            leftHanded={resumeReplay ? replay?.dominantHand === 'left' : learning.left}
+            resumeReplay={resumeReplay}
             hasDraft={!!question.trim() || !!followUp}
             discuss={(suggestion) => {
               if (!followUp) ask((draft) => draft.trim() ? draft : suggestion)
@@ -765,7 +809,7 @@ function Notebook({
           switching={switching}
           clip={switching ? undefined : clip}
           setClip={uri => {
-            if (uri && message === videoHint) tell('')
+            if (uri && (message === videoHint || message === shotHint)) tell('')
             setClip(uri)
           }}
           review={Platform.OS === 'web' && !switching ? reviewScope : undefined}
@@ -792,12 +836,14 @@ function Notebook({
         >
           {!switching && sessions.some((s) => s.id === draft.id) && (
             <View style={{ marginTop: 20, borderTopWidth: 1, borderColor: c.line, paddingTop: 8 }}>
-              <Button
-                destructive
-                title={confirm ? '确认删除此记录' : '删除记录'}
-                onPress={() => (confirm ? persist(null, editorReturn) : setConfirm(true))}
-              />
-              {confirm && <Button title="保留记录" onPress={() => setConfirm(false)} />}
+              {confirm ? <>
+                {reviewScope.records.some(r => r.trainingId === draft.id) &&
+                  <Label size={15}>这篇球记的画面和复盘也会删除。</Label>}
+                <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                  <Button title="保留球记" onPress={() => setConfirm(false)} />
+                  <Button title="确认删除球记" destructive onPress={() => persist(null, editorReturn)} />
+                </View>
+              </> : <Button title="删除整篇球记" destructive onPress={() => setConfirm(true)} />}
             </View>
           )}
         </Editor>
@@ -833,6 +879,7 @@ function Notebook({
         habits={language.habits}
         checkIn={checkIn}
         readLocal={readLocal}
+        openHandoff={() => openHandoff('draft')}
         reviewVideo={() => {
           go('随手记')
           if (!clip) tell(videoHint)
@@ -956,6 +1003,16 @@ function Notebook({
               }
         }
       />
+      {handoff && !switching && connection.loaded && (
+        <PlanHandoff start={handoff} close={() => openHandoff(undefined)} memory={memory}
+          sessions={sessions} write={notebook.write} readShot={notebook.readShot}
+          left={learning.left} addShot={Platform.OS === 'web' && !draft ? row => {
+            openHandoff(undefined)
+            open(row)
+            tell(shotHint)
+          } : undefined}
+          exchange={ledger} source={planSource} readSource={notebook.readPlanSource} />
+      )}
       {!switching && connection.mode && (
         <CoachSettings
           connection={connection}

@@ -40,11 +40,11 @@ export function PlayerCrop({ width, height, displayHeight, editing, crop, close 
   function slider(key: keyof VideoCrop, label: string, min: number, max: number) {
     return (
       <View style={[styles.row, { minHeight: 44, flexWrap: 'nowrap' }]}>
-        <Label size={14}>{label}</Label>
+        <Label>{label}</Label>
         <input type="range" aria-label={label} min={min} max={max} value={box[key]}
-          style={{ flex: 1, minWidth: 0, height: 40, accentColor: c.accent }}
+          style={{ flex: 1, minWidth: 0, height: 44, accentColor: c.accent }}
           onChange={e => select({ ...box, [key]: e.target.valueAsNumber })} />
-        <Label size={14}>{box[key]}</Label>
+        <Label>{box[key]}</Label>
       </View>
     )
   }
@@ -63,8 +63,8 @@ export function PlayerCrop({ width, height, displayHeight, editing, crop, close 
       </svg>
       {editing && (
         <View style={{ gap: 4 }}>
-          <Label size={14}>拖框只留一名球员。选框固定，请给整拍的移动和挥拍留出空间。</Label>
-          {!valid && <View accessibilityRole="alert"><Label size={14}>选框太小，请重新拖选。</Label></View>}
+          <Label>只框一人，留足挥拍和移动空间。</Label>
+          {!valid && <View accessibilityRole="alert"><Label>选框太小，请重新拖选。</Label></View>}
           <View style={[styles.row, { justifyContent: 'space-between', gap: 2 }]}>
             <Button title="取消" label="取消框选" onPress={() => close(crop)} />
             <Button title="微调边界" active={fine} onPress={() => expand(!fine)} />

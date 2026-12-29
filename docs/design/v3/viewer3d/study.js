@@ -43,6 +43,7 @@ export function pointLabel(id, phase) {
 // Start early enough to see the preparation named in the lesson. The
 // intervening motion still plays; the full viewer keeps every labelled stop.
 const passages = {
+  "fh.passing": ["unit_turn", "contact", "follow"],
   "bh.two_handed": ["unit_turn", "contact", "follow"],
   "bh.passing": ["unit_turn", "contact", "follow"],
   "bh.defensive": ["unit_turn", "contact", "follow"],
@@ -52,6 +53,7 @@ const passages = {
   "rt.attack": ["split", "contact", "follow"],
   "dr.forehand": ["backswing", "contact", "follow"],
   "oh.standing": ["point", "contact", "follow"],
+  "oh.retreat": ["retreat", "jump", "land"],
   "oh.bounce": ["point", "contact", "follow"],
   "vo.first_recovery": ["settle", "guard", "land"],
   "fw.split_step": ["hop", "land", "step"],

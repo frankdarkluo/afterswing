@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import {
-  copyBlock, schema, session, statements, drain, summarize, weeklyRates, strokes, tagChoices,
+  actualSituation, copyBlock, schema, session, statements, drain, summarize, trainingLabel, weeklyRates, strokes, tagChoices,
 } from './training.ts'
 
 const group = { category: 'fh', tag: 'fh.flat', method: '喂球', balls: 10, hits: 7 } as const
@@ -83,6 +83,15 @@ test('同周同条件满 20 球才显示，未填写不记作失误', () => {
   const [rate] = weeklyRates([...rows, { ...row, date: '2026-12-07', blocks: [{ ...group, hits: 0 }] }])
   assert.equal(rate.rate, 35)
   assert.equal(rate.balls, 20)
+})
+test('单项比赛、混合和旧记录按实练区分，不从自练总类反推条件', () => {
+  const game = { category: 'sv', serve: '二发', match: true, balls: 10, hits: 5 } as const
+  assert.equal(trainingLabel({ ...row, blocks: [game] }), '比赛')
+  assert.equal(trainingLabel({ ...row, blocks: [game, group] }), '混合练习')
+  assert.equal(actualSituation(row, game), '比赛')
+  assert.equal(actualSituation(row, { category: 'sv' }), undefined)
+  assert.equal(actualSituation({ kind: '比赛' }, { category: 'sv' }), '比赛')
+  assert.deepEqual(weeklyRates([{ ...row, blocks: [game, game] }]), [])
 })
 test('SQLite 写入及待发变更同事务回滚，删除清理旧内容', () => {
   const db = new DatabaseSync(':memory:')

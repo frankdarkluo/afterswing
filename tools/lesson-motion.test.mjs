@@ -51,6 +51,21 @@ test('three inline stops retain full-timeline indices and include the requested 
   }
 })
 
+test('passing starts at the shoulder turn; the retreating overhead runs through contact to landing', () => {
+  for (const [id, expected, between] of [
+    ['fh.passing', ['unit_turn', 'contact', 'follow'], 'forward'],
+    ['oh.retreat', ['retreat', 'jump', 'land'], 'contact'],
+  ]) {
+    const phases = new Motion(read(id)).phases
+    const focus = animated.find(g => g.id === id).motion.phase
+    const stops = lessonStops(id, phases, focus)
+    assert.equal(focus, expected[1])
+    assert.deepEqual(stops.map(p => p.name), expected)
+    const moment = phases.find(p => p.name === between)
+    assert.ok(stops[0].t < moment.t && moment.t < stops[2].t, id)
+  }
+})
+
 test('boundary focuses skip setup, flight-only events and replay fades', () => {
   const serve = read('sv.pinpoint'), lob = read('lb.forehand')
   const first = lessonStops(serve.id, serve.phases, 'slide')

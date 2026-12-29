@@ -15,7 +15,7 @@ tags: [afterswing/teaching]
 | 难点、口令、来源、审核 | [各类 Markdown 与格式](../../content/wiki/README.md) | [分类表](../../content/taxonomy/taxonomy.md)、[已发布编号](../../content/taxonomy/ids.lock)、相关卡和[教练检索](../../core/coaching/library.ts) |
 | 姿态、触球、步法 | [母动作索引](../../content/motion/anim3d/index.json)里的动作文件 | 既查主示范 `anim.id`，也查对照 `media[卡号].alternate.id`；有的动作只在观摩页出现 |
 | 镜头、阶段及封面 | 卡片的动画、3D 特写和对照镜头字段 | [教学停点](../design/v3/viewer3d/study.js)、[2D 输出](../../content/media/flat/README.md)、[技术页](../../frontend/src/technique/Technique.tsx) |
-| 按动作看、讲解、看与练 | [动作入口](../../frontend/src/technique/guides.ts)、[讲解与要点](../../frontend/src/technique/Lesson.tsx) | [正反手匹配](../../frontend/src/technique/demo.ts)、[本机预览](../../tools/lesson-preview.mjs)和缺片状态 |
+| 动作、讲解与练习 | [动作入口](../../frontend/src/technique/guides.ts)、[讲解与要点](../../frontend/src/technique/Lesson.tsx) | [正反手匹配](../../frontend/src/technique/demo.ts)、[本机预览](../../tools/lesson-preview.mjs)和缺片状态 |
 | 首页练习 | [主题、卡号和三个阶段](../../core/coaching/homeLessons.ts) | [首页](../../frontend/src/today/)、[示意图配置](../../frontend/src/technique/teaching.ts)、[素材生成器](../../tools/home-assets.mjs) |
 
 > [!note] 数量只用于核对版本
@@ -25,9 +25,15 @@ tags: [afterswing/teaching]
 
 ## 从示范里找一个能验证的变化
 
-「按动作看」有 52 个入口：42 套母动作和 10 个更细的练习主题。后者没有专用动画，不借邻近动作。它们和「常见问题」的 123 张卡分开检索，不新增问题编号、参考资料或诊断规则。
+「动作」有 52 个入口：42 套母动作和 10 个更细的练习主题。后者没有专用动画，不借邻近动作。它们和「常见问题」的 123 张卡分开检索，不新增问题编号、参考资料或诊断规则。
 
-动作卡先给一句口令，再放视频讲解、专用示范和「看」「练」两行。Web 把 3D 停在最值得看的时刻。三个停点只表示动作阶段，换机位在画布角上。打开讲解会收起示范；回来、切镜像或放大时保留选中的停点和预设机位。镜像改变示范持拍手，不翻转真人讲解或字幕。原生端有本地影片时用它慢放，完整 3D 仍在浏览器打开。
+动作卡先给一句口令，再看示范、动作要点和「练这一项」。有讲解才显示播放入口，缺片状态放在页尾。Web 卡内 3D 默认停在观察点，三个停点只选阶段，画布角上换机位。收起讲解、切镜像或放大时保留停点和预设机位。镜像只改示范持拍手，不翻转真人讲解或字幕。原生端用本地影片慢放，完整 3D 在浏览器打开。
+
+按[界面自查](../design/ui-checklist.md)验收：卡内阶段、换机位、图例与要点正文默认 14px，触区至少 44×44。完整页阶段分行，横屏左看动作、右选阶段。「更多」只替换提示行，不遮画面或挪动控制键。
+
+Web 练习页的进度条放在画面下方，返回分解保留所选阶段。同一张技术卡内，收起再展开仍停在原帧或原图，正反手各记进度和倍速。打开训练计划时暂停，关闭后不自动续播。
+
+短循环要播到口令让人观察的时刻。正手穿越从转肩前播到随挥后，后退高压从后撤播到落地后。点「练这一项」时仅按[明确对应表](../../frontend/src/technique/practiceFocus.ts)预填训练重点，不把「击球点偏后」推成「正手深度」。用户选情境后才看初稿，不自动附上球记或录像。
 
 | 动作 | 暂停时看 | 下一组验证 |
 | --- | --- | --- |

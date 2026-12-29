@@ -67,7 +67,7 @@ export function PracticeVisit({ plan, today, left, study, record }: Props) {
       </View>
       <View style={[s.line, { marginTop: 20 }]}>
         <CalendarClock size={16} color={c.accent} />
-        <Text style={[link, { fontSize: 14 }]}>{suspended ? '原建议已暂停' : day && day < today ? '原定日期' : '下次计划'}
+        <Text style={[link, { fontSize: 13 }]}>{suspended ? '原建议已暂停' : day && day < today ? '原定日期' : '下次计划'}
           {day || !suspended ? ` · ${date}` : ''}</Text>
       </View>
       <View style={[s.line, { gap: 14, marginTop: 7 }]}>
@@ -77,7 +77,7 @@ export function PracticeVisit({ plan, today, left, study, record }: Props) {
             : `${drill.count}。${left ? mirrorCue(drill.instruction) : drill.instruction}`}</Label>
           {!suspended && <Pressable accessibilityRole="button" aria-expanded={panel === 'date'}
             onPress={() => show('date')} style={action}>
-            <Text style={[link, { fontSize: 14 }]}>{day ? '换一天' : '选一天'}</Text>
+            <Text style={[link, { fontSize: 13 }]}>{day ? '换一天' : '选一天'}</Text>
             <ChevronRight size={15} color={c.accent} />
           </Pressable>}
         </View>
@@ -132,7 +132,7 @@ export function PracticeVisit({ plan, today, left, study, record }: Props) {
 
 const s = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  text: { fontFamily: font(), fontSize: 15, fontWeight: '600', lineHeight: 22 },
+  text: { fontFamily: font(), fontSize: 14, fontWeight: '600', lineHeight: 22 },
   week: { flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1, paddingBottom: 16 },
   day: { width: 35, height: 35, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   answer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 47, borderBottomWidth: 1 },

@@ -10,7 +10,7 @@ export function PlanCount({ label, value, change, optional }: {
 }) {
   return (
     <View style={{ flex: 1, minWidth: 86, gap: 4 }}>
-      <Label size={14} muted>{label}</Label>
+      <Label size={15}>{label}</Label>
       <Field label={label} keyboardType="number-pad" maxLength={4} placeholder={optional ? '未记' : '请填写'}
         value={value?.toString() ?? ''} onChangeText={s => {
           if (/^\d*$/.test(s)) change(s ? Number(s) : undefined)
@@ -32,7 +32,7 @@ export function TrainingPlanEditor({ plan, onChange }: {
     maxLength: number, multiline = false) {
     return (
       <View style={{ gap: 4 }}>
-        <Label size={14} muted>{label}</Label>
+        <Label size={15}>{label}</Label>
         <Field label={label} value={plan[key]} maxLength={maxLength} multiline={multiline}
           style={multiline && { minHeight: 76, lineHeight: 23 }} onChangeText={text => edit({ [key]: text })} />
       </View>
@@ -42,7 +42,7 @@ export function TrainingPlanEditor({ plan, onChange }: {
     <View style={styles.stack}>
       {field('objective', '技术目标', 80)}
       <View>
-        <Label size={14} muted>训练情境</Label>
+        <Label size={15}>训练情境</Label>
         <View style={styles.row}>
           {trainingContext.options.map(k => (
             <Button key={k} title={contextLabels[k]} active={k === plan.context} onPress={() => edit({ context: k })} />
@@ -56,12 +56,12 @@ export function TrainingPlanEditor({ plan, onChange }: {
       </View>
       {field('cue', '场上口令', 120)}
       {field('successCriteria', '达标标准', 120, true)}
-      <Row title="练法与复测" expanded={more} onPress={() => expand(!more)}
-        detail={more ? undefined : `${plan.instruction}\n${cameraLabels[plan.cameraAngle]} · ${plan.verificationMethod}`} />
+      <Row title="练法与复测" value={more ? undefined : cameraLabels[plan.cameraAngle]}
+        expanded={more} onPress={() => expand(!more)} />
       {more && <>
         {field('instruction', '具体练法', 240, true)}
         <View>
-          <Label size={14} muted>复测机位</Label>
+          <Label size={15}>复测机位</Label>
           <View style={styles.row}>
             {cameraAngle.options.map(k => (
               <Button key={k} title={cameraLabels[k]} active={k === plan.cameraAngle} onPress={() => edit({ cameraAngle: k })} />
@@ -70,7 +70,7 @@ export function TrainingPlanEditor({ plan, onChange }: {
         </View>
         {field('verificationMethod', '复测方式', 160, true)}
       </>}
-      {!parsed.success && <View accessibilityRole="alert"><Label size={14}>{parsed.error.issues[0].message}</Label></View>}
+      {!parsed.success && <View accessibilityRole="alert"><Label>{parsed.error.issues[0].message}</Label></View>}
     </View>
   )
 }

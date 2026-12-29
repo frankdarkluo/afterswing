@@ -1,21 +1,24 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
 import { Pressable, View } from 'react-native'
 import { useEvent } from 'expo'
+import Play from 'lucide-react-native/icons/play'
+import Pause from 'lucide-react-native/icons/pause'
+import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal'
 import type { VideoPlayer, VideoView } from 'expo-video'
 import {
-  clearPose, minVisibility, posePhases, poseTimeline, type PoseDraft, type PoseMark, type PosePhase, type PoseSample,
+  poseAt, posePhases, poseTimeline, type PoseDraft, type PoseMark, type PosePhase,
 } from '@afterswing/core/training/poseFeatures.ts'
 import type { DominantHand } from '@afterswing/core/training/visual.ts'
-import { Button, Label, styles, useColors } from '../ui'
-import { ChoicePicker } from '../ui/TimePicker'
+import { font, styles, useColors } from '../ui'
+import { CourtButton as Button, CourtText as Label, useCourtLayout } from '../ui/Courtside'
+import { previewOnly } from '../ui/design'
 import { analyzePose } from './poseAnalyzer'
-import { originalPoint, type VideoCrop } from './videoCrop'
+import type { FreshShot } from './TrainingReview'
+import type { VideoCrop } from './videoCrop'
+import { PoseLayers, PoseReading, PoseSkeleton, type PoseLayer } from './PoseLens'
+import { ReplayStrip, usePreviews } from './ReplayStrip'
 import { decodedFrame, matchesStep, replayTime, stepTime, type FrameStep } from './videoFrames'
 
-const limbs = [
-  [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24],
-  [23, 25], [25, 27], [24, 26], [26, 28], [27, 29], [29, 31], [27, 31], [28, 30], [30, 32], [28, 32],
-]
 const seconds = (ms: number) => (ms / 1000).toFixed(3) + ' 秒'
 type VideoRef = RefObject<VideoView | null>
 const media = (ref: VideoRef): HTMLVideoElement | undefined => ref.current?.nativeRef.current
@@ -41,68 +44,78 @@ function usePosition(player: VideoPlayer, ref: VideoRef, pending?: RefObject<Fra
         checked: failed ? false : step ? true : undefined })
     }
     // seeked can fire before the decoder has handed off the new picture.
+    const seeking = () => show(at => ({ ...at, ms: clock(player), frame: undefined }))
     function landed() {
       cancelAnimationFrame(tick)
       tick = requestAnimationFrame(refresh)
     }
     refresh()
     const timer = setInterval(() => { if (!video?.paused) refresh() }, 50)
+    video?.addEventListener('play', refresh)
     video?.addEventListener('pause', landed)
+    video?.addEventListener('seeking', seeking)
     video?.addEventListener('seeked', landed)
     return () => {
       clearInterval(timer)
       cancelAnimationFrame(tick)
+      video?.removeEventListener('play', refresh)
       video?.removeEventListener('pause', landed)
+      video?.removeEventListener('seeking', seeking)
       video?.removeEventListener('seeked', landed)
     }
   }, [player, ref, pending])
-  return at
+  return [at, show] as const
 }
 
-export function PoseSkeleton({ sample, width, height, crop }: {
-  sample: PoseSample; width: number; height: number; crop?: VideoCrop
+export function PoseOverlay({ player, videoRef, draft, crop, layer }: {
+  player: VideoPlayer; videoRef: VideoRef; draft: PoseDraft; crop?: VideoCrop; layer: PoseLayer
 }) {
-  if (!clearPose(sample)) return null
-  const area = crop ?? { left: 0, top: 0, right: width, bottom: height }
-  const points = sample.landmarks.map(p => p && p.visibility >= minVisibility ? originalPoint(p, area) : null)
-  const radius = Math.max(area.right - area.left, area.bottom - area.top) * 0.009
-  return (
-    <svg aria-hidden="true" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet"
-      style={{ pointerEvents: 'none', position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
-      {limbs.map(([a, b]) => {
-        const start = points[a], end = points[b]
-        if (!start || !end) return null
-        return <line key={b + '-' + a} x1={start[0]} y1={start[1]} x2={end[0]} y2={end[1]}
-          vectorEffect="non-scaling-stroke" stroke="#d4ef2f" strokeWidth={2.5} />
-      })}
-      {points.map((p, i) => p && <circle key={i} cx={p[0]} cy={p[1]} r={radius}
-        fill="white" stroke="#163424" vectorEffect="non-scaling-stroke" strokeWidth={1.5} />)}
-    </svg>
-  )
-}
-
-export function PoseOverlay({ player, videoRef, draft, crop }: {
-  player: VideoPlayer; videoRef: VideoRef; draft: PoseDraft; crop?: VideoCrop
-}) {
-  const { ms: t } = usePosition(player, videoRef)
-  if (t < draft.samples[0].timestampMs || t > draft.samples.at(-1)!.timestampMs) return null
-  const delta = (s: PoseSample) => Math.abs(s.timestampMs - t)
-  const sample = draft.samples.reduce((a, b) => delta(a) <= delta(b) ? a : b)
+  const [{ ms }] = usePosition(player, videoRef)
   const video = media(videoRef)
-  // A racket swing can move several frames between samples. Never stamp the
-  // previous pose onto a different paused picture or interpolate through a gap.
-  if (delta(sample) > (video?.paused ? 0 : 65)) return null
-  return <PoseSkeleton sample={sample} crop={crop} width={video?.videoWidth || draft.frameWidth}
-    height={video?.videoHeight || draft.frameHeight} />
+  const sample = !video?.seeking && poseAt(draft.samples, ms, video?.paused === false)
+  if (!sample) return null
+  // Keep the original video and its clock. On a measured keyframe show the
+  // actual analysis crop, without native playback controls covering the feet.
+  const still = video?.paused && (layer !== '膝角' || sample.kneeDeg !== undefined)
+    ? draft.frames.find(f => f.timestampMs === sample.timestampMs)?.imageDataUrl : undefined
+  return <PoseSkeleton sample={sample} samples={draft.samples} hand={draft.dominantHand} layer={layer} still={still}
+    playing={!video?.paused} crop={crop} width={video?.videoWidth || draft.frameWidth} height={video?.videoHeight || draft.frameHeight} />
 }
 
-function Playback({ player, videoRef, marks }: { player: VideoPlayer; videoRef: VideoRef; marks: PoseMark[] }) {
+function Toggle({ title, checked, change, compact, disabled }: {
+  title: string; checked: boolean; change: (v: boolean) => void; compact?: boolean; disabled?: boolean
+}) {
+  const c = useColors()
+  return <Pressable accessibilityRole="switch" accessibilityLabel={title} aria-checked={checked}
+    accessibilityState={{ checked, disabled }} disabled={disabled} onPress={() => change(!checked)}
+    style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, gap: 10 }}>
+    <Label size={compact ? 14 : 15} strong>{title}</Label>
+    <View style={{ width: 38, height: 23, borderRadius: 14, borderWidth: 1, padding: 2, justifyContent: 'center',
+      alignItems: checked ? 'flex-end' : 'flex-start', borderColor: checked ? c.accent : c.muted,
+      backgroundColor: checked ? c.accent : 'transparent' }}>
+      <View style={{ height: 16, width: 16, borderRadius: 8, backgroundColor: checked ? c.on : c.muted }} />
+    </View>
+  </Pressable>
+}
+
+function Playback({ player, videoRef, marks, draft, layer, open, toggle, crop, previews, seek, children }: {
+  player: VideoPlayer; videoRef: VideoRef; marks: PoseMark[]; draft?: PoseDraft; layer: PoseLayer
+  open: boolean; toggle: () => void; crop?: VideoCrop; previews?: PoseDraft['frames']; seek: (ms: number) => void
+  children: ReactNode
+}) {
+  const c = useColors()
+  const { narrow, dark } = useCourtLayout()
   const pending = useRef<FrameStep | null>(null)
-  const { ms: t, frame, canStep, checked } = usePosition(player, videoRef, pending)
+  const [{ ms: t, frame, canStep, checked }, show] = usePosition(player, videoRef, pending)
   const [fps, setFps] = useState('30')
-  const [picker, pick] = useState(false)
   const phase = marks.find(m => Math.abs(m.timestampMs - t) <= (frame ? 0 : 500 / Number(fps)))?.phase
   const { playbackRate } = useEvent(player, 'playbackRateChange', { playbackRate: player.playbackRate })
+  const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing })
+  const duration = Math.max(1, Math.round(player.duration * 1000) - 1)
+  const elapsed = open ? seconds(t) : (t / 1000).toFixed(2) + ' 秒'
+  const percent = Math.min(100, t * 100 / duration)
+  const Icon = isPlaying ? Pause : Play
+  const color = dark ? c.ink : c.accent
   function step(direction: -1 | 1) {
     player.pause()
     const video = media(videoRef)
@@ -120,49 +133,86 @@ function Playback({ player, videoRef, marks }: { player: VideoPlayer; videoRef: 
     player.currentTime = Math.max(0, Math.min(player.duration, player.currentTime + direction / Number(fps)))
   }
   return (
-    <>
-      <View style={[styles.row, { justifyContent: 'space-between', gap: 2 }]}>
-        <Button title={canStep ? '前一帧' : '前约一帧'} onPress={() => step(-1)} />
-        <Label size={14}>{seconds(t)}</Label>
-        <Button title={canStep ? '后一帧' : '后约一帧'} onPress={() => step(1)} />
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: narrow ? 48 : 52 }}>
+        <Button title="" label={isPlaying ? '暂停' : '播放'} icon={<Icon size={20} strokeWidth={1.4} fill={color} color={color} />}
+          style={{ marginLeft: -12 }} onPress={() => isPlaying ? player.pause() : player.play()} />
+        <style>{`
+          .replay-seek::-webkit-slider-thumb { appearance:none; width:14px; height:14px; border-radius:50%; background:${c.accent} }
+          .replay-seek::-moz-range-thumb { width:14px; height:14px; border:none; border-radius:50%; background:${c.accent} }
+        `}</style>
+        <input className="replay-seek" type="range" min={0} max={duration} step={1} value={t}
+          aria-label="定位这一拍" aria-valuetext={elapsed}
+          style={{ flex: 1, minWidth: 48, height: 44, padding: 0, margin: 0, appearance: 'none', cursor: 'ew-resize',
+            background: `linear-gradient(to right,${c.accent} ${percent}%,${c.line} ${percent}%) center/100% 4px no-repeat` }}
+          onChange={e => {
+            player.pause()
+            pending.current = null
+            const ms = e.currentTarget.valueAsNumber
+            show({ ms })
+            player.currentTime = ms / 1000
+          }} />
+        {!open && <Label size={14} strong style={{ minWidth: 56, marginLeft: 6, textAlign: 'right' }}>{elapsed}</Label>}
+        <Button title="" label="慢放速度和逐帧" expanded={open} style={{ marginRight: -9, marginLeft: 6 }}
+          icon={<SlidersHorizontal size={18} color={color} strokeWidth={1.8} />} onPress={toggle} />
       </View>
-      <View style={[styles.row, { gap: 2 }]}>
-        {[0.25, 0.5, 1].map(rate => <Button key={rate} title={rate + '×'} active={playbackRate === rate}
-          onPress={() => { player.playbackRate = rate }} />)}
-        <Label size={14}>{phase ? '手标 · ' + posePhases[phase] : '未标阶段'}</Label>
-      </View>
-      {canStep ? <Label size={13} muted>
-        {checked ? '已核对画面时间戳与帧间隔。' : '按原片帧时长跳转，逐帧核对时间戳。'}
-      </Label> : <View style={[styles.row, { gap: 2 }]}>
-        <Button title={`${fps} 帧/秒 ▾`} label="调整原片帧率" onPress={() => { player.pause(); pick(true) }} />
-        <View style={{ flex: 1 }}>
-          <Label size={13} muted>{checked === false ? '帧间隔不符，' : ''}约 {(1000 / Number(fps)).toFixed(1)} 毫秒/步，非精确逐帧。</Label>
+      <ReplayStrip frames={draft?.frames ?? previews} current={t} pick={f => seek(f.timestampMs)}
+        unavailable={draft ? undefined : '预览不可用，请拖动进度条。'}
+        title={draft ? `${crop ? '框内' : '原始'}关键帧 · ${draft.frames.length} 张` : '录像定位'} prefix="回看" />
+      {open && <View style={{ gap: 4, marginTop: 10 }}>
+        <View style={[styles.row, { justifyContent: 'space-between', gap: 2 }]}>
+          <Button title={canStep ? '前一帧' : '前约一帧'} onPress={() => step(-1)} />
+          <Label>{elapsed}</Label>
+          <Button title={canStep ? '后一帧' : '后约一帧'} onPress={() => step(1)} />
         </View>
+        <View style={[styles.row, { gap: 2 }]}>
+          {[0.25, 0.5, 1].map(rate => <Button key={rate} title={rate + '×'} active={playbackRate === rate}
+            onPress={() => { player.playbackRate = rate }} />)}
+          {phase && <Label>手标 · {posePhases[phase]}</Label>}
+        </View>
+        {canStep ? checked && <Label>已核对画面时间戳与帧间隔。</Label> : <View style={[styles.row, { gap: 2 }]}>
+          <select value={fps} aria-label="调整原片帧率" onFocus={() => player.pause()} onChange={e => setFps(e.target.value)}
+            style={{ background: c.panel, color: c.ink, fontFamily: font(), fontSize: 13, minHeight: 44, border: 0, borderRadius: 8 }}>
+            {['24', '25', '30', '50', '59', '60', '120'].map(rate => <option key={rate} value={rate}>{rate} 帧/秒</option>)}
+          </select>
+          <View style={{ flex: 1 }}>
+            <Label>{checked === false ? '帧间隔不符，' : ''}约 {(1000 / Number(fps)).toFixed(1)} 毫秒/步，非精确逐帧。</Label>
+          </View>
+        </View>}
       </View>}
-      {picker && <ChoicePicker title="原片帧率" value={fps} options={['24', '25', '30', '50', '59', '60', '120']}
-        cancel={() => pick(false)} select={value => { setFps(value); pick(false) }} />}
-    </>
+      {children}
+      {draft && layer !== '画面' && <PoseReading layer={layer} samples={draft.samples} hand={draft.dominantHand}
+        playing={media(videoRef)?.paused === false} sample={media(videoRef)?.seeking ? undefined : poseAt(draft.samples, t)} />}
+    </View>
   )
 }
 
 export function PoseReview({
-  player, videoRef, file, active, left, draft, onPose, skeleton, showSkeleton, reveal, crop, editCrop, fullFrame,
+  player, videoRef, file, uri, active, left, fresh, updateFresh, onPose, nextShot, layer, selectLayer, reveal, crop, editCrop, fullFrame,
 }: {
   player: VideoPlayer
   videoRef: VideoRef
   file: File
+  uri: string
   active: boolean
   left: boolean
-  draft: PoseDraft | null
+  fresh?: FreshShot
+  updateFresh: (next: FreshShot) => void
   onPose: (draft: PoseDraft | null) => void
-  skeleton: boolean
-  showSkeleton: (show: boolean) => void
+  nextShot?: Ref<() => void>
+  layer: PoseLayer
+  selectLayer: (layer: PoseLayer) => void
   reveal: () => void
   crop?: VideoCrop
   editCrop: () => void
   fullFrame: () => void
 }) {
   const c = useColors()
+  const { narrow } = useCourtLayout()
+  const draft = fresh?.draft
+  const [allowed, allow] = useState(true)
+  const enabled = fresh ? fresh.details?.enabled !== false : allowed
+  const previews = usePreviews(active && !draft ? uri : undefined)
   const [open, expand] = useState(false)
   const [hand, select] = useState<DominantHand>(left ? 'left' : 'right')
   const [mirrored, mirror] = useState(false)
@@ -185,8 +235,22 @@ export function PoseReview({
 
   function clear() {
     notify('')
-    if (draft) onPose(null)
+    if (draft) {
+      selectLayer('画面')
+      onPose(null)
+    }
   }
+  useImperativeHandle(nextShot, () => () => {
+    player.pause()
+    clear()
+    mark([])
+    allow(true)
+    adjust(false)
+    confine(false)
+    expand(true)
+    notify('这拍已加入，保存球记时一起留存。移到下一拍后再分析。')
+    reveal()
+  })
   function seek(ms: number) {
     player.pause()
     player.currentTime = replayTime(ms, !!decodedFrame(media(videoRef)))
@@ -214,7 +278,7 @@ export function PoseReview({
     }
   }
   async function analyze() {
-    if (job.current) return
+    if (job.current || !enabled) return
     const anchor = pausedTime()
     if (anchor === undefined) return
     clear()
@@ -224,9 +288,12 @@ export function PoseReview({
       const next = await analyzePose(file, anchor, marks, hand, mirrored, run.signal, update, { crop, confined })
       if (run.signal.aborted) return
       adjust(false)
+      expand(false)
       onPose(next)
-      showSkeleton(true)
-      seek(next.frames.find(f => f.phase !== 'unmarked')?.timestampMs ?? next.frames[0].timestampMs)
+      selectLayer('画面')
+      const nearest = next.frames.reduce((a, b) =>
+        Math.abs(a.timestampMs - anchor) <= Math.abs(b.timestampMs - anchor) ? a : b)
+      seek(nearest.timestampMs)
     } catch (error) {
       if (!run.signal.aborted) notify(error instanceof Error && !(error instanceof DOMException)
         ? error.message : '无法分析这一拍。请换一段录像，或继续手动标记。')
@@ -238,19 +305,27 @@ export function PoseReview({
     }
   }
   if (!active) return null
-  if (!open) return <Button title="慢放与姿态分析" onPress={() => { player.pause(); expand(true) }} />
   const delta = draft?.features.preparationToBounceMs
+  const setup = !draft || (adjusting && !fresh?.keep)
   return (
-    <View style={{ backgroundColor: c.panel, borderWidth: 1, borderColor: c.line, borderRadius: 17, padding: 12, gap: 5 }}>
-      <View style={[styles.row, { justifyContent: 'space-between' }]}>
-        <Label size={18}>{draft ? '分析完成' : '单拍回放'}</Label>
-        {draft && <Button title={skeleton ? '隐藏骨架' : '显示骨架'} active={skeleton} onPress={() => showSkeleton(!skeleton)} />}
-        <Button title="收起" label="收起回放工具" disabled={!!progress} onPress={() => expand(false)} />
+    <Playback {...{ player, videoRef, marks, draft, open, crop, previews, seek }}
+      layer={enabled ? layer : '画面'} toggle={() => { player.pause(); expand(!open) }}>
+      <View style={[styles.row, { marginTop: narrow ? 11 : 17, justifyContent: 'space-between' }]}>
+        <Label size={16} strong>{open ? '回放工具' : '看哪里'}</Label>
+        <Toggle compact title="本机分析" checked={enabled} disabled={!!progress} change={value => {
+          if (!value) selectLayer('画面')
+          if (fresh) updateFresh({ ...fresh, details: { ...fresh.details, enabled: value } })
+          else allow(value)
+        }} />
       </View>
-      <Playback player={player} videoRef={videoRef} marks={marks} />
-      {draft && <Button title={adjusting ? '收起范围与标记' : '调整范围与标记'} onPress={() => adjust(!adjusting)} />}
-      {(!draft || adjusting) && <>
-        <View style={[styles.row, { gap: 2 }]}>
+      {enabled && draft && <PoseLayers layer={layer} select={selectLayer} />}
+      {!enabled && <Label>仅回看，不复查、不归纳、不分享。</Label>}
+      {open && enabled && draft && !fresh?.keep && <Button title={adjusting ? '收起范围与标记' : '调整范围与标记'} onPress={() => {
+        if (!adjusting) selectLayer('画面')
+        adjust(!adjusting)
+      }} />}
+      {open && enabled && setup && <>
+        <View style={[styles.row, { gap: 12 }]}>
           <Button title={crop ? '重选球员' : '框选球员'} disabled={!!progress} onPress={() => {
             player.pause()
             clear()
@@ -258,11 +333,11 @@ export function PoseReview({
             reveal()
           }} />
           {crop ? <Button title="恢复全幅" disabled={!!progress} onPress={() => { clear(); fullFrame() }} /> :
-            <Label size={13} muted>多人录像可只选自己</Label>}
+            <Label>多人请先框选自己。</Label>}
         </View>
         <View style={{ borderTopWidth: 1, borderColor: c.line, marginTop: 6, paddingTop: 10 }}>
-          <Label size={15}>暂停选一拍。剪辑视频请标出起点和终点。</Label>
-          <View style={[styles.row, { gap: 0 }]}>
+          <Label>暂停选一拍，剪辑片请标起止。</Label>
+          <View style={[styles.row, { gap: 8 }]}>
             {(Object.keys(posePhases) as PosePhase[]).filter(phase => phase !== 'unmarked' &&
               (more || phase === 'start' || phase === 'end')).map(phase => (
               <Button key={phase} title={posePhases[phase]} label={'标记' + posePhases[phase]}
@@ -282,11 +357,11 @@ export function PoseReview({
               <input type="checkbox" disabled={!!progress} checked={confined} aria-label="只分析标记之间"
                 onChange={e => { clear(); confine(e.target.checked) }}
                 style={{ width: 20, height: 20, margin: 0, accentColor: c.accent }} />
-              <Label size={15}>只分析标记之间</Label>
+              <Label>只分析标记之间</Label>
             </label>
           )}
         </View>
-        <View style={[styles.row, { borderTopWidth: 1, borderColor: c.line, gap: 2, paddingTop: 6 }]}>
+        <View style={[styles.row, { borderTopWidth: 1, borderColor: c.line, gap: 12, paddingTop: 6 }]}>
           {(['right', 'left'] as const).map(value => (
             <Button key={value} title={value === 'left' ? '左手持拍' : '右手持拍'} disabled={!!progress}
               active={hand === value} onPress={() => { if (hand !== value) { clear(); select(value) } }} />
@@ -294,45 +369,40 @@ export function PoseReview({
           <Button title={mirrored ? '录像已镜像' : '录像未镜像'} active={mirrored} disabled={!!progress}
             onPress={() => { clear(); mirror(!mirrored) }} />
         </View>
-        <Label size={13} muted>
-          {bounds === 1 ? '请补齐起点和终点。' : confined || bounds === 2 ? '只取标记之间的 0.4–3 秒。' : '未标记时分析暂停处前后约 1 秒。'}
-          {crop ? '只取框内画面。' : '画面中请只留一人。'}模型约 23 MB，原片不保存、不上传。
+      </>}
+      {enabled && (!draft || (open && setup)) && <View style={{ gap: 6 }}>
+        <Label size={14}>
+          {bounds === 1 ? '请补齐起点和终点。' : confined || bounds === 2 ? '只取标记之间的 0.4–3 秒。' : '只看暂停处前后各约 1 秒。'}
+          {crop ? '只取框内画面。' : !open && '多人请先框选。'}
         </Label>
+        {!open && !crop && <Button title="框选球员" disabled={!!progress}
+          onPress={() => { player.pause(); expand(true); editCrop(); reveal() }} />}
         {progress ? (
           <View accessibilityLiveRegion="polite">
-            <Label size={14}>{progress}</Label>
+            <Label>{progress}</Label>
             <Button title="取消分析" onPress={() => { job.current?.abort(); notify('已取消，未保留分析结果。') }} />
           </View>
-        ) : <Button primary title={draft ? '重新分析这一拍' : '开始本机分析'} disabled={bounds === 1} onPress={analyze} />}
-      </>}
-      {!!notice && <View accessibilityRole="alert"><Label size={14}>{notice}</Label></View>}
-      {draft && (
-        <>
-          <Label size={17}>{crop ? '框内关键帧' : '原始关键帧'} · {draft.frames.length} 张</Label>
-          <Label size={13} muted>
-            点图回看。暂停时只在采样帧显示骨架，不测触球或旋转。
-            {draft.quality.occlusion && '部分关节看不清，请以原片为准。'}
-          </Label>
-          {delta !== undefined && <Label size={15}>
-            按手动标记，完成准备比来球落地{delta > 0 ? '早' : '晚'} {seconds(Math.abs(delta))}。
+        ) : <Button title={draft ? '重新分析这一拍' : '开始本机分析'} disabled={bounds === 1} onPress={analyze}
+          style={{ borderWidth: 1, borderColor: c.line }} />}
+      </View>}
+      {!!notice && <View accessibilityRole="alert"><Label>{notice}</Label></View>}
+      {fresh && !previewOnly && <View style={{ borderTopWidth: 1, borderTopColor: c.line, marginTop: narrow ? 9 : 16 }}>
+        <Toggle title="关键帧" checked={!!fresh.keep} change={keep => updateFresh({ ...fresh, keep })} />
+        {fresh.keep && (open || !fresh.stroke) && <Label>{open ? '关闭后可重新分析。' : '回到球记选择动作。'}</Label>}
+      </View>}
+      {draft && open && enabled && (
+        <View style={{ gap: 4, paddingTop: 8 }}>
+          <Label strong>{crop ? '框内关键帧' : '原始关键帧'} · {draft.frames.length} 张</Label>
+          {draft.quality.occlusion && <Label>部分关节被遮挡，请以原片为准。</Label>}
+          {delta !== undefined && <Label>
+            手标 · 准备{!delta ? '与来球落地同时' :
+              `比来球落地${delta > 0 ? '早' : '晚'} ${seconds(Math.abs(delta))}`}。
           </Label>}
-          <View style={[styles.row, { justifyContent: 'space-between', gap: 6 }]}>
-            {draft.frames.map(f => (
-              <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`回看${posePhases[f.phase]} ${seconds(f.timestampMs)}`}
-                onPress={() => seek(f.timestampMs)} style={{ width: '31%', alignItems: 'center' }}>
-                <img alt="" src={f.imageDataUrl}
-                  style={{ objectFit: 'contain', backgroundColor: '#101713', borderRadius: 8, width: '100%', height: 80 }} />
-                <Label size={13}>{posePhases[f.phase]}</Label>
-                <Label size={12} muted>{seconds(f.timestampMs)}</Label>
-              </Pressable>
-            ))}
-          </View>
-          <Label size={13} muted>本机用时 {(draft.elapsedMs / 1000).toFixed(1)} 秒，含加载和解码。
-            {draft.inferenceMs !== undefined && `其中 ${draft.samples.length} 帧姿态推理共 ${draft.inferenceMs} 毫秒。`}
-            不自动保存或发送画面。</Label>
-          <Button title="清除本次分析" onPress={clear} />
-        </>
+          <Label>本机用时 {(draft.elapsedMs / 1000).toFixed(1)} 秒{draft.inferenceMs !== undefined &&
+            ` · ${draft.samples.length} 帧姿态推理共 ${draft.inferenceMs} 毫秒`}</Label>
+          {!fresh?.keep && <Button title="清除本次分析" onPress={clear} />}
+        </View>
       )}
-    </View>
+    </Playback>
   )
 }

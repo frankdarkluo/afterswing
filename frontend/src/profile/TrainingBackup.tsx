@@ -15,6 +15,7 @@ type Props = {
 export function TrainingBackup({ sessions, guest, restore }: Props) {
   const c = useColors()
   const input = useRef<HTMLInputElement>(null)
+  const restoreButton = useRef<View>(null)
   const [info, showInfo] = useState(false)
   const [pending, preview] = useState<Training[]>()
   const [busy, setBusy] = useState(false)
@@ -48,6 +49,7 @@ export function TrainingBackup({ sessions, guest, restore }: Props) {
       tell(error instanceof BackupLimit ? `${error.message}，未写入笔记。` : '备份格式或内容有误，未写入笔记。')
     } finally {
       setBusy(false)
+      requestAnimationFrame(() => restoreButton.current?.focus())
     }
   }
 
@@ -63,6 +65,7 @@ export function TrainingBackup({ sessions, guest, restore }: Props) {
       tell('恢复中断，已写入的笔记会保留。请检查本机存储空间后重试。')
     } finally {
       setBusy(false)
+      requestAnimationFrame(() => restoreButton.current?.focus())
     }
   }
 
@@ -76,33 +79,40 @@ export function TrainingBackup({ sessions, guest, restore }: Props) {
         </Pressable>
       }>训练笔记备份</SectionTitle>
       <Group contentStyle={{ gap: 8, paddingVertical: 12 }}>
-        {info && (
-          <Label size={14}>
-            只备份当前训练笔记，含原话、练习组、场地和写进正文的视频标记。文件未加密，不含原片、关键帧、骨架、复核、计划、复测结果、档案、聊天或账号凭据。
-          </Label>
-        )}
-        <Button title="导出训练笔记" onPress={download} primary disabled={!sessions.length || busy || !!pending} />
-        {guest ? (
-          <>
-            <input hidden ref={input} type="file" accept=".json,application/json" aria-label="选择训练笔记备份"
-              disabled={busy} onChange={event => {
-                const file = event.currentTarget.files?.[0]
-                event.currentTarget.value = ''
-                if (file) void inspect(file)
-              }} />
-            {pending ? (
-              <>
-                <Label>共 {pending.length} 条，只补充访客笔记。跳过已有或已删除的同编号记录。</Label>
-                <View style={styles.row}>
-                  <Button title="确认恢复" onPress={confirm} disabled={busy} active />
-                  <Button title="取消" onPress={() => { preview(undefined); tell('') }} disabled={busy} />
-                </View>
-              </>
-            ) : <Button title="从备份恢复" onPress={() => input.current?.click()} disabled={busy} />}
-          </>
-        ) : <Label muted size={14}>退出账号后可恢复到访客笔记。</Label>}
+        <Label size={15} balance>{info
+          ? '只备份当前训练笔记：正文（含写入的视频标记）、原话、练习组和场地。\n不含计划、分项感受、独立记忆、原片、关键帧、骨架、复核、复测结果、档案、聊天和账号凭据。\n文件未加密，请妥善保管。'
+          : '备份不含计划、分项感受、记忆摘录和画面。'}</Label>
+        {guest && <input hidden ref={input} type="file" accept=".json,application/json" aria-label="选择训练笔记备份"
+          disabled={busy} onChange={event => {
+            const file = event.currentTarget.files?.[0]
+            event.currentTarget.value = ''
+            if (file) void inspect(file)
+          }} />}
+        {guest && pending && <Label size={15} balance>共 {pending.length} 条，只补充访客笔记。跳过已有或已删除的同编号记录。</Label>}
+        <View style={styles.row}>
+          {guest && (
+            <View style={{ flex: 1 }}>
+              <Button ref={restoreButton} title={pending ? '取消' : '从备份恢复'}
+                primary={!pending && !sessions.length} disabled={busy} onPress={() => {
+                  if (!pending) return input.current?.click()
+                  preview(undefined)
+                  tell('')
+                }} />
+            </View>
+          )}
+          {guest && pending ? (
+            <View style={{ flex: 1 }}>
+              <Button title="确认恢复" onPress={confirm} disabled={busy} primary />
+            </View>
+          ) : !!sessions.length && (
+            <View style={{ flex: 1 }}>
+              <Button title="导出笔记" label="导出训练笔记" onPress={download} primary disabled={busy} />
+            </View>
+          )}
+        </View>
+        {!guest && <Label size={15}>退出账号后可恢复到访客笔记。</Label>}
         {(busy || !!notice) && (
-          <View accessibilityLiveRegion="polite"><Label size={14}>{busy ? '处理中…' : notice}</Label></View>
+          <View accessibilityLiveRegion="polite"><Label size={15}>{busy ? '处理中…' : notice}</Label></View>
         )}
       </Group>
     </>

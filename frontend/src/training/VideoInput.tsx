@@ -1,25 +1,36 @@
-import { useEffect, useRef, useState, useMemo } from 'react'
-import { Platform, View, Pressable, Text, useColorScheme } from 'react-native'
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useMemo, type ReactNode, type Ref } from 'react'
+import { Modal, Platform, View, Pressable, ScrollView, Text, useColorScheme, useWindowDimensions } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { launchImageLibraryAsync } from 'expo-image-picker'
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video'
 import { useEvent } from 'expo'
 import Video from 'lucide-react-native/icons/video'
-import { Button, font, Label, styles, useColors } from '../ui'
+import ChevronLeft from 'lucide-react-native/icons/chevron-left'
+import Ellipsis from 'lucide-react-native/icons/ellipsis'
+import Play from 'lucide-react-native/icons/play'
+import { font, Label, styles, useColors } from '../ui'
+import { CourtButton as Button, CourtText, useCourtLayout } from '../ui/Courtside'
 import { homeMedia } from '../today/homeMedia'
 import { comparison, comparisons, type Shot } from './comparison'
 import { mirrorCue } from '@afterswing/core/coaching/homeLessons.ts'
 import type { PoseDraft } from '@afterswing/core/training/poseFeatures.ts'
+import { strokeLabels } from '@afterswing/core/training/visual.ts'
 import { practiceTap } from '../ui/practiceTap'
 import { PoseOverlay, PoseReview } from './PoseReview'
+import type { PoseLayer } from './PoseLens'
 import { PlayerCrop } from './PlayerCrop'
+import type { FreshShot } from './TrainingReview'
 import type { VideoCrop } from './videoCrop'
 
-export function ChooseVideo({ select, replacing }: { replacing: boolean; select: (uri: string, file?: File) => void }) {
+export function ChooseVideo({ select, replacing, pending }: {
+  replacing: boolean; select: (uri: string, file?: File) => void; pending?: () => void
+}) {
   const c = useColors()
   const [failed, setFailed] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   async function pick() {
     setFailed(false)
+    if (pending) return pending()
     if (Platform.OS === 'web') {
       input.current?.click()
       return
@@ -33,7 +44,7 @@ export function ChooseVideo({ select, replacing }: { replacing: boolean; select:
   }
   return (
     <>
-      {Platform.OS === 'web' && (
+      {Platform.OS === 'web' && !pending && (
         <input
           ref={input}
           hidden
@@ -57,13 +68,33 @@ export function ChooseVideo({ select, replacing }: { replacing: boolean; select:
         }]}
       >
         <Video size={19} strokeWidth={1.8} color={c.accent} />
-        <Text style={{ fontFamily: font(), fontSize: 15, fontWeight: '600', color: c.accent }}>
+        <Text style={{ fontFamily: font(), fontSize: 13, fontWeight: '600', color: c.accent }}>
           {replacing ? '更换视频' : '添加视频'}
         </Text>
       </Pressable>
-      {failed && <View accessibilityRole="alert"><Label size={14}>无法读取视频，请检查相册权限或换一段视频。</Label></View>}
+      {failed && <View accessibilityRole="alert"><Label>无法读取视频，请检查相册权限或换一段视频。</Label></View>}
     </>
   )
+}
+
+// A web dialog keeps the same video element, clock, decoder and manual marks
+// mounted while the user writes in the diary. A closed dialog is inert.
+function ReplayScreen({ visible, leave, children }: { visible: boolean; leave: () => void; children: ReactNode }) {
+  const c = useColors()
+  const dialog = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    const el = dialog.current
+    if (!visible || !el) return
+    el.showModal()
+    return () => el.close()
+  }, [visible])
+  const screen = <SafeAreaView style={{ height: '100%', backgroundColor: c.paper }}>
+    <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' }}>{children}</View>
+  </SafeAreaView>
+  if (Platform.OS !== 'web') return <Modal visible={visible} onRequestClose={leave}>{screen}</Modal>
+  return <dialog ref={dialog} aria-label="这一拍的回放" onCancel={e => { e.preventDefault(); leave() }}
+    style={{ margin: 0, padding: 0, border: 0, width: '100%', height: '100%', maxWidth: 'none',
+      maxHeight: 'none', overflow: 'hidden', backgroundColor: c.paper }}>{screen}</dialog>
 }
 
 // Some static hosts cannot serve byte ranges. Buffer just the selected public
@@ -100,7 +131,10 @@ function useDemoSource(file: string | number | null) {
 export function Clip({
   uri,
   file,
+  fresh,
+  updateFresh,
   onPose,
+  nextShot,
   visible,
   mark,
   close,
@@ -108,36 +142,54 @@ export function Clip({
 }: {
   uri: string
   file?: File
+  fresh?: FreshShot
+  updateFresh: (next: FreshShot) => void
   onPose?: (draft: PoseDraft | null) => void
+  nextShot?: Ref<() => void>
   visible: boolean
   mark: (time: string, description?: string) => void
   close: () => void
   left: boolean
 }) {
   const c = useColors()
-  const dark = useColorScheme() === 'dark'
+  const { narrow, dark, pad } = useCourtLayout()
+  const { width, height: screenHeight } = useWindowDimensions()
+  const [opened, open] = useState(true)
+  const [menu, more] = useState(false)
+  const active = visible && opened
   const player = useVideoPlayer(uri)
   const { status } = useEvent(player, 'statusChange', { status: player.status })
+  const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing })
   const [shot, choose] = useState<Shot>()
   const [picker, pick] = useState(false)
   const [anchor, align] = useState(0)
   const [mirrored, mirror] = useState(left)
-  const [pose, setPose] = useState<PoseDraft | null>(null)
-  const [skeleton, showSkeleton] = useState(true)
+  const pose = fresh?.draft
+  const title = fresh?.details?.focus ?? (fresh?.stroke ? strokeLabels[fresh.stroke] : '这一拍')
+  const [layer, selectLayer] = useState<PoseLayer>('画面')
   const [crop, setCrop] = useState<VideoCrop>()
   const [framing, frame] = useState(false)
-  const playback = useRef<View>(null)
+  const playback = useRef<ScrollView>(null)
+  const next = useRef<() => void>(null)
   const videoRef = useRef<VideoView>(null)
-  const reviewing = visible && !shot && !picker && status === 'readyToPlay'
+  const reviewing = active && !shot && !picker && status === 'readyToPlay'
   const video = Platform.OS === 'web' && videoRef.current?.nativeRef.current
-  const height = shot ? 196 : 260
+  const height = shot ? 196 : Math.min((Math.min(width, 560) - pad * 2) * .8, Math.max(144, screenHeight * .45))
+  const customPlayer = Platform.OS === 'web' && !!file && !!onPose
   const source = useDemoSource(shot ? homeMedia(shot, dark).video : null)
   const demo = useVideoPlayer(source ?? null, (p) => {
     p.muted = true
   })
   useEffect(() => {
-    if (!visible || source == null) player.pause()
-  }, [visible, player, source])
+    if (!active || source == null) player.pause()
+  }, [active, player, source])
+  useImperativeHandle(nextShot, () => () => {
+    open(true)
+    next.current?.()
+  })
+  function reveal() {
+    playback.current?.scrollTo({ y: 0, animated: false })
+  }
   function reset() {
     player.pause()
     demo.pause()
@@ -153,133 +205,132 @@ export function Clip({
     pick(false)
     practiceTap()
   }
+  function leave() {
+    player.pause()
+    demo.pause()
+    if (shot || picker) reset()
+    more(false)
+    frame(false)
+    open(false)
+  }
   return (
     <>
-      {shot && (
-        <View style={[styles.row, { justifyContent: 'space-between' }]}>
-          <Label size={21}>这一拍</Label>
-          <Button
-            title={picker ? '收起选择' : '换动作'}
-            onPress={() => {
-              player.pause()
-              demo.pause()
-              pick(!picker)
-            }}
-          />
+      <Button title={`看回放 · ${title}`} label="看回放" style={{ alignSelf: 'stretch', justifyContent: 'flex-start' }}
+        icon={<Play size={18} color={dark ? c.ink : c.accent} />} onPress={() => { open(true); reveal() }} />
+      <ReplayScreen visible={active} leave={leave}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: narrow ? 54 : 62, paddingHorizontal: pad, gap: 3 }}>
+          <Button title="" label="返回球记" icon={<ChevronLeft size={21} strokeWidth={1.8} color={c.ink} />}
+            style={{ marginLeft: -12 }} onPress={leave} />
+          <View style={{ flex: 1 }}><Label pageTitle size={24}>{title}</Label></View>
+          {shot ? <Button title={picker ? '收起选择' : '换动作'} onPress={() => {
+            player.pause()
+            demo.pause()
+            pick(!picker)
+          }} /> : !picker && !framing && <Button title="" label="更多回放操作" expanded={menu}
+            icon={<Ellipsis color={dark ? c.ink : c.accent} size={21} strokeWidth={1.8} />}
+            style={{ marginRight: -9 }} onPress={() => { player.pause(); more(!menu); reveal() }} />}
         </View>
-      )}
-      {picker && (
-        <View style={{ gap: 6 }}>
-          <Label muted>示范会对齐暂停处。</Label>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-            {(Object.keys(comparisons) as Shot[]).map((key) => (
-              <View key={key} style={{ width: '33.33%' }}>
-                <Button title={comparisons[key][0]} active={key === shot} onPress={() => select(key)} />
+        <ScrollView ref={playback} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingHorizontal: pad, paddingTop: 6, paddingBottom: 12 }}>
+          {menu && <View style={{ borderBottomWidth: 1, borderColor: c.line, paddingBottom: 8, marginBottom: 10 }}>
+            <View style={[styles.row, { justifyContent: 'space-between' }]}>
+              {status === 'readyToPlay' && <>
+                <Button title="和示范对照" onPress={() => { more(false); pick(true) }} />
+                <Button title="标记这一拍" onPress={() => {
+                  player.pause()
+                  mark(player.currentTime.toFixed(1))
+                  leave()
+                }} />
+              </>}
+              {!fresh?.keep && <Button title="移除视频" onPress={() => { reset(); close() }} />}
+            </View>
+            <CourtText size={14}>{fresh?.keep ? '这拍待保存。取消留帧后可移除视频。' :
+              Platform.OS === 'web' ? '不存原片，留帧与分享分开选择。' : '原片不保存、不上传。姿态分析请用网页版。'}</CourtText>
+          </View>}
+          {picker && (
+            <View style={{ gap: 6 }}>
+              <Label>示范会对齐暂停处。</Label>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {(Object.keys(comparisons) as Shot[]).map((key) => (
+                  <View key={key} style={{ width: '33.33%' }}>
+                    <Button title={comparisons[key][0]} active={key === shot} onPress={() => select(key)} />
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
-          {!shot && <Button title="取消对照" onPress={() => pick(false)} />}
-        </View>
-      )}
-      <View style={{ flexDirection: 'row', gap: 4 }}>
-        <View ref={playback} style={{ flex: 1, gap: 6 }}>
-          {shot && <Label size={15}>我的录像</Label>}
-          <VideoView
-            ref={videoRef}
-            player={player}
-            playsInline
-            nativeControls={!shot && !framing}
-            contentFit="contain"
-            style={{ width: '100%', height, backgroundColor: '#101713', borderRadius: 12 }}
-          />
-          {reviewing && pose && skeleton && <PoseOverlay player={player} videoRef={videoRef} draft={pose} crop={crop} />}
-          {reviewing && video && (framing || crop) && (
-            <PlayerCrop key={framing ? 'edit' : 'preview'} editing={framing} crop={crop} displayHeight={height}
-              width={video.videoWidth} height={video.videoHeight} close={next => { setCrop(next); frame(false) }} />
+              {!shot && <Button title="取消对照" onPress={() => pick(false)} />}
+            </View>
           )}
-        </View>
-        {shot && source != null && (
-          <View style={{ flex: 1, gap: 6 }}>
-            <Label size={15}>{comparisons[shot][0]} · 示范</Label>
-            <VideoView
-              player={demo}
-              key={source}
-              playsInline
-              nativeControls={false}
-              contentFit="contain"
-              style={{
-                width: '100%',
-                height: 196,
-                backgroundColor: c.paper,
-                borderRadius: 12,
-                transform: mirrored ? 'scaleX(-1)' : undefined,
-              }}
-            />
-          </View>
-        )}
-      </View>
-      {Platform.OS === 'web' && file && onPose && (
-        <PoseReview
-          {...{ player, videoRef, file, left, skeleton, showSkeleton, crop }}
-          active={reviewing && !framing}
-          editCrop={() => frame(true)}
-          fullFrame={() => setCrop(undefined)}
-          draft={pose}
-          onPose={next => {
-            setPose(next)
-            onPose(next)
-          }}
-          reveal={() => (playback.current as unknown as HTMLElement)?.scrollIntoView?.({ block: 'nearest' })}
-        />
-      )}
-      {status === 'error' ? (
-        <Label>无法播放，请尝试 MP4 格式。</Label>
-      ) : shot && source == null ? (
-        <Label muted>{source === null ? '示范暂时无法播放，请稍后重试。' : '正在载入示范…'}</Label>
-      ) : shot ? (
-        <Compare
-          key={source}
-          {...{ player, demo, shot, anchor, align, mirrored, mirror, mark }}
-          active={visible && !picker}
-        />
-      ) : (
-        !picker && !framing && (
-          <>
-            <Label size={14} muted>默认只记标注和时间点，不上传原片。{Platform.OS !== 'web' && '姿态分析请用网页版。'}</Label>
-            {status === 'readyToPlay' && (
-              <View style={styles.row}>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    primary
-                    title="和示范对照"
-                    onPress={() => {
-                      player.pause()
-                      pick(true)
-                    }}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    title="标记这一拍"
-                    onPress={() => {
-                      player.pause()
-                      mark(player.currentTime.toFixed(1))
-                    }}
-                  />
-                </View>
+          <View style={{ flexDirection: 'row', gap: 4 }}>
+            <View style={{ flex: 1, gap: 6 }}>
+              {shot && <Label>我的录像</Label>}
+              <VideoView
+                ref={videoRef}
+                player={player}
+                playsInline
+                nativeControls={!customPlayer && !shot && !framing}
+                contentFit="contain"
+                style={{ width: '100%', height, backgroundColor: c.paper, borderRadius: 10 }}
+              />
+              {reviewing && pose && fresh.details?.enabled !== false && layer !== '画面' &&
+                <PoseOverlay player={player} videoRef={videoRef} draft={pose} crop={crop} layer={layer} />}
+              {reviewing && video && (framing || crop) && (
+                <PlayerCrop key={framing ? 'edit' : 'preview'} editing={framing} crop={crop} displayHeight={height}
+                  width={video.videoWidth} height={video.videoHeight} close={next => { setCrop(next); frame(false) }} />
+              )}
+              {reviewing && customPlayer && !framing && <Pressable accessibilityRole="button"
+                accessibilityLabel={isPlaying ? '暂停这段回放' : '继续播放原片'} style={{ position: 'absolute', inset: 0, zIndex: 3 }}
+                onPress={() => isPlaying ? player.pause() : player.play()} />}
+            </View>
+            {shot && source != null && (
+              <View style={{ flex: 1, gap: 6 }}>
+                <Label>{comparisons[shot][0]} · 示范</Label>
+                <VideoView
+                  player={demo}
+                  key={source}
+                  playsInline
+                  nativeControls={false}
+                  contentFit="contain"
+                  style={{
+                    width: '100%',
+                    height: 196,
+                    backgroundColor: c.paper,
+                    borderRadius: 12,
+                    transform: mirrored ? 'scaleX(-1)' : undefined,
+                  }}
+                />
               </View>
             )}
-          </>
-        )
-      )}
-      {shot && <Button title="只看我的录像" onPress={reset} />}
-      <Button
-        title="移除视频"
-        onPress={() => {
-          reset()
-          close()
-        }}
-      />
+          </View>
+          {customPlayer && (
+            <PoseReview
+              {...{ player, videoRef, file, uri, left, layer, selectLayer, crop, fresh, updateFresh, reveal }}
+              nextShot={next}
+              active={reviewing && !framing}
+              editCrop={() => frame(true)}
+              fullFrame={() => setCrop(undefined)}
+              onPose={next => {
+                if (next) mirror(next.dominantHand === 'left')
+                onPose(next)
+              }}
+            />
+          )}
+          {status === 'error' ? (
+            <Label>无法播放，请尝试 MP4 格式。</Label>
+          ) : shot && source == null ? (
+            <Label>{source === null ? '示范暂时无法播放，请稍后重试。' : '正在载入示范…'}</Label>
+          ) : shot ? (
+            <Compare
+              key={source}
+              {...{ player, demo, shot, anchor, align, mirrored, mirror, mark }}
+              active={active && !picker}
+            />
+          ) : null}
+          {shot && <Button title="只看我的录像" onPress={reset} />}
+        </ScrollView>
+        <View style={{ paddingTop: 12, paddingHorizontal: pad, paddingBottom: narrow ? 16 : 22 }}>
+          <Button primary={!framing} title="回到球记" onPress={leave} />
+        </View>
+      </ReplayScreen>
     </>
   )
 }
@@ -358,7 +409,7 @@ function Compare({
     return () => clearInterval(timer)
   }, [playing, sync, active, player, demo])
   if (status === 'error') return <Label>示范暂时无法播放，你仍可单独回看自己的录像。</Label>
-  if (!sync || status !== 'readyToPlay') return <Label muted>正在准备对照…</Label>
+  if (!sync || status !== 'readyToPlay') return <Label>正在准备对照…</Label>
   const step = steps[phase]
   const caption = (s: string) => (mirrored ? mirrorCue(s) : s)
   return (
@@ -387,7 +438,7 @@ function Compare({
               opacity: sync.available(time) ? 1 : 0.4,
             }}
           >
-            <Label size={15} muted={i !== phase}>
+            <Label>
               {caption(name)}
             </Label>
           </Pressable>
@@ -428,7 +479,7 @@ function Compare({
           play(true)
         }}
       />
-      <Label muted size={14}>
+      <Label>
         手动对齐 · 录像 {sync.anchor.toFixed(2)} 秒 ↔ 示范「{caption(steps[index][0])}」
       </Label>
       <View style={[styles.row, { justifyContent: 'space-between', gap: 0 }]}>

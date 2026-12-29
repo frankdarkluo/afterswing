@@ -1,18 +1,17 @@
 import { localDay, recentOn } from '@afterswing/core/feedback/context.mjs'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import Target from 'lucide-react-native/icons/target'
-import TennisBall from 'lucide-react-native/icons/tennis-ball'
-import MessageCircle from 'lucide-react-native/icons/message-circle'
 import { playFrequencies, throughDay, type PersonalModel, type Profile, type StrategyMemory, type Turn } from '@afterswing/core'
 import { applyFeedback } from '@afterswing/core/coaching/notebook.mjs'
 import { Group, Row } from '../ui/Sections'
+import { CourtButton, spaceToggle } from '../ui/Courtside'
+import { useSheetAnimation } from '../ui/Motion'
 import { LanguagePreferences, type Language } from './Language'
 import { practiceLabel, StrategyCard } from './Strategy'
 import type { CoachConnection } from '../coach/Settings'
 import { selectRecall, shareableHint, sharedGoal, type Recall } from '@afterswing/core/memory/recall.ts'
-import { Button, Choices, Field, Label, font, styles, useColors } from '../ui'
+import { Button, Field, Label, font, styles, useColors } from '../ui'
 import { practiceTap } from '../ui/practiceTap'
 
 type Props = {
@@ -27,43 +26,66 @@ type Props = {
   chat: () => void
 }
 
-function ProfileEditor({ profile, save, connection, close }: Pick<Props, 'profile' | 'save' | 'connection'> & { close: () => void }) {
+function ProfileChoices<T extends string>({ title, options, value, change }: {
+  title: string; options: readonly T[]; value?: T; change: (v: T) => void
+}) {
+  return (
+    <View style={styles.row}>
+      <View style={{ minWidth: 60 }}><Label size={15}>{title}</Label></View>
+      <View style={[styles.row, { flexGrow: 1, flexBasis: options.length > 2 ? 184 : 110, gap: 4 }]}>
+        {options.map(option => <CourtButton key={option} title={option} active={value === option}
+          style={{ flexGrow: 1, flexBasis: '46%' }} onPress={() => change(option)} />)}
+      </View>
+    </View>
+  )
+}
+
+function ProfileEditor({ profile, save, connection, close, autoFocus }: Pick<Props, 'profile' | 'save' | 'connection'> & {
+  close: () => void; autoFocus: boolean
+}) {
   const [initial] = useState(profile)
   const [draft, edit] = useState<Profile>(profile ?? { id: 'profile', type: 'profile', goal: '' })
   const stale = JSON.stringify(initial) !== JSON.stringify(profile)
   const { hand, backhand, frequency } = draft
   return (
-    <View style={styles.stack}>
-      <Label>当前目标</Label>
-      <Field label="当前目标" placeholder="" value={draft.goal} onChangeText={(goal) => edit({ ...draft, goal })} />
-      {connection.memory.shared && <Label muted size={13}>已允许当前模型参考目标前 72 字和打球习惯。请勿填写私人信息。</Label>}
-      <Label>持拍手</Label>
-      <Choices options={['左手', '右手'] as const} value={hand}
-        onChange={(v) => edit({ ...draft, hand: hand === v ? undefined : v })} />
-      <Label>反拍技术</Label>
-      <Choices options={['单反', '双反'] as const} value={backhand}
-        onChange={(v) => edit({ ...draft, backhand: backhand === v ? undefined : v })} />
-      <Label>打球频率</Label>
-      <Choices options={playFrequencies} value={frequency}
-        onChange={(v) => edit({ ...draft, frequency: frequency === v ? undefined : v })} />
+    <View style={{ gap: 8 }}>
+      <View style={{ gap: 4 }}>
+        <Label size={15}>当前目标</Label>
+        <Field label="当前目标" placeholder="" autoFocus={autoFocus} value={draft.goal} onChangeText={(goal) => edit({ ...draft, goal })} />
+        {connection.memory.shared && <Label muted size={13}>当前模型可参考目标前 72 字和打球习惯。请勿填写私人信息。</Label>}
+      </View>
+      <ProfileChoices title="持拍手" options={['左手', '右手'] as const} value={hand}
+        change={(v) => edit({ ...draft, hand: hand === v ? undefined : v })} />
+      <ProfileChoices title="反拍技术" options={['单反', '双反'] as const} value={backhand}
+        change={(v) => edit({ ...draft, backhand: backhand === v ? undefined : v })} />
+      <ProfileChoices title="打球频率" options={playFrequencies} value={frequency}
+        change={(v) => edit({ ...draft, frequency: frequency === v ? undefined : v })} />
       <View style={[styles.row, { flexWrap: 'nowrap' }]}>
-        <View style={{ flex: 1 }}>
-          <Field label="NTRP" value={draft.ntrp ?? ''} onChangeText={(ntrp) => edit({ ...draft, ntrp })} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <Label size={15}>NTRP</Label>
+          <Field label="NTRP" placeholder="" value={draft.ntrp ?? ''} onChangeText={(ntrp) => edit({ ...draft, ntrp })} />
         </View>
-        <View style={{ flex: 1 }}>
-          <Field label="球龄（年）" value={draft.years ?? ''} onChangeText={(years) => edit({ ...draft, years })} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <Label size={15}>球龄（年）</Label>
+          <Field label="球龄（年）" placeholder="" value={draft.years ?? ''} onChangeText={(years) => edit({ ...draft, years })} />
         </View>
       </View>
-      <Label>是否有固定教练</Label>
-      <Choices options={['有', '没有'] as const} value={draft.hasCoach ? '有' : '没有'}
-        onChange={(v) => edit({ ...draft, hasCoach: v === '有' })} />
-      {draft.hasCoach && <Field label="教练当前要求（可选）" value={draft.coachNote ?? ''}
-        onChangeText={(coachNote) => edit({ ...draft, coachNote })} />}
-      {stale && <Label muted size={14}>档案已有更新。请先复制要保留的内容，收起编辑后查看新版本。</Label>}
+      <ProfileChoices title="固定教练" options={['有', '没有'] as const} value={draft.hasCoach ? '有' : '没有'}
+        change={(v) => edit({ ...draft, hasCoach: v === '有' })} />
+      {draft.hasCoach && (
+        <View style={styles.row}>
+          <View style={{ minWidth: 60 }}><Label size={15}>教练要求</Label></View>
+          <View style={{ flex: 1 }}>
+            <Field label="教练当前要求（可选）" placeholder="选填" value={draft.coachNote ?? ''}
+              onChangeText={(coachNote) => edit({ ...draft, coachNote })} />
+          </View>
+        </View>
+      )}
+      {stale && <View accessibilityRole="alert"><Label size={14}>档案已有更新。请先复制改动，再取消查看新版。</Label></View>}
       <View style={styles.row}>
-        <Button title="收起编辑" onPress={close} />
+        <Button title="取消" onPress={close} />
         <View style={{ flex: 1 }}>
-          <Button primary title="保存资料" disabled={stale} onPress={async () => {
+          <Button primary title="保存" label="保存资料" disabled={stale} onPress={async () => {
             const saved = await save({
               ...draft, goal: draft.goal.trim(), ntrp: draft.ntrp || undefined, years: draft.years || undefined,
               coachNote: draft.hasCoach && draft.coachNote ? draft.coachNote : undefined,
@@ -82,34 +104,26 @@ function Permission({
   title: string; detail: string; checked: boolean; disabled: boolean; change: () => void; divider?: boolean
 }) {
   const c = useColors()
-  // Pressable on web only handles Space for role=button, not role=switch.
-  const keyboard = Platform.OS === 'web' ? {
-    onKeyDown(event: React.KeyboardEvent) {
-      if (event.key !== ' ' || disabled) return
-      event.preventDefault()
-      if (!event.repeat) change()
-    },
-  } : {}
   return (
     <Pressable
-      {...keyboard}
+      {...spaceToggle(change, disabled)}
       accessibilityRole="switch" accessibilityLabel={title} accessibilityHint={detail}
       accessibilityState={{ checked, disabled }} aria-checked={checked} disabled={disabled}
       onPress={() => { practiceTap(); change() }}
       style={({ pressed }) => [styles.row, {
-        flexWrap: 'nowrap', paddingVertical: 14, gap: 14, opacity: pressed ? 0.65 : 1,
+        flexWrap: 'nowrap', minHeight: 50, paddingVertical: 10, gap: 12, opacity: pressed ? 0.65 : 1,
         borderColor: c.line, borderTopWidth: divider ? 1 : 0,
       }]}
     >
       <View style={{ flex: 1, gap: 4 }}>
-        <Text style={{ color: c.ink, fontFamily: font(), fontSize: 15, fontWeight: '700' }}>{title}</Text>
-        <Label muted size={13}>{detail}</Label>
+        <Text style={{ color: c.ink, fontFamily: font(), fontSize: 14, fontWeight: '700' }}>{title}</Text>
+        {!!detail && <Label size={13}>{detail}</Label>}
       </View>
       <View style={{
         width: 46, padding: 3, borderRadius: 18, backgroundColor: checked ? c.accent : c.line,
         alignItems: checked ? 'flex-end' : 'flex-start', opacity: disabled ? 0.5 : 1,
       }}>
-        <View style={{ width: 21, height: 21, borderRadius: 11, backgroundColor: checked ? c.on : c.panel }} />
+        <View style={{ width: 21, height: 21, borderRadius: 11, backgroundColor: checked ? c.on : c.muted }} />
       </View>
     </Pressable>
   )
@@ -119,7 +133,7 @@ export function NotebookMemory({ memory }: Pick<CoachConnection, 'memory'>) {
   return (
     <Permission
       title="对话中参考记忆" checked={memory.enabled} disabled={memory.busy}
-      detail={memory.enabled ? '本地建议会参考档案。' : '可查球记。向模型共享摘要需单独授权。'}
+      detail={memory.enabled ? '' : '开启后可查球记，不自动共享。'}
       change={() => void memory.change(memory.enabled ? 'off' : 'local')}
     />
   )
@@ -130,12 +144,15 @@ function MemoryAccess({ connection, recall, language, chat }: Pick<Props, 'conne
   const c = useColors()
   const { config, memory } = connection
   const [sheet, show] = useState<'allow' | 'view'>()
+  const dismiss = useRef<View>(null)
+  const animation = useSheetAnimation('fade')
   const { facts } = recall
   const hints = recall.hints.filter((h) => shareableHint(h) && (h.kind !== 'helpful' || recentOn(h.at)))
-  const habits = [facts.hand, facts.backhand, facts.frequency].filter(Boolean).join(' · ')
+  const habits = [facts.hand, facts.backhand, facts.frequency].filter(Boolean).join('、')
   const target = config?.enabled ? connection.source : null
+  const title = sheet === 'allow' ? `允许${target}参考档案？` : '共享摘要'
   return (
-    <Group title="记忆使用">
+    <Group contentStyle={{ marginTop: 16 }}>
       <NotebookMemory memory={memory} />
       {target && config && (
         <>
@@ -148,33 +165,34 @@ function MemoryAccess({ connection, recall, language, chat }: Pick<Props, 'conne
           />
           {memory.shared && <Row title="查看共享摘要" onPress={() => show('view')} divider />}
           {sheet && (
-            <Modal transparent animationType="fade" onRequestClose={() => show(undefined)}>
+            <Modal transparent accessibilityLabel={title} animationType={animation} onRequestClose={() => show(undefined)}
+              onShow={() => dismiss.current?.focus()}>
               <SafeAreaView style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(10,25,17,.38)' }}>
-                <View style={{
+                <View style={[styles.sheetTop, {
                   maxHeight: '92%', maxWidth: 490, width: '100%', alignSelf: 'center', backgroundColor: c.paper,
-                  padding: 20, gap: 14, borderTopLeftRadius: 24, borderTopRightRadius: 24,
-                }}>
-                  <Label size={22}>{sheet === 'allow' ? `允许${target}参考档案？` : '共享摘要'}</Label>
-                  <ScrollView contentContainerStyle={{ gap: 12 }}>
+                  padding: 16, gap: 10,
+                }]}>
+                  <Label size={19}>{title}</Label>
+                  <ScrollView contentContainerStyle={{ gap: 8 }}>
                     <Label muted size={14}>{config.model}{'\n'}{config.base}</Label>
                     <Label size={15}>
                       提问时，目标原文（最多 72 字）和习惯会{config.provider === 'beta' ? '经内测服务发给云端 Qwen'
                         : config.provider === 'local' ? '发给这台设备上的模型服务' : '发给所选在线服务商'}。练法与纠错按问题选取，每类最多三条，随档案更新。
                     </Label>
-                    <View style={{ backgroundColor: c.panel, padding: 14, borderRadius: 14, gap: 8 }}>
+                    <View style={{ backgroundColor: c.panel, padding: 12, borderRadius: 12, gap: 4 }}>
                       <Label size={15}>目标　{sharedGoal(facts.goal) || '未设置'}</Label>
-                      <Label size={15}>习惯　{habits || '未设置'}</Label>
+                      <Label size={15} balance>习惯　{habits || '未设置'}</Label>
                       {[...new Set(hints.map((hint) => `${labels[hint.kind]}　${hint.label}`))].map((line) =>
                         <Label key={line} size={15}>{line}</Label>)}
-                      {!hints.length && <Label muted size={14}>还没有符合条件的练法或纠错。</Label>}
+                      {!hints.length && <Label muted size={14}>暂无可共享的练法或纠错。</Label>}
                     </View>
                     <Label muted size={14}>
                       摘要不含训练笔记原文、教练要求、感受原话、照片或视频。关闭后不再附带，已发送的内容无法收回。
                     </Label>
-                    <Label muted size={14}>授权仅限本机。切换或重新保存模型后需重新授权。</Label>
                   </ScrollView>
+                  <Label size={14} balance>换设备、切换或重新保存模型后需重新授权。</Label>
                   <View style={[styles.row, { justifyContent: 'flex-end' }]}>
-                    <Button title={sheet === 'allow' ? '取消' : '关闭'} onPress={() => show(undefined)} />
+                    <Button ref={dismiss} title={sheet === 'allow' ? '取消' : '关闭'} onPress={() => show(undefined)} />
                     {sheet === 'allow' && <Button primary title="确认允许" disabled={memory.busy} onPress={() => {
                       show(undefined)
                       void memory.change('model')
@@ -188,8 +206,7 @@ function MemoryAccess({ connection, recall, language, chat }: Pick<Props, 'conne
       )}
       {memory.error && <View accessibilityRole="alert"><Label size={14}>{memory.error}</Label></View>}
       {memory.enabled && <LanguagePreferences {...language} />}
-      <Row title="去问教练" value={target ?? '本地教练'} divider
-        icon={<MessageCircle color={c.accent} size={19} />} onPress={chat} />
+      <Row title="去问教练" value={target ?? '本地教练'} divider onPress={chat} />
     </Group>
   )
 }
@@ -255,23 +272,30 @@ function PracticeHistory({ model, turns, open, save, recall }: Pick<Props, 'mode
 
 export function TrainingProfile(props: Props) {
   const { profile, save } = props
-  const [editing, setEditing] = useState(false)
-  const c = useColors()
-  const icon = { size: 20, color: c.accent, strokeWidth: 1.8 }
+  const [editing, setEditing] = useState<'keyboard' | 'touch'>()
+  const editButton = useRef<View>(null)
   const metadata = [
     profile?.hand && `${profile.hand}持拍`, profile?.backhand, profile?.frequency,
     profile?.ntrp && `NTRP ${profile.ntrp}`, profile?.years && `球龄 ${profile.years} 年`,
   ].filter(Boolean).join(' · ')
-  if (editing) return <ProfileEditor profile={profile} save={save} connection={props.connection} close={() => setEditing(false)} />
+  const rows = [
+    { title: '打球习惯', detail: metadata, reading: true },
+    { title: '当前目标', detail: profile?.goal },
+    { title: '固定教练', detail: profile?.hasCoach ? profile.coachNote : undefined },
+  ].filter(row => row.detail)
+  if (editing) return <ProfileEditor profile={profile} save={save} connection={props.connection}
+    autoFocus={editing === 'keyboard'} close={() => {
+      setEditing(undefined)
+      requestAnimationFrame(() => editButton.current?.focus())
+    }} />
   return (
     <>
       <Group>
-        <Row title="打球习惯" detail={metadata} value={metadata ? undefined : '未填写'} icon={<TennisBall {...icon} />} />
-        <Row title="当前目标" detail={profile?.goal} value={profile?.goal ? undefined : '未设置'} icon={<Target {...icon} />} divider />
-        {profile?.hasCoach && !!profile.coachNote && <Row title="固定教练" detail={profile.coachNote} divider />}
-        <View style={{ borderTopWidth: 1, borderColor: c.line }}>
-          <Button title="编辑资料" onPress={() => setEditing(true)} />
-        </View>
+        {rows.map((row, i) => <Row key={row.title} {...row} divider={i > 0} />)}
+        <Row ref={editButton} title="编辑资料" value={rows.length ? undefined : '打球习惯与目标'}
+          divider={rows.length > 0} onPress={() => setEditing(
+            Platform.OS === 'web' && document.activeElement?.matches(':focus-visible') ? 'keyboard' : 'touch'
+          )} />
       </Group>
       <MemoryAccess {...props} />
       <PracticeHistory {...props} />

@@ -49,6 +49,7 @@ const POINTS = [["head", 0, 15, 0, 0.081], ...["l", "r"].flatMap((s) => [[`hand_
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const inline = query.has("inline");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 document.body.classList.toggle("inline", inline);
 const backLink = $("viewer-back"), cardURL = new URL(backLink.href);
 const entry = query.get("entry");
@@ -91,6 +92,18 @@ const getJSON = async (url) => {
 };
 const anims = {};
 const loadAnim = (id) => (anims[id] ??= getJSON(`${ROOT}content/motion/anim3d/${id}.json`));
+
+function loadError(message) {
+  $("msg").replaceChildren(message, el("button", { textContent: "重试", onclick: () => location.reload() }));
+}
+
+// Fit the whole sequence, not just its first few stops. Keep the last two rows balanced.
+function arrangeStops(rail) {
+  const count = rail.childElementCount;
+  if (count < 2) return;
+  const perRow = [...rail.children].some(b => b.textContent.length > 3) ? 4 : 6;
+  rail.style.setProperty("--cols", Math.ceil(count / Math.ceil(count / perRow)));
+}
 
 let gl, software, scene, camera, orbit, stage, outline, fade, ink, style, cur, dirty = true;
 const figures = {}; // { rig, fig } per skeleton (and ghost)
@@ -256,17 +269,17 @@ async function show(id) {
   }
   S.id = id;
   const row = index.find((r) => r.id === id);
-  $("pick-cat").textContent = row?.category ?? "";
-  $("pick-cat").hidden = !row;
   $("pick-name").textContent = row?.label ?? id;
+  $("msg").textContent = "加载中…";
+  $("msg").hidden = false;
   query.set("stroke", id);
   history.replaceState(history.state, "", `?${query}`); // keep the stroke on reload or mode switch
   let anim;
   try {
     anim = await loadAnim(id);
   } catch {
-    $("msg").textContent = "动作数据没有读到，请稍后再试。";
-    $("msg").hidden = false;
+    delete anims[id];
+    if (S.id === id) loadError("示范未加载");
     return;
   }
   if (S.id !== id) return; // a later tap won
@@ -280,8 +293,7 @@ async function show(id) {
   } catch (e) {
     console.error(`content/motion/anim3d/${id}.json:`, e);
     cur = null;
-    $("msg").textContent = "这个动作的数据读不了，请稍后再试。";
-    $("msg").hidden = false;
+    loadError("动作数据不可用");
     return;
   }
   main.fig.group.visible = true;
@@ -289,7 +301,7 @@ async function show(id) {
   stage.setCourt(court.baseline, court.centre);
   orbit.wide = stage.wide;
   orbit.zoom = orbit.zoomTo = 1; // a new stroke starts framed on the player
-  Object.assign(S, { t: 0, playing: true, held: -1, phase: -1, rest: null });
+  Object.assign(S, { t: 0, playing: !reducedMotion.matches, held: -1, phase: -1, rest: null });
   cur.hit = anim.opponent_hit === undefined ? null : cur.motion.at(anim.opponent_hit).ball?.clone(); // the opponent's strike
   const start = cur.motion.phases.find((p) => p.name === query.get("phase"));
   const end = anim.phases.find((p) => p.name === query.get("until"));
@@ -320,9 +332,8 @@ async function show(id) {
     const label = inline ? shortLabel(p) : pointLabel(id, p);
     return label ? [el("button", { textContent: lr(label), value: String(i), onclick: () => hold(i) })] : [];
   }));
-  $("phases").scrollLeft = 0;
+  if (!inline) arrangeStops($("phases"));
   $("ghost").closest("label").hidden = !cur.ghost;
-  $("ghost-note").textContent = cur.ghost ? "虚影只演示肩转得较少的情况" : "";
   $("msg").hidden = true;
   $("net").hidden = $("com").hidden = false;
   syncCue(cur.motion.phaseAt(S.t));
@@ -332,6 +343,8 @@ async function show(id) {
 }
 
 function shortLabel(p) {
+  if (cur.anim.id === "fh.passing" && p.name === "unit_turn") return "转肩";
+  if (cur.anim.id === "oh.retreat" && p.name === "retreat") return "后撤";
   return ({ guard: "还原", drop: "落拍", through: "延伸", settle: "短送", volley_step: "上步", adjust1: "收步",
     adjust2: "微调", set: "站稳", hop: "小跳", land: "落地", landing: "落地", split: "垫步" })[p.name] ?? p.label;
 }
@@ -377,7 +390,7 @@ function syncCue(i) {
   const p = cur.motion.phases[i], label = pointLabel(cur.anim.id, p);
   if (cur.anim.clock && cur.motion.hits.length > 1) syncClock();
   $("cue").hidden = !label && !cur.clip;
-  $("cue").firstElementChild.replaceChildren(el("b", { textContent: lr(label ?? p.label) }), lr(p.cue ?? ""));
+  $("cue").firstElementChild.textContent = lr(p.cue || label || p.label);
   const g = $("cue").lastElementChild;
   g.hidden = !(S.ghost && cur.ghost);
   for (const b of $("phases").children) {
@@ -405,7 +418,10 @@ function syncClock() {
 function markView(v) {
   if (v) query.set("view", v);
   else query.delete("view");
-  for (const b of $("views").children) b.classList.toggle("on", b.value === v);
+  for (const b of $("views").children) {
+    b.classList.toggle("on", b.value === v);
+    b.setAttribute("aria-pressed", b.value === v);
+  }
   if (inline) {
     document.documentElement.dataset.view = v || "";
     const next = v === "side" ? (query.get("other") === "front" ? "front" : "back") : "side";
@@ -444,7 +460,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = S.theme;
   applyColors();
   syncClock();
-  if (S.flat) renderFlat();
+  if (S.flat && $("msg").hidden) renderFlat();
 }
 
 function draw() {
@@ -569,9 +585,8 @@ function compare() {
     g.children[2].setAttribute("points", arc.join(" "));
   });
   const [a, b] = deg.map((d) => Math.round(Math.abs(d)));
-  $("turn").querySelector("figcaption").innerHTML = `<b class="ok">示意 ${a}°</b> <b class="bad">对照 ${b}°</b>`;
-  $("cue").lastElementChild.textContent = (a < 30 || b > 0.8 * a ? `红色虚影：${cur.ghost.label}` : b < 0.5 * a ? "肩只转了不到一半" : "肩转得不够") +
-    (!S.playing && S.held >= 0 ? `；已停在${cur.motion.phases[S.held].label}，按▶继续` : "");
+  $("turn").querySelector("figcaption").innerHTML = `<b class="ok">示意 ${a}°</b> <b class="bad">虚影 ${b}°</b>`;
+  $("cue").lastElementChild.textContent = "虚影：" + (a < 30 || b > 0.8 * a ? cur.ghost.label : b < 0.5 * a ? "肩只转了不到一半" : "肩转得不够");
 }
 
 // Speed check: lower the pixel ratio first, then keep 3D interactive without the GPU.
@@ -598,7 +613,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
   last = now;
-  if (!cur || S.flat) return;
+  if (!cur || S.flat || !$("msg").hidden) return;
   const rest = S.rest;
   if (S.playing) {
     const ms = cur.anim.duration_ms, end = HOLD[0] + 2 * FADE + HOLD[1];
@@ -615,7 +630,7 @@ function frame(now) {
   // Nothing changes during the still holds at either end of the replay.
   const moving = S.playing && (rest === null || S.rest === null || (S.rest > HOLD[0] && rest < HOLD[0] + 2 * FADE));
   aim();
-  if (orbit.tick(dt) || moving || dirty) draw();
+  if (orbit.tick(orbit.anim && reducedMotion.matches ? 1 : dt) || moving || dirty) draw();
   if (moving) watch(dt);
 }
 
@@ -626,7 +641,7 @@ function fallback(reason) {
 }
 
 let studyState = {};
-function phaseStudy(anim, phases, player, flatId) {
+function phaseStudy(anim, phases, player, flatId, full) {
   const id = anim.id;
   if (studyState.id !== id) {
     const focus = phases.find(p => p.name === query.get("focus"));
@@ -634,24 +649,32 @@ function phaseStudy(anim, phases, player, flatId) {
   }
   const serve = id.startsWith("sv.");
   const rail = el("nav", { className: "study-rail", ariaLabel: serve ? "选择发球技术重点" : "选择动作阶段" });
-  const pic = el("img", {}), inset = el("img", {}), cap = el("small", {}), detail = el("button", { type:"button", className:"study-detail" }, inset, cap);
-  const name = el("strong", {}), cue = el("p", {}), panel = el("section", { className: "study-panel" },
-    name, el("div", { className: "study-figures" }, pic, detail), cue, rail);
+  const pic = el("img", {}), inset = el("img", { alt: "" }), cap = el("small", {}), detail = el("button", { type:"button", className:"study-detail" }, inset, cap);
+  const refresh = () => render(phases.findIndex(p => p.name === studyState.phase));
+  const retry = el("button", { textContent: "重新加载图解", hidden: true, onclick: refresh });
+  pic.onerror = () => { pic.hidden = true; retry.hidden = false; };
+  inset.onerror = () => { inset.hidden = true; cap.textContent = "重试特写"; };
+  const cue = el("p", { ariaLive: "polite" }), panel = el("section", { className: "study-panel" },
+    el("div", { className: "study-figures" }, pic, retry, detail), cue, rail);
   const render = (i) => {
     const p = phases[i], label = flatId===id && studyFor(id)[p.name];
     panel.classList.remove("enlarged"); detail.setAttribute("aria-expanded", "false");
     studyState.phase = p.name;
-    name.textContent = serve ? `重点 ${i+1} / ${phases.length} · ${p.label}` : `第 ${i+1} / ${phases.length} 阶段 · ${p.label}`;
+    pic.hidden = inset.hidden = false; inset.alt = ""; retry.hidden = true;
     cue.textContent = lr(p.cue || ""); pic.src = flatImg(flatId, p.name); pic.alt = `${p.label} · ${flatId===id ? "全身姿态" : "球路"}`;
     pic.classList.toggle("mirror", S.mirror); detail.hidden = !label;
-    if (label) { inset.src = flatImg(id, `${p.name}-detail`); inset.alt = lr(label); cap.textContent = `${lr(label)} · 同帧放大`; inset.classList.toggle("mirror", S.mirror); }
+    if (label) { inset.src = flatImg(id, `${p.name}-detail`); cap.textContent = "放大" + lr(label); inset.classList.toggle("mirror", S.mirror); }
     [...rail.children].forEach((b,j) => b.setAttribute("aria-pressed", i === j));
   };
   detail.onclick = () => {
+    if (inset.hidden) return refresh();
     const big = panel.classList.toggle("enlarged"); detail.setAttribute("aria-expanded", big);
-    cap.textContent = `${inset.alt} · ${big ? "返回全身" : "同帧放大"}`;
+    const label = lr(studyFor(id)[studyState.phase]);
+    inset.alt = big ? label : "";
+    cap.textContent = big ? "返回全身" : "放大" + label;
   };
-  phases.forEach((p,i) => rail.append(el("button", {type:"button", textContent:`${i+1} ${p.label}`, onclick:() => { studyState.selected = true; render(i); }})));
+  phases.forEach((p,i) => rail.append(el("button", {type:"button", textContent:p.label, onclick:() => { studyState.selected = true; render(i); }})));
+  arrangeStops(rail);
   render(Math.max(0, phases.findIndex(p => p.name === studyState.phase)));
   const modes = el("div", {className:"study-modes"});
   const swap = video => {
@@ -669,6 +692,7 @@ function phaseStudy(anim, phases, player, flatId) {
     [...modes.children].forEach((b,i) => b.setAttribute("aria-pressed", i === Number(video)));
   };
   for (const [i,text] of ["分解图","连续动画"].entries()) modes.append(el("button", {type:"button", textContent:text, onclick:()=>swap(!!i)}));
+  modes.append(full);
   swap(studyState.video);
   return [modes, panel, player];
 }
@@ -702,7 +726,7 @@ async function renderFlat() {
   const back = new URLSearchParams(query);
   back.delete("2d"); back.delete("mode"); back.delete("focus");
   back.set("3d", ""); back.set("stroke", id); back.set("mirror", S.mirror ? "1" : "0");
-  const full = el("a", { textContent: "返回 3D 观摩", href: `?${back}`, onclick: e => {
+  const full = el("a", { textContent: "返回 3D", ariaLabel: "返回 3D 观摩", href: `?${back}`, onclick: e => {
     back.set("speed", player.video.playbackRate);
     if (studyState.selected && !hi) back.set("phase", studyState.phase);
     full.href = `?${back}`;
@@ -712,8 +736,8 @@ async function renderFlat() {
     if (flight && p!==lo && !(p.frame==="flight" && p.t>=lo.t && p.t<=hi.t)) return [];
     const label = pointLabel(id, p);
     return label ? [{...p, label: lr(label)}] : [];
-  }), player, flatId);
-  $("flat").replaceChildren(...head, ...art, full, ...(cards.length ? [el("ol", {}, ...cards)] : []));
+  }), player, flatId, full);
+  $("flat").replaceChildren(...head, ...art, ...(cards.length ? [el("ol", {}, ...cards)] : []));
   // Recolouring or mirroring a paused close-up must not jump back to the ready pose.
   if (previous?.currentTime) {
     player.video.preload = "auto";
@@ -726,24 +750,32 @@ async function renderFlat() {
 
 // Stroke picker: a sheet with the categories down the left and the strokes of the chosen one as large rows.
 function openSheet(cat) {
+  setMenu(false);
   $("cats").replaceChildren(...CATS.filter((c) => index.some((r) => r.category === c)).map((c) =>
-    el("button", { textContent: c, className: c === cat ? "on" : "", onclick: () => openSheet(c) })));
-  $("list").replaceChildren(...index.filter((r) => r.category === cat).map((r) =>
-    el("button", { textContent: r.label, value: r.id, className: r.id === S.id ? "on" : "", onclick: () => (closeSheet(), r.id !== S.id && show(r.id)) })));
-  $("sheet").hidden = false;
+    el("button", { textContent: c, onclick: () => chooseCategory(c) })));
+  chooseCategory(cat);
+  $("sheet").showModal();
   $("pick").setAttribute("aria-expanded", true);
+  for (const item of $("sheet").querySelectorAll(".on")) item.scrollIntoView({ block: "nearest" });
 }
-function closeSheet() {
-  $("sheet").hidden = true;
-  $("pick").setAttribute("aria-expanded", false);
+function chooseCategory(cat) {
+  for (const b of $("cats").children) {
+    b.classList.toggle("on", b.textContent === cat);
+    b.setAttribute("aria-pressed", b.textContent === cat);
+  }
+  $("list").replaceChildren(...index.filter((r) => r.category === cat).map((r) =>
+    el("button", { textContent: r.label, value: r.id, className: r.id === S.id ? "on" : "", ariaPressed: String(r.id === S.id),
+      onclick: () => { $("sheet").close(); if (r.id !== S.id) show(r.id); } })));
+  $("list").scrollTop = 0;
 }
 
 // Controls
 $("open-flat").onclick = modeLink;
 $("pick").onclick = () => openSheet(index.find((r) => r.id === S.id)?.category ?? index[0]?.category);
-$("sheet-close").onclick = closeSheet;
-$("sheet").onclick = (e) => e.target === e.currentTarget && closeSheet(); // the dimmed page around the sheet
-$("play").onclick = () => {
+$("sheet-close").onclick = () => $("sheet").close();
+$("sheet").onclick = (e) => e.target === e.currentTarget && $("sheet").close();
+$("sheet").onclose = () => $("pick").setAttribute("aria-expanded", false);
+function togglePlayback() {
   if (!S.playing && cur?.loop && S.held >= 0) S.t = cur.loop.start;
   S.playing = !S.playing;
   S.held = -1;
@@ -751,21 +783,31 @@ $("play").onclick = () => {
   S.rest = null; // a pause ends the replay where it is (the finish or the start, fully drawn)
   syncPlay();
   dirty = true;
-};
+}
+$("play").onclick = togglePlayback;
+// The practice sheet covers the inline viewer; keep this frame until the user resumes.
+if (inline) document.addEventListener("pause", () => {
+  if (S.flat) $("flat").querySelector("flat-player")?.stop();
+  else if (S.playing) togglePlayback();
+});
+function syncSpeed() {
+  $("speed").textContent = `${S.speed}×`;
+  $("speed").setAttribute("aria-description", `当前 ${S.speed} 倍`);
+}
 $("speed").onclick = () => {
   S.speed = SPEEDS[(SPEEDS.indexOf(S.speed) + 1) % SPEEDS.length];
-  $("speed").textContent = `${S.speed}×`;
+  syncSpeed();
 };
 $("views").onclick = $("quick-view").onclick = (e) => {
   const v = e.target.value;
   if (!v || !orbit) return;
+  orbit.auto = $("auto").checked = false;
   orbit.go(...viewOf(v));
   markView(v);
 };
 function setMirror(on) {
   S.mirror = on;
   $("flip").setAttribute("aria-pressed", S.mirror);
-  $("flip").lastElementChild.textContent = on ? "镜像开" : "镜像关";
   $("view").classList.toggle("mirror", S.mirror);
   $("bars").classList.toggle("mirror", S.mirror);
   if (orbit) orbit.flip = S.mirror;
@@ -775,21 +817,27 @@ function setMirror(on) {
   }
   S.phase = -1;
   syncClock();
-  if (S.flat) {
-    renderFlat();
-  }
+  if (S.flat && $("msg").hidden) renderFlat();
   dirty = true;
 }
 $("flip").onclick = () => setMirror(!S.mirror);
+function setMenu(open) {
+  $("menu").hidden = !open;
+  $("more").setAttribute("aria-expanded", open);
+}
+function returnToControls() {
+  setMenu(false);
+  $("more").focus();
+}
 $("more").onclick = () => {
+  if (!$("menu").hidden) return setMenu(false);
   const flat = new URLSearchParams(query);
   flat.delete("3d"); flat.set("2d", ""); flat.set("mirror", S.mirror ? "1" : "0"); flat.set("speed", S.speed);
   if (S.held >= 0) flat.set("focus", cur.motion.phases[S.held].name);
   else flat.delete("focus");
   $("open-flat").href = `?${flat}`;
   $("serve-wide").textContent = orbit.zoomTo > 3 ? "回到球员近景" : "看全场发球线路";
-  $("menu").hidden = !$("menu").hidden;
-  $("more").setAttribute("aria-expanded", !$("menu").hidden);
+  setMenu(true);
 };
 $("serve-wide").onclick = () => {
   const wide = orbit.zoomTo <= 3;
@@ -802,12 +850,13 @@ $("serve-wide").onclick = () => {
   }
   orbit.go(wide ? -55 : -90, wide ? 38 : 8, wide ? 6 : 1);
   markView(wide ? null : "back");
-  $("menu").hidden = true; $("more").setAttribute("aria-expanded", "false");
+  returnToControls();
 };
-addEventListener("pointerdown", (e) => {
-  if ($("menu").hidden || e.target.closest("#menu, #more")) return;
-  $("menu").hidden = true;
-  $("more").setAttribute("aria-expanded", false);
+for (const event of ["pointerdown", "focusin"]) addEventListener(event, e => {
+  if (!$("menu").hidden && !e.target.closest("#menu, #more")) setMenu(false);
+});
+addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("menu").hidden) returnToControls();
 });
 $("ghost").onchange = (e) => {
   S.ghost = e.target.checked;
@@ -818,9 +867,14 @@ $("ghost").onchange = (e) => {
     const i = cur.motion.phases.findIndex((p) => p.name === "backswing"); // the largest gap in the turn
     if (i >= 0) hold(i);
   }
+  returnToControls();
   dirty = true;
 };
-$("auto").onchange = (e) => orbit && (orbit.auto = e.target.checked);
+$("auto").onchange = (e) => {
+  orbit.auto = e.target.checked;
+  if (orbit.auto) markView(null);
+  returnToControls();
+};
 
 // for remote debugging and the tests: draw() places the camera for S.t first (as a frame does)
 globalThis.viewer3d = { S, get orbit() { return orbit; }, get gl() { return gl; }, get cur() { return cur; }, draw: () => cur && (aim(), orbit.tick(0), draw()) };
@@ -829,15 +883,16 @@ applyTheme();
 markView(Object.hasOwn(VIEWS, query.get("view")) ? query.get("view") : "back");
 const speed = Number(query.get("speed"));
 if (SPEEDS.includes(speed)) S.speed = speed;
-$("speed").textContent = `${S.speed}×`;
+syncSpeed();
 (async () => {
   try {
     style = await getJSON(`${ROOT}content/media/figure/flat/style.json`);
   } catch {
-    $("msg").textContent = "小人的样式没有读到，请稍后再试。";
+    loadError("示范未加载");
     return;
   }
   index = await getJSON(`${ROOT}content/motion/anim3d/index.json`).catch(() => []);
+  $("pick").disabled = !index.length;
   S.id = query.get("stroke") || index[0]?.id || S.id;
   // Old bookmarks refer to both a take and its now-obsolete crop and clock.
   const replacement = new Map([

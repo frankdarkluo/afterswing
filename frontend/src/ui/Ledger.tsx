@@ -99,7 +99,7 @@ export function CalendarLink({ now, onPress }: { now: Date; onPress: () => void 
   const c = useColors()
   return <Pressable accessibilityRole="button" accessibilityLabel="日历" accessibilityHint="查看训练记录"
     onPress={onPress} style={({pressed}) => [styles.row, { minHeight: 48, flexWrap: 'nowrap', opacity: pressed ? 0.6 : 1, gap: 8 }]}>
-    <Text style={{ fontFamily: font(), fontSize: 14, color: c.muted }}>{now.getMonth()+1} 月 {now.getDate()} 日</Text>
+    <Text style={{ fontFamily: font(), fontSize: 13, color: c.muted }}>{now.getMonth()+1} 月 {now.getDate()} 日</Text>
     <Icon name="日历" />
   </Pressable>
 }
@@ -160,7 +160,7 @@ export function Line({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 13,
-        minHeight: 60,
+        minHeight: 50,
         paddingVertical: 10,
         borderBottomWidth: 1,
         borderColor: c.line,
@@ -169,7 +169,7 @@ export function Line({
     >
       {icon && <Icon name={icon} />}
       <View style={{ flex: 1 }}>
-        <Label>{title}</Label>
+        <Label size={15}>{title}</Label>
       </View>
       {detail && (
         <Label size={14} muted>

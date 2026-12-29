@@ -49,8 +49,13 @@ export function useColors() {
 }
 export const font = (title = false) =>
   Platform.OS === 'web' ? (title ? 'var(--headline)' : 'var(--reading)') : undefined
+// Apply the compact scale once, before native text scaling. Keep tiny captions legible.
+export const readingSize = (size: number) => Math.max(12, size - 1)
+// Smaller input text makes mobile Safari zoom the whole sheet on focus.
+const fieldSize = Platform.OS === 'web' && typeof CSS !== 'undefined' && CSS.supports('-webkit-touch-callout', 'none') ? 16 : 15
 export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  sheetTop: { borderTopLeftRadius: 12, borderTopRightRadius: 12 },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   stack: { gap: 12 },
   line: { paddingVertical: 14, borderBottomWidth: 1, gap: 6 },
@@ -70,14 +75,15 @@ export function Label({
   balance?: boolean
 }) {
   const c = useColors()
+  const fontSize = readingSize(size)
   return (
     <Text
       style={{
         color: muted ? c.muted : c.ink,
-        fontSize: size,
+        fontSize,
         fontFamily: font(pageTitle),
         letterSpacing: pageTitle ? 0.8 : 0,
-        lineHeight: size * (size > 17 ? 1.36 : 1.65),
+        lineHeight: fontSize * (size > 17 ? 1.36 : 1.65),
         fontWeight: size > 17 && !(pageTitle && Platform.OS === 'web') ? '700' : '400',
         ...(balance && Platform.OS === 'web' && { textWrap: 'balance' }),
       }}
@@ -87,14 +93,16 @@ export function Label({
   )
 }
 export function Button({
+  ref,
   title,
   label,
   onPress,
-  active = false,
+  active,
   primary = false,
   destructive = false,
   disabled = false,
 }: {
+  ref?: React.Ref<View>
   title: string
   label?: string
   onPress: () => void
@@ -106,16 +114,21 @@ export function Button({
   const c = useColors()
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
+      aria-pressed={Platform.OS === 'web' ? active : undefined}
+      accessibilityState={Platform.OS !== 'web' && active !== undefined ? { selected: active } : undefined}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => ({
-        paddingHorizontal: 10,
-        minHeight: primary ? 52 : 44,
+        paddingHorizontal: active && !primary ? 8.5 : 10,
+        borderWidth: active && !primary ? 1.5 : 0,
+        borderColor: c.accent,
+        minHeight: primary ? 46 : 44,
         minWidth: 44,
         justifyContent: 'center',
-        borderRadius: 12,
+        borderRadius: 10,
         backgroundColor: primary ? c.accent : active ? c.soft : 'transparent',
         opacity: disabled ? 0.48 : pressed ? 0.6 : 1,
       })}
@@ -123,7 +136,7 @@ export function Button({
       <Text
         style={{
           textAlign: 'center',
-          fontSize: 16,
+          fontSize: primary ? 15 : 14,
           fontFamily: font(),
           fontWeight: '600',
           color: destructive ? c.danger : primary ? c.on : c.accent,
@@ -179,7 +192,7 @@ export function Field({ label, style, ...props }: TextInputProps & { label: stri
         borderWidth: 1,
         borderRadius: 12,
         padding: 12,
-        fontSize: 16,
+        fontSize: fieldSize,
         fontFamily: font(),
         color: c.ink,
         minHeight: props.multiline ? 112 : 48,

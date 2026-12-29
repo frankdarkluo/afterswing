@@ -85,7 +85,7 @@ with sync_playwright() as pw:
             page.screenshot(path=screens / f"{name}.png", animations="disabled")
 
     def read(text, answer):
-        marker = page.get_by_text("本机查阅", exact=True)
+        marker = page.get_by_text("查阅结果", exact=True)
         n, count = marker.count(), len(calls)
         fill("问教练或补充…", text)
         click("发送")
@@ -700,7 +700,7 @@ with sync_playwright() as pw:
             click("我的", "训练档案")
             page.get_by_role("switch", name="对话中参考记忆", exact=True).click()
         click("首页", "日历", "请教练对照")
-        expect(page.get_by_text("仅本机查阅", exact=True)).to_be_visible()
+        expect(page.get_by_text("不发送给模型", exact=True)).to_be_visible()
         click("发送")
         expect(page.get_by_text("PRIVATE-later" if enabled else "开启对话记忆").last).to_be_visible()
         if not enabled:

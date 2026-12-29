@@ -5,14 +5,15 @@ import { exercise } from '../today/drills'
 import { Dictation } from '../ui/Dictation'
 import { Keyboard, Platform, Pressable, ScrollView, Text, View, type TextInput, type TextInputProps } from 'react-native'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
-import { copyBlock, kinds, methods, strokes, session, tagChoices, type Block, type Training } from '@afterswing/core'
+import { copyBlock, kinds, methods, practiceName, serveTypes, strokes, session, tagChoices, type Block, type Training } from '@afterswing/core'
 import { localDay } from '@afterswing/core/feedback/context.mjs'
 import { dateText, durationText } from '@afterswing/core/training/time.mjs'
 import { ChooseVideo, Clip } from './VideoInput'
-import { TrainingReview, type FreshShot, type ReviewForm } from './TrainingReview'
+import { ShotChoiceError, TrainingReview, type FreshShot, type ReviewForm } from './TrainingReview'
 import type { ReviewScope } from './VisualRequest'
 import { VisualEditError, type VisualEdit } from './data/visualJournal'
 import { noteFields, noteTopics } from './note'
+import { NoteCapture } from './NoteCapture'
 import { Button, Choices, Field, font, Label, styles, useColors, usePageSize, useVisibleField } from '../ui'
 import { Group, PageHeader, Row } from '../ui/Sections'
 import { ChoicePicker, DatePicker, DurationPicker } from '../ui/TimePicker'
@@ -23,7 +24,7 @@ function DetailField({ label, placeholder = '选填', ...props }: TextInputProps
   const c = useColors()
   return (
     <View style={[styles.row, { flexWrap: 'nowrap', borderTopWidth: 1, borderColor: c.line }]}>
-      <Label size={15}>{label}</Label>
+      <Label>{label}</Label>
       <Field label={label} placeholder={placeholder} style={{ ...inline, flex: 1, textAlign: 'right' }} {...props} />
     </View>
   )
@@ -40,25 +41,28 @@ function PickerField({ id, label, value, open, first }: {
       onPress={() => { Keyboard.dismiss(); open() }}
       style={({ pressed }) => [styles.row, { minHeight: 48, flexWrap: 'nowrap', borderTopWidth: first ? 0 : 1,
         borderColor: c.line, opacity: pressed ? 0.6 : 1 }]}>
-      <Label size={15}>{label}</Label>
+      <Label>{label}</Label>
       <Text nativeID={id + '-value'} style={{ flex: 1, textAlign: 'right', fontFamily: font(),
-        fontSize: 16, color: value ? c.accent : c.muted }}>{value || '选填'}</Text>
+        fontSize: 15, color: value ? c.accent : c.muted }}>{value || '选填'}</Text>
       <ChevronRight size={16} color={c.muted} />
     </Pressable>
   )
 }
 
-function Counter({ id, label, value, change }: { id: string; label: string; value?: number; change: (v?: number) => void }) {
+function Counter({ id, group, label, value, change }: {
+  id: string; group: string; label: string; value?: number; change: (v?: number) => void
+}) {
   const c = useColors()
   return (
-    <View style={[styles.row, { flexWrap: 'nowrap', borderTopWidth: 1, borderColor: c.line }]}>
-      <View style={{ flex: 1 }}><Label size={15}>{label}</Label></View>
-      <Button title="−" onPress={() => change(Math.max(0, (value ?? 0) - 1))} />
+    <View style={[styles.row, { flexWrap: 'nowrap', gap: 2, borderTopWidth: 1, borderColor: c.line }]}>
+      <View style={{ flex: 1 }}><Label>{label}</Label></View>
+      <Button title="−" label={`减少${group}${label}`} disabled={!value} onPress={() => change(Math.max(0, (value ?? 0) - 1))} />
       <Field
         nativeID={id}
         label={label}
-        placeholder="—"
-        style={{ ...inline, width: 60, textAlign: 'center' }}
+        accessibilityHint={group}
+        placeholder={label === '进界' ? '未记' : '—'}
+        style={{ ...inline, width: 52, textAlign: 'center' }}
         keyboardType="number-pad"
         maxLength={4}
         value={value?.toString() ?? ''}
@@ -66,7 +70,7 @@ function Counter({ id, label, value, change }: { id: string; label: string; valu
           if (/^\d*$/.test(s)) change(s ? Number(s) : undefined)
         }}
       />
-      <Button title="＋" onPress={() => change(Math.min(9999, (value ?? 0) + 1))} />
+      <Button title="＋" label={`增加${group}${label}`} disabled={value === 9999} onPress={() => change(Math.min(9999, (value ?? 0) + 1))} />
     </View>
   )
 }
@@ -85,13 +89,16 @@ function PracticeBlock({
   const [options, showOptions] = useState(false)
   const [expanded, expand] = useState(false)
   const category = strokes[block.category]
+  const group = `第 ${index + 1} 组`
+  const detail = [block.serve === '未区分' ? '实发' : block.serve, block.tag && category.tags[block.tag],
+    block.match ? '比赛' : block.method].filter(Boolean).join(' · ')
   return (
     <Group contentStyle={{ marginTop: 14 }}>
-      <View style={[styles.row, { minHeight: 54 }]}>
-        <Label size={18}>第 {index + 1} 组</Label>
-        <Button title={category.name + ' ▾'} onPress={() => showOptions(!options)} />
-        <View style={{ flex: 1 }} />
-        <Button title="移除" onPress={remove} />
+      <View style={[styles.row, { flexWrap: 'nowrap' }]}>
+        <View style={{ flex: 1 }}>
+          <Row title={`${group} · ${category.name}`} hint="选择技术类别" expanded={options} onPress={() => showOptions(!options)} />
+        </View>
+        <Button title="移除" label={`移除${group}`} onPress={remove} />
       </View>
       {options && (
         <View style={styles.row}>
@@ -101,7 +108,7 @@ function PracticeBlock({
               title={s.name}
               active={id === block.category}
               onPress={() => {
-                if (id !== block.category) update({ category: id, tag: undefined })
+                if (id !== block.category) update({ category: id, tag: undefined, serve: undefined })
                 showOptions(false)
               }}
             />
@@ -110,12 +117,15 @@ function PracticeBlock({
       )}
       <Counter
         id={`training-blocks-${index}-balls`}
+        group={group}
         label="球数"
         value={block.balls || undefined}
         change={(balls) => update({ balls: balls ?? 0 })}
       />
-      <Counter id={`training-blocks-${index}-hits`} label="进球" value={block.hits} change={(hits) => update({ hits })} />
-      <Row title={expanded ? '收起' : '技术、练习方式与感受'} expanded={expanded} divider onPress={() => expand(!expanded)} />
+      <Counter id={`training-blocks-${index}-hits`} group={group} label={block.serve ? '进界' : '进球'}
+        value={block.hits} change={(hits) => update({ hits })} />
+      <Row title="这组详情" value={expanded ? undefined : detail} hint={`${group}的技术、练法、感受和备注`}
+        expanded={expanded} divider onPress={() => expand(!expanded)} />
       {expanded && (
         <>
           <View style={styles.row}>
@@ -124,15 +134,22 @@ function PracticeBlock({
                 key={id}
                 title={t}
                 active={block.tag === id}
-                onPress={() => update({ tag: block.tag === id ? undefined : id })}
+                onPress={() => update({ tag: block.tag === id ? undefined : id, ...(id === 'sv.toss' && { serve: undefined }) })}
               />
             ))}
           </View>
+          {block.category === 'sv' && block.tag !== 'sv.toss' && <View style={{ gap: 5 }}>
+            <Label size={15} muted>实发（选填）· 只计对应发球区</Label>
+            <Choices options={serveTypes} value={block.serve}
+              onChange={serve => update({ serve: block.serve === serve ? undefined : serve })} />
+          </View>}
           <View style={{ paddingVertical: 8 }}>
             <Choices
-              options={methods}
-              value={block.method}
-              onChange={(method) => update({ method: block.method === method ? undefined : method })}
+              options={[...methods, '比赛'] as const}
+              value={block.match ? '比赛' : block.method}
+              onChange={method => update(method === '比赛'
+                ? { match: block.match ? undefined : true, method: undefined }
+                : { match: undefined, method: block.method === method ? undefined : method })}
             />
           </View>
           <DetailField
@@ -185,15 +202,22 @@ export function Editor({
   const [row, set] = useState(initial)
   const [file, setFile] = useState<File>()
   const [shot, setShot] = useState<FreshShot>()
+  const [shotNotice, warnShot] = useState('')
+  const nextShot = useRef<() => void>(null)
   const reviewForm = useRef<ReviewForm>(null)
+  function updateShot(next?: FreshShot) {
+    setShot(next)
+    // Clear only the pending selection hint, never a save or permission error.
+    warnShot('')
+  }
   useEffect(() => {
     if (!switching) return
     setFile(undefined)
-    setShot(undefined)
+    updateShot()
   }, [switching])
   function choose(uri?: string, video?: File) {
     setFile(video)
-    setShot(undefined)
+    updateShot()
     setClip(uri)
   }
   const scroll = useRef<ScrollView>(null)
@@ -202,8 +226,7 @@ export function Editor({
   const [writing, setWriting] = useState(false)
   const [voiceNotice, notify] = useState('')
   const [error, fail] = useState('')
-  const [more, toggle] = useState(initial.blocks.length > 0)
-  const [match, showMatch] = useState(false)
+  const [more, toggle] = useState(initial.blocks.length > 0 || !!initial.practiced?.length)
   const [picker, setPicker] = useState<'kind' | 'date' | 'minutes'>()
   const manual = useRef(
     new Set<string>(editing || initial.rawText !== undefined ? ['kind', 'minutes', 'score', 'rival'] : []),
@@ -232,12 +255,17 @@ export function Editor({
       try {
         const form = reviewForm.current
         const visual = form?.collect()
-        if (visual?.decision || (visual?.plan && visual.plan.evidenceRefs.length > 1)) {
+        if (visual?.decision || visual?.shots?.some(s => s.decision) || (visual?.plan && visual.plan.evidenceRefs.length > 1)) {
           await form!.verify()
           if (form !== reviewForm.current) return fail('复盘已变化，请核对后重新保存。')
         }
-        return onSave({ ...result.data, rawText: initial.rawText ?? result.data.text }, visual)
+        // A plan-created entry may not have rawText. Keep the exact original
+        // (including its field order) when only the local review changed.
+        const unchanged = editing && (row === initial ||
+          JSON.stringify(session.safeParse(initial).data) === JSON.stringify(result.data))
+        return onSave(unchanged ? initial : { ...result.data, rawText: initial.rawText ?? result.data.text }, visual)
       } catch (e) {
+        if (e instanceof ShotChoiceError) return warnShot(e.message)
         return fail(e instanceof VisualEditError ? e.message : '请核对本机复盘信息。')
       }
     }
@@ -269,7 +297,7 @@ export function Editor({
   const summary = showSummary
     ? [
         showDate && row.date,
-        row.kind,
+        row.kind === '比赛' ? row.score || '比分和对手' : row.kind,
         durationText(row.minutes),
         ...(phone ? [] : noteTopics(row.text).filter((t) => !row.kind.includes(t))),
       ].filter(Boolean).join(' · ')
@@ -286,13 +314,14 @@ export function Editor({
         </PageHeader>
         {notice}
         {!!error && <View accessibilityRole="alert" style={{ marginBottom: 12 }}><Label>{error}</Label></View>}
+        {!!shotNotice && <View accessibilityRole="alert" style={{ marginBottom: 8 }}><Label size={15}>{shotNotice}</Label></View>}
       </View>
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
         contentContainerStyle={[styles.wrap, { paddingTop: 0 }]}>
         <Group contentStyle={{ paddingTop: 6, paddingBottom: 4, borderColor: writing ? c.accent : c.line }}>
           {pick && (
             <View style={[styles.row, { borderBottomWidth: 1, borderColor: c.line, minHeight: 50 }]}>
-              <View style={{ flex: 1 }}><Label muted size={14}>练习 · {exercise(pick).drill}</Label></View>
+              <View style={{ flex: 1 }}><Label>练习 · {exercise(pick).drill}</Label></View>
               <Button title="取消关联" onPress={() => edit({ practice: undefined })} />
             </View>
           )}
@@ -313,7 +342,8 @@ export function Editor({
           />
           <View style={[styles.row, { flexWrap: 'nowrap', marginRight: -6 }]}>
             <View style={{ flex: 1 }}>
-              {!switching && <ChooseVideo select={choose} replacing={!!clip} />}
+              {!switching && <ChooseVideo select={choose} replacing={!!clip}
+                pending={shot?.keep ? () => warnShot('这拍还没保存。请先留好这拍，或取消留帧后再换视频。') : undefined} />}
             </View>
             {visible && (
               <Dictation compact append={(text) => parse(row.text + text)}
@@ -322,17 +352,21 @@ export function Editor({
           </View>
           {!!voiceNotice && (
             <View accessibilityLiveRegion="polite" style={{ paddingBottom: 8 }}>
-              <Label muted size={14}>{voiceNotice}</Label>
+              <Label>{voiceNotice}</Label>
             </View>
           )}
         </Group>
+        {!switching && !run && <NoteCapture row={row} apply={patch => { edit(patch); toggle(true) }} />}
         {clip && (
           <View style={[styles.stack, { marginTop: 14 }]}>
             <Clip
               key={clip}
               uri={clip}
               file={file}
-              onPose={draft => setShot(draft ? { id: randomUUID(), draft } : undefined)}
+              nextShot={nextShot}
+              fresh={shot}
+              updateFresh={updateShot}
+              onPose={draft => updateShot(draft ? { id: randomUUID(), draft } : undefined)}
               left={left}
               visible={visible}
               close={() => choose()}
@@ -345,8 +379,8 @@ export function Editor({
             />
           </View>
         )}
-        {review && <TrainingReview ref={reviewForm} scope={review} row={row} visible={visible}
-          fresh={shot} run={run} detach={() => {
+        {review && <TrainingReview ref={reviewForm} scope={review} row={row} visible={visible} updateFresh={updateShot}
+          fresh={shot} nextShot={() => nextShot.current?.()} run={run} detach={() => {
             if (run && row.text === initial.text) edit({ text: '', ...(!manual.current.has('kind') && { kind: '自练' }) })
             detach()
           }}
@@ -355,48 +389,42 @@ export function Editor({
             if (added.length) edit({ text: [row.text, ...added].filter(Boolean).join('\n') })
           }} />}
         {!!initial.rawText && initial.rawText !== row.text && (
-          <View style={{ paddingTop: 10 }}><Label muted size={13}>原文 · {initial.rawText}</Label></View>
+          <View style={{ paddingTop: 10 }}><Label>原文 · {initial.rawText}</Label></View>
         )}
         <View style={{ marginHorizontal: 4, marginTop: 6 }}>
           <Row
-            title={more ? '收起' : '更多信息'}
+            title={row.kind === '比赛' ? '比赛详情' : '更多信息'}
             value={phone ? summary : undefined}
             detail={phone ? undefined : summary}
             expanded={more}
             onPress={() => toggle(!more)}
           />
         </View>
-        {(more || row.kind === '比赛') && (
-          <Group contentStyle={{ marginTop: more ? 0 : 14 }}>
-            {more ? (
-              <>
-                <PickerField first id="training-kind" label="训练类型" value={row.kind} open={() => setPicker('kind')} />
-                <PickerField id="training-date" label="日期" value={dateText(row.date)} open={() => setPicker('date')} />
-                <PickerField id="training-minutes" label="时长" value={durationText(row.minutes)} open={() => setPicker('minutes')} />
-              </>
-            ) : (
-              <Row
-                title={match ? '收起比分和对手' : '补充比分和对手（选填）'}
-                expanded={match}
-                onPress={() => showMatch(!match)}
-              />
-            )}
-            {row.kind === '比赛' && (more || match) && (
-              <>
-                <DetailField label="比分" value={row.score ?? ''} onChangeText={(score) => edit({ score })} />
-                <DetailField label="对手" value={row.rival ?? ''} onChangeText={(rival) => edit({ rival })} />
-              </>
-            )}
-            {more && (
-              <>
-                <DetailField label="场地" value={row.place ?? ''} onChangeText={(place) => edit({ place })} />
-                <DetailField label="陪练或教练" value={row.partner ?? ''} onChangeText={(partner) => edit({ partner })} />
-              </>
-            )}
-          </Group>
-        )}
         {more && (
           <>
+            <Group>
+              <PickerField first id="training-kind" label="训练类型" value={row.kind} open={() => setPicker('kind')} />
+              <PickerField id="training-date" label="日期" value={dateText(row.date)} open={() => setPicker('date')} />
+              <PickerField id="training-minutes" label="时长" value={durationText(row.minutes)} open={() => setPicker('minutes')} />
+              {row.kind === '比赛' && (
+                <>
+                  <DetailField label="比分" value={row.score ?? ''} onChangeText={(score) => edit({ score })} />
+                  <DetailField label="对手" value={row.rival ?? ''} onChangeText={(rival) => edit({ rival })} />
+                </>
+              )}
+              <DetailField label="场地" value={row.place ?? ''} onChangeText={(place) => edit({ place })} />
+              <DetailField label="陪练或教练" value={row.partner ?? ''} onChangeText={(partner) => edit({ partner })} />
+            </Group>
+            {!!row.practiced?.length && <Group title="练过的项目">
+              {row.practiced.map((item, i) => (
+                <Row key={i} divider={i > 0} title={practiceName(item)} accessory={
+                  <Button title="移除" label={`移除${practiceName(item)}`} onPress={() => {
+                    const kept = row.practiced!.filter((_, j) => i !== j)
+                    edit({ practiced: kept.length ? kept : undefined })
+                  }} />
+                } />
+              ))}
+            </Group>}
             {row.blocks.map((block, i) => (
               <PracticeBlock
                 key={i}

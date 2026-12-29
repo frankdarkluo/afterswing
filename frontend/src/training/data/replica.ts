@@ -40,7 +40,7 @@ export interface Store {
   update(owner: string, id: string, change: Update, visual?: VisualEdit): Promise<void>
   // Only the Web notebook has these local-only tables. Sync always sees Row[], never the extra data.
   snapshot?(owner: string): Promise<{ rows: Row[]; visuals: VisualRecord[] }>
-  readVisual?(owner: string, trainingId: string, revision: number): Promise<VisualAsset>
+  readVisual?(owner: string, trainingId: string, revision: number, episodeId?: string, attachment?: boolean): Promise<VisualAsset>
   cursor(owner: string): Promise<number>
   advance(owner: string, revision: number): Promise<void>
 }

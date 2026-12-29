@@ -182,7 +182,6 @@ with sync_playwright() as engine:
         assert not page.evaluate("new URLSearchParams(location.search).has('code')")
         page.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>window.copied=s}})")
         click('我的')
-        click('连接')
         if options.sync_only:
             expect(page.get_by_role('button',name='输入邀请码',exact=True)).to_have_count(0)
         click('复制球友体验链接')
@@ -232,6 +231,8 @@ with sync_playwright() as engine:
     picker = other.locator('input[aria-label="本地视频"]')
     picker.set_input_files(Path(__file__).resolve().parents[1] / 'content/media/flat/fh.flat-light.mp4')
     expect(other.locator('video[src^="blob:"]')).to_be_visible()
+    other.get_by_role('button', name='回到球记', exact=True).click()
+    expect(other.locator('video[src^="blob:"]')).to_have_count(1)
     other.get_by_role('button',name='我的',exact=True).click()
     page.goto(base+'?code=synthetic')
     page.wait_for_function("!location.search")

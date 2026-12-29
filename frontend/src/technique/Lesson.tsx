@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Platform, Pressable, Text, View } from 'react-native'
-import Clapperboard from 'lucide-react-native/icons/clapperboard'
-import Target from 'lucide-react-native/icons/target'
 import { font, Label, styles, useColors } from '../ui'
+import { CourtButton } from '../ui/Courtside'
 import { Group, Row } from '../ui/Sections'
 import { practiceTap } from '../ui/practiceTap'
 import type { Guide } from './guides'
@@ -18,47 +17,44 @@ function installedLessons(): Record<string, { focus: string; seconds: number }> 
 }
 const installed = installedLessons()
 
-export function VideoLesson({ clip, left, open, expand }: {
+export function VideoLesson({ clip, left, open, expand, ref }: {
   clip?: string; left: boolean; open: boolean; expand: (open: boolean) => void
+  ref: React.Ref<HTMLVideoElement>
 }) {
-  const c = useColors()
   const [failed, fail] = useState(false)
   const lesson = clip && installed[clip]
-  if (!lesson || failed) return (
-    <View style={[styles.row, { gap: 7, marginBottom: 14, paddingHorizontal: 5 }]}>
-      <Clapperboard size={16} color={c.muted} strokeWidth={1.8} />
-      <Label size={14} muted>视频讲解录制中</Label>
-    </View>
-  )
+  if (!lesson) return null
+  if (failed) return <View style={{ minHeight: 50, justifyContent: 'center' }}>
+    <Label muted size={14}>视频讲解录制中</Label>
+  </View>
+  const focus = left ? '保留原片方向' : open ? lesson.focus : ''
   return (
-    <Group contentStyle={{ marginBottom: 14 }}>
-      <Row title="视频讲解" detail={`盖奥 · ${left ? '保留原片方向' : lesson.focus}`} value={`约 ${lesson.seconds} 秒`}
-        label={open ? '收起视频讲解' : '播放视频讲解'} icon={<Clapperboard size={19} color={c.accent} strokeWidth={1.8} />}
-        expanded={open} onPress={() => expand(!open)} />
-      {open && <video aria-label={`盖奥讲解：${lesson.focus}`} controls playsInline autoPlay
+    <Group plain>
+      <Row title="视频讲解" value={['盖奥', focus, `${lesson.seconds} 秒`].filter(Boolean).join(' · ')} hint={left ? focus : lesson.focus}
+        label={open ? '收起视频讲解' : '播放视频讲解'} expanded={open} onPress={() => expand(!open)} />
+      {open && <video ref={ref} aria-label={`盖奥讲解：${lesson.focus}`} controls playsInline autoPlay
         src={`./__lessons/${clip}.mp4`} onError={() => { fail(true); expand(false) }}
-        style={{ width: '100%', maxHeight: 'min(58dvh, 480px)', alignSelf: 'center',
+        style={{ width: '100%', height: 'min(48dvh, 360px)', alignSelf: 'center',
           objectFit: 'contain', borderRadius: 12, marginBottom: 12, background: '#101713' }} />}
     </Group>
   )
 }
 
-export function ActionPoints({ watch, trial, guide }: { watch: string; trial: string; guide?: boolean }) {
-  const c = useColors()
+export function LessonFooter({ clip, hasDraft, ask }: { clip?: string; hasDraft: boolean; ask?: () => void }) {
+  const label = hasDraft ? '回到提问草稿' : '就这条问教练'
   return (
-    <Group contentStyle={{ paddingBottom: 6, marginBottom: 14 }}>
-      <Row title="动作要点" icon={<Target size={19} color={c.accent} strokeWidth={1.8} />} />
-      {[watch, trial].map((line, i) => (
-        <View key={i} style={{ flexDirection: 'row', gap: 10, borderColor: c.line, borderTopWidth: 1, paddingVertical: 11 }}>
-          <View style={{ alignItems: 'center', justifyContent: 'center', width: 22, height: 22, marginTop: 2,
-            backgroundColor: c.soft, borderRadius: 11 }}>
-            <Text style={{ fontFamily: font(), color: c.accent, fontWeight: '700', fontSize: 13 }}>
-              {guide ? (i ? '练' : '看') : i + 1}
-            </Text>
-          </View>
-          <View style={{ flex: 1 }}><Label size={15}>{line}</Label></View>
-        </View>
-      ))}
+    <View style={[styles.row, { marginTop: 6 }]}>
+      {(!clip || !installed[clip]) && <Label muted size={14}>视频讲解录制中</Label>}
+      {ask && <CourtButton title={label} onPress={ask} style={{ marginLeft: 'auto' }} />}
+    </View>
+  )
+}
+
+export function ActionPoints({ watch, trial, practice }: { watch?: string; trial?: string; practice: () => void }) {
+  return (
+    <Group plain>
+      {watch && <Row reading title="动作要点" detail={watch} />}
+      <Row reading title="练这一项" detail={trial} divider={!!watch} onPress={practice} />
     </Group>
   )
 }
@@ -66,13 +62,13 @@ export function ActionPoints({ watch, trial, guide }: { watch: string; trial: st
 export function GuideList({ items, show }: { items: Guide[]; show: (guide: Guide) => void }) {
   const c = useColors()
   return (
-    <Group plain title="按动作看">
-      <View style={[styles.row, { gap: 6 }]}>
-        {items.map(g => (
-          <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={g.label}
+    <Group plain title="动作">
+      <View style={[styles.row, { gap: 0 }]}>
+        {items.map((g, i) => (
+          <Pressable key={g.id} nativeID={`tech-${g.id}`} accessibilityRole="button" accessibilityLabel={g.label}
             onPress={() => { practiceTap(); show(g) }}
-            style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 13,
-              backgroundColor: c.soft, borderRadius: 12, opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ width: '50%', minHeight: 46, justifyContent: 'center', paddingRight: 6,
+              borderTopWidth: i > 1 ? 1 : 0, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}>
             <Text style={{ color: c.accent, fontWeight: '600', fontFamily: font(), fontSize: 15 }}>{g.label}</Text>
           </Pressable>
         ))}
