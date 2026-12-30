@@ -19,7 +19,7 @@ of 17 league players. Please cite:
 Attribution line for reuse: "Motion adapted from Tennis-MoCap (Pulgarin-Giraldo et al. 2017), CC BY-SA 3.0;
 changes by 随挥笔记 · AfterSwing."
 
-## Current files · 42 strokes (2026-12-17)
+## Current files · 42 strokes (2026-12-29)
 
 One row per file, in the picker's order. Every file is derived from a Tennis-MoCap take and licensed CC BY-SA 3.0;
 none is made entirely by hand. Takes carry neutral codes: HP (high-performance player) or RG (regular player) plus a
@@ -34,7 +34,7 @@ details.
 | `fh.flat.json` | 正手平击 | RG-K take 1, 950-1165 | square net-facing ready (left foot moved beside the right); keyed as a flat drive, face square at contact | CC BY-SA 3.0 |
 | `fh.passing.json` | 正手穿越 | RG-A take 1, 475-650 | square net-facing ready; face turned crosscourt and closed; low, dipping ball | CC BY-SA 3.0 |
 | `fh.defensive.json` | 正手防守 | HP-D take 2, 368-618 | ready pose (the capture starts mid-crossover): right foot set beside the left, body turned back to the net; high, deep ball | CC BY-SA 3.0 |
-| `bh.one_handed.json` | 单手反拍 | RG-B take 3, 842-1014 | net-facing ready; face carried with no roll about the shaft from the unit turn through the follow-through | CC BY-SA 3.0 |
+| `bh.one_handed.json` | 单手反拍 | RG-B take 3, 842-1014 | net-facing ready; supported takeback, small shaft roll before impact and a free follow-through | CC BY-SA 3.0 |
 | `bh.two_handed.json` | 双手反拍 | HP-B take 3, 1872-2102 | net-facing ready and a walk back that closes the loop; left hand on the handle; lifted crossover step; back toe pinned through contact | CC BY-SA 3.0 |
 | `bh.passing.json` | 反手穿越 | HP-A take 3, 2807-2990 | a passing shot through the ball path and cues only (the dataset has none); ready and walk back; left hand on the handle | CC BY-SA 3.0 |
 | `bh.defensive.json` | 反手防守 | HP-B take 3, 1630-1900 | ready and walk back; face slightly open to lift the ball; finish carried to the right by arm IK | CC BY-SA 3.0 |
@@ -90,9 +90,8 @@ Changed or made by hand in every file (no racket, ball or finger markers exist i
   of the strings of the hitting face (checked from behind, the side, above and the front). Racket-to-forearm angles
   were compared with published numbers of 3DTennisDS (tennisdb.cs.pollub.pl); none of its data is included.
 - Backhand-side face: in the one-handed and two-handed strokes, the face the hands set up in the take-back is the
-  face that meets the ball, and it does not flip during the swing or the follow-through. The one-handed backhand
-  carries its face along the keyed shaft path with no roll about the shaft from the unit turn through the
-  follow-through; at contact it is square to the target and closed about 6 degrees.
+  face that meets the ball. This identifies a material face, not a fixed world-space normal. The one-handed
+  backhand allows some roll during the turn; at contact the face is square to the target and closed about 6 degrees.
 - Free hand: keyed by hand. `hand_l` "throat" closes it on the racket's throat by IK (backhand-side take-backs and
   many readies), "handle" on the handle above the racket hand (two-handed backhands). `fh.topspin` and `lb.forehand`
   support the throat through the early turn, then release. The other baseline forehands and `dr.forehand` use a
@@ -184,3 +183,7 @@ All five serve takebacks now pass below the hand before the elbow leads the lift
 The five serves, three `sl.*` cuts, `rt.chip`, `dr.backhand`, `vo.forehand` and `vo.first_recovery` have new arm keys. The two volley lessons share the first 1.50 s, then recover separately. Only the three cuts need new ball samples; the feed, target, event times and grip types stay fixed. `taper_release` reduces the opening palm's clearance arc after uncurling, while `throat_release` selects geometry at figure construction and belongs in the cache key. The patch is fixed to the drawn forearm, not rotated by the hand. These are authored teaching motions, not measured wrist angles or finger forces.
 
 For rendered media use `filmSamples(duration_ms, motion.phases)`, not `i / 30` for the exposure time. For the playback frame use `filmFrameAt(ms, duration_ms)`. See the [rebuild and review guide](../../../docs/motion/animation-system.md). The original attributions and CC BY-SA 3.0 terms still apply.
+
+## Support hand and arm pass (2026-12-29)
+
+The 28 edited files record the corrections in `source.changes`. Only joint rotations changed; root positions, bone lengths, phase times, grip mounts and ball samples are unchanged. The renderer supplies the fingers, not the capture. The [hand references](../../../docs/motion/motion-reference-index.md) informed pose and timing checks; no player likenesses or extracted joint tracks were added.

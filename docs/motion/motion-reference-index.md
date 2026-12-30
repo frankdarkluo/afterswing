@@ -2,6 +2,17 @@
 
 仅列可追溯的标识和观察。私人转写、第三方帧、视频、映射原表和用户数据不随仓库分发。帧号按本地文件展示顺序从 0 开始，秒数是该文件的 **PTS**。不同剪辑、重编码或网页播放版本须重认事件；未知慢放倍率时不换算为场上毫秒。转写只用于定位与区分教学意图。除明确标明外，镜像、插帧及采集帧率不可判定。左右以画面中示范者的持拍侧为准。
 
+## 托喉、松指与双反（2026-12-29）
+
+这些公开素材只作局部对照。前三张照片不是连拍；远景只看动作顺序。没有用照片反算三维关节角，也不据此补齐[缺少的完整练习](remaining-issues.md)。
+
+| 编号与来源 | 画面能支持什么 |
+|---|---|
+| H1–H3 · Christian Mesiano，[托喉](https://commons.wikimedia.org/wiki/File:Roger_Federer_%287898186474%29.jpg)、[转肩](https://commons.wikimedia.org/wiki/File:Roger_Federer_%287898189402%29.jpg)、[平衡臂](https://commons.wikimedia.org/wiki/File:Roger_Federer_%287898211650%29.jpg)，CC BY-SA 2.0 | 托喉时拇指沿一根拍叉，手掌从下方承托。转肩时手指互相遮挡；平衡臂伸出时四指分开。看不全的中指、无名指不定落点。 |
+| H4 · [Carine06，温网双反](https://commons.wikimedia.org/wiki/File:Andy_Murray_backhand_at_Wimbledon.jpg)，CC BY-SA 2.0；H5 · [Kuberzog，法网双反](https://commons.wikimedia.org/wiki/File:Novak_Djokovic_-_Roland-Garros_-_28.05.2024_croped.jpg)，CC BY 4.0 | 两手在柄上紧邻；伸展时看手腕和前臂的方向。不能量出指间隙或握力。 |
+| H6 · [JC，训练片](https://commons.wikimedia.org/wiki/File:Federer_v._Clilic_Practice_with_Crowd.webm)，CC BY-SA 2.0，1.766–3.643 s | 分腿时双手在身前备拍，随后随肩转动。 |
+| H7 · [Jack Kennard（javajoba），练习片](https://commons.wikimedia.org/wiki/File:Maria_Sharapova_on_Amelia_Island.ogv)，CC BY 2.0，14.281–15.482 s | 高位收拍后回到身前再转体。与 H6 均不作指节证据。 |
+
 ## 第九轮 · 练习优先（2026-12-17）
 
 | 练习来源 | 复看窗口 | 可以用于什么 |

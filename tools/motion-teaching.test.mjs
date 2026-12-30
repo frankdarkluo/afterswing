@@ -251,6 +251,24 @@ test("the forehand volley drives off a bent right knee before the trailing leg f
   }
 });
 
+test("the right knee bends toward the toe without flipping between keys", () => {
+  for (const [id, start, end] of [
+    ["oh.bounce", 0, 500], ["dr.backhand", 0, 800], ["lb.backhand", 0, 740], ["oh.retreat", 360, 980],
+  ]) {
+    const a = take(id), m = new Motion(a), rig = new Rig(a);
+    let previous;
+    for (let ms = start; ms <= end; ms += 5) {
+      rig.pose(m.at(ms / a.duration_ms));
+      const hip = rig.at("thigh_r", 0, 0, 0), ankle = rig.at("foot_r", 0, 0, 0);
+      const toe = rig.at("foot_r", 1, 0, 0).sub(ankle);
+      const pole = rig.at("shin_r", 0, 0, 0).sub(hip).projectOnPlane(ankle.sub(hip));
+      assert.ok(pole.dot(toe) > 0, `${id}: backward knee at ${ms} ms`);
+      if (previous) assert.ok(pole.angleTo(previous) < Math.PI / 30, `${id}: knee flip at ${ms} ms`);
+      previous = pole;
+    }
+  }
+});
+
 test("pinpoint rear foot closes the stance; split step clears the floor and lands", () => {
   function feet(id, names) {
     const a = take(id), m = new Motion(a), rig = new Rig(a);

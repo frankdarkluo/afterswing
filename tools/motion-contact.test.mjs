@@ -510,6 +510,14 @@ test('unloaded shoes clear the floor, while the stance foot still supports the p
   }
 })
 
+test('the right forefoot supports the bounce overhead until the left foot lands',()=>{
+  const {at,sole}=sample('oh.bounce')
+  for(let ms=365;ms<=397;ms++){
+    at(ms)
+    assert.ok(sole('r')<=.5,`lost right support at ${ms} ms`)
+  }
+})
+
 test('kick and slice: forefoot accepts the landing, heel can roll, ball contact stays airborne',()=>{
   for(const [id,start] of [['sv.kick',3180],['sv.slice',3240]]){
     const {a,rig,at,sole}=sample(id)

@@ -1,7 +1,7 @@
 {
   "baseline": "8d98984b090ec88744e6e786e6d66654ea45bbcd",
-  "date": "2026-12-17",
-  "scope": "第十轮增量（2026-12-17 UTC）：复测 42 套主动作和 turn_short，更新正反手放小球与 5 套截击的观测、双主题抽帧及 vo-06 至 vo-08 映射。motion-quality-report.md 第九轮为 2026-12-17 基线，其他 35 套沿用当日记录。33 套有局部真人参考，9 套待补；复核不代替教练、业主或真机验收。",
+  "date": "2026-12-29",
+  "scope": "第十一轮：对照 3473df4 复核 42 套主动作和 turn_short。调整托喉、松指、回握与双臂转向，28 套改动关节键。复看 46 个触球或落地停点及明暗成片对应帧。33 套有局部真人参考，9 套仍缺匹配窗口；未作教练、业主或真机签收。",
   "review_baselines": {
     "offline_left": "8d98984b090ec88744e6e786e6d66654ea45bbcd",
     "local_left": "8d98984b090ec88744e6e786e6d66654ea45bbcd",
@@ -10,14 +10,15 @@
       "lb.backhand": "lb.defensive_bh"
     },
     "previous_evidence": "8d98984b090ec88744e6e786e6d66654ea45bbcd:docs/motion/motion-review-status.json",
-    "round9_evidence": "45ed768eae27d395fd9254a30167482b7cb2ec31:docs/motion/motion-review-status.json"
+    "round9_evidence": "45ed768eae27d395fd9254a30167482b7cb2ec31:docs/motion/motion-review-status.json",
+    "round10_evidence": "3473df4e0ec0f0a91e863ce0f720ef3bcc8d067d:docs/motion/motion-review-status.json"
   },
   "method": {
     "coordinates": "右手原片，球拍局部 +X 为 A 面，−X 为 B 面；镜像不交换实体面。世界 +X 向网，+Y 向上，+Z 向右。",
     "events": "200 Hz 主检查。phase_ms 为事件原时钟，timeMs 为网格采样；film_frame 从 0 起，film_sample_ms 为实际取姿时间而非 30 fps 的 PTS。首个检查窗口锚定击球或步法落地。",
     "impact_local": "将实际播放球心转入同刻球拍局部，normal_cm 沿预定击球面取正，tangent_cm 为平面内离拍心的距离；两侧各复测 0.5 ms。",
-    "hands": "2026-12-17 基线（含 turn_short）：掌指 487935 次，左前臂及腕桥 488863 次。第十轮增量（2026-12-17 UTC）仅复核 7 套：0.25 ms 网格与原键去重后共 71154 个时刻，检查左手掌指、双前臂与可见腕桥对拍柄、尾盖、领圈及两支拍叉，右手固定握姿逐套查一次。无顶点命中不等于连续体全碰撞证明。",
-    "references": "真人资料沿用已核窗口并增补 P24。context_only、serve_preparation_only 和动捕底片单独列出，不计作同技术完整参考。",
+    "hands": "0.25 ms 网格与原键去重，共 487935 个时刻。检查左掌指、双前臂与可见腕桥的顶点对拍柄、尾盖、领圈和两支拍叉，固定右手握姿逐轨查一次。另查指定三角面及松开、回握窗口，见 motion-quality-report.md。采样不等于全程无穿模。",
+    "references": "H1–H5 只看可见的指位和臂形，H6、H7 只看准备与还原节奏。context_only、serve_preparation_only 和动捕底片不计作完整练习参考。",
     "cards": "cards 为技术卡默认主示范。可切换的另一侧或对照不重复计数。"
   },
   "unmapped_cards": [
@@ -75,6 +76,12 @@
         ],
         "motion_capture": [
           "HP-C take 1 [1655, 1850]"
+        ],
+        "context_only": [
+          "H1",
+          "H2",
+          "H3",
+          "H6"
         ]
       },
       "review": {
@@ -96,9 +103,9 @@
           "max_local_rotation_deg_per_sample": 5.311,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.438,
+          "max_switch_step_cm": 1.62,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -161,12 +168,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "空手收得偏高，容易与前挥挤在一起。"
+        "准备时肘部外张，转肩松手时掌根反折。"
       ],
       "changes": [
-        "松开拍喉后左肘下沉，左手随胸转收向肋侧，连同转体不足对照一起更新。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "收拢准备时的双肘，拇指沿另一根拍叉，四指提前松开；转体不足对照同步。"
       ],
       "evidence": {
         "samples": 501,
@@ -201,7 +206,7 @@
               -0.483
             ],
             "pelvis_cm": 82.1,
-            "forearm_shaft_deg": 46.69,
+            "forearm_shaft_deg": 38.209,
             "support_grip": 1
           },
           {
@@ -231,7 +236,7 @@
               -0.108
             ],
             "pelvis_cm": 88.5,
-            "forearm_shaft_deg": 34.044,
+            "forearm_shaft_deg": 33.01,
             "support_grip": 0.5
           },
           {
@@ -367,9 +372,9 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 2.438,
-          "max_palm_turn_deg": 7.931,
-          "turn_ms": 495
+          "max_palm_step_cm": 2.087,
+          "max_palm_turn_deg": 3.829,
+          "turn_ms": 500
         },
         "hand_clothing": {
           "max_exit_cm": 0,
@@ -433,14 +438,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点，另看手臂特写。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -477,7 +483,7 @@
           "max_local_rotation_deg_per_sample": 6.433,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "平衡手随伸臂展开，屈肘时保留指间距。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -533,12 +539,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "引拍时拍圈扫过空手，随挥时手掌掠过面部。"
+        "转肩时持拍手与前臂折角偏大。"
       ],
       "changes": [
-        "左手随转肩伸出，触球时回到肋侧。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "调整转肩时右肘和手腕的方向，保留触球姿态。"
       ],
       "evidence": {
         "samples": 471,
@@ -573,7 +577,7 @@
               -0.462
             ],
             "pelvis_cm": 90,
-            "forearm_shaft_deg": 46.693,
+            "forearm_shaft_deg": 48.211,
             "support_grip": 0
           },
           {
@@ -603,7 +607,7 @@
               -0.549
             ],
             "pelvis_cm": 86.8,
-            "forearm_shaft_deg": 55.609,
+            "forearm_shaft_deg": 58.202,
             "support_grip": 0
           },
           {
@@ -751,7 +755,7 @@
         },
         "fine_samples": {
           "palm": 9513,
-          "forearm_and_wrist": 9553
+          "forearm_and_wrist": 9513
         },
         "window_anchors_ms": {
           "contact": 1520
@@ -785,14 +789,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "reference_missing"
     },
@@ -829,7 +834,7 @@
           "max_local_rotation_deg_per_sample": 7.208,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "平衡手随伸臂展开，屈肘时保留指间距。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -885,12 +890,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "跑动时空手两次折返，击球前一度碰到头部。"
+        "准备时持拍手偏折。"
       ],
       "changes": [
-        "连成一次伸展，左肘在低点击球时回收。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "让持拍肘和手腕一起转入引拍，保留触球姿态。"
       ],
       "evidence": {
         "samples": 391,
@@ -925,7 +928,7 @@
               -0.479
             ],
             "pelvis_cm": 90.2,
-            "forearm_shaft_deg": 76.737,
+            "forearm_shaft_deg": 65.372,
             "support_grip": 0
           },
           {
@@ -955,7 +958,7 @@
               1.579
             ],
             "pelvis_cm": 89.2,
-            "forearm_shaft_deg": 47.698,
+            "forearm_shaft_deg": 41.59,
             "support_grip": 0
           },
           {
@@ -1103,7 +1106,7 @@
         },
         "fine_samples": {
           "palm": 7891,
-          "forearm_and_wrist": 7931
+          "forearm_and_wrist": 7891
         },
         "window_anchors_ms": {
           "contact": 1170
@@ -1137,14 +1140,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "reference_missing"
     },
@@ -1184,7 +1188,7 @@
           "max_local_rotation_deg_per_sample": 7.777,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "平衡手随伸臂展开，屈肘时保留指间距。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -1240,12 +1244,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "后撤时左掌折返并擦拍圈。"
+        "放松手开合时，直接混合两端手型会缩短指节。"
       ],
       "changes": [
-        "屈肘准备，后撤时舒展，击球前收回身体左侧。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "按指节旋转展开平衡手，保留后撤和挥拍轨迹。"
       ],
       "evidence": {
         "samples": 551,
@@ -1428,7 +1430,7 @@
         },
         "fine_samples": {
           "palm": 11130,
-          "forearm_and_wrist": 11170
+          "forearm_and_wrist": 11130
         },
         "window_anchors_ms": {
           "contact": 1820
@@ -1462,14 +1464,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -1492,6 +1495,9 @@
         ],
         "motion_capture": [
           "RG-B take 3 [842, 1014]"
+        ],
+        "context_only": [
+          "H1"
         ]
       },
       "review": {
@@ -1513,9 +1519,9 @@
           "max_local_rotation_deg_per_sample": 4.005,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.961,
+          "max_switch_step_cm": 2.421,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -1578,12 +1584,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "松手时手指擦拍圈，触球时掌心过度朝上。"
+        "引拍时扶拍手够得太远，腕部被拉长。"
       ],
       "changes": [
-        "先放开拍喉，再向后打开平衡臂，减速后再屈肘。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "缩短扶拍手的前伸距离，先松指再撤掌。"
       ],
       "evidence": {
         "samples": 405,
@@ -1618,7 +1622,7 @@
               -0.494
             ],
             "pelvis_cm": 78.64,
-            "forearm_shaft_deg": 48.351,
+            "forearm_shaft_deg": 41.984,
             "support_grip": 1
           },
           {
@@ -1648,7 +1652,7 @@
               -0.496
             ],
             "pelvis_cm": 85.85,
-            "forearm_shaft_deg": 94.241,
+            "forearm_shaft_deg": 81.316,
             "support_grip": 1
           },
           {
@@ -1678,7 +1682,7 @@
               -0.503
             ],
             "pelvis_cm": 81.65,
-            "forearm_shaft_deg": 44.791,
+            "forearm_shaft_deg": 44.479,
             "support_grip": 1
           },
           {
@@ -1784,8 +1788,8 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 1.961,
-          "max_palm_turn_deg": 5.596,
+          "max_palm_step_cm": 2.421,
+          "max_palm_turn_deg": 5.618,
           "turn_ms": 1000
         },
         "hand_clothing": {
@@ -1830,14 +1834,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点，另看手臂特写。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -1869,6 +1874,11 @@
         "professional": [],
         "motion_capture": [
           "HP-B take 3 [1872, 2102]"
+        ],
+        "context_only": [
+          "H4",
+          "H5",
+          "H7"
         ]
       },
       "review": {
@@ -1887,10 +1897,10 @@
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 5.898,
+          "max_local_rotation_deg_per_sample": 6.681,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "上手小指靠近下手食指，指节之间留约 5.6 mm。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -1951,12 +1961,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "随挥时左前臂碰到下手指侧，两手交界过挤。"
+        "转肩时上手反折，两手之间露出的拍柄过长。"
       ],
       "changes": [
-        "双手不松柄，随挥时让肘沿肩腕轴退开，收紧上手掌根与腕部的交界。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "调整双臂转向，上手小指靠近下手食指，两掌不沿柄滑动。"
       ],
       "evidence": {
         "samples": 521,
@@ -1991,7 +1999,7 @@
               -0.501
             ],
             "pelvis_cm": 87.19,
-            "forearm_shaft_deg": 69.752,
+            "forearm_shaft_deg": 75.984,
             "support_grip": 1
           },
           {
@@ -2021,7 +2029,7 @@
               -0.137
             ],
             "pelvis_cm": 89.93,
-            "forearm_shaft_deg": 93.86,
+            "forearm_shaft_deg": 84.88,
             "support_grip": 1
           },
           {
@@ -2051,7 +2059,7 @@
               -0.497
             ],
             "pelvis_cm": 80.93,
-            "forearm_shaft_deg": 56.235,
+            "forearm_shaft_deg": 49.385,
             "support_grip": 1
           },
           {
@@ -2081,7 +2089,7 @@
               -0.497
             ],
             "pelvis_cm": 82.64,
-            "forearm_shaft_deg": 22.694,
+            "forearm_shaft_deg": 15.35,
             "support_grip": 1
           },
           {
@@ -2141,7 +2149,7 @@
               -0.374
             ],
             "pelvis_cm": 92.669,
-            "forearm_shaft_deg": 63.314,
+            "forearm_shaft_deg": 72.321,
             "support_grip": 1
           }
         ],
@@ -2183,7 +2191,7 @@
           "foot_l": -205,
           "foot_r": 500
         },
-        "peak_racket_jerk_offset_ms": -90,
+        "peak_racket_jerk_offset_ms": -10,
         "impact_local": [
           {
             "phase": "contact",
@@ -2203,14 +2211,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点，另看手臂特写。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -2227,17 +2236,22 @@
         "professional": [],
         "motion_capture": [
           "HP-A take 3 [2807, 2990]"
+        ],
+        "context_only": [
+          "H4",
+          "H5",
+          "H7"
         ]
       },
       "review": {
         "preparation": "ready",
         "shoulder": {
           "phase": "contact",
-          "right_joint_speed_peak_offset_ms": -30,
+          "right_joint_speed_peak_offset_ms": -50,
           "scapula_measured": false
         },
         "elbow": {
-          "right_joint_speed_peak_offset_ms": -50,
+          "right_joint_speed_peak_offset_ms": -30,
           "load_measured": false
         },
         "forearm": {
@@ -2245,10 +2259,10 @@
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 4.204,
+          "max_local_rotation_deg_per_sample": 3.723,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "上手小指靠近下手食指，指节之间留约 5.6 mm。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -2309,12 +2323,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "叠握时上手掌根压到右手。"
+        "随挥时上手反折，两手之间的指距偏大。"
       ],
       "changes": [
-        "保留双手共同送拍，调整上手掌根及腕部轮廓。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "让前臂顺着掌根送拍，缩短两手之间的指距。"
       ],
       "evidence": {
         "samples": 427,
@@ -2349,7 +2361,7 @@
               -0.5
             ],
             "pelvis_cm": 84.41,
-            "forearm_shaft_deg": 65.18,
+            "forearm_shaft_deg": 76.125,
             "support_grip": 1
           },
           {
@@ -2379,7 +2391,7 @@
               -0.066
             ],
             "pelvis_cm": 86.96,
-            "forearm_shaft_deg": 102.086,
+            "forearm_shaft_deg": 96.598,
             "support_grip": 1
           },
           {
@@ -2409,7 +2421,7 @@
               -0.501
             ],
             "pelvis_cm": 75.82,
-            "forearm_shaft_deg": 33.94,
+            "forearm_shaft_deg": 32.028,
             "support_grip": 1
           },
           {
@@ -2439,7 +2451,7 @@
               -0.596
             ],
             "pelvis_cm": 74.42,
-            "forearm_shaft_deg": 19.201,
+            "forearm_shaft_deg": 12.455,
             "support_grip": 1
           },
           {
@@ -2499,7 +2511,7 @@
               -0.5
             ],
             "pelvis_cm": 85.92,
-            "forearm_shaft_deg": 46.909,
+            "forearm_shaft_deg": 56.616,
             "support_grip": 1
           }
         ],
@@ -2534,9 +2546,9 @@
         },
         "speed_peak_offset_ms": {
           "pelvis": -50,
-          "upper_arm_r": -30,
-          "forearm_r": -50,
-          "hand_r": -50,
+          "upper_arm_r": -50,
+          "forearm_r": -30,
+          "hand_r": -30,
           "racket": 30,
           "foot_l": 500,
           "foot_r": -410
@@ -2561,14 +2573,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "reference_missing"
     },
@@ -2587,6 +2600,11 @@
         "professional": [],
         "motion_capture": [
           "HP-B take 3 [1630, 1900]"
+        ],
+        "context_only": [
+          "H4",
+          "H5",
+          "H7"
         ]
       },
       "review": {
@@ -2605,10 +2623,10 @@
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 5.019,
+          "max_local_rotation_deg_per_sample": 6.099,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "上手小指靠近下手食指，指节之间留约 5.6 mm。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -2669,12 +2687,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "叠握处过挤；新裤型在 720 ms 一度擦到右小指。"
+        "收拍时上手折回前臂，肘尖向上翻。"
       ],
       "changes": [
-        "保留双手闭握，微调准备阶段胸部转角，复测低位手指与短裤的间隙。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "调整双臂收拍方向，上手小指靠近下手食指。"
       ],
       "evidence": {
         "samples": 601,
@@ -2709,7 +2725,7 @@
               -0.497
             ],
             "pelvis_cm": 91.3,
-            "forearm_shaft_deg": 87.975,
+            "forearm_shaft_deg": 89.546,
             "support_grip": 1
           },
           {
@@ -2739,7 +2755,7 @@
               -0.504
             ],
             "pelvis_cm": 86.28,
-            "forearm_shaft_deg": 98.91,
+            "forearm_shaft_deg": 88.145,
             "support_grip": 1
           },
           {
@@ -2769,7 +2785,7 @@
               0.753
             ],
             "pelvis_cm": 76.25,
-            "forearm_shaft_deg": 69.779,
+            "forearm_shaft_deg": 43.136,
             "support_grip": 1
           },
           {
@@ -2799,7 +2815,7 @@
               -0.629
             ],
             "pelvis_cm": 72.15,
-            "forearm_shaft_deg": 56.386,
+            "forearm_shaft_deg": 36.712,
             "support_grip": 1
           },
           {
@@ -2859,7 +2875,7 @@
               -0.203
             ],
             "pelvis_cm": 79.33,
-            "forearm_shaft_deg": 53.288,
+            "forearm_shaft_deg": 23.17,
             "support_grip": 1
           }
         ],
@@ -2896,7 +2912,7 @@
           "pelvis": -230,
           "upper_arm_r": -270,
           "forearm_r": 270,
-          "hand_r": -130,
+          "hand_r": -110,
           "racket": -20,
           "foot_l": -210,
           "foot_r": -435
@@ -2921,14 +2937,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点，另看手臂特写。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -2991,7 +3008,7 @@
           "max_local_rotation_deg_per_sample": 2.141,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "球向拇指侧或小指侧移出时松指。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -3052,12 +3069,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "落地后两手指掌相碰。"
+        "颠球和正式抛球时，球从拇指中穿过。"
       ],
       "changes": [
-        "落地时抛球臂向肋侧收，保留抛球和挥拍节奏。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "按球相对掌心的方向松指，保留抛球轨迹。"
       ],
       "evidence": {
         "samples": 849,
@@ -3390,7 +3405,7 @@
         },
         "fine_samples": {
           "palm": 16967,
-          "forearm_and_wrist": 17007
+          "forearm_and_wrist": 16967
         },
         "window_anchors_ms": {
           "contact": 2970,
@@ -3465,14 +3480,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -3521,7 +3537,7 @@
           "max_local_rotation_deg_per_sample": 3.77,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "球向拇指侧或小指侧移出时松指。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -3582,10 +3598,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。"
+        "颠球松手时拇指穿球，随挥时两臂贴得过近。"
       ],
       "changes": [
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "随球的位置松指，随挥时将抛球前臂转向外侧。"
       ],
       "evidence": {
         "samples": 885,
@@ -3918,7 +3934,7 @@
         },
         "fine_samples": {
           "palm": 17687,
-          "forearm_and_wrist": 17727
+          "forearm_and_wrist": 17687
         },
         "window_anchors_ms": {
           "contact": 3090,
@@ -3993,14 +4009,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -4054,7 +4071,7 @@
           "max_local_rotation_deg_per_sample": 3.54,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "球向拇指侧或小指侧移出时松指。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -4115,12 +4132,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "收身时抛球手与右前臂、手指短暂相碰。"
+        "颠球松手时拇指穿球。"
       ],
       "changes": [
-        "保留上伸节奏，落地后让左手从右手外侧收回。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "按球相对掌心的方向松指，保留抛球轨迹。"
       ],
       "evidence": {
         "samples": 869,
@@ -4483,7 +4498,7 @@
         },
         "fine_samples": {
           "palm": 17368,
-          "forearm_and_wrist": 17408
+          "forearm_and_wrist": 17368
         },
         "window_anchors_ms": {
           "contact": 2990,
@@ -4558,14 +4573,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -4614,7 +4630,7 @@
           "max_local_rotation_deg_per_sample": 3.508,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "球向拇指侧或小指侧移出时松指。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -4675,12 +4691,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "落地后左手切入持拍臂的回收路径。"
+        "颠球松手时拇指穿球。"
       ],
       "changes": [
-        "并步、抛球不变，左手在挥拍通道外侧回收。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "按球相对掌心的方向松指，保留抛球轨迹。"
       ],
       "evidence": {
         "samples": 841,
@@ -5043,7 +5057,7 @@
         },
         "fine_samples": {
           "palm": 16808,
-          "forearm_and_wrist": 16848
+          "forearm_and_wrist": 16808
         },
         "window_anchors_ms": {
           "contact": 2880,
@@ -5118,14 +5132,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -5175,7 +5190,7 @@
           "max_local_rotation_deg_per_sample": 2.998,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "球向拇指侧或小指侧移出时松指。",
         "non_dominant_hand": {
           "max_switch_step_cm": 3.288,
           "max_weight_step": 0.05,
@@ -5255,12 +5270,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "回程时钟没有接准，对手击球、分腿和上步衔接不清；正截拍面遮脸。"
+        "颠球松手时拇指穿球，上网回扶时指节缩短。"
       ],
       "changes": [
-        "发球落地后跟进，接对手回球，向右前方正截、短送、跟步再扶拍。平涂改用固定后斜视角。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "随球松指，截击前后先托稳拍喉再合指。"
       ],
       "evidence": {
         "samples": 1157,
@@ -5836,14 +5849,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球、截击对应帧。",
+        "visual_3d": "触球、截击停点，另看手臂特写。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "320×740 Chromium 浏览器抽查，非真机。",
-        "left_handed": "浏览器镜像抽查，非独立左手动捕。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "reference_missing"
     },
@@ -5883,9 +5897,9 @@
           "max_local_rotation_deg_per_sample": 0.418,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.292,
+          "max_switch_step_cm": 1.298,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -5948,10 +5962,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。"
+        "直接混合两端手型，开合时指节缩短。"
       ],
       "changes": [
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "拇指沿拍叉，四指分节开合，松指先于撤掌。"
       ],
       "evidence": {
         "samples": 445,
@@ -6264,14 +6278,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -6320,7 +6335,7 @@
           "max_local_rotation_deg_per_sample": 1.938,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
           "max_switch_step_cm": 2.627,
           "max_weight_step": 0.05,
@@ -6385,10 +6400,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。"
+        "直接混合两端手型，开合时指节缩短。"
       ],
       "changes": [
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "拇指沿拍叉，四指分节开合，松指先于撤掌。"
       ],
       "evidence": {
         "samples": 445,
@@ -6701,14 +6716,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -6753,7 +6769,7 @@
           "max_local_rotation_deg_per_sample": 1.992,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
           "max_switch_step_cm": 3.379,
           "max_weight_step": 0.05,
@@ -6837,12 +6853,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "切削上网停在分腿，没看到第一截击。"
+        "两次回扶时拇指靠近前臂。"
       ],
       "changes": [
-        "切过后交叉跟进，换步架拍；接上反手截击，右脚接重心，短送后重新扶拍。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "调整回扶前的掌面朝向，跟进与截击之间分次开合。"
       ],
       "evidence": {
         "samples": 845,
@@ -7353,14 +7367,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球、截击对应帧。",
+        "visual_3d": "触球、截击停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "320×740 Chromium 浏览器抽查，非真机。",
-        "left_handed": "浏览器镜像抽查，非独立左手动捕。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "reference_missing"
     },
@@ -7402,9 +7417,9 @@
           "max_local_rotation_deg_per_sample": 1.629,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.17,
+          "max_switch_step_cm": 1.174,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -7471,10 +7486,10 @@
         }
       },
       "issues_before": [
-        "转肩时拍头下探，随后又得抬起，容易看成先放低再抡拍。"
+        "收拍时拇指靠近前臂。"
       ],
       "changes": [
-        "转肩时抬高拍头，缩短后引；上步迎球后屈肘收拍。"
+        "回扶前先转掌，再让四指合向拍叉。"
       ],
       "evidence": {
         "samples": 411,
@@ -7676,7 +7691,7 @@
           "open_ms": null,
           "moving_ms": null,
           "max_palm_step_cm": 1.522,
-          "max_palm_turn_deg": 2.652,
+          "max_palm_turn_deg": 2.554,
           "turn_ms": 1685
         },
         "hand_clothing": {
@@ -7757,15 +7772,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
-        "visual_3d": "双主题非淡出阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点，另看手臂特写。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
-        "dark_mode": "深色成片抽帧及阶段图。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
+        "dark_mode": "深色成片抽帧。",
         "owner_review": "pending",
-        "date": "2026-12-17"
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -7804,9 +7819,9 @@
           "max_local_rotation_deg_per_sample": 1.558,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.887,
+          "max_switch_step_cm": 2.875,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -7873,10 +7888,10 @@
         }
       },
       "issues_before": [
-        "扶拍手松开偏迟，上步时两手仍靠得近，拍柄相对持拍手转动。"
+        "回扶时掌根与拇指挤在腕侧。"
       ],
       "changes": [
-        "固定握柄，松手切换点从 840 ms 提前至 600 ms；右脚上步时两臂分开。"
+        "手掌先转向拍喉，四指随后合拢。"
       ],
       "evidence": {
         "samples": 379,
@@ -8047,8 +8062,8 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 4.429,
-          "max_palm_turn_deg": 4.799,
+          "max_palm_step_cm": 4.409,
+          "max_palm_turn_deg": 5.012,
           "turn_ms": 1405
         },
         "hand_clothing": {
@@ -8094,15 +8109,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
-        "visual_3d": "双主题非淡出阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点，另看手臂特写。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
-        "dark_mode": "深色成片抽帧及阶段图。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
+        "dark_mode": "深色成片抽帧。",
         "owner_review": "pending",
-        "date": "2026-12-17"
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -8141,7 +8156,7 @@
           "max_local_rotation_deg_per_sample": 1.444,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
           "max_switch_step_cm": 1.206,
           "max_weight_step": 0.05,
@@ -8210,10 +8225,10 @@
         }
       },
       "issues_before": [
-        "上步时拍头还偏高，低接前腕部折转集中。"
+        "低位接球后回扶时拇指靠近前臂。"
       ],
       "changes": [
-        "屈膝时就把拍头放低，调整持拍肘和前臂，左手让开拍叉。"
+        "回扶前转开掌心，拇指沿拍叉落下。"
       ],
       "evidence": {
         "samples": 411,
@@ -8431,15 +8446,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
-        "visual_3d": "双主题非淡出阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
-        "dark_mode": "深色成片抽帧及阶段图。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
+        "dark_mode": "深色成片抽帧。",
         "owner_review": "pending",
-        "date": "2026-12-17"
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -8476,9 +8491,9 @@
           "max_local_rotation_deg_per_sample": 5.818,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.863,
+          "max_switch_step_cm": 3.01,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -8541,12 +8556,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "空手卷到脸前，末段双肘接近伸直，头部向后仰。"
+        "上网回扶时肘腕与掌根方向不齐。"
       ],
       "changes": [
-        "击球后左肘收向肋侧，跑动中回扶；分腿收稳时头在身体上方，双肘留弯。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "调整回扶时的扶拍肘和手腕，收稳后合指。"
       ],
       "evidence": {
         "samples": 551,
@@ -8777,9 +8790,9 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 2.863,
-          "max_palm_turn_deg": 7.878,
-          "turn_ms": 2025
+          "max_palm_step_cm": 3.01,
+          "max_palm_turn_deg": 4.084,
+          "turn_ms": 2000
         },
         "hand_clothing": {
           "max_exit_cm": 0,
@@ -8823,14 +8836,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -8865,12 +8879,12 @@
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 3.405,
+          "max_local_rotation_deg_per_sample": 2.558,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.928,
+          "max_switch_step_cm": 3.574,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -8937,12 +8951,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "上网过程中回手急，原提示易让人锁肘。"
+        "引拍时持拍手偏折，扶拍臂伸得过远。"
       ],
       "changes": [
-        "单反放手后向后平衡，前移时弯肘回扶，提示不必锁肘。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "双臂配合引拍，先松开拍叉，再打开平衡臂。"
       ],
       "evidence": {
         "samples": 551,
@@ -8977,7 +8989,7 @@
               -0.507
             ],
             "pelvis_cm": 87.26,
-            "forearm_shaft_deg": 81.477,
+            "forearm_shaft_deg": 72.515,
             "support_grip": 1
           },
           {
@@ -9007,7 +9019,7 @@
               0.493
             ],
             "pelvis_cm": 81.47,
-            "forearm_shaft_deg": 78.473,
+            "forearm_shaft_deg": 73.78,
             "support_grip": 1
           },
           {
@@ -9037,7 +9049,7 @@
               -0.445
             ],
             "pelvis_cm": 81.93,
-            "forearm_shaft_deg": 24.243,
+            "forearm_shaft_deg": 16.18,
             "support_grip": 0.5
           },
           {
@@ -9174,7 +9186,7 @@
           "open_ms": null,
           "moving_ms": null,
           "max_palm_step_cm": 3.679,
-          "max_palm_turn_deg": 4.07,
+          "max_palm_turn_deg": 3.744,
           "turn_ms": 840
         },
         "hand_clothing": {
@@ -9185,7 +9197,7 @@
         },
         "fine_samples": {
           "palm": 11007,
-          "forearm_and_wrist": 11615
+          "forearm_and_wrist": 11007
         },
         "window_anchors_ms": {
           "contact": 1020
@@ -9219,14 +9231,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "reference_missing"
     },
@@ -9265,9 +9278,9 @@
           "max_local_rotation_deg_per_sample": 1.965,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.759,
+          "max_switch_step_cm": 1.835,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -9334,10 +9347,10 @@
         }
       },
       "issues_before": [
-        "触球后肘快伸直，拍头低过拍柄，结束时左手没有重新扶拍。"
+        "回扶时拇指挤向前臂。"
       ],
       "changes": [
-        "双手带拍转肩；接球后屈肘缓冲，拍头留在拍柄上方，收回时重新扶拍。"
+        "缓冲收拍后先转掌再合指。"
       ],
       "evidence": {
         "samples": 511,
@@ -9554,15 +9567,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
-        "visual_3d": "双主题非淡出阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
-        "dark_mode": "深色成片抽帧及阶段图。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
+        "dark_mode": "深色成片抽帧。",
         "owner_review": "pending",
-        "date": "2026-12-17"
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -9601,9 +9614,9 @@
           "max_local_rotation_deg_per_sample": 0.71,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 0.995,
+          "max_switch_step_cm": 1.029,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -9670,10 +9683,10 @@
         }
       },
       "issues_before": [
-        "第一截击与标准正截一样，转肩时拍头下探，后引偏长。"
+        "直接混合两端手型，开合时指节缩短。"
       ],
       "changes": [
-        "前 1500 ms 与正手截击同步缩短后引和送拍；之后单独演示回拍、再垫步和落地。"
+        "拇指沿拍叉，四指分节开合，松指先于撤掌。"
       ],
       "evidence": {
         "samples": 689,
@@ -10047,15 +10060,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
-        "visual_3d": "双主题非淡出阶段图。",
+        "visual_2d": "明暗成片：触球、分腿落地对应帧。",
+        "visual_3d": "触球、分腿落地停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
-        "dark_mode": "深色成片抽帧及阶段图。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
+        "dark_mode": "深色成片抽帧。",
         "owner_review": "pending",
-        "date": "2026-12-17"
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -10096,9 +10109,9 @@
           "max_local_rotation_deg_per_sample": 10.004,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.301,
+          "max_switch_step_cm": 1.545,
           "max_weight_step": 0.053,
           "modes_ms": [
             [
@@ -10161,10 +10174,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。"
+        "撤手时手指穿入自己的前臂。"
       ],
       "changes": [
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "准备时调整双肘方向，伸指绕开拍叉后再撤掌。"
       ],
       "evidence": {
         "samples": 435,
@@ -10199,7 +10212,7 @@
               -0.596
             ],
             "pelvis_cm": 90.3,
-            "forearm_shaft_deg": 56.175,
+            "forearm_shaft_deg": 56.158,
             "support_grip": 1
           },
           {
@@ -10366,8 +10379,8 @@
           "open_ms": null,
           "moving_ms": null,
           "max_palm_step_cm": 2.322,
-          "max_palm_turn_deg": 6.784,
-          "turn_ms": 180
+          "max_palm_turn_deg": 6.065,
+          "turn_ms": 185
         },
         "hand_clothing": {
           "max_exit_cm": 0,
@@ -10411,14 +10424,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点，另看手臂特写。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -10459,9 +10473,9 @@
           "max_local_rotation_deg_per_sample": 10.06,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.381,
+          "max_switch_step_cm": 1.711,
           "max_weight_step": 0.053,
           "modes_ms": [
             [
@@ -10496,7 +10510,7 @@
             "start_ms": null
           },
           "r": {
-            "min_cm": -0.965,
+            "min_cm": -0.942,
             "min_ms": 510,
             "end_cm": -0.516,
             "low_toe_120ms_cm": 3.168,
@@ -10524,12 +10538,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "后退举手后左臂突然反甩。"
+        "撤掌方向与拍叉相挤，右膝反向。"
       ],
       "changes": [
-        "先指向高球，随右侧上伸将左肘收向肋部。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "松指后抬臂，右膝转向鞋尖。"
       ],
       "evidence": {
         "samples": 481,
@@ -10615,13 +10627,13 @@
               },
               {
                 "heel_cm": 2.71,
-                "forefoot_cm": -0.639,
+                "forefoot_cm": -0.638,
                 "near_ground": "forefoot"
               }
             ],
             "sole_cm": [
               15.526,
-              -0.639
+              -0.638
             ],
             "pelvis_cm": 85.5,
             "forearm_shaft_deg": 19.171,
@@ -10761,7 +10773,7 @@
           "open_ms": null,
           "moving_ms": null,
           "max_palm_step_cm": 2.306,
-          "max_palm_turn_deg": 2.575,
+          "max_palm_turn_deg": 2.563,
           "turn_ms": 180
         },
         "hand_clothing": {
@@ -10807,14 +10819,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球、换脚落地对应帧。",
+        "visual_3d": "触球、换脚落地停点，另看手臂特写。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -10851,9 +10864,9 @@
           "max_local_rotation_deg_per_sample": 10.522,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 3.357,
+          "max_switch_step_cm": 3.011,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -10888,8 +10901,8 @@
             "start_ms": 1280
           },
           "r": {
-            "min_cm": -0.893,
-            "min_ms": 375,
+            "min_cm": -0.87,
+            "min_ms": 380,
             "end_cm": -0.658,
             "low_toe_120ms_cm": 3.454,
             "start_ms": 2395
@@ -10916,10 +10929,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。"
+        "撤掌时手腕绕行过大，右膝反向。"
       ],
       "changes": [
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "修正离拍方向、右膝朝向及移重时的右脚支撑。"
       ],
       "evidence": {
         "samples": 525,
@@ -11120,7 +11133,7 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 3.357,
+          "max_palm_step_cm": 3.071,
           "max_palm_turn_deg": 5.286,
           "turn_ms": 1565
         },
@@ -11166,14 +11179,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点，另看手臂特写。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -11213,9 +11227,9 @@
           "max_local_rotation_deg_per_sample": 9.512,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "上手逐节松开，食指绕开拍柄。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.453,
+          "max_switch_step_cm": 2.256,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -11282,12 +11296,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "接发拆握后空手靠脸太近。"
+        "准备时持拍腕偏折，上手松开与回握时指节缩短。"
       ],
       "changes": [
-        "缩短反向伸手，随拍回到上手位，留出叠握间隙。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "调整两臂准备姿态，上手逐节离柄、回握。"
       ],
       "evidence": {
         "samples": 485,
@@ -11352,7 +11364,7 @@
               3.12
             ],
             "pelvis_cm": 89.1,
-            "forearm_shaft_deg": 33.723,
+            "forearm_shaft_deg": 33.477,
             "support_grip": 1
           },
           {
@@ -11382,7 +11394,7 @@
               1.235
             ],
             "pelvis_cm": 86.4,
-            "forearm_shaft_deg": 36.947,
+            "forearm_shaft_deg": 26.314,
             "support_grip": 0.695
           },
           {
@@ -11488,9 +11500,9 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 2.453,
-          "max_palm_turn_deg": 7.414,
-          "turn_ms": 860
+          "max_palm_step_cm": 2.306,
+          "max_palm_turn_deg": 3.935,
+          "turn_ms": 745
         },
         "hand_clothing": {
           "max_exit_cm": 0,
@@ -11534,14 +11546,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -11579,9 +11592,9 @@
           "max_local_rotation_deg_per_sample": 4.764,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 3.115,
+          "max_switch_step_cm": 3.504,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -11644,10 +11657,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。"
+        "扶拍手从拍叉转出时腕部绕行。"
       ],
       "changes": [
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "调整扶拍臂和手腕，四指先松开再撤掌。"
       ],
       "evidence": {
         "samples": 445,
@@ -11848,8 +11861,8 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 3.115,
-          "max_palm_turn_deg": 5.596,
+          "max_palm_step_cm": 3.504,
+          "max_palm_turn_deg": 5.648,
           "turn_ms": 1130
         },
         "hand_clothing": {
@@ -11894,14 +11907,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "reference_missing"
     },
@@ -11940,9 +11954,9 @@
           "max_local_rotation_deg_per_sample": 3.159,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "上手逐节松开，食指绕开拍柄。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.472,
+          "max_switch_step_cm": 1.441,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -12005,12 +12019,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "松开上手后左掌靠近持拍前臂。"
+        "上手离柄时掌根偏折。"
       ],
       "changes": [
-        "短挡时左手收回自己一侧，避免交叉。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "让前臂和手腕分担转动，指尖先让开拍柄。"
       ],
       "evidence": {
         "samples": 481,
@@ -12212,8 +12224,8 @@
           "open_ms": null,
           "moving_ms": null,
           "max_palm_step_cm": 1.513,
-          "max_palm_turn_deg": 5.768,
-          "turn_ms": 880
+          "max_palm_turn_deg": 3.656,
+          "turn_ms": 905
         },
         "hand_clothing": {
           "max_exit_cm": 0,
@@ -12257,14 +12269,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点，另看手臂特写。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -12301,9 +12314,9 @@
           "max_local_rotation_deg_per_sample": 4.228,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.655,
+          "max_switch_step_cm": 2.659,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -12366,10 +12379,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。"
+        "直接混合两端手型，开合时指节缩短。"
       ],
       "changes": [
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "拇指沿拍叉，四指分节开合，松指先于撤掌。"
       ],
       "evidence": {
         "samples": 461,
@@ -12570,7 +12583,7 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 2.655,
+          "max_palm_step_cm": 2.659,
           "max_palm_turn_deg": 3.894,
           "turn_ms": 785
         },
@@ -12652,14 +12665,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -12698,9 +12712,9 @@
           "max_local_rotation_deg_per_sample": 8.222,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "上手逐节松开，食指绕开拍柄。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 3.135,
+          "max_switch_step_cm": 2.686,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -12767,12 +12781,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "抢点时空手短促折返。"
+        "上手离柄和回握时偏折，指尖贴柄过紧。"
       ],
       "changes": [
-        "左臂伸出平衡后让开过肩拍路，回到双手准备。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "调整上手肘腕方向，让食指先绕过拍柄。"
       ],
       "evidence": {
         "samples": 511,
@@ -12973,9 +12985,9 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 3.135,
-          "max_palm_turn_deg": 9.486,
-          "turn_ms": 855
+          "max_palm_step_cm": 2.686,
+          "max_palm_turn_deg": 5.316,
+          "turn_ms": 860
         },
         "hand_clothing": {
           "max_exit_cm": 0,
@@ -13019,14 +13031,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点，另看手臂特写。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -13067,9 +13080,9 @@
           "max_local_rotation_deg_per_sample": 3.292,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.291,
+          "max_switch_step_cm": 2.211,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -13136,10 +13149,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。"
+        "回扶和松开时腕部绕行。"
       ],
       "changes": [
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "调整扶拍臂与掌根方向，上网后重新扶住拍喉。"
       ],
       "evidence": {
         "samples": 625,
@@ -13400,8 +13413,8 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 2.291,
-          "max_palm_turn_deg": 8.323,
+          "max_palm_step_cm": 2.211,
+          "max_palm_turn_deg": 5.232,
           "turn_ms": 2105
         },
         "hand_clothing": {
@@ -13482,14 +13495,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "reference_missing"
     },
@@ -13509,6 +13523,11 @@
         "professional": [],
         "motion_capture": [
           "HP-A take 1 [875, 1047]"
+        ],
+        "context_only": [
+          "H1",
+          "H2",
+          "H3"
         ]
       },
       "review": {
@@ -13530,9 +13549,9 @@
           "max_local_rotation_deg_per_sample": 3.021,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.241,
+          "max_switch_step_cm": 1.318,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -13599,12 +13618,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "旧版按球种分散，收拍和观察落点不连贯；初版松手后折腕。"
+        "托喉和回扶时掌根反折。"
       ],
       "changes": [
-        "从低处把球带向前上方，松手沿外弧伸展；趁球还在飞时调步、收拍和观察首跳。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "收拢准备时的双肘，从另一根拍叉松开和回扶。"
       ],
       "evidence": {
         "samples": 773,
@@ -13639,7 +13656,7 @@
               -0.509
             ],
             "pelvis_cm": 81,
-            "forearm_shaft_deg": 46.69,
+            "forearm_shaft_deg": 38.207,
             "support_grip": 1
           },
           {
@@ -13669,7 +13686,7 @@
               -0.565
             ],
             "pelvis_cm": 85.5,
-            "forearm_shaft_deg": 34.044,
+            "forearm_shaft_deg": 35.928,
             "support_grip": 0.5
           },
           {
@@ -13879,7 +13896,7 @@
               0.299
             ],
             "pelvis_cm": 78.168,
-            "forearm_shaft_deg": 45.962,
+            "forearm_shaft_deg": 35.934,
             "support_grip": 1
           },
           {
@@ -13909,7 +13926,7 @@
               0.3
             ],
             "pelvis_cm": 78,
-            "forearm_shaft_deg": 46.69,
+            "forearm_shaft_deg": 38.204,
             "support_grip": 1
           }
         ],
@@ -13926,8 +13943,8 @@
           "open_ms": null,
           "moving_ms": null,
           "max_palm_step_cm": 3.124,
-          "max_palm_turn_deg": 9.239,
-          "turn_ms": 505
+          "max_palm_turn_deg": 5.327,
+          "turn_ms": 660
         },
         "hand_clothing": {
           "max_exit_cm": 0,
@@ -13971,17 +13988,17 @@
           "approach_ms": 500,
           "contact_ms": 1550,
           "end_ms": 1750,
-          "pre_hit_roll_range_deg": 43.404,
+          "pre_hit_roll_range_deg": 43.307,
           "mount_drift_deg": {
             "value": 0,
             "time_ms": 500
           },
           "min_net_dot": {
-            "value": 0.294,
+            "value": 0.273,
             "time_ms": 500
           },
           "bridge_deg": {
-            "value": 41.527,
+            "value": 45.477,
             "time_ms": 500
           },
           "min_ball_dot": {
@@ -14007,14 +14024,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "320×740 Chromium 浏览器抽查，非真机。",
-        "left_handed": "浏览器镜像抽查，非独立左手动捕。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -14031,6 +14049,9 @@
         "professional": [],
         "motion_capture": [
           "RG-B take 3 [433, 623]"
+        ],
+        "context_only": [
+          "H1"
         ]
       },
       "review": {
@@ -14049,12 +14070,12 @@
           "phase": "contact"
         },
         "wrist": {
-          "max_local_rotation_deg_per_sample": 2.522,
+          "max_local_rotation_deg_per_sample": 1.825,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 1.338,
+          "max_switch_step_cm": 1.533,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -14093,8 +14114,8 @@
             "start_ms": 2170
           },
           "r": {
-            "min_cm": -0.763,
-            "min_ms": 610,
+            "min_cm": -0.553,
+            "min_ms": 620,
             "end_cm": -0.44,
             "low_toe_120ms_cm": 1.499,
             "start_ms": 2530
@@ -14121,12 +14142,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "旧版分散，初版在回扶时小指擦柄。"
+        "准备时两肘外张，右膝反向。"
       ],
       "changes": [
-        "单反托起，空手向背侧打开；拍头回落时屈肘回扶，脚步接上。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "收拢准备时的双肘，松指后撤掌，右膝朝向鞋尖。"
       ],
       "evidence": {
         "samples": 755,
@@ -14161,7 +14180,7 @@
               0.502
             ],
             "pelvis_cm": 81,
-            "forearm_shaft_deg": 54.847,
+            "forearm_shaft_deg": 55.356,
             "support_grip": 1
           },
           {
@@ -14182,16 +14201,16 @@
               },
               {
                 "heel_cm": 0.704,
-                "forefoot_cm": 0.394,
+                "forefoot_cm": 0.396,
                 "near_ground": "forefoot"
               }
             ],
             "sole_cm": [
               1.511,
-              0.394
+              0.396
             ],
             "pelvis_cm": 87.533,
-            "forearm_shaft_deg": 79.268,
+            "forearm_shaft_deg": 65.492,
             "support_grip": 1
           },
           {
@@ -14447,9 +14466,9 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 2.501,
-          "max_palm_turn_deg": 6.585,
-          "turn_ms": 2840
+          "max_palm_step_cm": 2.502,
+          "max_palm_turn_deg": 4.741,
+          "turn_ms": 805
         },
         "hand_clothing": {
           "max_exit_cm": 0,
@@ -14519,8 +14538,8 @@
             "time_ms": 1455
           },
           "wrist_100ms_deg": {
-            "value": 16.706,
-            "time_ms": 1500
+            "value": 18.794,
+            "time_ms": 680
           }
         }
       },
@@ -14529,14 +14548,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "320×740 Chromium 浏览器抽查，非真机。",
-        "left_handed": "浏览器镜像抽查，非独立左手动捕。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "reference_missing"
     },
@@ -14581,7 +14601,7 @@
           "max_local_rotation_deg_per_sample": 2.06,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "平衡手随伸臂展开，屈肘时保留指间距。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -14642,10 +14662,10 @@
         }
       },
       "issues_before": [
-        "前挥时拍面相对前臂转动偏急，收拍后脚步没有及时跟上。"
+        "早期转肩时持拍臂偏折。"
       ],
       "changes": [
-        "前臂带拍，空手留在身前平衡；调整鞋底高度，后脚蹬转后两步回到准备位。"
+        "调整转肩时的持拍肘和手腕，保留触球姿态。"
       ],
       "evidence": {
         "samples": 681,
@@ -14680,7 +14700,7 @@
               0.08
             ],
             "pelvis_cm": 81,
-            "forearm_shaft_deg": 48.336,
+            "forearm_shaft_deg": 48.708,
             "support_grip": 0
           },
           {
@@ -14710,7 +14730,7 @@
               0.08
             ],
             "pelvis_cm": 81.3,
-            "forearm_shaft_deg": 48.396,
+            "forearm_shaft_deg": 46.348,
             "support_grip": 0
           },
           {
@@ -14952,13 +14972,13 @@
           "approach_ms": 520,
           "contact_ms": 1508,
           "end_ms": 1708,
-          "pre_hit_roll_range_deg": 51.267,
+          "pre_hit_roll_range_deg": 52.953,
           "mount_drift_deg": {
             "value": 0,
             "time_ms": 1705
           },
           "min_net_dot": {
-            "value": 0.648,
+            "value": 0.584,
             "time_ms": 520
           },
           "min_ball_dot": {
@@ -14988,15 +15008,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
-        "visual_3d": "双主题非淡出阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
-        "mobile": "2026-12-17 基线：320×740 Chromium 浏览器抽查，非真机。",
-        "left_handed": "2026-12-17 基线：浏览器镜像抽查，非独立左手动捕。",
-        "dark_mode": "深色成片抽帧及阶段图。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
+        "dark_mode": "深色成片抽帧。",
         "owner_review": "pending",
-        "date": "2026-12-17"
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -15036,9 +15056,9 @@
           "max_local_rotation_deg_per_sample": 1.51,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.376,
+          "max_switch_step_cm": 2.579,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -15073,8 +15093,8 @@
             "start_ms": null
           },
           "r": {
-            "min_cm": 0.032,
-            "min_ms": 270,
+            "min_cm": 0.04,
+            "min_ms": 290,
             "end_cm": 0.08,
             "low_toe_120ms_cm": 0,
             "start_ms": null
@@ -15101,10 +15121,10 @@
         }
       },
       "issues_before": [
-        "离喉时空手转得快，短送后拍头继续下落，回位不够清楚。"
+        "引拍时扶拍手折角偏大，右膝反向。"
       ],
       "changes": [
-        "保留 1140 ms 松手切换点，平顺拉开双臂；短送后收住拍头，调整鞋底高度和回位步。"
+        "双臂配合转肩，先松指再撤掌，右膝朝向鞋尖。"
       ],
       "evidence": {
         "samples": 481,
@@ -15139,7 +15159,7 @@
               0.08
             ],
             "pelvis_cm": 81,
-            "forearm_shaft_deg": 40.045,
+            "forearm_shaft_deg": 39.411,
             "support_grip": 1
           },
           {
@@ -15169,7 +15189,7 @@
               0.08
             ],
             "pelvis_cm": 86.4,
-            "forearm_shaft_deg": 67.536,
+            "forearm_shaft_deg": 70.153,
             "support_grip": 1
           },
           {
@@ -15305,8 +15325,8 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 2.49,
-          "max_palm_turn_deg": 5.39,
+          "max_palm_step_cm": 2.579,
+          "max_palm_turn_deg": 5.393,
           "turn_ms": 1180
         },
         "hand_clothing": {
@@ -15351,7 +15371,7 @@
           "approach_ms": 480,
           "contact_ms": 1440,
           "end_ms": 1640,
-          "pre_hit_roll_range_deg": 25.334,
+          "pre_hit_roll_range_deg": 21.041,
           "mount_drift_deg": {
             "value": 0.001,
             "time_ms": 1620
@@ -15388,15 +15408,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "转体或转肩、前挥或上步、触球及前后各一帧、随挥与片尾。",
-        "visual_3d": "双主题非淡出阶段图。",
+        "visual_2d": "明暗成片：触球对应帧。",
+        "visual_3d": "触球停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "双主题主片全帧解码，核对 30 fps 时间戳和触球图对位；非人工逐帧签收。",
-        "mobile": "2026-12-17 基线：320×740 Chromium 浏览器抽查，非真机。",
-        "left_handed": "2026-12-17 基线：浏览器镜像抽查，非独立左手动捕。",
-        "dark_mode": "深色成片抽帧及阶段图。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
+        "dark_mode": "深色成片抽帧。",
         "owner_review": "pending",
-        "date": "2026-12-17"
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -15414,6 +15434,9 @@
         "professional": [],
         "motion_capture": [
           "RG-D take 6 [1196, 1366]"
+        ],
+        "context_only": [
+          "H6"
         ]
       },
       "review": {
@@ -15435,7 +15458,7 @@
           "max_local_rotation_deg_per_sample": 0.351,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -15488,10 +15511,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。"
+        "落地后扶拍腕向外凸出。"
       ],
       "changes": [
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "调整迈步时扶拍肘与腕的方向，保持托喉。"
       ],
       "evidence": {
         "samples": 441,
@@ -15726,14 +15749,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：分腿落地对应帧。",
+        "visual_3d": "分腿落地停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -15772,7 +15796,7 @@
           "max_local_rotation_deg_per_sample": 1.335,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
           "max_switch_step_cm": 2.085,
           "max_weight_step": 0.05,
@@ -15829,12 +15853,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。",
-        "离开拍喉后左手相对胸部固定。"
+        "直接混合两端手型，开合时指节缩短。"
       ],
       "changes": [
-        "左臂随第一步向外带出，跨步时接着收展。",
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "拇指沿拍叉，四指分节开合，松指先于撤掌。"
       ],
       "evidence": {
         "samples": 343,
@@ -16099,14 +16121,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：分腿落地对应帧。",
+        "visual_3d": "分腿落地停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -16143,7 +16166,7 @@
           "max_local_rotation_deg_per_sample": 0.351,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -16196,10 +16219,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。"
+        "拇指离拍叉偏远，食指和中指挤在一起。"
       ],
       "changes": [
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "移动时拇指顺着一根拍叉，食指与其余三指错开。"
       ],
       "evidence": {
         "samples": 559,
@@ -16494,14 +16517,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：分腿落地对应帧。",
+        "visual_3d": "分腿落地停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -16540,7 +16564,7 @@
           "max_local_rotation_deg_per_sample": 0.351,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -16593,10 +16617,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。"
+        "拇指离拍叉偏远，食指和中指挤在一起。"
       ],
       "changes": [
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "移动时拇指顺着一根拍叉，食指与其余三指错开。"
       ],
       "evidence": {
         "samples": 529,
@@ -16861,14 +16885,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：分腿落地对应帧。",
+        "visual_3d": "分腿落地停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "未单独验证真机。",
-        "left_handed": "未单独验证。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -16891,6 +16916,10 @@
         ],
         "motion_capture": [
           "RG-G take 3 [280, 472]"
+        ],
+        "context_only": [
+          "H6",
+          "H7"
         ]
       },
       "review": {
@@ -16912,9 +16941,9 @@
           "max_local_rotation_deg_per_sample": 4.773,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
-          "max_switch_step_cm": 2.114,
+          "max_switch_step_cm": 2.127,
           "max_weight_step": 0.05,
           "modes_ms": [
             [
@@ -16973,10 +17002,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。"
+        "直接混合两端手型，开合时指节缩短。"
       ],
       "changes": [
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "拇指沿拍叉，四指分节开合，松指先于撤掌。"
       ],
       "evidence": {
         "samples": 471,
@@ -17177,7 +17206,7 @@
           "closed_ms": null,
           "open_ms": null,
           "moving_ms": null,
-          "max_palm_step_cm": 2.114,
+          "max_palm_step_cm": 2.127,
           "max_palm_turn_deg": 5.783,
           "turn_ms": 1600
         },
@@ -17211,14 +17240,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：分腿落地对应帧。",
+        "visual_3d": "分腿落地停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "320×740 Chromium 浏览器抽查，非真机。",
-        "left_handed": "浏览器镜像抽查，非独立左手动捕。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     },
@@ -17258,7 +17288,7 @@
           "max_local_rotation_deg_per_sample": 0.351,
           "anatomical_angle": false
         },
-        "fingers": "指根与掌缘弱化，握拍手仍保留拇指和四指；不推断指压。",
+        "fingers": "拇指沿一根拍叉，食指伸出，其余三指从另一侧托住。",
         "non_dominant_hand": {
           "max_switch_step_cm": 0,
           "max_weight_step": 0,
@@ -17311,10 +17341,10 @@
         }
       },
       "issues_before": [
-        "分件短裤背面有凹痕，袖口、关节和手指轮廓生硬。"
+        "拇指离拍叉偏远，食指和中指挤在一起。"
       ],
       "changes": [
-        "一体短裤，连顺袖口、关节和手部线条。"
+        "移动时拇指顺着一根拍叉，食指与其余三指错开。"
       ],
       "evidence": {
         "samples": 717,
@@ -17670,14 +17700,15 @@
       ],
       "validation": {
         "automated": "passed",
-        "visual_2d": "实片关键帧与相邻抽帧。",
-        "visual_3d": "击球或落地阶段图。",
+        "visual_2d": "明暗成片：分腿落地对应帧。",
+        "visual_3d": "分腿落地停点。",
         "slow_motion": "未逐套签收慢放。",
-        "frame_by_frame": "成片全帧解码、时钟和边界检查；非人工逐帧签收。",
-        "mobile": "320×740 Chromium 浏览器抽查，非真机。",
-        "left_handed": "浏览器镜像抽查，非独立左手动捕。",
+        "frame_by_frame": "成片全帧解码，核对帧数与 30 fps 时间戳；非人工逐帧签收。",
+        "mobile": "未作真机验收。",
+        "left_handed": "右手动作镜像，非独立左手动捕。",
         "dark_mode": "深色成片抽帧。",
-        "owner_review": "pending"
+        "owner_review": "pending",
+        "date": "2026-12-29"
       },
       "status": "visual_reviewed"
     }

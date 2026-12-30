@@ -271,6 +271,7 @@ function digit(p, d, w, lens, rs, bend, obstacles = []) {
     for (let k = 1; k <= 8; k++) if (obstacles.some((x) => gap(s.lerpVectors(o.a, o.b, k / 8), x) < x.r + o.ra + ((o.rb - o.ra) * k) / 8)) return true;
     return false;
   };
+  if (!obstacles.length) return chain(bend);
   const ang = lens.map(() => 0);
   for (let fixed = 0, n = 0; fixed < lens.length && n < 60; n++) { // fixed: joints stopped by a bone resting on something
     const next = ang.map((x, j) => (j < fixed ? x : Math.min(x + bend[j] / 50, bend[j]))), bones = chain(next);
@@ -282,13 +283,17 @@ function digit(p, d, w, lens, rs, bend, obstacles = []) {
 }
 // A bone's surface: a capsule from a (radius ra) to b (radius rb), turned about its axis so its local x lies toward x (a
 // digit's bending axis: every bone of a digit, in any pose, keeps one roll, so one pose morphs to another vertex by vertex).
-const taper = ({ a, b, ra, rb, x }) => {
-  const h = a.distanceTo(b) / 2, pts = [], y = new Vector3().subVectors(b, a).normalize(), e = x.clone().addScaledVector(y, -x.dot(y)).normalize();
+function boneBasis({ a, b, x }) {
+  const y = b.clone().sub(a).normalize(), e = x.clone().addScaledVector(y, -x.dot(y)).normalize();
+  return new Matrix4().makeBasis(e, y, e.clone().cross(y));
+}
+const taper = bone => {
+  const { a, b, ra, rb } = bone, h = a.distanceTo(b) / 2, pts = [];
   for (let i = 0; i <= 4; i++) pts.push([ra * Math.sin((i * Math.PI) / 8), -h - ra * Math.cos((i * Math.PI) / 8)]);
   for (let i = 4; i >= 0; i--) pts.push([rb * Math.sin((i * Math.PI) / 8), h + rb * Math.cos((i * Math.PI) / 8)]);
   const geo = lathe(pts, 1, 1, undefined, 12);
   return tint(geo, (x, y) => 1 - 0.23 * (x / Math.max(ra, rb)) ** 2 - 0.08 * ease(y, h, h + rb))
-    .applyMatrix4(new Matrix4().makeBasis(e, y, new Vector3().crossVectors(e, y)).setPosition(v3.addVectors(a, b).multiplyScalar(0.5)));
+    .applyMatrix4(boneBasis(bone).setPosition(v3.addVectors(a, b).multiplyScalar(0.5)));
 };
 // A palm: a rounded slab (a superellipsoid of exponent 2 / 0.75) laid out by place(t, s, r, gt, gs, gr), which gives the
 // point for local t, s, r in -1..1 (along the hand, across it, out of the palm) and the normal for the local gradient
@@ -316,7 +321,7 @@ const THUMB = [[2.9, 2.5], [1.38, 1.24, 1.1]];
 // (degrees) the thumb leans up the bar toward the head (on the throat it lies along the frame). Returns the merged
 // geometry, the bones (for a hand closing next to this one), the heel point, the palm's width direction there (the
 // wrist's) and the outward normal of the back of the hand.
-export function fist(bevel, y0, bar, { left = false, trigger = 1, more = [], heel: hp = [-0.8, 0], thumb: tt = 36, littleTilt = 22 } = {}) {
+export function fist(bevel, y0, bar, { left = false, trigger = 1, more = [], heel: hp = [-0.8, 0], thumb: tt = 36, littleTilt = 22, stacked = false } = {}) {
   const b = ((bevel - 1) * Math.PI) / 4, e1 = new Vector3(-Math.sin(b), 0, Math.cos(b)), e2 = new Vector3(-e1.z, 0, e1.x).multiplyScalar(left ? -1 : 1);
   const R = (q) => new Vector3().addScaledVector(e1, Math.cos(q * D)).addScaledVector(e2, Math.sin(q * D)); // outward at q degrees (e1 toward e2)
   // round the bar (toward e2, or back with s = -1), tilted toward the head by tilt degrees
@@ -328,19 +333,21 @@ export function fist(bevel, y0, bar, { left = false, trigger = 1, more = [], hee
   const bones = [], parts = [], obstacles = () => [...bar, ...more.map((o) => ({ a: o.a, b: o.b, r: o.rb })), ...bones.map((o) => ({ a: o.a, b: o.b, r: o.rb - 0.2 }))];
   // index to little finger: knuckle height from y0, angle round the bar (degrees from e1 toward e2); tilt up the handle;
   // most bend at the three joints (degrees). Built from the little finger, each closing next to the last.
-  // On the lower hand leave room for the index without levering the middle
-  // finger away from the bevel. The upper hand has a separate thumb clearance.
+  // A cradle opens the index across the fork. Fan the fingers from the same palm, without pinching the rails.
+  const cradle = left && !more.length;
   const F = [
-    [-2.05 - 0.7 * trigger, 6, 22 + (left ? 10 : 6) * trigger, [70, 95, 65]],
-    // Stagger the middle and ring pads to close around the bevel, not on each other.
-    [0, left ? 21 : 26, left ? 22 : 24, [80, 105, 70]],
-    [1.95, left ? 36 : 33, left ? 22 : 19, [85, 105, 70]],
-    [3.75, 51, littleTilt, [90, 105, 70]],
+    [-2.05 - 0.7 * trigger, 6, cradle ? 35 : 26, cradle ? [70, 55, 30] : [70, 95, 65]],
+    [0, left ? 21 : 26, 24, [80, 105, 70]],
+    [1.95, left ? 36 : 33, 19, [85, 105, 70]],
+    [3.75, 51, littleTilt, [81, 105, 70]],
   ];
+  // On two-handed drives close the gap above the lower index without sliding either palm.
+  const stagger = stacked ? [.6, .5, .7, .9] : cradle ? [-.2, -.06, -.06, .06] : [0, 0, 0, 0];
   const TH = 1.7, off = TH + 0.15; // the palm's half thickness; knuckles in its middle
   for (let k = 3; k >= 0; k--) {
-    const [dy, q, tilt, bend] = F[k], [lens, rs] = FINGERS[k];
-    parts[k] = digit(at(q, off, y0 + dy), T(q, tilt), R(q).negate(), lens, rs, bend.map((x) => x * D), obstacles());
+    const [dy, angle, tilt, bend] = F[k], [lens, rs] = FINGERS[k];
+    const q = stacked ? angle - 2 : angle, lean = stacked ? 20 - 8 * k : tilt;
+    parts[k] = digit(at(q, off, y0 + dy + stagger[k]), T(q, lean), R(q).negate(), lens, rs, bend.map((x) => x * D), obstacles());
     bones.push(...parts[k]);
   }
   // The palm in "unrolled" coordinates on the bar (cm round it at radius RN, height): across it W from the little
@@ -358,7 +365,9 @@ export function fist(bevel, y0, bar, { left = false, trigger = 1, more = [], hee
   };
   // the thumb: its metacarpal from the palm's corner by the wrist and the index side, in the pad at its base, then round
   // the bar the other way, steeply up the handle
-  const [cmc] = place(-0.55, 0.62, -0.15), tm = at(-88, 1.85, y0 - 2.2), tmeta = { a: cmc, b: tm, ra: 1.55, rb: THUMB[1][0], x: Y };
+  const [cmc] = place(-0.55, 0.62, -0.15), tm = cradle ? at(-40, 0.5, y0 - 2.2) : at(-88, 1.85, y0 - 2.2);
+  if (left) cmc.sub(tm).setLength(3.4).add(tm); // same thumb metacarpal as openHand
+  const tmeta = { a: cmc, b: tm, ra: 1.55, rb: THUMB[1][0], x: left ? R(180) : Y };
   const ax = new Vector3().subVectors(tm, cmc).normalize(), side = new Vector3().crossVectors(ax, R(-66)).normalize();
   const thumb = digit(tm, T(-88, tt, -1), R(-88).negate(), ...THUMB, [55 * D, 75 * D], obstacles());
   // In the left palm the open mesh's +z faces inward; pair corresponding vertices, not opposite surfaces.
@@ -366,6 +375,7 @@ export function fist(bevel, y0, bar, { left = false, trigger = 1, more = [], hee
   const [heel] = place(...hp, 0), [, back] = place(0, 0, 1, 0, 0, 1), [, wide] = place(...hp, 0, 0, 1, 0);
   return {
     geo: merge([[palm], ...parts.map((f) => f.map(taper)), [blob(cmc.clone().lerp(tm, 0.45).addScaledVector(R(-66), 0.25), ax, side, 2.8, 1.85, 1.7), taper(tmeta), ...thumb.map(taper)]]),
+    chains: [...parts, [tmeta, ...thumb]], thumbOut: R(-90),
     bones: [...bones, ...thumb, tmeta], heel, back, wide, across: place(0, 0, 0, 0, 1, 0)[1],
   };
 }
@@ -377,15 +387,73 @@ function openHand(side = 1, k = 0) {
   const u = new Vector3(0, -1, 0), v = new Vector3(1, 0, 0), n = new Vector3(0, 0, side), mix = (a, b) => a + (b - a) * k;
   const P = (pu, pv, pn) => new Vector3().addScaledVector(u, pu).addScaledVector(v, pv).addScaledVector(n, pn);
   // knuckle [along the hand, toward the thumb, toward the palm], fan toward the thumb (degrees), bend at the three joints
-  const F = [[[8.2, 3.05, 0.1], 7, [18, 28, 14]], [[8.5, 0.95, 0], 2, [24, 36, 18]], [[8.3, -1.2, 0.1], -4, [30, 44, 22]], [[7.7, -3.25, 0.35], -10, [36, 52, 26]]];
+  const F = [[[8.2, 3.05, 0.1], 7, [21, 31, 17]], [[8.5, 0.95, 0], 2, [27, 39, 21]], [[8.3, -1.2, 0.1], -4, [33, 47, 25]], [[7.7, -3.25, 0.35], -10, [39, 55, 29]]];
   const fingers = F.map(([kn, fan, bend], i) => digit(P(...kn), u.clone().applyAxisAngle(n, side * mix(fan, 1.8 * fan) * D), n, ...FINGERS[i], bend.map((x, j) => mix(x, [5, 7, 4][j]) * D)));
   const cmc = P(2, 2.5, 0.4), mcp = cmc.clone().addScaledVector(P(mix(0.72, 0.55), mix(0.62, 0.8), mix(0.3, 0.15)).normalize(), 3.4), meta = { a: cmc, b: mcp, ra: 1.55, rb: THUMB[1][0], x: n };
   const thumb = digit(mcp, P(mix(0.98, 0.85), mix(-0.02, 0.45), mix(0.12, 0.08)).normalize(), P(0.05, -0.75, 0.65).normalize(), ...THUMB, [mix(10, 5) * D, mix(20, 8) * D]);
   const ax = new Vector3().subVectors(mcp, cmc).normalize();
   const palm = slab((t, s, r, gt = 0, gs = 0, gr = 0) => [P(4.6 + 4.1 * t, 4.45 * s, 2.1 * r), P(gt / 4.1, gs / 4.45, gr / 2.1).normalize()]);
   const pad = blob(cmc.clone().lerp(mcp, 0.4).addScaledVector(n, 0.3), ax, new Vector3().crossVectors(ax, n).normalize(), 2.7, 1.8, 1.6);
-  return merge([[palm], ...fingers.map((f) => f.map(taper)), [pad, taper(meta), ...thumb.map(taper)]]);
+  return { geo: merge([[palm], ...fingers.map((f) => f.map(taper)), [pad, taper(meta), ...thumb.map(taper)]]),
+    chains: [...fingers, [meta, ...thumb]] };
 }
+// Share the sampled poses between WebGL, the outline pass and the CPU renderer.
+function addPose(free, attributes) {
+  const index = free.morphAttributes.position.length;
+  for (const key of ["position", "normal"]) free.morphAttributes[key].push(attributes[key]);
+  return index;
+}
+
+// Rotate each phalanx and attach the next at its end. A vertex crossfade would
+// shorten a curled fingertip by more than half before it cleared the grip.
+function uncurl(free, held, open, orientation, lift) {
+  const local = orientation.clone().invert(), out = held.thumbOut.clone().applyQuaternion(local);
+  const frame = bone => new Quaternion().setFromRotationMatrix(boneBasis(bone));
+  const ids = [addPose(free, held.geo.attributes)];
+  for (let step = 1; step < 6; step++) {
+    const u = step / 6, attrs = {};
+    // Keep the existing palm and thumb pad; only the articulated pieces rotate.
+    for (const key of ["position", "normal"]) {
+      const attr = attrs[key] = held.geo.attributes[key].clone(), target = open.geo.attributes[key].array;
+      for (let j = 0; j < target.length; j++) attr.array[j] += (target[j] - attr.array[j]) * u;
+    }
+    let first = free.attributes.part.array.indexOf(1);
+    held.chains.forEach((chain, i) => {
+      let a = chain[0].a.clone().sub(held.heel).applyQuaternion(local).lerp(open.chains[i][0].a, u);
+      chain.forEach((bone, j) => {
+        const end = open.chains[i][j], rot = local.clone().multiply(frame(bone)).slerp(frame(end), u);
+        if (i === 4) {
+          // The thumb swings around the opposite side of the rail from the fingers.
+          const axis = Y.clone().applyQuaternion(rot).cross(out).normalize();
+          rot.premultiply(new Quaternion().setFromAxisAngle(axis, lift * D * 4 * u * (1 - u)));
+        }
+        const b = a.clone().addScaledVector(Y.clone().applyQuaternion(rot), end.a.distanceTo(end.b));
+        const piece = taper({ ...bone, a, b, x: new Vector3(1, 0, 0).applyQuaternion(rot) }).attributes;
+        // The thenar pad precedes the thumb's three capsules in the merged mesh.
+        if (i === 4 && j === 0) first = attrs.position.count - chain.length * piece.position.count;
+        for (const key of ["position", "normal"]) attrs[key].array.set(piece[key].array, 3 * first);
+        first += piece.position.count;
+        a = b;
+      });
+    });
+    ids.push(addPose(free, attrs));
+  }
+  return [...ids, 0]; // the fully spread hand
+}
+
+// Interpolate knots with a common tangent on both sides, including when seeking backwards.
+function blendPoses(weights, ids, u) {
+  const n = ids.length - 1, t = n * u, i = Math.min(n - 1, Math.floor(t)), f = t - i;
+  const add = (k, w) => { if (ids[k] >= 0) weights[ids[k]] += w; };
+  const curve = (k, w) => {
+    const c = Math.min(n - 1, Math.max(1, k));
+    add(c - 1, w); add(c, -2 * w); add(c + 1, w);
+  };
+  add(i, 1 - f); add(i + 1, f);
+  const scale = -f * (1 - f) / 2;
+  curve(i, (1 - f) * scale); curve(i + 1, f * scale);
+}
+
 // 0 below a, 1 above b, eased between.
 const ease = (x, a, b) => { const u = Math.min(Math.max((x - a) / (b - a), 0), 1); return u * u * (3 - 2 * u); };
 
@@ -594,7 +662,7 @@ export class Figure {
     // A gap between the cylinders would pinch the palm into the shaft.
     const handle = [{ a: new Vector3(0, BUTT_Y, 0), b: new Vector3(0, -15.75, 0), r: gr - 0.05 }];
     const throat = [-1, 1].map((s) => ({ a: new Vector3(0, -15, 0.9 * s), b: th(s), r: (W.frame * 0.8) / 2 }));
-    const bevel = typeof grip === "number" ? grip : GRIPS[grip] ?? 3, rh = fist(bevel, GRIP_Y, handle, { littleTilt: 10 });
+    const bevel = typeof grip === "number" ? grip : GRIPS[grip] ?? 3, rh = fist(bevel, GRIP_Y, handle, { littleTilt: 12 });
     const wristGeo = lathe([[0, -.1], [2.7, 0], [3.35, .23], [3.1, .73], [3.25, 1], [0, 1.1]], 1, .76);
     this.gripHand = add(rk, rh.geo, "hand", armIds.r);
     const gripLink = wristGeo.clone();
@@ -613,14 +681,20 @@ export class Figure {
     // The free hand: open on its own hand joint (relaxed, opening as its arm reaches out: update()), or closed on the
     // racket's throat (the thumb along the frame), or on the handle just above the racket hand with its palm behind the
     // backhand face (two-handed backhand) (setFreeHand()).
-    const free = openHand(1), out = openHand(1, 1);
-    free.morphAttributes = { position: [out.attributes.position], normal: [out.attributes.normal] };
+    const free = openHand(1).geo, out = openHand(1, 1);
+    free.morphAttributes = { position: [out.geo.attributes.position], normal: [out.geo.attributes.normal] };
+    this.relaxedKeys = [-1, ...[1 / 3, 2 / 3].map(k => addPose(free, openHand(1, k).geo.attributes)), 0];
     this.holds = {};
-    // Angle the little finger toward the head to clear the grip's upper lip as it unrolls.
-    const holds = [["throat", fist(5, -17.1, [...handle, ...throat], { left: true, trigger: 0, heel: [-0.6, -0.3], thumb: 72, littleTilt: 27 })],
-      ["handle", fist(7, -8.3, [...handle, ...throat], { left: true, trigger: 0.3, more: rh.bones, heel: [-0.85, -0.2], littleTilt: 24 })]];
+    // On an outward semi-western turn the free forearm approaches the opposite rail.
+    const farRail = rig.outwardRelease && bevel === GRIPS.semi_western;
+    const bars = [...handle, ...throat];
+    const holds = [
+      ["throat", fist(farRail ? 1 : 5, -17.1, bars, { left: true, trigger: 0, heel: [-0.6, -0.3], thumb: 114, littleTilt: 11 })],
+      ["handle", fist(7, -8.3, bars, { left: true, trigger: 0.3, more: rh.bones, heel: [-0.85, -0.2], littleTilt: 11, stacked: bevel === GRIPS.continental })],
+    ];
     for (const [mode, lh] of holds) {
-      if (mode === "handle") {
+      const handleGrip = mode === "handle";
+      if (handleGrip) {
         // Soften just the upper palm pad beside the lower thumb or index. Its
         // contact point shifts with the bevel; neither hand slides along the grip.
         const give = bevel === GRIPS.continental ? 3 : bevel === GRIPS.semi_western ? 5.5 : 1.6;
@@ -639,14 +713,10 @@ export class Figure {
       const z = lh.back.clone().negate(), y = z.clone().cross(lh.across).normalize();
       const orientation = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(y.clone().cross(z), y, z));
       lh.geo.translate(-lh.heel.x, -lh.heel.y, -lh.heel.z).applyQuaternion(orientation.clone().invert());
-      const index = free.morphAttributes.position.length;
-      for (const key of ["position", "normal"]) free.morphAttributes[key].push(lh.geo.attributes[key]);
       // The two support modes need independent rest buffers when seeking backwards.
-      const bridge = mode === "throat" ? wristGeo : wristGeo.clone();
-      const hold = this.holds[mode] = { node: rk, heel: lh.heel, wide: lh.wide, link: add(rk, bridge, "skin", armIds.l), orientation, index };
-      // The support hand contacts the straight grip/collar, not the flare.
-      // Narrow the pad's stand-off by 3.5 mm to avoid pushing the wrist away.
-      if (mode === "handle" && (bevel === GRIPS.continental || bevel === GRIPS.eastern)) {
+      const bridge = handleGrip ? wristGeo.clone() : wristGeo;
+      const hold = this.holds[mode] = { node: rk, heel: lh.heel, wide: lh.wide, link: add(rk, bridge, "skin", armIds.l), orientation };
+      if (handleGrip) {
         // The lower thumb projects beyond the grip itself on these bevels.
         // A supporting plane lets the wrist yield without moving the grip or fingers.
         const plane = (bevel === GRIPS.continental ? new Vector3(1, -.6, .4) : new Vector3(1, -1.5, 1.1)).normalize();
@@ -654,31 +724,18 @@ export class Figure {
         let edge = -Infinity;
         for (let i = 0; i < pos.count; i++) edge = Math.max(edge, v3.fromBufferAttribute(pos, i).dot(plane));
         hold.fit = wristPad(hold.link, bridge, edge - .1, false, plane);
-      } else hold.fit = wristPad(hold.link, bridge, gr - .35);
-      // The second hand on a return leaves the handle across a different bevel
-      // than a hand cradling the throat. Both are authored in racket coordinates.
-      const handleGrip = mode === "handle";
-      const direct = !handleGrip && rig.outwardRelease;
-      hold.arc = handleGrip ? new Vector3(5, 0, 4.5) : direct ? new Vector3(1, 1.5, -8) : new Vector3(3, 2.5, -9);
-      hold.turnPower = handleGrip ? .65 : direct ? 1.2 : .6;
-      hold.curlPower = handleGrip ? 8 : 7;
-      // Corrective shape: thumb and fingers unwrap on opposite sides of the grip.
-      // Taper the offset from each knuckle to the tip, leaving the palm attached.
-      const across = handleGrip ? new Vector3(0, 0, 1) : new Vector3(1, 0, 0);
-      across.applyQuaternion(orientation.clone().invert());
-      const pos = free.attributes.position.clone(), point = new Vector3();
-      for (let i = 0; i < pos.count; i++) {
-        const part = free.attributes.part.getX(i);
-        if (!part) continue;
-        point.fromBufferAttribute(pos, i);
-        const reach = part === 5 ? (-point.y - 1) / 5 : (-point.y - 7) / 6;
-        const opening = part === 5 ? (direct ? 3.6 : 4.5) : (handleGrip ? -5.9 : direct ? -4.5 : -5.6);
-        point.addScaledVector(across, opening * Math.min(1, Math.max(0, reach)));
-        pos.setXYZ(i, point.x, point.y, point.z);
+        hold.arc = new Vector3(5, 0, 4.5);
+        hold.turnPower = .65;
+        hold.curlPower = 2.1;
+        hold.curve = uncurl(free, lh, out, orientation, 38);
+      } else {
+        // Open the fingers earlier on the far rail and lift the thumb clear of it.
+        hold.fit = wristPad(hold.link, bridge, gr - .35);
+        hold.arc = farRail ? new Vector3(-2.6, 0, 6.1) : rig.outwardRelease ? new Vector3(1, 1.5, -8) : new Vector3(3, 2.5, -9);
+        hold.turnPower = rig.outwardRelease ? 1.2 : .6;
+        hold.curlPower = farRail ? 4 : 3;
+        hold.curve = uncurl(free, lh, out, orientation, farRail ? 28 : 20);
       }
-      hold.unwrap = free.morphAttributes.position.length;
-      free.morphAttributes.position.push(pos);
-      free.morphAttributes.normal.push(free.attributes.normal);
     }
     this.relaxed = add(j.hand_l, free, "hand", armIds.l);
     this.opening = this.relaxed.isMesh ? [this.relaxed] : this.relaxed.children; // its meshes, for the morph
@@ -686,7 +743,7 @@ export class Figure {
     // grip "none" (footwork without a racket): no racket, and the racket hand hangs open like the free one
     if (grip === "none") {
       rk.visible = false;
-      this.openRight = add(j.hand_r, openHand(-1), "hand", armIds.r);
+      this.openRight = add(j.hand_r, openHand(-1).geo, "hand", armIds.r);
     }
     this.group.add(rig.root);
   }
@@ -696,6 +753,10 @@ export class Figure {
   // For direct pose callers without a Motion support track.
   setFreeHand(mode) {
     this.free = mode;
+  }
+  // Training films also set the spread directly, both for calibration and playback.
+  poseFingers(amount, curve = this.relaxedKeys) {
+    for (const mesh of this.opening) blendPoses(mesh.morphTargetInfluences.fill(0), curve, amount);
   }
   // Per frame, after rig.pose(): wrists and the free hand.
   update() {
@@ -732,7 +793,14 @@ export class Figure {
         // Once the fingers are clear, don't keep levering the heel away from
         // the wrist. Keep the full clearance while the fingertips unwrap.
         const clearance = support.taper ? ease(weight, .1, .8) : 1;
-        heel.addScaledVector(h.arc, 4 * weight * (1 - weight) * clearance);
+        const arc = 4 * weight * (1 - weight) * clearance;
+        heel.addScaledVector(h.arc, arc);
+        if (arc > 0) {
+          // Keep the sideways clearance, but don't let the arc drive the heel back into the forearm.
+          const arm = v.set(0, -1, 0).transformDirection(rig.j.forearm_l.matrixWorld).transformDirection(m.copy(h.node.matrixWorld).invert());
+          const reach = weight * Math.max(0, -arm.dot(w));
+          heel.addScaledVector(arm, Math.max(0, -arc * arm.dot(h.arc) - reach));
+        }
         h.link.position.copy(heel);
         w.add(h.heel).sub(heel);
         this.relaxed.position.copy(wrist.worldToLocal(heel.applyMatrix4(h.node.matrixWorld)));
@@ -770,19 +838,17 @@ export class Figure {
       // A bent elbow is not a closed fist. Keep a natural spread even as the free arm folds in.
       const rest = rig.freeHandRestSpread;
       const k = rest + (1 - rest) * raised * (1 - ease(up.angleTo(fore), 45 * D, 100 * D)) * ease(apart, 10, 22);
-      const release = rig.ball && rig.tossHold ? ease(rig.at("hand_l", ...rig.tossHold).distanceTo(rig.ball), 2, 14) : 1;
-      for (const o of this.opening) {
-        const morph = o.morphTargetInfluences;
-        morph.fill(0);
-        const spread = 0.18 + (k - 0.18) * release;
-        // Fingers straighten before the arm moves away; never pull a fist through the fork.
-        const curl = active ? weight ** active.curlPower : 0;
-        morph[0] = (1 - curl) * (spread + (1 - spread) * weight);
-        if (active) {
-          morph[active.index] = curl;
-          morph[active.unwrap] = 4 * curl * (1 - curl);
-        }
+      let spread = k;
+      if (rig.ball && rig.tossHold) {
+        // Open earlier if the ball rolls past the thumb (+X) or arrives by the little finger (−X).
+        const ball = rig.j.hand_l.worldToLocal(v.copy(rig.ball)).sub(x.set(...rig.tossHold));
+        const edge = Math.max(ball.x - ball.z, -ball.x) - .5 * ball.y;
+        const cup = .18 + (k - .18) * Math.tanh(Math.max(0, edge - .3) / (1 + 2 * k));
+        spread = cup + (k - cup) * ease(ball.length(), 2, 14);
       }
+      // Open first, then settle from the spread pose as the arm moves away.
+      if (active && weight >= 0.5) this.poseFingers(1 - (2 * weight - 1) ** active.curlPower, active.curve);
+      else this.poseFingers(spread + (1 - spread) * ease(weight, 0, 0.5));
     }
     for (const h of Object.values(this.holds)) h.link.visible = weight > 0 && h === active;
   }

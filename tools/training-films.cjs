@@ -47,7 +47,7 @@ async function setup({id,theme,style}) {
   const meshes=[fig.relaxed,J.hand_r.children.find(c=>c.isMesh)], probe=V();
   // Position the sphere against the curved fingers rather than centring it inside a fist.
   const holdMorph=.34, palmY=-3.6;
-  for(const mesh of fig.opening)mesh.morphTargetInfluences[0]=holdMorph;
+  fig.poseFingers(holdMorph);
   const span={};for(const [i,k] of [[0,-1],[1,1]]){const mesh=meshes[i];let h=0;
     for(let n=0;n<mesh.geometry.attributes.position.count;n++){const {x,y,z}=mesh.getVertexPosition(n,probe),r2=radius*radius-x*x-(y-palmY)**2;
       if(r2>=0) h=Math.max(h,Math.sqrt(r2)-k*z);}
@@ -91,7 +91,9 @@ async function setup({id,theme,style}) {
     for(const [s,k] of [['r',1],['l',-1]]){
       let hand,rot,palm;
       if(gym){const yaw=-35*cock+84*hands-20*relax;rot=q(yaw,78); const axis=Z.clone().applyQuaternion(rot);
-        palm=gripCenter.clone().addScaledVector(axis,k*(span[k]+6*mix(t,launch,2.3)+4*relax));hand=palm.clone().sub(V(0,palmY,0).applyQuaternion(rot));
+        // The wall-side hand opens out of the flight line as the ball leaves it.
+        const clear=k<0 ? 16*mix(t,launch,launch+.14)*(1-mix(t,2.20,3.30)) : 0;
+        palm=gripCenter.clone().addScaledVector(axis,k*(span[k]+clear+6*mix(t,launch,2.3)+4*relax));hand=palm.clone().sub(V(0,palmY,0).applyQuaternion(rot));
       } else {const forward=25+4*turn-6*wide;hand=rootPos.clone().add(V(forward,27,k*(9+6*wide)).applyAxisAngle(Y,upper*deg));rot=q(upper+k*6,48-6*wide);}
       const miss=bone('upper_arm_'+s,'forearm_'+s,'hand_'+s,hand,V(-.49,-1,k*.76).applyAxisAngle(Y,upper*deg),B.upper,B.fore);if(miss>audit.maxWristMiss){audit.worstWrist=[t,s];audit.maxWristMiss=miss;}world('hand_'+s,rot);
       if(gym && t<=launch){const socket=rig.at('hand_'+s,0,palmY,-k*span[k]);audit.maxPalmError=Math.max(audit.maxPalmError,socket.distanceTo(ballPos));}
@@ -101,10 +103,11 @@ async function setup({id,theme,style}) {
       audit.minBodyBallClearance=Math.min(audit.minBodyBallClearance,Math.hypot(ballPos.x-pos('chest').x,ballPos.z-pos('chest').z)-radius);
     }
     rig.eyeYaw=0;rig.eyePitch=0;fig.update();
-    if(gym) for(const mesh of fig.opening)mesh.morphTargetInfluences[0]=holdMorph+mix(t,launch,2.35)*(.85-holdMorph)-.42*relax;
-    if(gym && t<=launch) for(const hand of meshes){const c=hand.worldToLocal(ballPos.clone()), vs=hand.geometry.attributes.position;let closest=Infinity;
+    if(gym) fig.poseFingers(holdMorph+mix(t,launch,2.35)*(.85-holdMorph)-.42*relax);
+    if(gym) for(const hand of meshes){const c=hand.worldToLocal(ballPos.clone()), vs=hand.geometry.attributes.position;let closest=Infinity;
       for(let i=0;i<vs.count;i+=3) closest=Math.min(closest,hand.getVertexPosition(i,probe).distanceTo(c));
-      audit.maxFingerOverlap=Math.max(audit.maxFingerOverlap,radius-closest);audit.maxSurfaceGap=Math.max(audit.maxSurfaceGap,closest-radius);
+      audit.maxFingerOverlap=Math.max(audit.maxFingerOverlap,radius-closest);
+      if(t<=launch)audit.maxSurfaceGap=Math.max(audit.maxSurfaceGap,closest-radius);
     }
     if(gym) for(const m of bodyMeshes){const c=m.worldToLocal(ballPos.clone()), vs=m.geometry.attributes.position; for(let i=0;i<vs.count;i+=3){probe.fromBufferAttribute(vs,i);audit.maxTrunkOverlap=Math.max(audit.maxTrunkOverlap,radius-probe.distanceTo(c));}}
     if(!capture)return;
