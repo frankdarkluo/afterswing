@@ -157,7 +157,7 @@ def exercise(context, origin, fixture, codes):
     see("随挥教练")
     click("新对话", "我的", "训练档案", "编辑资料")
     page.get_by_label("当前目标", exact=True).fill(goal)
-    click("左手", "双反", "每周 2–3 次", "有")
+    click("左手", "双反", "打球频率", "每周 2–3 次", "有")
     page.get_by_label("教练当前要求（可选）", exact=True).fill("PRIVATE-coach")
     click("保存资料")
     master = page.get_by_role("switch", name="对话中参考记忆", exact=True)

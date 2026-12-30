@@ -309,7 +309,7 @@ export function Editor({
           <Label pageTitle size={30}>{editing ? '编辑记录' : '随手记'}</Label>
           <View style={styles.row}>
             <Button title={phone ? '取消' : '取消编辑'} label="取消编辑" onPress={cancel} />
-            <View style={{ minWidth: 72 }}><Button primary title="保存" onPress={save} /></View>
+            <Button primary title="保存" onPress={save} />
           </View>
         </PageHeader>
         {notice}

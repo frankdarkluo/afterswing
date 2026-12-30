@@ -92,6 +92,23 @@ export function Label({
     </Text>
   )
 }
+
+// Keep the full touch target, but don't stretch a short action across a whole sheet.
+export function PrimaryLabel({ title, icon, disabled }: { title: string; icon?: React.ReactNode; disabled?: boolean }) {
+  const c = useColors()
+  return (
+    <View style={{
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, flexGrow: 1, flexShrink: 1,
+      minHeight: 36, minWidth: 64, maxWidth: 256, paddingHorizontal: 16, paddingVertical: 6,
+      backgroundColor: disabled ? c.line : c.accent, borderRadius: 9,
+    }}>
+      {icon}
+      <Text style={{ flexShrink: 1, textAlign: 'center', color: disabled ? c.muted : c.on, fontFamily: font(),
+        fontWeight: '600', fontSize: 14, lineHeight: 21 }}>{title}</Text>
+    </View>
+  )
+}
+
 export function Button({
   ref,
   title,
@@ -122,28 +139,22 @@ export function Button({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => ({
-        paddingHorizontal: active && !primary ? 8.5 : 10,
+        paddingHorizontal: primary ? 0 : active ? 8.5 : 10,
         borderWidth: active && !primary ? 1.5 : 0,
         borderColor: c.accent,
-        minHeight: primary ? 46 : 44,
+        minHeight: 44,
         minWidth: 44,
         justifyContent: 'center',
+        ...(primary && { flexDirection: 'row', alignItems: 'center' }),
         borderRadius: 10,
-        backgroundColor: primary ? c.accent : active ? c.soft : 'transparent',
-        opacity: disabled ? 0.48 : pressed ? 0.6 : 1,
+        backgroundColor: active && !primary ? c.soft : 'transparent',
+        opacity: disabled && !primary ? 0.48 : pressed ? 0.6 : 1,
       })}
     >
-      <Text
-        style={{
-          textAlign: 'center',
-          fontSize: primary ? 15 : 14,
-          fontFamily: font(),
-          fontWeight: '600',
-          color: destructive ? c.danger : primary ? c.on : c.accent,
-        }}
-      >
-        {title}
-      </Text>
+      {primary ? <PrimaryLabel title={title} disabled={disabled} /> : (
+        <Text style={{ textAlign: 'center', fontSize: 14, fontFamily: font(), fontWeight: '600',
+          color: destructive ? c.danger : c.accent }}>{title}</Text>
+      )}
     </Pressable>
   )
 }
@@ -169,10 +180,14 @@ export function useVisibleField(scroll: React.RefObject<ScrollView | null>, visi
           field.scrollIntoView({ block: 'center', inline: 'nearest' })
       })
     }
+    // A pinned notice can also shrink the pane without resizing the viewport.
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(reveal) : undefined
+    observer?.observe(pane)
     pane.addEventListener('focusin', reveal)
     target.addEventListener('resize', reveal)
     return () => {
       cancelAnimationFrame(frame)
+      observer?.disconnect()
       pane.removeEventListener('focusin', reveal)
       target.removeEventListener('resize', reveal)
     }

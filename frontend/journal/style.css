@@ -126,14 +126,19 @@ a:active {
 }
 .primary {
   display: block;
-  background: var(--accent);
+  background: var(--accent) padding-box;
   color: var(--on);
-  width: 100%;
+  width: min(100%, 256px);
+  min-height: 44px;
   text-align: center;
-  border-radius: 14px;
+  border-block: 4px solid transparent;
+  border-radius: 9px / 13px;
+  font-size: 0.875rem;
+  line-height: 1.5;
   font-weight: 600;
-  padding: 0.85rem;
-  margin: 1.2rem 0;
+  padding: 0.45rem 1rem;
+  margin: 1rem auto;
+  scroll-margin-block: 4rem calc(6rem + env(safe-area-inset-bottom));
 }
 .row,
 details {
@@ -374,6 +379,11 @@ html:has(.wheel-sheet[open]) {
 }
 textarea {
   resize: vertical;
+}
+@media (max-height: 740px) {
+  #note textarea {
+    height: 7rem;
+  }
 }
 .original {
   white-space: pre-wrap;

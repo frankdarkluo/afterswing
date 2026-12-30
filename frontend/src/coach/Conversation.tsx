@@ -805,6 +805,7 @@ export function Conversation({
   const retention = previewOnly || transfer ? ''
     : calendarIds || isPlanLookup(text) || isMemoryLookup(text) || isServeLookup(history, text) ? (local ? '' : '不发送给模型')
     : !composing ? replyNotice
+    : !local && empty && !text && (beta || connection.config?.provider === 'local') ? '不存入笔记'
     : !local ? `${source} · 不存入笔记`
     : (writing || text.trim()) && !noRetention(text) && !privateLookup(text) && !quiet(text) ? '自动保留提问' : ''
   const showHandoff = !pending && (!text || transfer)

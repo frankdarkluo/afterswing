@@ -164,6 +164,7 @@ function Notebook({
   )
   const page = switching ? '随手记' : tab
   const [personalPage, setPersonalPage] = useState<PersonalPage>('home')
+  const profileLink = useRef<View>(null)
   const [review, reviewDrill] = useState<Exercise>()
   const original = useRef<Training | undefined>(undefined)
   const [editorReturn, returnTo] = useState<'首页' | '日历'>('首页')
@@ -206,7 +207,6 @@ function Notebook({
   const scroll = useRef<ScrollView>(null)
   const techOffset = useRef(0)
   const chatScroll = useRef<ScrollView>(null)
-  useVisibleField(scroll, ready && (page === '我的' || (page === '首页' && invitation && connection.loaded)))
   const sessions = useMemo(() => entries
     .filter((e): e is Training => 'blocks' in e)
     .reverse()
@@ -276,6 +276,8 @@ function Notebook({
   [memory.enabled, sessions, court, model.facts?.coachNote, visual, writtenHolds, recalledPlans, recalledNotes, planSource])
   const [selection, inspect] = useState<string>()
   const detail = selection && model.strategies.find((s) => selection === JSON.stringify(s))
+  const showingProfile = page === '我的' && !detail && personalPage === 'profile'
+  useVisibleField(scroll, ready && ((page === '我的' && !showingProfile) || (page === '首页' && invitation && connection.loaded)))
   const paused = new Set(model.history.map(methodKey))
   for (const strategy of model.strategies) paused.delete(methodKey(strategy))
   const hidden = new Set(model.responses.filter((r) => paused.has(methodKey(r))).map((r) => r.ref))
@@ -623,7 +625,7 @@ function Notebook({
         ref={scroll}
         onScroll={page === '教练' && tech ? e => { techOffset.current = e.nativeEvent.contentOffset.y } : undefined}
         scrollEventThrottle={16}
-        style={chatting || page === '随手记' ? { display: 'none' } : undefined}
+        style={chatting || showingProfile || page === '随手记' ? { display: 'none' } : undefined}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.wrap}
@@ -769,9 +771,10 @@ function Notebook({
             }}
           />
         )}
-        {page === '我的' && !detail && (
+        {page === '我的' && !detail && personalPage !== 'profile' && (
           <PersonalCenter
             page={personalPage}
+            profileLink={profileLink}
             navigate={personal}
             owner={owner}
             sessions={sessions}
@@ -780,26 +783,31 @@ function Notebook({
             connection={connection}
             notice={message}
             account={account}
-            preferences={
-              <TrainingProfile
-                language={language}
-                profile={profile}
-                turns={savedTurns}
-                model={model}
-                recall={recall}
-                connection={connection}
-                open={(strategy) => {
-                  tell('')
-                  inspect(JSON.stringify(strategy))
-                  top()
-                }}
-                save={(data) => persist(data, '我的')}
-                chat={() => go('教练')}
-              />
-            }
           />
         )}
       </ScrollView>
+      <TrainingProfile
+        visible={showingProfile}
+        language={language}
+        profile={profile}
+        turns={savedTurns}
+        model={model}
+        recall={recall}
+        connection={connection}
+        notice={notice}
+        back={() => {
+          personal('home')
+          requestAnimationFrame(() => profileLink.current?.focus())
+        }}
+        clearNotice={() => tell('')}
+        open={(strategy) => {
+          tell('')
+          inspect(JSON.stringify(strategy))
+          top()
+        }}
+        save={(data) => persist(data, '我的')}
+        chat={() => go('教练')}
+      />
       {draft && (
         <Editor
           key={draft.id}

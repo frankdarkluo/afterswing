@@ -223,7 +223,7 @@ with sync_playwright() as pw:
 
     click("我的", "训练档案", "编辑资料")
     fill("当前目标", goal)
-    click("右手", "双反", frequency, "有")
+    click("右手", "双反", "打球频率", frequency, "有")
     fill("教练当前要求（可选）", "PRIVATE-coach")
     click("保存资料")
     expect(page.get_by_text(goal, exact=True)).to_be_visible()

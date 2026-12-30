@@ -1,20 +1,24 @@
 import { localDay, recentOn } from '@afterswing/core/feedback/context.mjs'
-import { useRef, useState } from 'react'
-import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
+import { useRef, useState, type ReactNode } from 'react'
+import { Keyboard, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { playFrequencies, throughDay, type PersonalModel, type Profile, type StrategyMemory, type Turn } from '@afterswing/core'
 import { applyFeedback } from '@afterswing/core/coaching/notebook.mjs'
-import { Group, Row } from '../ui/Sections'
-import { CourtButton, spaceToggle } from '../ui/Courtside'
+import { Group, PageHeader, Row, SubpageTitle } from '../ui/Sections'
+import { CourtButton, CourtText, spaceToggle } from '../ui/Courtside'
 import { useSheetAnimation } from '../ui/Motion'
 import { LanguagePreferences, type Language } from './Language'
 import { practiceLabel, StrategyCard } from './Strategy'
 import type { CoachConnection } from '../coach/Settings'
 import { selectRecall, shareableHint, sharedGoal, type Recall } from '@afterswing/core/memory/recall.ts'
-import { Button, Field, Label, font, styles, useColors } from '../ui'
+import { Button, Field, Label, font, styles, useColors, useVisibleField } from '../ui'
 import { practiceTap } from '../ui/practiceTap'
 
 type Props = {
+  visible: boolean
+  notice: ReactNode
+  back: () => void
+  clearNotice: () => void
   profile?: Profile
   model: PersonalModel
   turns: Turn[]
@@ -26,75 +30,183 @@ type Props = {
   chat: () => void
 }
 
-function ProfileChoices<T extends string>({ title, options, value, change }: {
-  title: string; options: readonly T[]; value?: T; change: (v: T) => void
+function ProfilePage({ header, notice, children, onEscape }: {
+  header: ReactNode; notice: ReactNode; children: ReactNode; onEscape?: () => void
 }) {
+  const scroll = useRef<ScrollView>(null)
+  useVisibleField(scroll, !!onEscape)
+  const bar = (
+    <View style={[styles.wrap, { paddingTop: 12, paddingBottom: 0 }]}>
+      <PageHeader>{header}</PageHeader>
+      {notice}
+    </View>
+  )
+  // Leave the actions next in the tab order after the last field, even when pinned at the top.
+  const webForm = Platform.OS === 'web' && !!onEscape
   return (
-    <View style={styles.row}>
-      <View style={{ minWidth: 60 }}><Label size={15}>{title}</Label></View>
-      <View style={[styles.row, { flexGrow: 1, flexBasis: options.length > 2 ? 184 : 110, gap: 4 }]}>
-        {options.map(option => <CourtButton key={option} title={option} active={value === option}
-          style={{ flexGrow: 1, flexBasis: '46%' }} onPress={() => change(option)} />)}
-      </View>
+    <View style={{ flex: 1, flexDirection: webForm ? 'column-reverse' : 'column' }}
+      {...(webForm && { onKeyDownCapture(e: React.KeyboardEvent) {
+        if (e.key === 'Escape' && !e.repeat && !e.nativeEvent.isComposing && e.keyCode !== 229) onEscape()
+      } })}>
+      {!webForm && bar}
+      <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.wrap, { paddingTop: 0 }]}>
+        {children}
+      </ScrollView>
+      {webForm && bar}
     </View>
   )
 }
 
-function ProfileEditor({ profile, save, connection, close, autoFocus }: Pick<Props, 'profile' | 'save' | 'connection'> & {
+function ProfileLine({ title, divider, children }: { title: string; divider?: boolean; children: ReactNode }) {
+  const c = useColors()
+  return <View style={[styles.row, { flexWrap: 'nowrap', justifyContent: 'space-between', gap: 6, minHeight: 46,
+    borderTopColor: c.line, borderTopWidth: divider ? 1 : 0 }]}>
+    <CourtText strong style={{ flexShrink: 0, maxWidth: '48%' }}>{title}</CourtText>
+    {children}
+  </View>
+}
+
+function Segments<T extends string>({ options, value, change }: {
+  options: readonly T[]; value?: T; change: (v: T) => void
+}) {
+  const c = useColors()
+  return <View style={{ flexDirection: 'row', width: 136, flexShrink: 1, minWidth: 88 }}>
+    <View pointerEvents="none" style={{ position: 'absolute', inset: 0, marginVertical: 6, borderRadius: 10, backgroundColor: c.paper }} />
+    {options.map(option => {
+      const selected = value === option
+      return <Pressable key={option} accessibilityRole="button" accessibilityLabel={option}
+        aria-pressed={Platform.OS === 'web' ? selected : undefined}
+        accessibilityState={Platform.OS === 'web' ? undefined : { selected }}
+        onPress={() => { Keyboard.dismiss(); practiceTap(); change(option) }}
+        style={({ pressed }) => ({ flex: 1, minWidth: 44, minHeight: 44, paddingVertical: 8, paddingHorizontal: 2,
+          justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}>
+        <View style={{ minHeight: 28, justifyContent: 'center', borderRadius: 8,
+          ...(selected && { backgroundColor: c.panel, borderWidth: 1, borderColor: c.line }) }}>
+          <CourtText strong={selected} style={{ textAlign: 'center', color: selected ? c.accent : c.muted }}>{option}</CourtText>
+        </View>
+      </Pressable>
+    })}
+  </View>
+}
+
+const inline = { flex: 1, minWidth: 44, minHeight: 44, textAlign: 'right', padding: 2, borderWidth: 0, borderRadius: 6 } as const
+
+// The first stop clears the rating. Custom values from older profiles stay editable as text.
+const levels = ['', ...Array.from({ length: 13 }, (_, i) => (1 + i / 2).toFixed(1))]
+function Rating({ value = '', change }: { value?: string; change: (value: string) => void }) {
+  const c = useColors()
+  const step = value ? levels.findIndex(level => !!level && Number(level) === Number(value)) : 0
+  const last = levels.length - 1
+  const percent = step * 100 / last
+  return <View style={[styles.row, { flex: 1, maxWidth: 280, flexWrap: 'nowrap', justifyContent: 'flex-end', gap: 6 }]}>
+    {step >= 0 && (Platform.OS === 'web' ? <>
+      <style>{`
+        .ntrp::-webkit-slider-thumb { appearance:none; width:16px; height:16px; border-radius:50%; background:currentColor }
+        .ntrp::-moz-range-thumb { width:16px; height:16px; border:0; border-radius:50%; background:currentColor }
+      `}</style>
+      <input className="ntrp" type="range" aria-label="调整 NTRP" aria-valuetext={value || '未评级'} min={0} max={last} value={step}
+        style={{ flex: 1, minWidth: 44, height: 44, margin: 0, padding: 0, appearance: 'none', cursor: 'ew-resize',
+          color: value ? c.accent : c.muted,
+          background: `linear-gradient(to right,${c.accent} ${percent}%,${c.line} ${percent}%) center/100% 4px no-repeat` }}
+        onChange={e => change(levels[e.target.valueAsNumber])} />
+    </> :
+      <Button title="−" label="降低 NTRP" disabled={!step} onPress={() => change(levels[step - 1])} />)}
+    <Field label="NTRP" keyboardType="decimal-pad" placeholder="—" style={[inline, step >= 0 && { flex: 0, width: 48 }]}
+      value={value} onChangeText={change} />
+    {Platform.OS !== 'web' && step >= 0 &&
+      <Button title="＋" label="提高 NTRP" disabled={step === last} onPress={() => change(levels[step + 1])} />}
+  </View>
+}
+
+const empty: Profile = { id: 'profile', type: 'profile', goal: '' }
+
+function profileValues(p: Profile = empty) {
+  const filled = (text?: string) => typeof text === 'string' && !text.trim() ? undefined : text
+  return { ...p, goal: p.goal.trim(), ntrp: filled(p.ntrp), years: filled(p.years),
+    coachNote: p.hasCoach ? filled(p.coachNote) : undefined }
+}
+
+function ProfileEditor({ profile, save, connection, close, autoFocus, notice, visible, clearNotice }: Props & {
   close: () => void; autoFocus: boolean
 }) {
   const [initial] = useState(profile)
-  const [draft, edit] = useState<Profile>(profile ?? { id: 'profile', type: 'profile', goal: '' })
+  const [draft, edit] = useState(initial ?? empty)
+  const [choosing, showChoices] = useState(false)
+  const frequencyButton = useRef<View>(null)
+  if (!visible) return null
+  const { hand, backhand, frequency, hasCoach } = draft
   const stale = JSON.stringify(initial) !== JSON.stringify(profile)
-  const { hand, backhand, frequency } = draft
+  const updated = profileValues(draft)
+  const changed = JSON.stringify(updated) !== JSON.stringify(profileValues(initial))
+  function closeChoices() {
+    showChoices(false)
+    requestAnimationFrame(() => frequencyButton.current?.focus())
+  }
+  function chooseCoach(yes: boolean) {
+    // Don't turn a previously unset preference into an explicit “no” on a round trip.
+    edit({ ...draft, hasCoach: yes === !!initial?.hasCoach ? initial?.hasCoach : yes })
+  }
+  function cancel() {
+    clearNotice()
+    close()
+  }
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ gap: 4 }}>
-        <Label size={15}>当前目标</Label>
-        <Field label="当前目标" placeholder="" autoFocus={autoFocus} value={draft.goal} onChangeText={(goal) => edit({ ...draft, goal })} />
-        {connection.memory.shared && <Label muted size={13}>当前模型可参考目标前 72 字和打球习惯。请勿填写私人信息。</Label>}
-      </View>
-      <ProfileChoices title="持拍手" options={['左手', '右手'] as const} value={hand}
-        change={(v) => edit({ ...draft, hand: hand === v ? undefined : v })} />
-      <ProfileChoices title="反拍技术" options={['单反', '双反'] as const} value={backhand}
-        change={(v) => edit({ ...draft, backhand: backhand === v ? undefined : v })} />
-      <ProfileChoices title="打球频率" options={playFrequencies} value={frequency}
-        change={(v) => edit({ ...draft, frequency: frequency === v ? undefined : v })} />
-      <View style={[styles.row, { flexWrap: 'nowrap' }]}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Label size={15}>NTRP</Label>
-          <Field label="NTRP" placeholder="" value={draft.ntrp ?? ''} onChangeText={(ntrp) => edit({ ...draft, ntrp })} />
-        </View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Label size={15}>球龄（年）</Label>
-          <Field label="球龄（年）" placeholder="" value={draft.years ?? ''} onChangeText={(years) => edit({ ...draft, years })} />
-        </View>
-      </View>
-      <ProfileChoices title="固定教练" options={['有', '没有'] as const} value={draft.hasCoach ? '有' : '没有'}
-        change={(v) => edit({ ...draft, hasCoach: v === '有' })} />
-      {draft.hasCoach && (
-        <View style={styles.row}>
-          <View style={{ minWidth: 60 }}><Label size={15}>教练要求</Label></View>
-          <View style={{ flex: 1 }}>
-            <Field label="教练当前要求（可选）" placeholder="选填" value={draft.coachNote ?? ''}
-              onChangeText={(coachNote) => edit({ ...draft, coachNote })} />
-          </View>
-        </View>
-      )}
-      {stale && <View accessibilityRole="alert"><Label size={14}>档案已有更新。请先复制改动，再取消查看新版。</Label></View>}
-      <View style={styles.row}>
-        <Button title="取消" onPress={close} />
-        <View style={{ flex: 1 }}>
-          <Button primary title="保存" label="保存资料" disabled={stale} onPress={async () => {
-            const saved = await save({
-              ...draft, goal: draft.goal.trim(), ntrp: draft.ntrp || undefined, years: draft.years || undefined,
-              coachNote: draft.hasCoach && draft.coachNote ? draft.coachNote : undefined,
-            })
-            if (saved) close()
-          }} />
-        </View>
-      </View>
-    </View>
+    <ProfilePage onEscape={choosing ? closeChoices : cancel} notice={stale ? (
+      <View accessibilityRole="alert" style={{ marginBottom: 10 }}><Label size={14}>档案已有更新。请先复制改动，再取消查看新版。</Label></View>
+    ) : notice} header={<View style={[styles.row, { flex: 1, flexWrap: 'nowrap', gap: 0 }]}>
+      <View style={{ minWidth: 64, alignItems: 'flex-start' }}><Button title="取消" onPress={cancel} /></View>
+      <View style={{ flex: 1, alignItems: 'center' }}><Label pageTitle size={21} balance>训练档案</Label></View>
+      <Button primary title="保存" label="保存资料" disabled={stale || !changed} onPress={async () => {
+        if (await save(updated)) close()
+      }} />
+    </View>}>
+      <Group>
+        <ProfileLine title="当前目标">
+          <Field label="当前目标" style={inline} placeholder="选填" autoFocus={autoFocus} value={draft.goal}
+            onChangeText={goal => edit({ ...draft, goal })} />
+        </ProfileLine>
+        {connection.memory.shared && <View style={{ paddingBottom: 8 }}><Label muted size={13}>当前模型可参考目标前 72 字和打球习惯。请勿填写私人信息。</Label></View>}
+      </Group>
+      <Group contentStyle={{ marginTop: 12 }}>
+        <ProfileLine title="持拍手">
+          <Segments options={['左手', '右手'] as const} value={hand} change={v => edit({ ...draft, hand: hand === v ? undefined : v })} />
+        </ProfileLine>
+        <ProfileLine title="反拍技术" divider>
+          <Segments options={['单反', '双反'] as const} value={backhand} change={v => edit({ ...draft, backhand: backhand === v ? undefined : v })} />
+        </ProfileLine>
+        <Row ref={frequencyButton} title="打球频率" value={frequency} expanded={choosing} divider
+          onPress={() => { Keyboard.dismiss(); showChoices(!choosing) }} />
+        {choosing && <View style={[styles.row, { gap: 4, alignItems: 'stretch', paddingBottom: 8 }]}>
+          {playFrequencies.map(option => (
+            <CourtButton key={option} title={option} active={frequency === option}
+              style={{ flexGrow: 1, flexBasis: '46%', minWidth: 108 }}
+              onPress={() => {
+                edit({ ...draft, frequency: frequency === option ? undefined : option })
+                closeChoices()
+              }} />
+          ))}
+        </View>}
+      </Group>
+      <Group contentStyle={{ marginTop: 12 }}>
+        <ProfileLine title="NTRP">
+          <Rating value={draft.ntrp} change={ntrp => edit({ ...draft, ntrp })} />
+        </ProfileLine>
+        <ProfileLine title="球龄（年）" divider>
+          <Field label="球龄（年）" placeholder="选填" keyboardType="decimal-pad" style={inline} value={draft.years ?? ''}
+            onChangeText={years => edit({ ...draft, years })} />
+        </ProfileLine>
+      </Group>
+      <Group contentStyle={{ marginTop: 12 }}>
+        <ProfileLine title="固定教练">
+          <Segments options={['有', '没有'] as const} value={hasCoach ? '有' : '没有'} change={v => chooseCoach(v === '有')} />
+        </ProfileLine>
+        {hasCoach && <ProfileLine title="教练要求" divider>
+          <Field label="教练当前要求（可选）" placeholder="选填" style={inline} value={draft.coachNote ?? ''}
+            onChangeText={coachNote => edit({ ...draft, coachNote })} />
+        </ProfileLine>}
+      </Group>
+    </ProfilePage>
   )
 }
 
@@ -271,34 +383,51 @@ function PracticeHistory({ model, turns, open, save, recall }: Pick<Props, 'mode
 }
 
 export function TrainingProfile(props: Props) {
-  const { profile, save } = props
+  const { profile, notice } = props
   const [editing, setEditing] = useState<'keyboard' | 'touch'>()
   const editButton = useRef<View>(null)
-  const metadata = [
-    profile?.hand && `${profile.hand}持拍`, profile?.backhand, profile?.frequency,
-    profile?.ntrp && `NTRP ${profile.ntrp}`, profile?.years && `球龄 ${profile.years} 年`,
-  ].filter(Boolean).join(' · ')
-  const rows = [
-    { title: '打球习惯', detail: metadata, reading: true },
-    { title: '当前目标', detail: profile?.goal },
-    { title: '固定教练', detail: profile?.hasCoach ? profile.coachNote : undefined },
-  ].filter(row => row.detail)
-  if (editing) return <ProfileEditor profile={profile} save={save} connection={props.connection}
+  const keyboard = useRef(false)
+  function begin() {
+    props.clearNotice()
+    setEditing(keyboard.current ? 'keyboard' : 'touch')
+    keyboard.current = false
+  }
+  // The notebook is keyed by owner. Switching tabs hides the form without losing this owner's draft.
+  if (editing) return <ProfileEditor {...props}
     autoFocus={editing === 'keyboard'} close={() => {
       setEditing(undefined)
       requestAnimationFrame(() => editButton.current?.focus())
     }} />
+  if (!props.visible) return null
+  const { goal, hand, backhand, frequency, ntrp, years, hasCoach, coachNote } = profileValues(profile)
+  const habits = [hand && `${hand}持拍`, backhand, frequency]
+  const level = [ntrp && `NTRP ${ntrp}`, years && `${years} 年`]
+  const rows = [
+    { title: '当前目标', value: goal },
+    { title: '打球习惯', value: habits.filter(Boolean).join('·') },
+    { title: '水平与球龄', value: level.filter(Boolean).join(' · ') },
+    { title: coachNote ? '教练要求' : '固定教练', value: hasCoach ? coachNote || '有' : undefined },
+  ].filter(row => row.value)
+  const editAction = (
+    <View {...(Platform.OS === 'web' && {
+      onKeyDownCapture: (e: React.KeyboardEvent) => { keyboard.current = e.key === 'Enter' || e.key === ' ' },
+      onPointerDown: () => { keyboard.current = false },
+    })}>
+      {rows.length ? <Button ref={editButton} title="编辑" label="编辑资料" onPress={begin} />
+        : <Row ref={editButton} title="编辑资料" value="打球习惯与目标" onPress={begin} />}
+    </View>
+  )
   return (
-    <>
+    <ProfilePage notice={notice} header={<>
+      <SubpageTitle title="训练档案" back={props.back} size={22} />
+      {!!rows.length && editAction}
+    </>}>
       <Group>
         {rows.map((row, i) => <Row key={row.title} {...row} divider={i > 0} />)}
-        <Row ref={editButton} title="编辑资料" value={rows.length ? undefined : '打球习惯与目标'}
-          divider={rows.length > 0} onPress={() => setEditing(
-            Platform.OS === 'web' && document.activeElement?.matches(':focus-visible') ? 'keyboard' : 'touch'
-          )} />
+        {!rows.length && editAction}
       </Group>
       <MemoryAccess {...props} />
       <PracticeHistory {...props} />
-    </>
+    </ProfilePage>
   )
 }

@@ -17,21 +17,20 @@ import { Label, styles, useColors } from '../ui'
 
 const titles = {
   home: '我的',
-  profile: '训练档案',
   storage: '存储',
   about: '关于',
 }
-export type PersonalPage = keyof typeof titles
+export type PersonalPage = keyof typeof titles | 'profile'
 
 type Props = {
-  page: PersonalPage
+  page: keyof typeof titles
+  profileLink: React.Ref<View>
   navigate: (page: PersonalPage) => void
   owner: string
   sessions: Training[]
   restoreTrainings: (items: Training[]) => Promise<number>
   externalCount: number
   connection: CoachConnection
-  preferences: ReactNode
   account: ReactNode
   notice: string
 }
@@ -102,7 +101,7 @@ function ShareLink({ invite }: { invite: boolean }) {
 }
 
 export function PersonalCenter(props: Props) {
-  const { page, navigate, owner, connection, account, preferences, notice, externalCount } = props
+  const { page, navigate, owner, connection, account, notice, externalCount } = props
   const c = useColors()
   const theme = useColorScheme() === 'dark' ? '深色' : '浅色'
   const home = page === 'home'
@@ -129,6 +128,7 @@ export function PersonalCenter(props: Props) {
         <>
           <Group>
             <Row
+              ref={props.profileLink}
               title="训练档案"
               icon={<BookUser {...icon} />}
               hint="习惯、记忆与纠错"
@@ -150,7 +150,6 @@ export function PersonalCenter(props: Props) {
           </Group>
         </>
       )}
-      {page === 'profile' && preferences}
       {page === 'storage' && (
         <>
           <Group>

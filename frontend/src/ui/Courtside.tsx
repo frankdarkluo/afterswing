@@ -1,7 +1,7 @@
 import { createContext, useContext, useId, useRef, type ReactNode, type RefObject } from 'react'
 import { Platform, Pressable, Text, useColorScheme, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import Check from 'lucide-react-native/icons/check'
-import { font, readingSize, styles, useColors, usePageSize } from './index'
+import { font, PrimaryLabel, readingSize, styles, useColors, usePageSize } from './index'
 import { practiceTap } from './practiceTap'
 
 export function useCourtLayout() {
@@ -105,15 +105,15 @@ export function CourtButton({ title, label, icon, onPress, primary, disabled, ex
       onPress()
     }}
     style={({ pressed }) => [{
-      minHeight: primary ? 46 : 44, minWidth: 44, flexDirection: 'row', gap: 6, alignItems: 'center',
-      justifyContent: 'center', borderRadius: primary ? 10 : 8, opacity: disabled ? 0.52 : pressed ? 0.68 : 1,
-      ...(primary && { backgroundColor: c.accent, paddingHorizontal: 10, paddingVertical: 8 }),
+      minHeight: 44, minWidth: 44, flexDirection: 'row', gap: 6, alignItems: 'center',
+      justifyContent: 'center', borderRadius: 8, opacity: disabled && !primary ? 0.52 : pressed ? 0.68 : 1,
       ...(active && !primary && { borderWidth: 1, borderColor: c.accent, backgroundColor: c.soft }),
     }, style]}>
-    {icon}
-    {!!title && <CourtText strong size={primary ? 15 : 14} style={{
-      flexShrink: 1, textAlign: 'center', color: primary ? c.on : destructive ? c.danger : dark ? c.ink : c.accent,
-      ...(primary && { fontWeight: '700', letterSpacing: 0.3 }),
-    }}>{title}</CourtText>}
+    {primary ? <PrimaryLabel title={title} icon={icon} disabled={disabled} /> : <>
+      {icon}
+      {!!title && <CourtText strong size={14} style={{
+        flexShrink: 1, textAlign: 'center', color: destructive ? c.danger : dark ? c.ink : c.accent,
+      }}>{title}</CourtText>}
+    </>}
   </Pressable>
 }

@@ -23,6 +23,14 @@ with sync_playwright() as engine:
     page.wait_for_function("navigator.serviceWorker.controller !== null")
     context.set_offline(True)
     page.click('nav a[href="#new"]')
+    page.set_viewport_size({"width": 320, "height": 680})
+    save_note = page.locator("#note .primary")
+    expect(save_note).to_be_visible()
+    assert save_note.evaluate("""button => {
+      const r = button.getBoundingClientRect()
+      return r.bottom <= document.querySelector('nav a[href="#new"]').getBoundingClientRect().top
+    }""")
+    page.set_viewport_size({"width": 390, "height": 844})
     dialog = page.get_by_role("dialog")
     done = dialog.get_by_role("button", name="完成")
     kind = page.get_by_role("button", name="训练类型", exact=True)
@@ -204,6 +212,8 @@ with sync_playwright() as engine:
     expect(page.locator("main")).to_contain_text("所见：球在身前")
     page.click('nav a[href="#me"]')
     page.fill('[name="goal"]', "减少正手下网")
+    save = page.locator("#profile button").bounding_box()
+    assert 44 <= save["width"] <= 256 and save["height"] >= 44
     page.click("#profile button")
     expect(page.locator("#status")).to_have_text("已保存在本机")
     with page.expect_download() as export:

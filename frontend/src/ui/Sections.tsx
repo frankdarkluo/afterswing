@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Animated, Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import ChevronDown from 'lucide-react-native/icons/chevron-down'
 import ChevronLeft from 'lucide-react-native/icons/chevron-left'
@@ -127,7 +127,10 @@ export function Row({
   const small = width <= 375
   const phonePrompt = prompt && phone
   const minHeight = detail ? (!onPress ? 56 : height >= 840 ? 72 : 66) : 50
-  const valueLabel = value && <Label size={15}>{value}</Label>
+  const valueId = useId()
+  const valueLabel = value && (
+    <View nativeID={valueId} style={{ maxWidth: '100%' }}><Label size={15}>{value}</Label></View>
+  )
   const body = (
     <View
       style={{
@@ -170,6 +173,7 @@ export function Row({
       accessibilityLabel={label}
       accessibilityHint={hint}
       accessibilityValue={value ? { text: value } : undefined}
+      aria-describedby={Platform.OS === 'web' && value ? valueId : undefined}
       aria-expanded={expanded}
       aria-selected={selected}
       onPress={() => { practiceTap(); onPress() }}
